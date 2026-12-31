@@ -50,7 +50,6 @@ import { translateOrNull } from "@/lib/i18n/translate-code";
 // external call sites are unchanged.
 export { TypingDots } from "./chat-bubble";
 export { selectCoachChartTokens } from "./coach-chart-tokens";
-export { errorCodeToI18nKey } from "./coach-error-key";
 
 /**
  * v1.4.20 — message-thread renderer.
@@ -641,7 +640,7 @@ export function MessageThread({
           one scroll container. */}
       <div
         data-slot="coach-message-thread-frame"
-        className="@container/coach-thread relative flex min-h-0 flex-1 flex-col"
+        className="relative flex min-h-0 flex-1 flex-col"
       >
         <div
           ref={scrollerRef}
@@ -654,13 +653,6 @@ export function MessageThread({
             // surface edge.
             "[&>*]:mx-auto [&>*]:w-full [&>*]:max-w-2xl",
             "scroll-smooth",
-            // Every surface with a thread floats New conversation over its
-            // bottom edge while the composer fills the column (`NewChatFab`),
-            // so the last message keeps the button's height free, as the
-            // shell clears the Coach button. The button moves beside a 54rem
-            // composer, which the column is at 57rem with its padding, and
-            // hides while the keyboard is up.
-            "keyboard-open:pb-6 pb-20 @min-[57rem]/coach-thread:pb-6",
           )}
         >
           {[

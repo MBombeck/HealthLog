@@ -181,8 +181,8 @@ describe("readTrainingLoad", () => {
     const { vi } = await import("vitest");
     vi.resetModules();
     const now = new Date("2026-10-21T01:30:00.000Z");
-    const { scoreDayKey } = await import("@/lib/insights/score-row");
-    const until = scoreDayKey(now);
+    // 21:30 on October 20 in New York: the last finished day is the 19th.
+    const until = "2026-10-19";
     const first = shiftDateKey(until, -59);
     const cache = Array.from({ length: 10 }, (_, i) => ({
       day: shiftDateKey(first, i),
@@ -202,7 +202,7 @@ describe("readTrainingLoad", () => {
     const queryRaw = vi.fn(async (_sql: unknown) => cells);
     vi.doMock("@/lib/db", () => ({ prisma: { $queryRaw: queryRaw } }));
     const { readTrainingLoad } = await import("../training-load");
-    const load = await readTrainingLoad("u1", now);
+    const load = await readTrainingLoad("u1", "America/New_York", now);
     expect(queryRaw).toHaveBeenCalledTimes(1);
     // The read ends on the day the strain run scored.
     const sql = queryRaw.mock.calls[0]![0] as { values: unknown[] };

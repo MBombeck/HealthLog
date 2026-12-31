@@ -14,6 +14,7 @@ import {
   FlaskConical,
   Flag,
   Footprints,
+  HeartPulse,
   Utensils,
   PauseCircle,
   Pill,
@@ -27,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { RAIL_ICONS as ICON } from "@/components/layout/destination-icons/rail";
 import { TagChip } from "@/components/ui/tag-chip";
 import {
   type DateKey,
@@ -45,6 +47,8 @@ import {
 } from "@/components/timeline/label-keys";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { imagingExamName } from "@/lib/imaging/labels";
+import { ecgDayLine } from "@/lib/insights/ecg-classification";
 import { webHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
 import { formatDose } from "@/lib/medications/format-dose";
@@ -53,8 +57,8 @@ import { cn } from "@/lib/utils";
 
 import type { DayFocus } from "./day-layer-controller";
 import {
+  CURATED_VALUE_COUNT,
   curateDayValues,
-  numberLinePositions,
   tileKeyOf,
   type DayValueTile,
 } from "./day-values-model";
@@ -68,6 +72,8 @@ import {
   WORKOUT_SPORT_KEY,
 } from "./label-keys";
 import { cycleRunningLine } from "./day-cycle-line";
+import { DayCustomMetricTile } from "./day-custom-metric-tile";
+import { NumberLine } from "./day-number-line";
 import { DayGkiTile } from "./day-gki-tile";
 import { useDayValueFormat } from "./use-day-value-format";
 import {
@@ -201,7 +207,12 @@ type Translate = (
  * not the title: a medication or a document the person named "cycle" keeps
  * its own name.
  */
-export function dayTitle(kind: string, title: string, t: Translate): string {
+export function dayTitle(
+  kind: string,
+  title: string,
+  t: Translate,
+  meta: string | null = null,
+): string {
   switch (kind) {
     case "cyclePhase":
     case "cycleDayLog":
@@ -225,6 +236,10 @@ export function dayTitle(kind: string, title: string, t: Translate): string {
       return t("day.event.illnessResolved", { label: title });
     case "seizure":
       return title || t("day.seizure");
+    case "imagingExam":
+      return imagingExamName(t, title, meta);
+    case "ecgRecording":
+      return t("insights.navEcg");
     case "mood": {
       const key = MOOD_LABEL_KEYS[title];
       return key ? t(key) : t("nav.mood");
@@ -263,9 +278,13 @@ export function dayMeta(
       const key = keyOf(LIFE_EVENT_CATEGORY_KEY, meta);
       return key ? t(key) : null;
     }
-    // The mood is the title; its score says the same thing again.
+    // The mood is the title; its score says the same thing again. An exam's
+    // kind and side are part of its name.
     case "mood":
+    case "imagingExam":
       return null;
+    case "ecgRecording":
+      return ecgDayLine(meta, t);
     case "assessment": {
       const [score, band] = meta.split(" ");
       const bands = keyOf(ASSESSMENT_INSTRUMENT_KEY, title)
@@ -447,36 +466,6 @@ export function DayRunning({
 
 /* ─── Values ──────────────────────────────────────────────────────────── */
 
-export function NumberLine({
-  value,
-  band,
-}: {
-  value: number;
-  band: { lo: number; hi: number };
-}) {
-  const pos = numberLinePositions(value, band);
-  return (
-    <div
-      className="relative mt-1.5 h-2.5"
-      aria-hidden="true"
-      data-slot="day-number-line"
-    >
-      <span className="bg-border absolute inset-x-0 top-1 h-0.5 rounded-full" />
-      <span
-        className="bg-muted-foreground/45 absolute top-[3px] h-1 rounded-full"
-        style={{
-          left: `${pos.lo}%`,
-          width: `${Math.max(pos.hi - pos.lo, 1)}%`,
-        }}
-      />
-      <span
-        className="bg-foreground ring-card absolute top-px -ml-1 size-2 rounded-full ring-2"
-        style={{ left: `${pos.point}%` }}
-      />
-    </div>
-  );
-}
-
 function ValueTile({
   tile,
   selected,
@@ -560,18 +549,23 @@ export function DayValues({
   day,
   focusTypes,
 }: {
-  /** The day's values and its server-derived glucose-ketone index (#1367). */
-  day: Pick<DayResponse, "values" | "glucoseKetoneIndex">;
+  /** The day's values, its glucose-ketone index (#1367) and own metrics. */
+  day: Pick<DayResponse, "values" | "glucoseKetoneIndex" | "customMetrics">;
   focusTypes: readonly string[];
 }) {
   const { values } = day;
   const { t, tCount } = useTranslations();
   const [expanded, setExpanded] = useState(false);
-  if (values.length === 0) return null;
+  const metrics = day.customMetrics ?? [];
+  if (values.length + metrics.length === 0) return null;
   const { curated, rest } = curateDayValues(values, focusTypes);
   const focusKeys = new Set(focusTypes.map(tileKeyOf));
   const tiles = expanded ? [...curated, ...rest] : curated;
-  const total = curated.length + rest.length;
+  // The own metrics come after the measured values and share their limit.
+  const shownMetrics = expanded
+    ? metrics
+    : metrics.slice(0, CURATED_VALUE_COUNT - curated.length);
+  const total = curated.length + rest.length + metrics.length;
   return (
     <section className="space-y-2" data-slot="day-values">
       <div className="flex items-baseline justify-between gap-2">
@@ -589,8 +583,11 @@ export function DayValues({
           />
         ))}
         <DayGkiTile points={day.glucoseKetoneIndex ?? []} />
+        {shownMetrics.map((metric) => (
+          <DayCustomMetricTile key={metric.metricId} metric={metric} />
+        ))}
       </ul>
-      {rest.length > 0 ? (
+      {total > CURATED_VALUE_COUNT ? (
         <button
           type="button"
           data-slot="day-values-all"
@@ -641,6 +638,8 @@ const EVENT_ICON: Record<DayEventKind, LucideIcon> = {
   cycleDayLog: CalendarHeart,
   lifeEvent: Flag,
   meal: Utensils,
+  imagingExam: ICON.imaging,
+  ecgRecording: HeartPulse,
 };
 
 /**
@@ -668,7 +667,7 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
             event.kind === "meal" ? parseMealEventMeta(event.meta ?? "") : null;
           const title = meal
             ? mealTitle(event.title, meal.type, t)
-            : dayTitle(event.kind, event.title, t);
+            : dayTitle(event.kind, event.title, t, event.meta);
           const name = doseInName
             ? `${title} ${formatDose(event.meta, t, locale)}`
             : title;

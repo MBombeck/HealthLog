@@ -18,7 +18,7 @@ test.describe("settings navigation on a phone", () => {
 
     const trigger = page.locator('[data-slot="settings-mobile-nav-trigger"]');
     await expect(trigger).toBeVisible({ timeout: 15_000 });
-    await expect(trigger).toContainText("Account");
+    await expect(trigger).toContainText("Profile & display");
 
     // The click can land before hydration; retry until the sheet opens.
     const list = page.locator('[data-slot="settings-mobile-nav-list"]');
@@ -27,7 +27,7 @@ test.describe("settings navigation on a phone", () => {
       await expect(list).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
 
-    for (const group of ["Account", "Tracking", "Notifications", "Data"]) {
+    for (const group of ["Account", "App", "Connections", "Data"]) {
       await expect(
         list.getByRole("heading", { name: group, exact: true }),
       ).toBeVisible();

@@ -16,15 +16,16 @@
  * lost — the selection bar under the chart names every entry of the selected
  * month in full.
  */
-import type {
-  TimelineBucket,
-  TimelineItem,
-  TimelineItemKind,
-  TimelineLane,
-  TimelineLabSeries,
-  TimelineLaneKey,
-  TimelineSeries,
-  TimelineZoom,
+import {
+  TIMELINE_LANE_KEYS,
+  type TimelineBucket,
+  type TimelineItem,
+  type TimelineItemKind,
+  type TimelineLane,
+  type TimelineLabSeries,
+  type TimelineLaneKey,
+  type TimelineSeries,
+  type TimelineZoom,
 } from "@/lib/day/contract";
 
 import { doseText, itemLine, type ItemWordsFn } from "./item-words";
@@ -88,18 +89,7 @@ const GLYPH_HALF_WIDTH: Record<PointShape, number> = {
 };
 
 /** Lane order, top to bottom: the contract's order. */
-export const LANE_ORDER: readonly TimelineLaneKey[] = [
-  "life",
-  "illness",
-  "seizures",
-  "allergies",
-  "medications",
-  "vaccinations",
-  "visits",
-  "labs",
-  "documents",
-  "cycle",
-];
+export const LANE_ORDER: readonly TimelineLaneKey[] = TIMELINE_LANE_KEYS;
 
 /**
  * One colour per lane, as tokens. Never the only signal: every lane has its
@@ -114,6 +104,8 @@ export const LANE_COLOR: Readonly<Record<TimelineLaneKey, string>> = {
   vaccinations: "var(--chart-2)",
   visits: "var(--chart-4)",
   labs: "var(--chart-4)",
+  imaging: "var(--chart-4)",
+  ecg: "var(--chart-1)",
   documents: "var(--muted-foreground)",
   cycle: "var(--chart-3)",
 };
@@ -458,6 +450,8 @@ const POINT_SHAPE: Partial<Record<TimelineItemKind, PointShape>> = {
   procedure: "square",
   labDay: "ring",
   seizureDay: "diamond",
+  imagingExam: "square",
+  ecgDay: "ring",
   document: "tick",
 };
 

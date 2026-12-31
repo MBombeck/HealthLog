@@ -252,16 +252,12 @@ describe("<MessageThread>", () => {
     );
   });
 
-  it("keeps the floating New conversation button's height free below the last message", () => {
+  it("reserves no height for a button below the last message", () => {
     const html = render(<MessageThread conversation={baseConversation} />);
     const scroller =
       html.match(/<div[^>]*data-slot="coach-message-thread"[^>]*>/)?.[0] ?? "";
-
-    expect(scroller).toContain("pb-20");
-    // Back to the plain gutter once the button sits beside the composer,
-    // and while the keyboard hides it.
-    expect(scroller).toContain("@min-[57rem]/coach-thread:pb-6");
-    expect(scroller).toContain("keyboard-open:pb-6");
+    expect(scroller).toMatch(/\bpy-6\b/);
+    expect(scroller).not.toMatch(/\bpb-/);
   });
 
   it("folds an older message's provenance into the thought-process row, never a raw key", () => {
@@ -772,7 +768,10 @@ describe("<MessageThread>", () => {
 // v1.4.25 — pin the error-code → i18n-key resolver so future code
 // changes can't silently demote the daily-limit / rate-limit copy
 // back to the generic provider-unavailable fallback.
-import { errorCodeToI18nKey } from "../message-thread";
+import {
+  coachSwitchPageKey,
+  errorCodeToI18nKey,
+} from "@/lib/ai/coach/error-sentence";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
 primeLocales("de");
@@ -873,6 +872,11 @@ describe("errorCodeToI18nKey", () => {
     expect(errorCodeToI18nKey("module.disabled")).toBe(
       "insights.coach.errorCoachOff",
     );
+  });
+
+  it("names the page that has the Coach's switch in the record on screen", () => {
+    expect(coachSwitchPageKey(false)).toBe("settings.sections.ai.title");
+    expect(coachSwitchPageKey(true)).toBe("settings.sections.coach.title");
   });
 
   it("forward-compats unknown codes with the namespaced key", () => {

@@ -445,6 +445,7 @@ date format setting decides; a column that shows both orders is refused.
 | `WATER`            | Body water, kg (percent of the row's weight)  |
 | `MUSCLE`           | Muscle mass, kg (percent of the row's weight) |
 | `LBM` / `lbw`      | Lean body mass, kg                            |
+| `BONE`             | Bone mass, kg                                 |
 | `VISCERAL_FAT`     | Visceral fat                                  |
 | `WAIST`            | Waist circumference, cm                       |
 | `WHTR`             | Waist-to-height ratio                         |
@@ -455,10 +456,6 @@ The units are openScale's defaults. If you switched a unit in openScale
 
 Not imported, and listed as such on the check:
 
-- **Bone from openScale 3.** It is a percent of body weight there;
-  HealthLog's bone mass is kilograms of bone mineral, and no fixed factor
-  turns one into the other. openScale 2 wrote bone in kilograms, and that
-  lands as bone mass.
 - **BMR, TDEE and caliper fat.** openScale computes these from a formula;
   they are not measurements.
 - **Columns no metric holds**, such as hips, chest, impedance or WHR.

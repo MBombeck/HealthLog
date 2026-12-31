@@ -33,9 +33,8 @@ import type {
   CoachFollowUp,
   CoachMemoryNote as CoachMemoryNoteFrame,
 } from "@/lib/ai/coach/types";
-import { translateOrNull } from "@/lib/i18n/translate-code";
 import { InlineAction } from "@/components/ui/inline-action";
-import { errorCodeToI18nKey } from "./coach-error-key";
+import { useCoachErrorText } from "./use-coach-error-text";
 import { coachChartTitle, selectCoachChartTokens } from "./coach-chart-tokens";
 
 /**
@@ -45,7 +44,7 @@ import { coachChartTitle, selectCoachChartTokens } from "./coach-chart-tokens";
  * `message-actions.tsx`, and the follow-up chips under the latest answer)
  * and the typing indicator. Which charts a turn shows is decided in
  * `coach-chart-tokens.ts`; the error-code → i18n resolver lives in
- * `coach-error-key.ts`.
+ * `@/lib/ai/coach/error-sentence`.
  * `message-thread.tsx` re-exports the previously public names so external
  * call sites are unchanged.
  */
@@ -246,6 +245,7 @@ function ChatBubbleImpl({
 }: ChatBubbleProps) {
   const { t } = useTranslations();
   const { user } = useAuth();
+  const coachErrorText = useCoachErrorText();
   if (role === "user") {
     // v1.5.5 — pull the user's self-hosted avatar so the user
     // bubble matches the Coach avatar in size and visual weight.
@@ -357,12 +357,7 @@ function ChatBubbleImpl({
   // user understands daily-cap (resets at their local midnight) vs. transient
   // provider load (retry in ~5 min). Codes that have no dedicated
   // translation fall back to the generic provider-unavailable copy.
-  const errorKey = errorCode ? errorCodeToI18nKey(errorCode) : null;
-  // A code without a sentence falls back to the generic provider error, so
-  // the bubble never surfaces raw `coach.http.503` text to the user.
-  const safeError =
-    (errorKey ? translateOrNull(t, errorKey) : null) ??
-    (errorCode ? t("insights.coach.errorProvider") : null);
+  const safeError = errorCode ? coachErrorText(errorCode) : null;
 
   const method = metricSource?.method ?? null;
 

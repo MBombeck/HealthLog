@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { I18nProvider } from "@/lib/i18n/context";
 
 import { BOTH_PANELS_QUERY, listYields } from "../conversations-panel";
-import { NewChatFab } from "../new-chat-fab";
+import { NewChatButton } from "../new-chat-button";
 
 /**
  * The Coach page holds two docked panels beside the conversation: the
@@ -80,25 +80,20 @@ describe("the folded list", () => {
   });
 });
 
-describe("<NewChatFab>", () => {
-  it("is the Coach button's round face with a plus, named New conversation", () => {
+describe("<NewChatButton>", () => {
+  it("is a quiet button with a pen, named New conversation, and floats nowhere", () => {
     const html = renderToStaticMarkup(
       <I18nProvider initialLocale="en">
-        <NewChatFab onNewChat={() => undefined} />
+        <NewChatButton onNewChat={() => undefined} />
       </I18nProvider>,
     );
     const button = html.match(/<button[^>]*>/)?.[0] ?? "";
-    expect(button).toContain('data-slot="coach-new-chat-fab"');
+    expect(button).toContain('data-slot="coach-new-chat"');
     expect(button).toContain('aria-label="New conversation"');
-    expect(button).toContain("size-14");
-    expect(button).toContain("rounded-full");
-    // Ink, as the floating Coach button is: one face for both.
-    expect(button).toContain("bg-primary text-background");
-    expect(button).not.toContain("gradient");
-    // Above the composer by default, beside it where the column is wide.
-    expect(button).toContain("bottom-full");
-    expect(button).toContain("@min-[54rem]/composer:bottom-8");
-    expect(html).toContain("lucide-plus");
+    expect(html).toContain("lucide-square-pen");
+    // A plus is the bottom bar's and the composer's.
+    expect(html).not.toContain("lucide-plus");
+    expect(button).not.toMatch(/\babsolute\b|\bfixed\b/);
   });
 });
 

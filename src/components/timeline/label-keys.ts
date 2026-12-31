@@ -35,6 +35,8 @@ export const TIMELINE_LANE_LABEL_KEY: Readonly<
   vaccinations: "timeline.lanes.vaccinations",
   visits: "timeline.lanes.visits",
   labs: "timeline.lanes.labs",
+  imaging: "nav.imaging",
+  ecg: "insights.navEcg",
   documents: "timeline.lanes.documents",
   cycle: "timeline.lanes.cycle",
 };
@@ -98,6 +100,8 @@ export const TIMELINE_READINESS_LANE_KEY: Readonly<
   vaccinations: "timeline.lanes.vaccinations",
   visits: "timeline.lanes.visits",
   labs: "timeline.lanes.labs",
+  imaging: "nav.imaging",
+  ecg: "insights.navEcg",
   documents: "timeline.lanes.documents",
   cycle: "timeline.lanes.cycle",
 };

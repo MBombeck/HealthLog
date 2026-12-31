@@ -1,4 +1,4 @@
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { _resetCryptoCacheForTests, encrypt } from "@/lib/crypto";
 import { encryptBackup } from "../offhost-backup";
@@ -52,6 +52,11 @@ function makeS3Mock(initial: Record<string, Buffer> = {}) {
       const v = store.get(k);
       if (!v) throw new Error("not found");
       return v;
+    }),
+    getObjectStream: vi.fn(async (k: string) => {
+      const v = store.get(k);
+      if (!v) throw new Error("not found");
+      return Readable.from([v]);
     }),
     headObject: vi.fn(async (k: string) => store.has(k)),
     listObjects: vi.fn(async (prefix: string) =>
@@ -142,7 +147,9 @@ describe("runRestoreDrill", () => {
       intakeEvents: 0,
       moodEntries: 1,
     });
-    expect(s3.getObject).toHaveBeenCalledWith("2026-06-01/user-abc.json.enc");
+    expect(s3.getObjectStream).toHaveBeenCalledWith(
+      "2026-06-01/user-abc.json.enc",
+    );
     // Read-only drill: nothing is ever written or deleted.
     expect(s3.putObject).not.toHaveBeenCalled();
     expect(s3.deleteObject).not.toHaveBeenCalled();
@@ -167,7 +174,7 @@ describe("runRestoreDrill", () => {
     expect(report.failed.map((a) => a.objectKey)).toEqual([
       "2026-06-01/user-aaa.json.enc",
     ]);
-    expect(s3.getObject).not.toHaveBeenCalledWith(
+    expect(s3.getObjectStream).not.toHaveBeenCalledWith(
       "2026-05-31/user-old.json.enc",
     );
   });

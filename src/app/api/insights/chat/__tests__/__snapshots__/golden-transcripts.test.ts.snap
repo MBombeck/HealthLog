@@ -6742,16 +6742,7 @@ exports[`coach chat golden transcripts — refusals before the stream > R2 an un
 exports[`coach chat golden transcripts — refusals before the stream > R3 the rate limit 1`] = `
 {
   "body": "{"data":null,"error":"Too many Coach requests, please wait a moment"}",
-  "calls": [
-    {
-      "call": "annotate",
-      "metaKeys": [
-        "resetAt",
-        "userId",
-      ],
-      "name": "insights.coach.rate-limited",
-    },
-  ],
+  "calls": [],
   "contentType": "text/plain;charset=UTF-8",
   "frames": [],
   "status": 429,

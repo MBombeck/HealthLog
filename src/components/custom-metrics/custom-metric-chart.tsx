@@ -29,7 +29,7 @@ import {
   useChartDayLinks,
 } from "../day/chart-day-links";
 import { dateKeyOfInstant } from "../day/day-url";
-import { formatMetricValue } from "./format-value";
+import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import type { CustomMetricEntryDto } from "./types";
 import { Segmented } from "@/components/ui/segmented";
 import { ChartEmptyState } from "@/components/charts/chart-empty-state";

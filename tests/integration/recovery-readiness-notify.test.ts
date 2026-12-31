@@ -278,6 +278,34 @@ describe("recovery readiness push", () => {
     expect(notice?.notifiedState).toBe("attention");
   });
 
+  it("tells the admins the same day when a run left one account without a copy", async () => {
+    await seedApnsChannel(ADMIN_ID);
+    const t0 = new Date();
+    // The copy is a week old and fine; the run an hour ago made no new one.
+    await weeklyCopyAged(7, t0);
+    await getPrismaClient().backupPassAttempt.create({
+      data: {
+        userId: MEMBER_ID,
+        pass: "data-backup",
+        startedAt: new Date(t0.getTime() - HOUR),
+        finishedAt: new Date(t0.getTime() - HOUR / 2),
+      },
+    });
+    const failed = await evaluateAt(t0);
+    expect(failed.signals.find((s) => s.id === "weekly_copy")).toMatchObject({
+      state: "attention",
+      reason: "last_failed",
+    });
+    expect(await backupAttempts(ADMIN_ID, 1)).toBe(1);
+
+    // The next run copies it.
+    await weeklyCopyAged(0, t0);
+    const copied = await evaluateAt(new Date(t0.getTime() + HOUR));
+    expect(copied.signals.find((s) => s.id === "weekly_copy")).toMatchObject({
+      state: "ok",
+    });
+  });
+
   it("runs the same path from the hourly job", async () => {
     await seedApnsChannel(ADMIN_ID);
     await weeklyCopyAged(10, new Date());

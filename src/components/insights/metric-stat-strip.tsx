@@ -56,6 +56,12 @@ import type { MetricWindowStats } from "@/lib/charts/window-stats";
 
 /** No-break space: the line may break around the pair, never inside it. */
 const NBSP = "\u00A0";
+/**
+ * Units up to here ("Schritte") fit half a card at 320 px beside their value
+ * and never break off it. A longer one ("mL/min/1.73m²") may take the line
+ * below: held on one line it ran into the value of the next cell.
+ */
+const UNIT_KEEPS_LINE = 8;
 
 /**
  * The cell grid of one series. `column` is a series sharing the card with
@@ -223,7 +229,7 @@ function SeriesBlock({
     value === null
       ? "—"
       : unit
-        ? `${fmt.number(value, fractionDigits)}${NBSP}${unit}`
+        ? `${fmt.number(value, fractionDigits)}${unit.length > UNIT_KEEPS_LINE ? " " : NBSP}${unit}`
         : fmt.number(value, fractionDigits);
 
   const cells: Array<{ key: string; label: string; value: number | null }> = [

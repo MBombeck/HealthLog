@@ -427,7 +427,11 @@ describe("dump retention in the bucket", () => {
 
 describe("weekly copy", () => {
   const weekly = (
-    ...accounts: Array<{ createdAt: Date; lastCopyAt: Date | null }>
+    ...accounts: Array<{
+      createdAt: Date;
+      lastCopyAt: Date | null;
+      lastAttemptFailed?: boolean;
+    }>
   ) => evaluateWeeklyCopy({ now: NOW, weekly: { accounts } });
 
   it("is attention past 9 days and failing past 14, judged by the worst account", () => {
@@ -458,6 +462,21 @@ describe("weekly copy", () => {
         lastCopyAt: ago(WEEKLY_COPY_FAILING_AFTER_DAYS * DAY + 1),
       }),
     ).toMatchObject({ state: "failing", params: { days: 14 } });
+  });
+
+  it("is attention at once when the last run could not copy an account", () => {
+    const fresh = { createdAt: ago(90 * DAY), lastCopyAt: ago(HOUR) };
+    expect(
+      weekly(fresh, {
+        createdAt: ago(90 * DAY),
+        lastCopyAt: ago(7 * DAY),
+        lastAttemptFailed: true,
+      }),
+    ).toMatchObject({
+      state: "attention",
+      reason: "last_failed",
+      params: { accounts: 1 },
+    });
   });
 
   it("ages an account without any copy from its creation", () => {

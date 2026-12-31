@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { ListOrdered, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { InfoPopover } from "@/components/ui/info-popover";
 import { Button } from "@/components/ui/button";
 import { TargetAdjustButton } from "@/components/insights/target-adjust-button";
 import { TargetAdjustProvider } from "@/lib/insights/target-adjust-context";
@@ -291,13 +290,10 @@ export function SubPageShell({
       <div data-slot="insights-subpage" className="space-y-4">
         {/* v1.8.7.1 — back-nav leads the page, above the heading. */}
         {backLink}
-        {/* The heading + explainer indent to the cards' inner text edge so
-            the page head reads as part of the card column instead of hanging
-            outside it. Track the card slot inset EXACTLY (`px-4 md:px-6`) —
-            never a flat `px-6`, which sat 8 px right of every card body on
-            mobile and reopened the heading-vs-body step (insights left-edge
-            rule: one reading edge across breakpoints). */}
-        <header className="space-y-1.5 px-4 md:px-6">
+        {/* The title sits on the page's reading edge, where the cards and the
+            back link start: a block without a border carries no inset
+            (ui-standards.md, section 8). */}
+        <header className="space-y-1.5">
           {/* v1.8.6 — the heading row pins the Coach icon top-right while the
             title / badge wrap together on the left.
 
@@ -320,36 +316,25 @@ export function SubPageShell({
             headingRef={headingRef}
             focusable
             className="[&_[data-slot=page-header-row]]:min-h-10"
+            info={
+              explainerMetric
+                ? t(
+                    `insights.subPage.explainer.${explainerMetric}Body`,
+                    explainerParams,
+                  )
+                : info
+            }
+            infoSlots={{
+              trigger: explainerMetric
+                ? "metric-explainer-trigger"
+                : "sub-page-info",
+              body: "metric-explainer",
+            }}
             titleAccessory={
-              explainerMetric || info || badge ? (
-                <span className="inline-flex items-center gap-1">
-                  {/* The definition sits behind the (i): the page opens on
-                    its title alone. */}
-                  {explainerMetric || info ? (
-                    <InfoPopover
-                      align="start"
-                      triggerDataSlot={
-                        explainerMetric
-                          ? "metric-explainer-trigger"
-                          : "sub-page-info"
-                      }
-                      bodyDataSlot="metric-explainer"
-                      content={
-                        explainerMetric
-                          ? t(
-                              `insights.subPage.explainer.${explainerMetric}Body`,
-                              explainerParams,
-                            )
-                          : info
-                      }
-                    />
-                  ) : null}
-                  {badge ? (
-                    <Badge variant="outline" className="border text-xs">
-                      {badge}
-                    </Badge>
-                  ) : null}
-                </span>
+              badge ? (
+                <Badge variant="outline" className="border text-xs">
+                  {badge}
+                </Badge>
               ) : undefined
             }
             actions={

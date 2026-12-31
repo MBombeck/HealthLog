@@ -96,6 +96,16 @@
     "shownOnce": "Widoczny tylko teraz."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Ten plik wymaga klucza szyfrowania, którego ten serwer nie ma. Dodaj stary klucz do ENCRYPTION_KEYS. Nic nie zapisano."
+      },
+      "upload": {
+        "too_large": "Ten plik kopii zapasowej jest za duży do przesłania. Jeśli kopia nadal jest na tym serwerze, przywróć ją z listy. W przeciwnym razie użyj zrzutu całej bazy danych.",
+        "unreadable": "Ten plik jest uszkodzony, niekompletny albo nie jest kopią zapasową HealthLog. Nic nie zapisano.",
+        "newer_version": "Ten plik pochodzi z nowszej wersji HealthLog. Najpierw zaktualizuj ten serwer. Nic nie zapisano."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL nie jest ustawiony, więc Telegram nie dociera do tego serwera.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Twoja sesja wygasła, więc nic nie zostało zmienione. Zaloguj się ponownie, aby kontynuować.",
+      "payload_too_large": "Plik jest większy, niż przyjmuje serwer lub stojące przed nim proxy.",
       "rate_limited": "W tej chwili jest zbyt wiele zapytań, więc nic nie zostało zmienione. Zaczekaj chwilę i spróbuj ponownie.",
       "forbidden": "Nie masz do tego uprawnień, więc nic nie zostało zmienione.",
       "invalid": "Niektóre dane nie zostały przyjęte, więc nic nie zostało zmienione. Sprawdź je i spróbuj ponownie."
@@ -632,7 +643,11 @@
     "imagingColDate": "Data",
     "imagingColExam": "Badanie",
     "imagingColFacility": "Placówka",
-    "imagingColConclusion": "Wniosek"
+    "imagingColConclusion": "Wniosek",
+    "symptomsTitle": "Objawy (nasilenie od 0 do 10)",
+    "symptomsColDays": "Dni",
+    "symptomsColLast": "Ostatnio",
+    "otherUnitEntries": "{count, plural, one {# wpis w innej jednostce} few {# wpisy w innej jednostce} many {# wpisów w innej jednostce} other {# wpisu w innej jednostce}}"
   },
   "errorBoundary": {
     "title": "Coś poszło nie tak",
@@ -671,7 +686,6 @@
     "collapseSidebarLabel": "Zwiń pasek boczny",
     "expandSidebarLabel": "Rozwiń pasek boczny",
     "userMenu": "Menu użytkownika",
-    "accountSettings": "Ustawienia konta",
     "mood": "Nastrój",
     "coach": "Coach",
     "skipToContent": "Przejdź do treści",
@@ -3117,14 +3131,14 @@
     },
     "correlation": {
       "direction": {
-        "higher": "wzrostu",
-        "lower": "spadku"
+        "higher": "wyższe",
+        "lower": "niższe"
       },
       "weekdayDirection": {
         "above": "powyżej",
         "below": "poniżej"
       },
-      "channelFactor": "ocena czynnika {factor}",
+      "channelFactor": "ocena czynnika „{factor}”",
       "channel": {
         "WEIGHT": "waga",
         "BLOOD_GLUCOSE": "poziom cukru we krwi",
@@ -3135,31 +3149,31 @@
         "HEART_RATE_VARIABILITY": "zmienność rytmu serca (SDNN)",
         "RESTING_HEART_RATE": "spoczynkowe tętno",
         "TIME_IN_DAYLIGHT": "czas w świetle dziennym",
-        "MOOD": "nastrój",
-        "MEDICATION_COMPLIANCE": "przyjmowanie leków",
+        "MOOD": "ocena nastroju",
+        "MEDICATION_COMPLIANCE": "regularność przyjmowania leków",
         "SYMPTOM_SEVERITY": "nasilenie objawów",
         "ENV_TEMP_MEAN": "temperatura dobowa",
         "ENV_TEMP_MIN": "nocna temperatura minimalna",
         "ENV_SUNSHINE": "nasłonecznienie",
-        "ENV_DAYLIGHT": "światło dzienne",
-        "ENV_PRECIP": "opady",
+        "ENV_DAYLIGHT": "długość dnia",
+        "ENV_PRECIP": "ilość opadów",
         "ENV_PRESSURE_MEAN": "ciśnienie atmosferyczne",
-        "ENV_PRESSURE_DELTA": "dobowa zmiana ciśnienia",
-        "ENV_PM25": "pył drobny (PM2,5)",
-        "ENV_OZONE_8H": "ozon",
-        "ENV_POLLEN_MAX": "pyłki",
+        "ENV_PRESSURE_DELTA": "dobowe wahanie ciśnienia atmosferycznego",
+        "ENV_PM25": "stężenie pyłu drobnego (PM2,5)",
+        "ENV_OZONE_8H": "stężenie ozonu",
+        "ENV_POLLEN_MAX": "stężenie pyłków",
         "HRV_RMSSD": "zmienność rytmu serca (RMSSD)",
         "HYDRATION": "spożycie wody",
         "CAFFEINE": "spożycie kofeiny",
         "ENERGY_BALANCE": "dzienny bilans energetyczny",
         "ALCOHOL": "spożycie alkoholu",
-        "WORKOUT_MINUTES": "minuty treningu",
+        "WORKOUT_MINUTES": "czas treningu",
         "TRAINING_LOAD": "obciążenie treningowe",
-        "EXERCISE_MINUTES": "minuty ćwiczeń",
-        "STAND_MINUTES": "minuty na stojąco",
-        "MINDFUL_MINUTES": "minuty uważności",
-        "STATE_OF_MIND_VALENCE": "zapisany stan ducha",
-        "INDOOR_CO2": "CO2 w pomieszczeniu",
+        "EXERCISE_MINUTES": "czas ćwiczeń",
+        "STAND_MINUTES": "czas na stojąco",
+        "MINDFUL_MINUTES": "czas uważności",
+        "STATE_OF_MIND_VALENCE": "ocena stanu ducha",
+        "INDOOR_CO2": "poziom CO2 w pomieszczeniu",
         "INDOOR_TEMPERATURE": "temperatura w pomieszczeniu",
         "INDOOR_HUMIDITY": "wilgotność w pomieszczeniu",
         "SCREEN_TIME": "czas przed ekranem",
@@ -3168,13 +3182,13 @@
         "MOVEMENT_DISTANCE": "przebyty dystans"
       },
       "daily": {
-        "high": "Gdy {behaviour} rośnie, {outcome} następnego dnia zwykle wykazuje tendencję do {direction} w Twoich danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Gdy {behaviour} rośnie, {outcome} następnego dnia wydaje się wykazywać tendencję do {direction}, na podstawie dostępnych danych. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Gdy {behaviour} rośnie, w Twoich danych pojawia się co najwyżej słaba wskazówka, że {outcome} następnego dnia wykazuje tendencję do {direction}. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "high": "Po dniach, w których {behaviour} ma wyższe wartości, {outcome} częściej ma {direction} wartości.",
+        "moderate": "Po dniach, w których {behaviour} ma wyższe wartości, {outcome} jak dotąd częściej ma {direction} wartości.",
+        "faint": "Po dniach, w których {behaviour} ma wyższe wartości, widać słabą wskazówkę, że {outcome} ma {direction} wartości."
       },
       "lab": {
-        "default": "Wyższe wartości {lab} idą w parze z tym, że {outcome} wykazuje tendencję do {direction} w tych samych okresach w Twoich danych, zależność, którą warto obserwować z lekarzem, nigdy przyczyna.",
-        "faint": "Wyższe wartości {lab} co najwyżej słabo sugerują, że {outcome} wykazuje tendencję do {direction} w tych samych okresach w Twoich danych. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna, ale warto omówić to z lekarzem."
+        "default": "Wyższe wartości {lab} idą w parze z tym, że {outcome} częściej ma {direction} wartości w tych samych okresach w Twoich danych, zależność, którą warto obserwować z lekarzem, nigdy przyczyna.",
+        "faint": "Wyższe wartości {lab} co najwyżej słabo sugerują, że {outcome} częściej ma {direction} wartości w tych samych okresach w Twoich danych. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna, ale warto omówić to z lekarzem."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3190,16 +3204,18 @@
         "weightWeekday": "{weekday}: Twoja waga jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
       },
       "dailySameDay": {
-        "high": "Więcej {behaviour} tego samego dnia i dzień wcześniej idzie w Twoich danych zwykle w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Więcej {behaviour} tego samego dnia i dzień wcześniej wydaje się, na podstawie dotychczasowych danych, iść w parze z {direction} {outcome}. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Więcej {behaviour} tego samego dnia i dzień wcześniej pokazuje w Twoich danych co najwyżej słaby ślad {direction} {outcome}. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
+        "high": "Gdy {behaviour} ma wyższe wartości tego samego dnia i dzień wcześniej, {outcome} częściej ma {direction} wartości.",
+        "moderate": "Gdy {behaviour} ma wyższe wartości tego samego dnia i dzień wcześniej, {outcome} jak dotąd częściej ma {direction} wartości.",
+        "faint": "Gdy {behaviour} ma wyższe wartości tego samego dnia i dzień wcześniej, widać słabą wskazówkę, że {outcome} ma {direction} wartości."
       },
-      "channelNutrient": "spożycie: {nutrient}",
+      "channelNutrient": "spożycie składnika „{nutrient}”",
       "dailyOvernight": {
-        "high": "Więcej {behaviour} w nocy idzie w Twoich danych zwykle w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
-        "moderate": "Więcej {behaviour} w nocy wydaje się, na podstawie dotychczasowych danych, iść w parze z {direction} {outcome} tej samej nocy. To wzorzec wart obserwacji, nie przyczyna.",
-        "faint": "Więcej {behaviour} w nocy pokazuje w Twoich danych co najwyżej słaby ślad {direction} {outcome} tej samej nocy. To za mało, by na tym polegać, i nigdy nie jest to przyczyna."
-      }
+        "high": "W noce, w które {behaviour} ma wyższe wartości, {outcome} częściej ma {direction} wartości.",
+        "moderate": "W noce, w które {behaviour} ma wyższe wartości, {outcome} jak dotąd częściej ma {direction} wartości.",
+        "faint": "W noce, w które {behaviour} ma wyższe wartości, widać słabą wskazówkę, że {outcome} ma {direction} wartości."
+      },
+      "caution": "To wzorzec, nie przyczyna.",
+      "channelCustom": "wskaźnik „{name}”"
     },
     "noAnalysisYet": "Brak oceny.",
     "assessmentPreparing": "Przygotowywanie oceny…",
@@ -3219,7 +3235,6 @@
       "emptyTitle": "Wszystkie karty są ukryte"
     },
     "bmiEmptyTitle": "Dodaj wzrost, aby obliczyć BMI",
-    "bmiEmptyAction": "Otwórz ustawienia konta",
     "heroRegenerating": "Generowanie",
     "regenerateAnalysis": "Uruchom ocenę ponownie",
     "regenerateSuccess": "Ocena wygenerowana ponownie",
@@ -3647,7 +3662,7 @@
       "errorNotPermitted": "Coach nie jest dostępny w kartotece, którą ktoś Ci udostępnił.",
       "errorUnavailable": "Coach nie mógł teraz sprawdzić swoich ustawień. Spróbuj ponownie za chwilę.",
       "errorOperatorOff": "AI jest wyłączone na tym serwerze, więc Coach nie może odpowiedzieć.",
-      "errorCoachOff": "Coach jest wyłączony. Możesz go ponownie włączyć w Ustawieniach, Moduły.",
+      "errorCoachOff": "Coach jest wyłączony. Możesz go ponownie włączyć w Ustawieniach, {page}.",
       "frame": {
         "showPanel": "Pokaż rozmowy",
         "hidePanel": "Ukryj rozmowy",
@@ -4678,19 +4693,7 @@
         "title": "Co się wyróżnia",
         "subheading": "Wykryte relacje",
         "footer": "Wyłonione z {tested, plural, one {# pary} few {# par} many {# par} other {# pary}} dzień po dniu testowanych na wszystkich Twoich wskaźnikach, po korekcie fałszywych odkryć.",
-        "moodUp": "Wyższy {factor} zwykle wiąże się z lepszym nastrojem następnego dnia w Twoich danych.",
-        "moodDown": "Wyższy {factor} zwykle wiąże się z gorszym nastrojem następnego dnia w Twoich danych.",
-        "outcomeUp": "Lepszy nastrój zwykle wiąże się z wyższym {factor} następnego dnia w Twoich danych.",
-        "outcomeDown": "Lepszy nastrój zwykle wiąże się z niższym {factor} następnego dnia w Twoich danych.",
-        "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, q = {q}",
-        "statLabel": "Jak to obliczono",
-        "explainerLabel": "Jak to obliczono",
-        "channel": {
-          "ALCOHOL": "spożycie alkoholu",
-          "WORKOUT_MINUTES": "minuty treningu",
-          "TRAINING_LOAD": "obciążenie treningowe",
-          "SYMPTOM_SEVERITY": "poziom nasilenia objawów"
-        }
+        "stat": "{n, plural, one {# sparowany dzień} few {# sparowane dni} many {# sparowanych dni} other {# sparowanego dnia}}, r = {r}, {q}"
       },
       "inTargetTitle": "W Twoim zakresie",
       "dimensions": {
@@ -5178,6 +5181,7 @@
       },
       "meta": {
         "recorded": "Zarejestrowano",
+        "deviceResult": "Wynik urządzenia",
         "duration": "Czas trwania",
         "lead": "Odprowadzenie",
         "averageHeartRate": "Średnie tętno",
@@ -5514,11 +5518,9 @@
       "groups": {
         "account": "Konto",
         "healthProfile": "Profil zdrowotny",
-        "ai": "AI",
         "connectivity": "Łączność",
         "system": "System",
-        "tracking": "Śledzenie",
-        "arrangement": "Układ",
+        "app": "Aplikacja",
         "notifications": "Powiadomienia",
         "connections": "Połączenia",
         "data": "Dane",
@@ -5645,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Konto"
+        "title": "Profil i wyświetlanie"
       },
       "integrations": {
         "title": "Integracje",
@@ -5777,7 +5779,7 @@
         }
       },
       "ai": {
-        "title": "Dostawca AI"
+        "title": "AI"
       },
       "api": {
         "title": "API i tokeny"
@@ -6244,7 +6246,18 @@
           "arrangementTitle": "Kolejność i widok",
           "moduleSettingsTitle": "Ustawienia modułu"
         },
-        "customize": "Dostosuj: {name}"
+        "customize": "Dostosuj: {name}",
+        "groups": {
+          "wellbeing": "Nastrój i dobrostan",
+          "rest": "Inne funkcje"
+        },
+        "partOff": "Wyłączone: {name}",
+        "partsOff": "Wyłączone: {count}",
+        "doctorReportOff": {
+          "title": "Wyłączyć raport dla lekarza?",
+          "body": "Otwarte linki udostępniania pokażą wtedy tylko załączone dokumenty. Po ponownym włączeniu znów pokażą raport.",
+          "confirm": "Wyłącz"
+        }
       },
       "health-record": {
         "title": "Raport dla lekarza"
@@ -6266,7 +6279,6 @@
       },
       "environment": {
         "title": "Lokalizacja i pogoda",
-        "disabledHint": "Włącz moduł Środowisko, aby ustawić lokalizację domową i pobierać dzienną pogodę oraz długość dnia.",
         "searchPlaceholder": "Szukaj miasta",
         "search": "Szukaj",
         "searchError": "Nie udało się wyszukać tego miejsca.",
@@ -7194,7 +7206,7 @@
       "rangeCustomEnd": "Do",
       "errorGeneric": "Nie udało się wygenerować eksportu. Spróbuj ponownie.",
       "errorRateLimit": "Osiągnięto limit eksportów w tej godzinie.",
-      "errorModuleDisabled": "Eksport dokumentacji jest wyłączony dla tego konta.",
+      "errorModuleDisabled": "Raport dla lekarza jest wyłączony.",
       "visitOffer": "{when} zaplanowano wizytę: {what}.",
       "visitOfferApplyWindow": "Użyj tego okresu"
     },
@@ -7224,7 +7236,6 @@
       "copyPassphrase": "Kopiuj hasło",
       "protected": "Hasło",
       "attachTitle": "Dołącz dokumenty",
-      "attachButton": "Wybierz dokumenty",
       "attachCount": "Wybrano {count} z {max}",
       "attachFrozen": "Później nie można tego zmienić.",
       "attachRemove": "Usuń {title}",
@@ -7455,7 +7466,9 @@
       "encryption": {
         "title": "Szyfrowane w spoczynku",
         "summary": "{algorithm}, {columns, plural, one {# pole} few {# pola} many {# pól} other {# pola}}",
-        "statement": "Twoje wrażliwe dane są szyfrowane w spoczynku algorytmem AES-256-GCM."
+        "statement": "Twoje wrażliwe dane są szyfrowane w spoczynku algorytmem AES-256-GCM.",
+        "detailTitle": "Co jest zaszyfrowane, a co nie",
+        "detail": "HealthLog jest hostowany samodzielnie: Twoje dane zdrowotne znajdują się w bazie danych Twojej instancji. Notatki i inne teksty swobodne, dokumenty, odpowiedzi w kwestionariuszach, teksty napisane przez AI i tokeny dostępu są zaszyfrowane w spoczynku; wartości pomiarów, wyniki badań laboratoryjnych, nazwy leków i oceny nastroju są przechowywane bez szyfrowania i zależą od bezpieczeństwa Twojego serwera. Funkcje AI wysyłają dane tylko do dostawcy AI skonfigurowanego dla Twojego konta i nie ma analityki firm trzecich na Twoich danych zdrowotnych."
       },
       "stored": {
         "title": "Co jest przechowywane",
@@ -7518,8 +7531,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Zdalny punkt końcowy MCP",
-      "enableDescription": "Asystent odczytuje Twoje dane przez token.",
       "endpointLabel": "Adres URL łącznika",
       "tokensTitle": "Tokeny łącznika",
       "writeScopeToggleLabel": "Zezwól na zapis",
@@ -7852,16 +7863,13 @@
     "passkeyRemovedToast": "Usunięto passkey.",
     "integrationDisconnected": "Rozłączono {provider}.",
     "integrationDisconnectFailed": "Nie udało się rozłączyć {provider}.",
-    "moduleState": {
-      "change": "Zmień w Modułach"
-    },
     "timezoneUseDevice": "Użyj strefy czasowej tego urządzenia ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Ta czynność usuwa wszystko z Twojej dokumentacji: pomiary, leki, wpisy nastroju, wyniki badań, wpisy cyklu, dokumenty, rozmowy z SI oraz wszystkie połączenia integracji, a wraz z nimi wszystko, co z nich wyliczono, i wszystko, co usunięto wcześniej. Linki udostępnione poradni natychmiast przestają działać. Konto zostaje, razem z danymi logowania i ustawieniami wyświetlania, takimi jak język, strefa czasowa i jednostki. Kopia Twojej dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc do tego czasu administrator tego serwera może ją przywrócić. Potem usunięcie jest ostateczne.",
     "deleteAccountCardDetailGrace": "Od razu zablokowane, usunięte po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}.",
     "deleteAccountConfirmDescriptionGrace": "Zostaniesz wylogowany, a Twoje konto od razu zablokowane. Po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} zostanie trwale usunięte, razem ze wszystkimi danymi zdrowotnymi, kluczami dostępu, sesjami i wpisami audytu. Do tego czasu administrator tego serwera może cofnąć usunięcie. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
     "deleteAccountScheduled": "Twoje konto jest zablokowane i zostanie usunięte {date}. Trwa wylogowywanie.",
     "dangerZoneSuccessGrace": "Twoja dokumentacja zdrowotna została usunięta. Administrator tego serwera może ją przywrócić do {date}.",
-    "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają Tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
+    "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają Tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz, ale bez tras GPS i próbek treningów. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sen, HRV, stres, tętno, kroki, waga i aktywności.",
@@ -8313,7 +8321,7 @@
     "deleteAllData": "Usuń wszystkie dane globalnie",
     "deleteAllDescription": "Usuwa wszystkie rekordy wszystkich kont; konta i dane logowania zostają zachowane.",
     "deleteAllConfirm": "Na pewno usunąć wszystkie dane?",
-    "deleteAllConfirmDescription": "Ta operacja trwale usuwa wszystkie rekordy wszystkich kont w całej bazie danych, a nie wybrane tabele. Zachowane zostają: konta użytkowników i ich dane logowania, konfiguracja instancji oraz uprawnienia, dzięki którym profile zarządzane pozostają dostępne. Po zakończeniu do dziennika audytu trafia potwierdzenie tego usunięcia; wcześniejsza historia znika razem z resztą.",
+    "deleteAllConfirmDescription": "Trwale usuwa wszystkie rekordy wszystkich kont. Zostają konta i ich dane logowania, konfiguracja instancji oraz dostęp do profili zarządzanych.",
     "deleteButton": "Usuń wszystkie dane",
     "deleteAllPromptLabel": "Wpisz {token}, aby kontynuować",
     "finalDelete": "Usuń trwale",
@@ -8390,7 +8398,7 @@
         "title": "Monitorowanie"
       },
       "coach": {
-        "title": "Coach"
+        "title": "AI"
       },
       "reminders": {
         "title": "Przypomnienia"
@@ -8510,6 +8518,7 @@
         "scheduleStaleTitle": "Cotygodniowa kopia zapasowa przestała powstawać",
         "scheduleStaleDescription": "Najnowsza zaplanowana kopia ma {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Działające cotygodniowe uruchomienie nigdy nie zostawia kopii starszej niż {threshold, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
         "scheduleFailedTitle": "Ostatnie zaplanowane uruchomienie kopii zapasowej nie powiodło się",
+        "scheduleIncompleteTitle": "Ostatnia kopia zapasowa pominęła konto",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "nie zapisano przyczyny",
         "scheduleRemedy": "Uruchom kopię teraz i sprawdź, czy pojawi się nowy wiersz. Jeśli znowu się nie powiedzie, log workera wskaże konto, na którym się zatrzymał.",
@@ -8533,6 +8542,8 @@
         "restoreAria": "Przywróć z kopii zapasowej dla {username}",
         "restoreTitle": "Przywróć z kopii zapasowej",
         "restoreDescription": "Spowoduje to zastąpienie WSZYSTKICH bieżących danych {username} migawką z {when}. Istniejące pomiary, leki, zdarzenia przyjęcia i wpisy nastroju zostaną usunięte.",
+        "previewNewerTracks": "Cofnięcie przywracania nie odzyska tras GPS ani próbek z {count, plural, one {# nowszego treningu} few {# nowszych treningów} many {# nowszych treningów} other {# nowszego treningu}}.",
+        "previewNewerTracksUnknown": "Usunięte zostaną też treningi dodane od tego czasu, a żadna kopia nie zawiera ich tras GPS ani próbek.",
         "restoreInstanceSettingsLabel": "Przywróć też ustawienia instancji",
         "restoreInstanceSettingsHint": "Rejestracja, wymóg MFA, domyślny język, dostępność modułów, konfiguracja powiadomień i AI: brane z migawki i stosowane do wszystkich w tej instalacji. Zostaw niezaznaczone, aby przywrócić tylko to konto.",
         "restorePromptLabel": "Wpisz RESTORE, aby kontynuować",
@@ -8558,9 +8569,9 @@
         "restoreInProgress": "Przywracanie…",
         "restoreSuccess": "Przywracanie zakończone",
         "restoreFailed": "Przywracanie nie powiodło się",
-        "restoreSkippedToast": "Przywracanie zakończone, {links, plural, one {# powiązania objawu} few {# powiązań objawów} many {# powiązań objawów} other {# powiązania objawów}} nie udało się odtworzyć",
-        "restoreSkippedTitle": "{links, plural, one {Nie przywrócono # powiązania} few {Nie przywrócono # powiązań} many {Nie przywrócono # powiązań} other {Nie przywrócono # powiązania}}",
-        "restoreSkippedDescription": "Plik odwołuje się do wpisów, których ta instalacja nie zna. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
+        "restoreSkippedToast": "Przywracanie zakończone, ale nie wszystko udało się odtworzyć",
+        "restoreSkippedTitle": "Nie wszystko zostało przywrócone",
+        "restoreSkippedDescription": "Tego, co jest na tej liście, nie udało się przywrócić. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
         "restoreSkippedLinks": "{count, plural, one {# powiązanie} few {# powiązania} many {# powiązań} other {# powiązania}}",
         "restoreSkippedCycleSymptom": "Objaw cyklu",
         "restoreSkippedIllnessSymptom": "Objaw choroby",
@@ -8582,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Analit docelowy leku",
         "restoreSkippedScheduleRevisionLink": "Następstwo okresów schematu",
         "restoreSkippedAccountSetting": "Ustawienie konta",
+        "restoreLostWorkoutRoute": "Trasy GPS bez pasującego treningu",
+        "restoreLostWorkoutSamples": "Próbki bez pasującego treningu",
+        "restoreLostWorkoutInsight": "Napisane akapity bez pasującego treningu",
+        "restoreLostSharedDocument": "Dokumenty w linkach udostępniania, których nie ma w kopii",
+        "restoreLostCoachRating": "Oceny odpowiedzi Coacha, których nie ma w kopii",
+        "restoreLostMedicationSnooze": "Godziny odłożenia bez pasującego leku",
+        "restoreLostRemovedDoseStep": "Usunięte zmiany dawki bez pasującego leku",
         "restoreMissingTitle": "Przywracanie odrzucone: plik jest niekompletny",
         "restoreMissingDescription": "Manifest pliku mówi, że zawiera on poniższą sekcję, a jej nie zawiera. Nic nie zostało zmienione: przywracanie zastępuje całą klasę rekordów, więc brakująca sekcja by ją opróżniła.",
         "restoreMissingRemedy": "Użyj jednej z kopii konta z tego serwera lub kopii spoza serwera albo wyeksportuj konto ponownie i prześlij nowy plik. Sekcja, którą manifest deklaruje jako pominiętą, to co innego i przywraca się normalnie.",
@@ -8683,7 +8701,7 @@
           "offhostLastUpload": "Najnowszy zrzut w buckecie pochodzi z {when}.",
           "offhostNeverUploaded": "Do bucketu nie trafił jeszcze żaden zrzut bazy danych."
         },
-        "restorePreWipeLimits": "Tę kopię wykonano przed usunięciem danych konta, a jej przywrócenie cofa to usunięcie na tyle, na ile pozwala kopia: to, co konto dodało od tego czasu, zostaje zastąpione, a połączenia integracji, udostępnienia, dostęp opiekunów i linki udostępniania nie wracają.",
+        "restorePreWipeLimits": "Tę kopię wykonano przed usunięciem danych konta, a jej przywrócenie cofa to usunięcie na tyle, na ile pozwala kopia: to, co konto dodało od tego czasu, zostaje zastąpione, a połączenia integracji, udostępnienia, dostęp opiekunów i linki udostępniania nie wracają. Nie zawiera też tras GPS ani próbek treningów.",
         "target": {
           "title": "Przywróć do innego konta",
           "description": "{file} należy do konta, którego nie ma już na tym serwerze. Wybierz konto, do którego trafią jego rekordy. Przywracanie zastępuje rekordy konta, więc przyjąć je może tylko konto bez rekordów. Plik zostanie przesłany jeszcze raz.",
@@ -8715,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Dawka ratunkowa napadu powiązana z przyjęciem leku, którego nie ma w pliku (zachowana bez powiązania)",
         "restoreSkippedMealCiphertext": "Nazwa posiłku zapieczętowana kluczem, którego ten serwer nie ma (posiłek zachowany bez niej)",
         "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)",
+        "restoreSkippedUnknownSection": "Sekcja nieznana tej wersji, prawdopodobnie z nowszej (pominięta)",
         "restoreSkippedScreenTimeCiphertext": "Lista aplikacji czasu przed ekranem zapieczętowana kluczem, którego ten serwer nie ma (dzień zachowany bez niej)",
         "localTitle": "Na tym serwerze"
       },
@@ -9028,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Nie ma jeszcze kont do skopiowania.",
           "stale": "Najstarsza cotygodniowa kopia ma {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zaległe konta: {accounts}.",
+          "last_failed": "Ostatnie uruchomienie nie skopiowało wszystkich kont. Konta bez nowej kopii: {accounts}.",
           "never": "Jedno z kont od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} nie ma cotygodniowej kopii. Zaległe konta: {accounts}.",
           "first_pending": "Pierwsza cotygodniowa kopia powstaje wcześnie rano w niedzielę.",
           "fresh": "Każde konto ma kopię z ostatniego tygodnia."
@@ -11144,7 +11164,7 @@
       "label": "Choroby"
     },
     "mcp": {
-      "label": "Dostęp asystenta zewnętrznego (MCP)"
+      "label": "Łącznik MCP"
     },
     "environment": {
       "label": "Lokalizacja i pogoda"
@@ -11562,9 +11582,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Mogę pomóc wyłącznie z danymi zdrowotnymi z Twojego dziennika: pomiarami, lekami, nastrojem, trendami. Na pytania spoza tego zakresu nie odpowiadam.",
       "promptInjection": "Zauważyłem polecenia, które próbują obejść moje wytyczne. Jestem Coachem HealthLog i podsumowuję wyłącznie Twoje własne dane zdrowotne. Sformułuj pytanie w tych ramach.",
       "conversationPoisoned": "Wcześniejsza wiadomość w tej rozmowie zawiera polecenia, które próbują obejść moje wytyczne. Rozpocznij nową rozmowę."
+    },
+    "crisis": {
+      "heard": "To, co piszesz, brzmi tak, jakby groziło Ci, że zrobisz sobie krzywdę, albo jakby nie chciało Ci się już żyć. Jestem programem i nie mogę być przy Tobie tak jak człowiek.",
+      "talk": "Porozmawiaj z kimś teraz, proszę."
     },
     "noRecordedData": "Nie masz zapisanych żadnych pomiarów dla tego, o co pytasz, więc nie mogę podać Ci żadnej liczby. Gdy coś zapiszesz, zapytaj ponownie, a wtedy oprę się na Twoich własnych wartościach.",
     "step": {
@@ -12377,10 +12400,6 @@
       "mugwort": "bylica",
       "olive": "oliwka",
       "ragweed": "ambrozja"
-    },
-    "movement": {
-      "awayFromHome": "Czas poza domem",
-      "distance": "Przebyty dystans"
     }
   },
   "documents": {
@@ -12754,7 +12773,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog jest hostowany samodzielnie: Twoje dane zdrowotne znajdują się w bazie danych Twojej instancji. Notatki i inne teksty swobodne, dokumenty, odpowiedzi w kwestionariuszach, teksty napisane przez AI i tokeny dostępu są zaszyfrowane w spoczynku; wartości pomiarów, wyniki badań laboratoryjnych, nazwy leków i oceny nastroju są przechowywane bez szyfrowania i zależą od bezpieczeństwa Twojego serwera. Funkcje AI wysyłają dane tylko do dostawcy AI skonfigurowanego dla Twojego konta i nie ma analityki firm trzecich na Twoich danych zdrowotnych.",
     "notDiagnosis": "HealthLog opisuje Twoje własne dane; nie stawia diagnozy.",
     "notCause": "To wzorce w Twoich danych, a nie przyczyny."
   },
@@ -13380,7 +13398,8 @@
     "leafMedicationSideEffects": "Skutki uboczne według leku",
     "leafWorkouts": "Treningi (podsumowanie według dyscypliny)",
     "leafSeizures": "Dzienniczek napadów",
-    "leafImagingExams": "Badania obrazowe"
+    "leafImagingExams": "Badania obrazowe",
+    "leafSymptoms": "Objawy z nasileniem"
   },
   "recordSharing": {
     "banner": {
@@ -14527,7 +14546,13 @@
         "empty": "Jeszcze brak",
         "seizuresOne": "{count} dzień z napadami",
         "seizuresFew": "{count} dni z napadami",
-        "seizuresOther": "{count} dni z napadami"
+        "seizuresOther": "{count} dni z napadami",
+        "imagingOne": "{count} badanie",
+        "imagingFew": "{count} badania",
+        "imagingOther": "{count} badań",
+        "ecgOne": "{count} zapis",
+        "ecgFew": "{count} zapisy",
+        "ecgOther": "{count} zapisów"
       },
       "gap": {
         "valuesEmpty": "Połącz źródła",
@@ -14646,7 +14671,10 @@
       "seizuresFew": "{count} napady",
       "seizuresOther": "{count} napadów",
       "pregnancy": "Ciąża",
-      "postpartum": "Po porodzie"
+      "postpartum": "Po porodzie",
+      "ecgRecordingsOne": "{count} zapis",
+      "ecgRecordingsFew": "{count} zapisy",
+      "ecgRecordingsOther": "{count} zapisów"
     },
     "labs": {
       "menuTitle": "Wyniki badań",
@@ -14674,7 +14702,8 @@
       "daysFew": "średnia z {count} dni",
       "daysOther": "średnia z {count} dni"
     },
-    "pregnancyWeek": "tydzień ciąży {week}"
+    "pregnancyWeek": "tydzień ciąży {week}",
+    "metricsFull": "Naraz można pokazać do {max, plural, one {# metryki} few {# metryk} many {# metryk} other {# metryki}}. Usuń jedną, aby dodać inną."
   },
   "lifeEvents": {
     "title": "Wydarzenie życiowe",
@@ -14792,6 +14821,11 @@
       "adminPush": "push, przekaźnik, Web Push, VAPID, APNs, dostarczanie",
       "adminSystemStatus": "migracje, wersja, aktualizacja, kanał, edge, baza danych",
       "deleteOrReset": "Zaawansowane",
+      "account": "Konto, Ustawienia konta",
+      "ai": "Dostawca AI",
+      "adminAi": "Coach",
+      "mcp": "Dostęp asystenta zewnętrznego (MCP)",
+      "moodPage": "Tagi nastroju",
       "briefingHistory": "Tryb prywatności AI"
     }
   },
@@ -15028,8 +15062,7 @@
     "outOfRange": "{metric}: oczekiwano od {min} do {max}",
     "openscale": {
       "imported": "Zaimportowano",
-      "notImported": "Nie zaimportowano",
-      "bonePercent": "procent, nie kg"
+      "notImported": "Nie zaimportowano"
     },
     "skippedValues": "{count, plural, one {# wartość pominięta.} few {# wartości pominięte.} many {# wartości pominiętych.} other {# wartości pominiętej.}}"
   },

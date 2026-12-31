@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 143,
+  "registeredQueueCount": 145,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
@@ -10,6 +10,7 @@
     "audit-log-cleanup",
     "auth-ledger-cleanup",
     "backup-restore",
+    "backup-restore-sweep",
     "coach-memory-refresh",
     "coach-message-cleanup",
     "coach-nudge",
@@ -20,6 +21,7 @@
     "cycle-prediction-refresh",
     "cycle-reminder-check",
     "daily-briefing",
+    "daily-results-refresh",
     "data-arrival",
     "data-backup",
     "data-backup-offhost",
@@ -283,6 +285,21 @@
     },
     {
       "dead_letter": null,
+      "deletion_seconds": 345600,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "backup-restore-sweep",
+      "notify": true,
+      "partition": false,
+      "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
       "deletion_seconds": 604800,
       "expire_seconds": 900,
       "heartbeat_seconds": null,
@@ -425,6 +442,21 @@
       "notify": true,
       "partition": false,
       "policy": "standard",
+      "retention_seconds": 1209600,
+      "retry_backoff": false,
+      "retry_delay": 0,
+      "retry_delay_max": null,
+      "retry_limit": 2
+    },
+    {
+      "dead_letter": null,
+      "deletion_seconds": 604800,
+      "expire_seconds": 900,
+      "heartbeat_seconds": null,
+      "name": "daily-results-refresh",
+      "notify": true,
+      "partition": false,
+      "policy": "short",
       "retention_seconds": 1209600,
       "retry_backoff": false,
       "retry_delay": 0,
@@ -2365,6 +2397,18 @@
       "timezone": "Europe/Berlin"
     },
     {
+      "cron": "2-59/5 * * * *",
+      "data": {},
+      "key": "",
+      "kind": "cron",
+      "name": "backup-restore-sweep",
+      "options": {
+        "retryLimit": 0,
+        "tz": "Europe/Berlin"
+      },
+      "timezone": "Europe/Berlin"
+    },
+    {
       "cron": "50 3 * * *",
       "data": {},
       "key": "",
@@ -3124,7 +3168,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "45 4 * * *",
+      "cron": "55 4 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -3182,7 +3226,7 @@
       "timezone": "Europe/Berlin"
     },
     {
-      "cron": "55 4 * * *",
+      "cron": "45 4 * * *",
       "data": {},
       "key": "",
       "kind": "cron",
@@ -3448,6 +3492,13 @@
       }
     },
     {
+      "queue": "backup-restore-sweep",
+      "options": {
+        "localConcurrency": 1,
+        "pollingIntervalSeconds": 30
+      }
+    },
+    {
       "queue": "coach-memory-refresh",
       "options": {
         "localConcurrency": 1
@@ -3512,6 +3563,12 @@
       "options": {
         "localConcurrency": 1,
         "pollingIntervalSeconds": 30
+      }
+    },
+    {
+      "queue": "daily-results-refresh",
+      "options": {
+        "localConcurrency": 1
       }
     },
     {

@@ -19,7 +19,7 @@ import {
 
 const SRC = join(__dirname, "..");
 const REPORTS_A_ZONE =
-  /\bafterIdentityFieldsChanged\s*\(\s*[^{]*\{[^}]*\btimezone\s*:(?!\s*false\b)/;
+  /\bidentityChange\s*\(|\bafterIdentityFieldsChanged\s*\(\s*[^{]*\{[^}]*\btimezone\s*:(?!\s*false\b)/;
 
 describe("setting an account's timezone", () => {
   it("notes the zone with the write, at every caller of the refresh", () => {

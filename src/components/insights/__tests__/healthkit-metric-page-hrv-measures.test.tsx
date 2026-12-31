@@ -11,7 +11,8 @@ import { I18nProvider } from "@/lib/i18n/context";
  * line. #2013 — the HRV rule: RMSSD leads whenever there is any, and the
  * strip, the chart titles and the source link name the measure shown.
  *
- * The chart is `next/dynamic`; the stub echoes the props that matter.
+ * The chart is `next/dynamic`; the stub echoes the props that matter. The
+ * page header's (i) is too, and carries neither, so it draws nothing here.
  */
 vi.mock("@/hooks/use-ai-capability", () => ({
   useAiCapability: () => ({
@@ -28,14 +29,15 @@ vi.mock("next/dynamic", () => ({
       title?: string;
       onVisibleStats?: unknown;
       metric?: string;
-    }) => (
-      <div
-        data-slot={props.metric ? "intraday-stub" : "chart-stub"}
-        data-types={(props.types ?? []).join(",")}
-        data-title={props.title ?? ""}
-        data-reports-stats={props.onVisibleStats ? "yes" : "no"}
-      />
-    );
+    }) =>
+      props.types || props.metric ? (
+        <div
+          data-slot={props.metric ? "intraday-stub" : "chart-stub"}
+          data-types={(props.types ?? []).join(",")}
+          data-title={props.title ?? ""}
+          data-reports-stats={props.onVisibleStats ? "yes" : "no"}
+        />
+      ) : null;
     Stub.displayName = "HealthChartStub";
     return Stub;
   },

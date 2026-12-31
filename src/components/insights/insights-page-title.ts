@@ -61,6 +61,7 @@ export function insightsPageTitleKey(pathname: string): string | null {
   }
   // Opened from a metric, not listed in the search as a page of its own.
   if (slug === "sources") return "sourceProvenance.title";
+  if (slug === "relations") return "insights.mood.discovery.subheading";
   return INSIGHTS_EXTRA_PAGES.find((p) => p.slug === slug)?.labelKey ?? null;
 }
 

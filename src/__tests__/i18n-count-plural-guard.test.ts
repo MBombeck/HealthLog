@@ -37,6 +37,8 @@ import { allMessages } from "@/lib/i18n/shared-resolve";
 const STANDALONE: Record<string, string> = {
   "nav.dueCount": "the count follows a label and stands alone",
   "dashboard.staleHint": "abbreviated unit (d), which does not inflect",
+  "settings.sections.modules.partsOff":
+    "the count stands with 'off', never one",
   "settings.integrationPill.minutesAgo": "abbreviated unit (min)",
   "settings.integrationPill.hoursAgo": "abbreviated unit (h)",
   "settings.integrationPill.daysAgo": "abbreviated unit (d)",
@@ -91,7 +93,6 @@ const NOUN_AFTER = new RegExp(
 /** Placeholders that carry a word, not a number. */
 const NOT_A_NUMBER: Record<string, string> = {
   provider: "a provider name ('your {provider} account')",
-  nutrient: "a nutrient name ('{nutrient} intake')",
   lab: "an analyte name ('{lab} readings')",
   symptom: "a symptom name ('this {symptom} entry')",
   time: "a clock time ('the {time} dose')",

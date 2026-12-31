@@ -426,6 +426,17 @@ describe("deriveTension (pure)", () => {
     ).toBeNull();
   });
 
+  it("never calls a value within the usual range unfavourable", () => {
+    const parts = (withinUsual?: true) => [
+      { key: "sleep", value: 90 },
+      { key: "rhr", value: 20, withinUsual },
+    ];
+    expect(deriveTension(parts(true), "yellow", false)).toBeNull();
+    expect(deriveTension(parts(), "yellow", false)?.negative).toEqual([
+      "resting heart rate",
+    ]);
+  });
+
   it("carries the clinical-override bit through unchanged", () => {
     const fired = deriveTension(
       [

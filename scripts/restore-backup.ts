@@ -32,10 +32,10 @@ import { BACKUP_STREAM_KEYS } from "@/lib/export/streamed-backup";
 import {
   loadOffhostConfig,
   getS3Client,
-  openBackupObject,
   offhostKeyRing,
   OffhostBackupNotConfiguredError,
 } from "@/lib/jobs/offhost-backup";
+import { openBackupObject } from "@/lib/jobs/offhost-object-read";
 
 /**
  * Schema-validate the decrypted JSON before writing it to disk. The wire

@@ -93,12 +93,19 @@ describe("ApiSection — one token table", () => {
     expect(html).not.toContain("medication:ingest");
   });
 
-  it("folds the two date columns into one meta line on a phone", () => {
+  it("folds the two date columns into one meta line where it is narrow", () => {
     const html = render();
-    // Created and last used are columns from md up …
-    expect(html).toMatch(/<td class="[^"]*hidden[^"]*md:table-cell/);
-    // … and the name cell carries the last-used line below md.
-    expect(html).toMatch(/<span class="[^"]*md:hidden[^"]*">/);
+    // By the table's own width, not the window's: beside the sidebar a
+    // tablet has less room than its breakpoint says …
+    expect(html).toContain("@container/access");
+    // … created and last used are columns from 42rem up …
+    expect(html).toMatch(
+      /<td class="[^"]*hidden[^"]*@min-\[42rem\]\/access:table-cell/,
+    );
+    // … and the name cell carries the last-used line below that.
+    expect(html).toMatch(
+      /<span class="[^"]*@min-\[42rem\]\/access:hidden[^"]*">/,
+    );
   });
 
   it("keeps revoked tokens out of the table until asked", () => {

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -94,13 +95,18 @@ export function FormFooter({
 export function ManagedSwitchRow({
   name,
   label,
+  icon,
   defaultChecked,
+  onChange,
   disabled,
   className,
 }: {
   name: string;
   label: string;
+  icon?: LucideIcon;
   defaultChecked: boolean;
+  /** For a form that shows the switch's state somewhere else as well. */
+  onChange?: (on: boolean) => void;
   disabled: boolean;
   className?: string;
 }) {
@@ -110,8 +116,12 @@ export function ManagedSwitchRow({
     <SwitchRow
       id={id}
       label={label}
+      icon={icon}
       checked={on}
-      onCheckedChange={setOn}
+      onCheckedChange={(next) => {
+        setOn(next);
+        onChange?.(next);
+      }}
       disabled={disabled}
       className={className}
     >

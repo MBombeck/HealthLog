@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { errorCodeToI18nKey } from "@/components/insights/coach-panel/coach-error-key";
-
-import { coachErrorCode } from "../document-chat-sheet";
+import {
+  coachErrorCode,
+  errorCodeToI18nKey,
+} from "@/lib/ai/coach/error-sentence";
 
 describe("the guardian's document chat reads errors in the Coach's words", () => {
   it("maps the document endpoint's stream codes onto the Coach's", () => {

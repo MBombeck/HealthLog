@@ -138,9 +138,22 @@ export function redactPrismaInvocation(input: string): string {
   );
 }
 
+/**
+ * When Prisma's query compiler crashes, the error's message is a ready-made
+ * bug report: a link to a new public issue, filled with the client's last
+ * debug entries, and those hold the parameters of raw statements. Only the
+ * crash itself is kept, up to the sentence every such message carries.
+ */
+const PRISMA_CRASH_REPORT =
+  /\n*This is a non-recoverable error which probably happens when the Prisma Query Engine has a panic\.[\s\S]*?(?=\n    at |$)/;
+
+export function redactPrismaCrashReport(input: string): string {
+  return input.replace(PRISMA_CRASH_REPORT, "\n[crash report removed]");
+}
+
 export function redactSecrets(input: string): string {
   return (
-    redactPathSegments(redactPrismaInvocation(input))
+    redactPathSegments(redactPrismaInvocation(redactPrismaCrashReport(input)))
       .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]")
       // A Garmin Personal API key rides as `Authorization: ApiKey <key>`.
       .replace(/\bApiKey\s+\S+/g, "ApiKey [REDACTED]")

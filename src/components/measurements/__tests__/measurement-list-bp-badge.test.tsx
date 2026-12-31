@@ -68,13 +68,13 @@ vi.mock("@/hooks/use-auth", () => ({
 
 // v1.28.42 — the list now mounts only the active layout, so drive the
 // breakpoint hook to assert the badge in each branch independently.
-vi.mock("@/hooks/use-is-mobile", () => ({
-  useIsMobile: vi.fn(() => false),
+vi.mock("@/hooks/use-has-room", () => ({
+  useHasRoom: vi.fn(() => [() => {}, true]),
 }));
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { MeasurementList } from "../measurement-list";
-import { useIsMobile } from "@/hooks/use-is-mobile";
+import { useHasRoom } from "@/hooks/use-has-room";
 
 function render(locale: "en" | "de" = "en") {
   return renderToStaticMarkup(
@@ -101,39 +101,39 @@ describe("MeasurementList — Sys/Dia disambiguation badge (mobile list)", () =>
   // guard was written for (badge silently absent on mobile) still fails loudly.
 
   it("renders the Sys badge in the desktop table", () => {
-    vi.mocked(useIsMobile).mockReturnValue(false);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, true]);
     expect(countOccurrences(render("en"), ">Sys<")).toBe(1);
   });
 
   it("renders the Sys badge in the mobile list", () => {
-    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, false]);
     expect(countOccurrences(render("en"), ">Sys<")).toBe(1);
   });
 
   it("renders the Dia badge in the desktop table", () => {
-    vi.mocked(useIsMobile).mockReturnValue(false);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, true]);
     expect(countOccurrences(render("en"), ">Dia<")).toBe(1);
   });
 
   it("renders the Dia badge in the mobile list", () => {
-    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, false]);
     expect(countOccurrences(render("en"), ">Dia<")).toBe(1);
   });
 
   it("renders Sys + Dia in each branch under the German locale too", () => {
-    vi.mocked(useIsMobile).mockReturnValue(false);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, true]);
     const desktop = render("de");
     expect(countOccurrences(desktop, ">Sys<")).toBe(1);
     expect(countOccurrences(desktop, ">Dia<")).toBe(1);
 
-    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, false]);
     const mobile = render("de");
     expect(countOccurrences(mobile, ">Sys<")).toBe(1);
     expect(countOccurrences(mobile, ">Dia<")).toBe(1);
   });
 
   it("names the type on every mobile row, not only blood pressure", () => {
-    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, false]);
     expect(
       countOccurrences(render("en"), 'data-slot="measurement-row-type"'),
     ).toBe(baseMeasurements.length);

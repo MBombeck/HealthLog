@@ -15,6 +15,12 @@
  */
 import { type NextRequest } from "next/server";
 
+import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
+import {
+  asCrisisReply,
+  crisisReply,
+  withCrisisReply,
+} from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
 import { apiHandler, requireAuth, HttpError } from "@/lib/api-handler";
 import { apiError } from "@/lib/api-response";
@@ -47,7 +53,7 @@ import { fencedChatRequestSchema } from "@/lib/validations/inbound-documents";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export const POST = apiHandler(async (request: NextRequest) => {
+async function handleFencedTurn(request: NextRequest): Promise<Response> {
   // Metered by the fenced chat's own bucket below, not the shared ceiling.
   const { user } = await requireAuth(undefined, { writeBucket: "own" });
   const userId = user.id;
@@ -171,6 +177,21 @@ export const POST = apiHandler(async (request: NextRequest) => {
     });
   }
 
+  // ── A plain crisis, before every other reading of the message ──
+  if (mentionsCrisis(message)) {
+    return asCrisisReply(
+      await streamFencedRefusal({
+        conversationId: workingConversationId,
+        message,
+        refusalText: crisisReply({
+          request,
+          locale,
+          userLocale: user.locale,
+        }),
+      }),
+    );
+  }
+
   // ── Inbound refusal / replay-injection guard ────────────────────────────
   const screen = screenFencedInbound({ message, priorTurns, locale });
   if (screen.refuse) {
@@ -222,4 +243,6 @@ export const POST = apiHandler(async (request: NextRequest) => {
     signal: request.signal,
     alsoRequires: ["coach"],
   });
-});
+}
+
+export const POST = apiHandler(withCrisisReply(handleFencedTurn));

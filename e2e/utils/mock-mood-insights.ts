@@ -69,7 +69,10 @@ const CORRELATION_DISCOVERY_PAYLOAD = {
       r: 0.37,
       pValue: 0.001,
       qValue: 0.012,
-      interpretation: "",
+      interpretation:
+        "After days when sleep duration ran higher, mood tended to be higher. A pattern, not a cause.",
+      finding:
+        "After days when sleep duration ran higher, mood tended to be higher.",
       lagDays: 1,
     },
     {
@@ -79,7 +82,10 @@ const CORRELATION_DISCOVERY_PAYLOAD = {
       r: -0.41,
       pValue: 0.002,
       qValue: 0.031,
-      interpretation: "",
+      interpretation:
+        "After days when mood ran higher, resting heart rate tended to be lower. A pattern, not a cause.",
+      finding:
+        "After days when mood ran higher, resting heart rate tended to be lower.",
       lagDays: 1,
     },
     {
@@ -89,7 +95,10 @@ const CORRELATION_DISCOVERY_PAYLOAD = {
       r: 0.29,
       pValue: 0.004,
       qValue: 0.048,
-      interpretation: "",
+      interpretation:
+        "When time in daylight ran higher on the day and the day before, mood may have been slightly higher. A pattern, not a cause.",
+      finding:
+        "When time in daylight ran higher on the day and the day before, mood may have been slightly higher.",
       lagDays: 0,
     },
   ],

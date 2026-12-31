@@ -62,8 +62,8 @@ import { useDeleteCoachConversationWithUndo } from "./use-coach";
  * none. The panel slides open and shut (a 200 ms width transition, none
  * under reduced motion).
  * The header carries the title, a link to Plans, the settings gear and, in
- * the sheet, a close button. New conversation is not here: it floats in the
- * conversation itself (`NewChatFab`).
+ * the sheet, a close button. New conversation is not here: it stands
+ * at the top of the conversation it leaves (`NewChatButton`).
  *
  * The day docks right of the panel on this page too (page, conversations,
  * day). Below 1600 px only one of the two is open: a day opening folds the
