@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import { RevealWhenSettled, scrollToHashTarget } from "../reveal-when-settled";
+import { queryKeys } from "@/lib/query-keys";
+
+import {
+  HOLDING,
+  RevealWhenSettled,
+  scrollToHashTarget,
+} from "../reveal-when-settled";
 
 /**
  * The body mounts at once (so its reads start) but stays out of layout until
@@ -23,6 +29,25 @@ describe("<RevealWhenSettled>", () => {
     expect(html).toMatch(
       /data-slot="reveal-when-settled" data-revealed="false" aria-busy="true" class="hidden"/,
     );
+  });
+});
+
+describe("which reads the page waits for", () => {
+  it("leaves out a slow read that has its own placeholder", () => {
+    const client = new QueryClient();
+    const never = () => new Promise<never>(() => undefined);
+    void client.prefetchQuery({
+      queryKey: queryKeys.adminDenseIntradayFold(),
+      queryFn: never,
+      meta: { holdsReveal: false },
+    });
+    expect(client.isFetching()).toBe(1);
+    expect(client.isFetching(HOLDING)).toBe(0);
+    void client.prefetchQuery({
+      queryKey: queryKeys.adminSettings(),
+      queryFn: never,
+    });
+    expect(client.isFetching(HOLDING)).toBe(1);
   });
 });
 
