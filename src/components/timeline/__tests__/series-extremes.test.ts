@@ -81,6 +81,9 @@ describe("extremeLabels", () => {
     let seed = 7;
     const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     let shown = 0;
+    // Counted, not asserted one by one: that alone took the test past 5 s.
+    let touches = 0;
+    let overlaps = 0;
     for (const x1 of [900, 400, 220, 150]) {
       for (let run = 0; run < 60; run++) {
         const lists = Array.from({ length: 3 }, () =>
@@ -101,7 +104,7 @@ describe("extremeLabels", () => {
                 const y = p.y + ((q.y - p.y) * s) / 50;
                 const inside =
                   x > b.x1 && x < b.x2 && y > b.y1 + 0.01 && y < b.y2 - 0.01;
-                expect(inside).toBe(false);
+                if (inside) touches++;
               }
             }
           }
@@ -111,11 +114,12 @@ describe("extremeLabels", () => {
           boxes.slice(i + 1).forEach((b) => {
             const apart =
               a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1;
-            expect(apart).toBe(true);
+            if (!apart) overlaps++;
           }),
         );
       }
     }
+    expect({ touches, overlaps }).toEqual({ touches: 0, overlaps: 0 });
     expect(shown).toBeGreaterThan(200);
   });
 });
