@@ -19,13 +19,9 @@
  *   - Zip64 — supported for the central directory record (Apple
  *     exports easily push past the 4 GB limit on multi-year accounts).
  *
- * v1.32.1 (issue #588) moved the member extraction from a synchronous
- * whole-buffer `inflateRawSync()` onto a streamed inflate pipeline.
- * (issue #775) finishes the job for the archive itself: the extractor
- * used to `readFileSync()` the ENTIRE `export.zip` into one Buffer —
- * hundreds of MB resident for the whole unpack phase on a real
- * multi-year export, on top of everything else the worker holds. The
- * archive is now read through a file handle: the EOCD is located in a
+ * Members are inflated as a stream (issue #588), and the archive itself is
+ * never held in memory (issue #775; a multi-year export is hundreds of MB).
+ * It is read through a file handle: the EOCD is located in a
  * bounded tail read (≤ 64 KiB + 22 bytes), the central directory is
  * read as one size-capped slice, and the member bytes flow through a
  * byte-range `createReadStream` → inflate → byte-cap → file pipeline.
@@ -50,6 +46,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
+import {
+  checkedHealthConnectDbEntry,
+  MAX_COMPRESSION_RATIO,
+  MAX_HEALTH_CONNECT_DB_BYTES,
+} from "./health-connect/db-member";
+
 /** Signature bytes for the End-Of-Central-Directory record. */
 const EOCD_SIGNATURE = 0x06054b50;
 const ZIP64_EOCD_LOCATOR = 0x07064b50;
@@ -65,16 +67,6 @@ const LOCAL_FILE_HEADER = 0x04034b50;
  * crafted) refuse the inflate before it OOMs the process.
  */
 const MAX_DECOMPRESSED_BYTES = 8 * 1024 * 1024 * 1024;
-/**
- * Pre-flight refusal threshold for the central-directory's advertised
- * ratio. Legitimate Apple Health XML compresses at maybe 10–20× under
- * DEFLATE; anything claiming a 200× expansion is a synthesized bomb.
- * This is a coarse signal — the byte-counting cap on the streamed
- * inflate output (`streamEntryToFile()` below) is the load-bearing
- * defence.
- */
-const MAX_COMPRESSION_RATIO = 200;
-
 /**
  * Floor for the output cap of a small member. The ratio cap alone would
  * refuse a tiny, legitimately very compressible export; below this many
@@ -320,39 +312,10 @@ export async function extractExportXml(
   }
 }
 
-/** The one member of a Health Connect export ZIP the importer reads. */
-export const HEALTH_CONNECT_DB_MEMBER = "health_connect_export.db";
-
-/**
- * Ceiling on the extracted Health Connect database. The export is a byte copy
- * of the phone's own database; years of minute-by-minute heart rate from a
- * watch put it in the hundreds of megabytes, and 4 GiB leaves room for that
- * while keeping a forged archive from filling the temp directory.
- */
-export const MAX_HEALTH_CONNECT_DB_BYTES = 4 * 1024 * 1024 * 1024;
-
 /** Where the Health Connect database landed. */
 export interface HealthConnectUnzipResult {
   dbPath: string;
   dbBytes: number;
-}
-
-/**
- * Find `health_connect_export.db` among the archive's members. The Health
- * Connect app writes it as the archive's single entry; any folder in front of
- * it (an archive repacked on a computer) is tolerated.
- */
-export function selectHealthConnectDbEntry<T extends { fileName: string }>(
-  entries: readonly T[],
-): T | null {
-  return (
-    entries.find(
-      (e) =>
-        !e.fileName.startsWith("__MACOSX/") &&
-        !e.fileName.endsWith("/") &&
-        baseName(e.fileName).toLowerCase() === HEALTH_CONNECT_DB_MEMBER,
-    ) ?? null
-  );
 }
 
 /**
@@ -367,7 +330,6 @@ export async function extractHealthConnectDb(
   archivePath: string,
   options: { maxBytes?: number } = {},
 ): Promise<HealthConnectUnzipResult> {
-  const maxBytes = options.maxBytes ?? MAX_HEALTH_CONNECT_DB_BYTES;
   const handle = await open(archivePath, "r");
   try {
     const fileSize = Number((await handle.stat()).size);
@@ -375,36 +337,7 @@ export async function extractHealthConnectDb(
       throw new Error("Archive is too large to address safely");
     }
     const entries = await readCentralDirectoryFromFile(handle, fileSize);
-    const entry = selectHealthConnectDbEntry(entries);
-    if (!entry) {
-      throw new Error(
-        `not_health_connect: the archive has no ${HEALTH_CONNECT_DB_MEMBER} member — is this a Health Connect export?`,
-      );
-    }
-    if (entry.compressionMethod !== 0 && entry.compressionMethod !== 8) {
-      throw new Error(
-        `Unsupported ZIP compression method ${entry.compressionMethod}` +
-          ` for ${HEALTH_CONNECT_DB_MEMBER} (expected 0=stored or 8=deflate)`,
-      );
-    }
-    if (entry.uncompressedSize > maxBytes) {
-      throw new Error(
-        `too_large: ${HEALTH_CONNECT_DB_MEMBER} declares ${entry.uncompressedSize} bytes` +
-          ` — refusing to extract (cap is ${maxBytes} bytes).`,
-      );
-    }
-    if (
-      entry.compressedSize > 0 &&
-      entry.uncompressedSize / entry.compressedSize > MAX_COMPRESSION_RATIO
-    ) {
-      throw new Error(
-        // eslint-disable-next-line healthlog/no-unlocalised-decimal -- zero fraction digits: a whole ratio, no decimal mark to localise
-        `${HEALTH_CONNECT_DB_MEMBER} advertises a ${(
-          entry.uncompressedSize / entry.compressedSize
-        ).toFixed(0)}× compression ratio (cap is ${MAX_COMPRESSION_RATIO}×)` +
-          " — refusing as a suspected zip bomb.",
-      );
-    }
+    const entry = checkedHealthConnectDbEntry(entries, options.maxBytes);
     const dbPath = join(
       tmpdir(),
       `healthlog-hc-import-${randomBytes(12).toString("hex")}.db`,
@@ -415,7 +348,7 @@ export async function extractHealthConnectDb(
       fileSize,
       entry,
       dbPath,
-      maxBytes,
+      options.maxBytes ?? MAX_HEALTH_CONNECT_DB_BYTES,
     );
     return { dbPath, dbBytes };
   } finally {
@@ -565,29 +498,31 @@ function validateCentralDirectoryBounds(
 }
 
 /**
- * Walk the ZIP central directory of a fully-buffered archive and return
- * one descriptor per member. Kept as a Buffer-based API for unit tests
- * and small in-memory archives; the production extraction path reads
- * the directory through a file handle instead of buffering the archive.
+ * One descriptor per member of an archive held in memory from byte `start` on
+ * (0: the whole of it). Throws when the directory begins before `start`.
  */
-export function readCentralDirectory(buf: Buffer): CentralDirectoryEntry[] {
+export function readCentralDirectory(
+  buf: Buffer,
+  start = 0,
+): CentralDirectoryEntry[] {
   const eocdOffset = locateEocd(buf);
   if (eocdOffset === -1) {
     throw new Error("Could not locate ZIP End-Of-Central-Directory record");
   }
-
-  // The whole archive is in `buf`, so absolute-offset reads are slices.
-  const resolved = resolveEocdSync(buf, eocdOffset);
-  validateCentralDirectoryBounds(resolved, buf.length);
-  const centralDir = buf.subarray(
-    resolved.centralDirOffset,
-    resolved.centralDirOffset + resolved.centralDirSize,
-  );
+  const resolved = resolveEocdSync(buf, eocdOffset, start);
+  validateCentralDirectoryBounds(resolved, start + buf.length);
+  const at = resolved.centralDirOffset - start;
+  if (at < 0) throw new Error("ZIP central directory is not in the buffer");
+  const centralDir = buf.subarray(at, at + resolved.centralDirSize);
   return parseCentralDirectory(centralDir, resolved.entryCount);
 }
 
-/** Synchronous EOCD/Zip64 resolution over a fully-buffered archive. */
-function resolveEocdSync(buf: Buffer, eocdOffset: number): EocdSummary {
+/** Synchronous EOCD/Zip64 resolution over an archive's end from `start` on. */
+function resolveEocdSync(
+  buf: Buffer,
+  eocdOffset: number,
+  start: number,
+): EocdSummary {
   let centralDirSize = buf.readUInt32LE(eocdOffset + 12);
   let centralDirOffset = buf.readUInt32LE(eocdOffset + 16);
   let entryCount = buf.readUInt16LE(eocdOffset + 10);
@@ -604,7 +539,8 @@ function resolveEocdSync(buf: Buffer, eocdOffset: number): EocdSummary {
     ) {
       throw new Error("Zip64 sentinels present but Zip64 locator missing");
     }
-    const zip64EocdOffset = Number(buf.readBigUInt64LE(locatorOffset + 8));
+    const zip64EocdOffset =
+      Number(buf.readBigUInt64LE(locatorOffset + 8)) - start;
     if (buf.readUInt32LE(zip64EocdOffset) !== ZIP64_EOCD_RECORD) {
       throw new Error("Zip64 EOCD record signature mismatch");
     }

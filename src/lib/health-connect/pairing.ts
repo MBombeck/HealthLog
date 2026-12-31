@@ -34,15 +34,14 @@ const DAY_MS = 86_400_000;
  * was paired with lives, neither revoked nor expired. The token, not the row,
  * is what lets the phone in, so a device whose token was revoked in the token
  * list or ran out on a lost phone is no connection and has no stall to tell.
+ * This kind of token always has an end (`mayLackExpiry`), so one without a
+ * date is refused at sync and is no pairing either.
  */
 export function pairedDeviceWhere(now: Date) {
   return {
     platform: HC_DEVICE_PLATFORM,
     apiToken: {
-      is: {
-        revoked: false,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
+      is: { revoked: false, expiresAt: { gt: now } },
     },
   } satisfies Prisma.DeviceWhereInput;
 }
@@ -55,7 +54,13 @@ export function unpairedDeviceWhere(now: Date) {
       { apiTokenId: null },
       {
         apiToken: {
-          is: { OR: [{ revoked: true }, { expiresAt: { lte: now } }] },
+          is: {
+            OR: [
+              { revoked: true },
+              { expiresAt: null },
+              { expiresAt: { lte: now } },
+            ],
+          },
         },
       },
     ],

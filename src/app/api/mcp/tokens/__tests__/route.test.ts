@@ -111,7 +111,7 @@ describe("POST /api/mcp/tokens — app token (Bearer)", () => {
     tokenHash: "hash(hlk_app)",
     permissions: ["*"],
     lastUsedAt: null,
-    expiresAt: null,
+    expiresAt: new Date("2099-01-01T00:00:00Z"),
     createdAt: new Date(),
     revoked: false,
     mcpConnectionId: null,

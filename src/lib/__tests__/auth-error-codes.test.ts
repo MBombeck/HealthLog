@@ -158,7 +158,7 @@ describe("auth failures carry a machine-readable errorCode", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: true,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
 
     const { body } = await envelopeFor(() => requireAuth());
@@ -176,7 +176,7 @@ describe("auth failures carry a machine-readable errorCode", () => {
       userId: "user-1",
       permissions: ["something:else"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
 
     const { status, body } = await envelopeFor(() =>
@@ -195,7 +195,7 @@ describe("auth failures carry a machine-readable errorCode", () => {
       userId: "user-1",
       permissions: ["health:read"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
 
     const { status, body } = await envelopeFor(() => requireAuth());

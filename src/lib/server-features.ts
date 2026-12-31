@@ -124,6 +124,7 @@ export const SERVER_FEATURES = [
   "labs.marker-units",
   "medication.topical",
   "mental-health.wording",
+  "medication.intake-edit-dose",
   "medication.dose-history-earlier-slots",
   "health-connect.pair-link",
   "mutations.create-retry",
@@ -132,6 +133,7 @@ export const SERVER_FEATURES = [
   "workouts.surfing-climbing",
   "auth.session-ends-at",
   "nutrients.water-set-zero",
+  "clinical-records.vital-signs",
 ] as const;
 
 export type ServerFeature = (typeof SERVER_FEATURES)[number];
@@ -328,6 +330,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "POST /api/workouts/batch APPLE_HEALTH entries take heartRateZones { source: system | user | app, zones: [{ zone, lowBpm?, highBpm?, seconds }] } with 3 to 9 zones, and GET /api/workouts/{id} returns them in the same shape, null without. A re-post attaches them to a stored workout that has none (enriched); invalid ones are left out, the workout is stored and its entry carries reason invalid_heart_rate_zones. Show them in place of zones when present.",
   "medication.slot-dose":
     "slotDose { dose, units, unit, differs, ambiguous } on every row of GET /api/medications/intake?scope=today, on every row and earlierSlots entry of GET /api/medications/{id}/dose-history and on complianceDisplay.currentDose, and nextDose beside nextDueAt on the medication list and detail: the amount of the plan the slot belongs to, by the plan's own weekday, interval, cycle and validity. dose, units and unit null with differs true: another amount than today's, point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today list, and in intake on the dose history.",
+  "medication.intake-edit-dose":
+    "PUT /api/medications/{id}/intake/{eventId} takes doseTaken, the amount of a taken dose (free text, 1 to 50 characters): null takes it off, absent keeps it. It changes no stock. A server without the key ignores the field and answers 200, so offer the field only with it.",
   "medication.dose-history-earlier-slots":
     "GET /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is absent.",
   "care.treatment-series-conditions":
@@ -364,6 +368,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "A meal deleted through deletes of POST /api/nutrition/meals/batch comes back when the same source sends it again: it answers updated with its old id, instead of skipped deleted. A meal deleted in HealthLog (DELETE /api/nutrition/meals/{id}) still answers skipped deleted for good. Meals deleted through deletes before the server kept the origin come back too where its audit log proves who deleted them.",
   "nutrition.meal-replaces":
     "Every result of POST /api/nutrition/meals/batch but skipped carries state, an opaque name for what the meal now holds, and an entry takes an optional replaces: the state this device last got for the meal, a list of up to four when an answer got lost, or null when it holds none. An entry that would take a nutrient or part of one out of the stored meal answers skipped with reason would_lose_nutrients unless it names the stored state; settled for the device, which neither sends it again nor remembers it as sent. Without the field an entry replaces the meal whole and the reason never comes.",
+  "clinical-records.vital-signs":
+    "POST /api/labs/fhir-batch takes recordType: vital_sign on a record, for HKClinicalTypeIdentifierVitalSignRecord, and stores it as measurements of the source CLINIC. Beside inserted, duplicate, skipped and failed it answers updated (a corrected record replaced its earlier version) and removed (a withdrawn one), and externalIds, the ids to send to DELETE /api/measurements/by-external-ids with source CLINIC when HealthKit reports the record deleted. A server without the key reads the record as a lab result (skipped, not_lab) and refuses source on the delete with 422.",
   "measurements.stats-deletion-computed-at":
     "DELETE /api/measurements/by-external-ids takes an optional computedAt (ISO 8601): when the phone found the stats: rows of the list empty. A stats: total or heart-rate window sent later with an earlier computedAt answers skipped with reason stale instead of bringing the row back, and a row computed after it is not deleted. Without the key the field is refused with 422.",
   "nutrients.computed-at":

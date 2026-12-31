@@ -33,6 +33,7 @@ import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { formatDose } from "@/lib/medications/format-dose";
 import { cn } from "@/lib/utils";
 
 import {
@@ -64,6 +65,7 @@ export interface LedgerRowHandlers {
     takenAt: string | null;
     skipped: boolean;
     scheduledFor: string | null;
+    doseTaken: string | null;
   }) => void;
   /** Delete the row's intake at once; the toast carries the undo. */
   onDelete: (intake: DeletedIntakeSnapshot) => void;
@@ -78,6 +80,8 @@ export interface LedgerDose {
   row: LedgerRow;
   /** "Fri, 27 Nov" or "Fri, 27 Nov, 08:00". */
   title: string;
+  /** The one dose of the plan, as stored; absent when its plans differ. */
+  plannedDose?: string;
   /** Absent for a day that cannot be opened (a planned future day). */
   onOpenDay?: () => void;
 }
@@ -130,8 +134,8 @@ export function doseActionsOf(
  * was taken when it is not the planned time, the dose when it is not the
  * planned one, and that a take is pinned to its slot.
  */
-function useDeviation(row: LedgerRow): string | null {
-  const { t } = useTranslations();
+function useDeviation({ row, plannedDose }: LedgerDose): string | null {
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const intake = row.intake;
   const parts: string[] = [];
@@ -143,9 +147,11 @@ function useDeviation(row: LedgerRow): string | null {
       parts.push(t("medications.detail.verlauf.takenAt", { time: taken }));
     }
   }
-  if (intake?.doseTaken) {
+  if (intake?.doseTaken && intake.doseTaken !== plannedDose) {
     parts.push(
-      t("medications.detail.verlauf.doseTaken", { dose: intake.doseTaken }),
+      t("medications.detail.verlauf.doseTaken", {
+        dose: formatDose(intake.doseTaken, t, locale),
+      }),
     );
   }
   if (row.kind === "slot" && row.pinned) {
@@ -166,7 +172,7 @@ export function LedgerDoseRow({
   const { t } = useTranslations();
   const { row } = dose;
   const state = doseStateOfHistoryRow(row);
-  const meta = useDeviation(row);
+  const meta = useDeviation(dose);
   // On time is the rule: a check, its word for a screen reader only. Every
   // other state is the exception and says its word.
   const onTime =
@@ -313,6 +319,7 @@ export function LedgerDoseActions({
             takenAt: ownIntake.takenAt,
             skipped: ownIntake.skipped,
             scheduledFor: ownIntake.scheduledFor,
+            doseTaken: ownIntake.doseTaken ?? null,
           }),
         ),
       };

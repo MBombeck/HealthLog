@@ -47,7 +47,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { useTranslations } from "@/lib/i18n/context";
+import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import {
@@ -59,6 +59,7 @@ import {
   GLP1_DRUGS,
   type Glp1DrugId,
 } from "@/lib/medications/glp1-knowledge";
+import { doseHistory, type DoseHistory } from "@/lib/medications/dose-on-day";
 import { parseDoseMg } from "@/lib/medications/dose-string";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
 import { MedicationDetailSection } from "@/components/medications/medication-detail-section";
@@ -127,6 +128,8 @@ interface IntakeEvent {
   takenAt: string | null;
   skipped: boolean;
   scheduledFor: string;
+  /** The amount written with the dose; null when none was. */
+  doseTaken?: string | null;
 }
 
 interface DoseChange {
@@ -214,18 +217,19 @@ export function DrugLevelChart({ medication, asOf }: DrugLevelChartProps) {
   // safe way to pin the curve for snapshot tests.
   const now = useMemo(() => asOf ?? new Date(), [asOf]);
 
+  const timeZone = useDisplayTimezone();
   const doses = useMemo<DoseEvent[]>(() => {
     if (!drugId || !intakeEnvelope?.events) return [];
-    const dchg = details?.doseChanges ?? [];
+    const history = doseHistory(details?.doseChanges ?? [], timeZone, null);
     const fallbackMg = parseDoseMg(medication.dose);
     return intakeEnvelope.events
       .filter((ev) => !ev.skipped && ev.takenAt)
       .map((ev) => ({
         takenAt: new Date(ev.takenAt as string),
-        doseMg: resolveDoseMg(ev.takenAt as string, dchg, fallbackMg),
+        doseMg: resolveDoseMg(ev, history, fallbackMg),
       }))
       .filter((d) => Number.isFinite(d.doseMg) && d.doseMg > 0);
-  }, [drugId, intakeEnvelope, details, medication.dose]);
+  }, [drugId, intakeEnvelope, details, medication.dose, timeZone]);
 
   // ── Section header always renders so the parent's "Estimated drug
   //    level" anchor stays stable; the body switches between gated /
@@ -519,29 +523,24 @@ function ChartBody({
 export { parseDoseMg };
 
 /**
- * Resolve the dose in mg that applied at `takenAt` by walking the
- * dose-change history. The catalog row with the latest
- * `effectiveFrom ≤ takenAt` wins; intakes before any row fall back
- * to the medication's headline `dose` string.
+ * The amount of one dose in mg: what was written with it, else the step of the
+ * dose history that applied that day, else the medication's own dose.
+ *
+ * Falling back to today's dose is right here and nowhere else. The curve is a
+ * sum over all injections, so a dose left out as unknown would count as not
+ * injected and draw the level far too low, or no curve at all for a person who
+ * recorded only a later step. The apps draw it the same way.
  *
  * Exported for the unit test.
  */
 export function resolveDoseMg(
-  takenAtIso: string,
-  doseChanges: readonly DoseChange[],
-  fallbackMg: number,
+  intake: Pick<IntakeEvent, "takenAt" | "doseTaken">,
+  history: DoseHistory<DoseChange>,
+  ownMg: number,
 ): number {
-  const takenAtMs = Date.parse(takenAtIso);
-  if (!Number.isFinite(takenAtMs)) return fallbackMg;
-  let bestValue = fallbackMg;
-  let bestStart = -Infinity;
-  for (const change of doseChanges) {
-    const startMs = Date.parse(change.effectiveFrom);
-    if (!Number.isFinite(startMs)) continue;
-    if (startMs <= takenAtMs && startMs > bestStart) {
-      bestStart = startMs;
-      bestValue = change.doseValue;
-    }
-  }
-  return bestValue;
+  // "1 pen" is an amount too, but not one in mg.
+  const written = intake.doseTaken ?? "";
+  if (/\d\s*mg\b/i.test(written)) return parseDoseMg(written);
+  const step = intake.takenAt ? history.at(new Date(intake.takenAt)) : null;
+  return step?.doseValue ?? ownMg;
 }

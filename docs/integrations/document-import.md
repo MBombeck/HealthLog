@@ -36,7 +36,8 @@ cannot list, open, download, change or delete a document, cannot use the AI
 features, and cannot create another token. When it uploads a file it gets
 back only whether the file was stored, not the title or anything else about
 your vault. You can revoke it at any time under **Settings > API & tokens >
-API Tokens**. It expires after a year unless you revoke it sooner.
+API Tokens**. It expires after a year unless you choose another lifetime when
+you create it, **No expiry** included.
 
 ## 2. New documents from Paperless-ngx (workflow)
 

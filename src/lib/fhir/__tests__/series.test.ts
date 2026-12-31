@@ -223,6 +223,13 @@ describe("measurementSeriesObservation", () => {
       null,
     )!;
     expect(own.device).toBeUndefined();
+    const clinic = measurementSeriesObservation(
+      { ...base, source: "CLINIC", externalSourceVersion: "2026-03-02" },
+      "mg/dL",
+      null,
+    )!;
+    expect(clinic.performer).toEqual([{ display: "Clinic" }]);
+    expect(clinic.device).toBeUndefined();
   });
 
   it("codes blood ketones as beta-hydroxybutyrate in blood (#1367)", () => {

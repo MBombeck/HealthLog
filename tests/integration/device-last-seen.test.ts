@@ -49,6 +49,7 @@ async function seed(): Promise<void> {
       name: "iPhone",
       tokenHash: "hash-access-phone",
       permissions: ["*"],
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   await prisma.apiToken.create({
@@ -58,6 +59,7 @@ async function seed(): Promise<void> {
       name: "script",
       tokenHash: "hash-access-unlinked",
       permissions: ["*"],
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   await prisma.refreshToken.create({

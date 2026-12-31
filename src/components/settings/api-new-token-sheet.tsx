@@ -101,8 +101,9 @@ async function mint(kind: MintKind, body: string): Promise<Response> {
   }
 }
 
-/** Expiry choices in days; the routes accept 1 to 365. */
+/** Expiry choices in days; the routes accept 1 to 365, or null for none. */
 const EXPIRY_DAYS = [30, 90, 180, 365] as const;
+const NO_EXPIRY = "none";
 
 /** "More": at most two sentences, opened on tap. */
 function MoreInfo({ children, label }: { children: string; label: string }) {
@@ -139,7 +140,7 @@ export function NewTokenSheet({
   const recentProof = useRecentProof();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<MintKind>("measurements");
-  const [days, setDays] = useState<number>(365);
+  const [days, setDays] = useState<number | null>(365);
   const [mirror, setMirror] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -286,8 +287,8 @@ function NewTokenFields({
   onName: (value: string) => void;
   kind: MintKind;
   onKind: (value: MintKind) => void;
-  days: number;
-  onDays: (value: number) => void;
+  days: number | null;
+  onDays: (value: number | null) => void;
   mirror: boolean;
   onMirror: (value: boolean) => void;
   error: string | null;
@@ -341,8 +342,10 @@ function NewTokenFields({
       >
         <NativeSelect
           id={`${formId}-expiry`}
-          value={String(days)}
-          onChange={(e) => onDays(Number(e.target.value))}
+          value={days === null ? NO_EXPIRY : String(days)}
+          onChange={(e) =>
+            onDays(e.target.value === NO_EXPIRY ? null : Number(e.target.value))
+          }
         >
           {EXPIRY_DAYS.map((value) => (
             <option key={value} value={value}>
@@ -353,6 +356,7 @@ function NewTokenFields({
                   })}
             </option>
           ))}
+          <option value={NO_EXPIRY}>{t("settings.tokenList.noExpiry")}</option>
         </NativeSelect>
       </FieldGroup>
       {kind === "measurements" ? (

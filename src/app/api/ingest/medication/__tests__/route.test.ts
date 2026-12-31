@@ -120,7 +120,7 @@ beforeEach(() => {
     userId: "user-1",
     permissions: ["*"],
     revoked: false,
-    expiresAt: null,
+    expiresAt: new Date("2099-01-01T00:00:00Z"),
     lastUsedAt: null,
   } as never);
   vi.mocked(prisma.auditLog.create).mockResolvedValue({} as never);
@@ -246,7 +246,7 @@ describe("POST /api/ingest/medication — slot attribution + convergence (v1.16.
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       lastUsedAt: null,
     } as never);
     vi.mocked(prisma.apiToken.update).mockResolvedValue({} as never);
@@ -580,7 +580,7 @@ describe("POST /api/ingest/medication — the rate-limit bucket", () => {
         userId: "user-1",
         permissions: ["*"],
         revoked: false,
-        expiresAt: null,
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         lastUsedAt: null,
       } as never)
       .mockResolvedValueOnce({
@@ -588,7 +588,7 @@ describe("POST /api/ingest/medication — the rate-limit bucket", () => {
         userId: "user-1",
         permissions: ["*"],
         revoked: false,
-        expiresAt: null,
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
         lastUsedAt: null,
       } as never);
 
