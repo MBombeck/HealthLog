@@ -28,3 +28,11 @@ describe("full-height pages follow the visible height", () => {
     },
   );
 });
+
+describe("floating panels stay on the screen", () => {
+  it("scrolls a popover that is taller than the room beside its trigger", () => {
+    const file = read("components/ui/popover.tsx");
+    expect(file).toContain("max-h-(--radix-popover-content-available-height)");
+    expect(file).toContain("overflow-y-auto");
+  });
+});

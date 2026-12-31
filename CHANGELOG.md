@@ -132,6 +132,7 @@
 ### Fixed
 
 - The Coach's text field stays above the bottom bar on a small phone and on a phone held sideways. With a conversation open it was behind the bar and could not be scrolled into view.
+- Lists and calendars that open beside a button scroll when they are taller than the screen. On a phone held sideways, the lower half of the metric lists in Insights could not be reached.
 - A medication counted from the last dose, such as a weekly injection, no longer asks again for the dose you just took. Skipped in the morning and taken the same evening, or recorded late for the open dose, it came back as the next dose, overdue at the minute you took it, and later counted as missed. Doses already recorded read right after the update.
 - A dose of such a medication that was taken or skipped leaves today's list at once. It stayed there as due until midnight, and the dashboard counted it as not taken.
 - A skipped or missed dose of such a medication says so in the history. The app told it as an extra dose taken. A dose that was taken or skipped no longer shows as missed as well, also in the seizure report and the adherence figures, and doses already recorded read right after the update.
