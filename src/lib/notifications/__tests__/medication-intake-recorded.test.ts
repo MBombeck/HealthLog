@@ -10,6 +10,7 @@ import {
   recordedEventOf,
   reopenedEventOf,
   REOPENED_WINDOW_MS,
+  type DoseEvent,
 } from "../medication-intake-recorded";
 
 const AS_OF = new Date("2026-11-21T07:12:03.000Z");
@@ -22,10 +23,20 @@ const ROW = {
   skipped: false,
 };
 
+/** The push of a dose that answers the slot at its stored time. */
+const pushOf = ({ row, outcome, takenVia }: DoseEvent) => ({
+  medicationId: row.medicationId,
+  intakeId: row.id,
+  slotInstant: row.scheduledFor as Date | null,
+  outcome,
+  takenAt: outcome === "taken" ? row.takenAt : null,
+  takenVia,
+});
+
 describe("MEDICATION_INTAKE_RECORDED", () => {
   it("is a passive, mutable alert per medication thread with the slot fields", () => {
     const event = recordedEventOf(ROW, "INTEGRATION")!;
-    const payload = intakeRecordedPayload(event, "en", AS_OF) as {
+    const payload = intakeRecordedPayload(pushOf(event), "en", AS_OF) as {
       aps: Record<string, unknown> & { alert: { title: string; body: string } };
     } & Record<string, unknown>;
     expect(payload.aps["mutable-content"]).toBe(1);
@@ -50,11 +61,23 @@ describe("MEDICATION_INTAKE_RECORDED", () => {
       { ...ROW, takenAt: null, skipped: true },
       "TELEGRAM",
     )!;
-    const payload = intakeRecordedPayload(event, "de", AS_OF);
+    const payload = intakeRecordedPayload(pushOf(event), "de", AS_OF);
     expect(payload).toMatchObject({
       outcome: "skipped",
       takenAt: null,
       takenVia: null,
+    });
+  });
+
+  it("names no slot for an additional take", () => {
+    const event = {
+      ...pushOf(recordedEventOf(ROW, "WEB")!),
+      slotInstant: null,
+    };
+    expect(intakeRecordedPayload(event, "en", AS_OF)).toMatchObject({
+      slotInstant: null,
+      intakeId: "evt-1",
+      outcome: "taken",
     });
   });
 
@@ -65,15 +88,8 @@ describe("MEDICATION_INTAKE_RECORDED", () => {
   it("announces an undone dose as reopened, with no take and a neutral text", () => {
     const now = new Date("2026-11-21T09:00:00.000Z");
     const event = reopenedEventOf(ROW, null, now)!;
-    expect(event).toEqual({
-      medicationId: "med-1",
-      intakeId: "evt-1",
-      slotInstant: ROW.scheduledFor,
-      outcome: "reopened",
-      takenAt: null,
-      takenVia: null,
-    });
-    const payload = intakeRecordedPayload(event, "en", AS_OF) as {
+    expect(event).toEqual({ row: ROW, outcome: "reopened", takenVia: null });
+    const payload = intakeRecordedPayload(pushOf(event), "en", AS_OF) as {
       aps: Record<string, unknown> & { alert: { title: string; body: string } };
     } & Record<string, unknown>;
     expect(payload).toMatchObject({
@@ -117,7 +133,7 @@ describe("MEDICATION_INTAKE_RECORDED", () => {
           scheduledFor: new Date("2026-11-21T08:00:00.000Z"),
         },
         now,
-      )?.slotInstant,
+      )?.row.scheduledFor,
     ).toEqual(ROW.scheduledFor);
     // Past the app's horizon nothing is sent.
     expect(

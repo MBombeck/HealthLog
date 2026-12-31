@@ -28,6 +28,8 @@ export async function loadPlanRows(
   medications: readonly (Parameters<typeof mixesRollingPlans>[0] & {
     id: string;
   })[],
+  /** An intake row to read as if it were not there. */
+  without?: readonly string[],
 ): Promise<Map<string, PlanRow[]>> {
   const ids = medications.filter(mixesRollingPlans).map((m) => m.id);
   if (ids.length === 0) return new Map();
@@ -36,6 +38,7 @@ export async function loadPlanRows(
       userId,
       medicationId: { in: ids },
       deletedAt: null,
+      ...(without && { id: { notIn: [...without] } }),
       OR: [{ takenAt: { not: null } }, { skipped: true }],
     },
     select: {

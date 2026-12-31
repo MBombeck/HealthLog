@@ -213,7 +213,7 @@ const WINDOW_INTAKE_SELECT = {
   autoRecorded: true,
 } satisfies Prisma.MedicationIntakeEventSelect;
 
-type WindowIntake = Prisma.MedicationIntakeEventGetPayload<{
+export type WindowIntake = Prisma.MedicationIntakeEventGetPayload<{
   select: typeof WINDOW_INTAKE_SELECT;
 }>;
 
@@ -416,8 +416,10 @@ export async function loadDoseLedger(input: {
   to: Date;
   now: Date;
   assumeTaken?: readonly Date[];
+  /** Read `row` in place of the rows `ids`, or as if they were not there. */
+  instead?: { ids: readonly string[]; row: WindowIntake | null };
 }): Promise<DoseLedger> {
-  if (!input.assumeTaken?.length) {
+  if (!input.assumeTaken?.length && !input.instead) {
     const ledgers = await loadDoseLedgers({
       userId: input.userId,
       userTz: input.userTz,
@@ -430,14 +432,16 @@ export async function loadDoseLedger(input: {
     readWindowIntakesBatch(input.userId, [
       { medicationId: input.medication.id, from: input.from },
     ]),
-    loadPlanRows(prisma, input.userId, [input.medication]),
+    loadPlanRows(prisma, input.userId, [input.medication], input.instead?.ids),
   ]);
   const recorded = answers.get(input.medication.id);
   const read = reads.get(input.medication.id) ?? {
     events: [],
     anchorBefore: null,
   };
-  const assumed: WindowIntake[] = input.assumeTaken.map((at, i) => ({
+  const events = read.events.filter((e) => !input.instead?.ids.includes(e.id));
+  const taken = input.assumeTaken ?? [];
+  const assumed: WindowIntake[] = taken.map((at, i) => ({
     id: `assumed-${i}`,
     medicationId: input.medication.id,
     scheduledFor: at,
@@ -449,13 +453,33 @@ export async function loadDoseLedger(input: {
     source: "WEB",
     autoRecorded: false,
   }));
+  if (input.instead?.row) assumed.push(input.instead.row);
+  const lastTake = lastTakeIn({ ...read, events: [...events, ...assumed] });
+  const anchorOf =
+    input.instead &&
+    (await loadRollingAnchors(prisma, {
+      userId: input.userId,
+      userTz: input.userTz,
+      medications: [
+        {
+          id: input.medication.id,
+          ...medicationWindow(input.medication),
+          oneShot: input.medication.oneShot,
+          createdAt: input.medication.createdAt,
+          schedules: dueSchedules(input.medication),
+        },
+      ],
+      lastIntakeAt: () => lastTake,
+      without: input.instead.ids,
+    }));
   return composeDoseLedger({
     medication: input.medication,
     userTz: input.userTz,
     from: input.from,
     to: input.to,
     now: input.now,
-    events: [...read.events, ...assumed],
+    rollingAnchor: anchorOf?.(input.medication.id),
+    events: [...events, ...assumed],
     answers: recorded && [...recorded, ...assumed],
     anchorBefore: read.anchorBefore,
   });

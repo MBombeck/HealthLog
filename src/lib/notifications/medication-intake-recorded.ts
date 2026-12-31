@@ -14,13 +14,14 @@
  * through the silent intake sync only.
  *
  * Wire (APNs): `apns-push-type: alert`, priority 5, `apns-collapse-id` per
- * slot, `aps.mutable-content: 1`, `aps.interruption-level: passive`,
+ * slot (per intake when it answers none), `aps.mutable-content: 1`, `aps.interruption-level: passive`,
  * `aps.thread-id` per medication, and a neutral localised alert with no
  * medication name, like every medication push without a name. Custom keys
  * beside `aps`: `eventType`, `medicationId`, `intakeId`, `slotInstant`,
  * `outcome` (`taken` | `skipped` | `reopened`), `takenAt` and `takenVia`
  * (both null on a skip and on `reopened`), and `asOf`, the server instant
- * the outcome was recorded. The sealed envelope carries the same fields in
+ * the outcome was recorded. `slotInstant` is the slot the dose answers, and
+ * null on an additional take (`intakeRecordedEventOf`). The sealed envelope carries the same fields in
  * `d`.
  *
  * `reopened` announces a slot that was taken or skipped and is open again:
@@ -58,31 +59,60 @@ import {
   sealedOutcome,
 } from "@/lib/push-relay/route-device";
 import {
+  answeredSlotOf,
+  type AnsweredDose,
+} from "@/lib/medications/answered-slot";
+import {
+  recordedCollapseId,
   sendSealedIntakeRecorded,
   type RecordedOutcome,
 } from "@/lib/push-relay/medication-pushes";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
+/** What a writer reports of a row it answered or opened again. */
+export interface DoseEvent {
+  /** The row as it was recorded; on `reopened` as it was before the undo. */
+  row: AnsweredDose;
+  outcome: RecordedOutcome;
+  takenVia: IntakeRecordedEvent["takenVia"];
+}
+
 /** The confirmation of a row that now records a take or a skip, else none. */
 export function recordedEventOf(
-  row: {
-    id: string;
-    medicationId: string;
-    scheduledFor: Date;
-    takenAt: Date | null;
-    skipped: boolean;
-  },
+  row: AnsweredDose,
   takenVia: NonNullable<IntakeRecordedEvent["takenVia"]>,
-): IntakeRecordedEvent | undefined {
+): DoseEvent | undefined {
   if (!row.skipped && row.takenAt === null) return undefined;
+  return {
+    row,
+    outcome: row.skipped ? "skipped" : "taken",
+    // A skip has no origin of a take (#191: null on a skip).
+    takenVia: row.skipped ? null : takenVia,
+  };
+}
+
+/**
+ * The push of a writer's event: it names the slot the dose answers by the
+ * dose ledger (`answered-slot.ts`), never the stored time of the row, which
+ * a phone would take for a slot. An additional take answers none and says so.
+ * A skip beside a dose already answered, and an undone dose whose slot is not
+ * open, leave nothing to say: the silent sync alone goes out.
+ */
+export async function intakeRecordedEventOf(
+  userId: string,
+  { row, outcome, takenVia }: DoseEvent,
+): Promise<IntakeRecordedEvent | null> {
+  const slotInstant = await answeredSlotOf(userId, row, {
+    reopened: outcome === "reopened",
+  });
+  if (outcome !== "taken" && !slotInstant) return null;
   return {
     medicationId: row.medicationId,
     intakeId: row.id,
-    slotInstant: row.scheduledFor,
-    outcome: row.skipped ? "skipped" : "taken",
-    takenAt: row.skipped ? null : row.takenAt,
-    // A skip has no origin of a take (#191: null on a skip).
-    takenVia: row.skipped ? null : takenVia,
+    slotInstant,
+    outcome,
+    takenAt: outcome === "taken" ? row.takenAt : null,
+    takenVia,
   };
 }
 
@@ -93,14 +123,6 @@ export function recordedEventOf(
  */
 export const REOPENED_WINDOW_MS = 36 * 3600_000;
 
-interface AnsweredRow {
-  id: string;
-  medicationId: string;
-  scheduledFor: Date;
-  takenAt: Date | null;
-  skipped: boolean;
-}
-
 /**
  * The `reopened` announcement of a slot that was answered and is not any
  * more: its row was deleted (`after` null), reverted to open, or moved to
@@ -109,10 +131,13 @@ interface AnsweredRow {
  * its event here (`src/__tests__/intake-write-sync-push-guard.test.ts`).
  */
 export function reopenedEventOf(
-  before: AnsweredRow,
-  after: { takenAt: Date | null; skipped: boolean; scheduledFor?: Date } | null,
+  before: AnsweredDose,
+  after:
+    | (Pick<AnsweredDose, "takenAt" | "skipped"> &
+        Partial<Pick<AnsweredDose, "id" | "scheduledFor">>)
+    | null,
   now: Date = new Date(),
-): IntakeRecordedEvent | undefined {
+): DoseEvent | undefined {
   if (before.takenAt === null && !before.skipped) return undefined;
   if (now.getTime() - before.scheduledFor.getTime() > REOPENED_WINDOW_MS) {
     return undefined;
@@ -123,11 +148,8 @@ export function reopenedEventOf(
   const stillAnswered = after && (after.takenAt !== null || after.skipped);
   if (stillAnswered && !moved) return undefined;
   return {
-    medicationId: before.medicationId,
-    intakeId: before.id,
-    slotInstant: before.scheduledFor,
+    row: stillAnswered && after.id ? { ...before, movedTo: after.id } : before,
     outcome: "reopened",
-    takenAt: null,
     takenVia: null,
   };
 }
@@ -138,7 +160,8 @@ const COALESCE_WINDOW_MS = 2_000;
 export interface IntakeRecordedEvent {
   medicationId: string;
   intakeId: string;
-  slotInstant: Date;
+  /** The slot it answers; null for an additional take, which answers none. */
+  slotInstant: Date | null;
   /** `reopened`: the slot was answered and is open again (undone). */
   outcome: RecordedOutcome;
   takenAt: Date | null;
@@ -163,7 +186,7 @@ interface Pending {
 const pending = new Map<string, Pending>();
 
 function slotKey(userId: string, event: IntakeRecordedEvent): string {
-  return `${userId}|${event.medicationId}|${event.slotInstant.toISOString()}`;
+  return `${userId}|${recordedCollapseId(event)}`;
 }
 
 /** Queue the confirmation of one slot's new outcome. Never throws. */
@@ -171,6 +194,8 @@ export function queueIntakeRecorded(input: {
   userId: string;
   event: IntakeRecordedEvent;
   originDeviceToken: string | null;
+  /** When the server recorded it. */
+  asOf?: Date;
 }): void {
   try {
     const key = slotKey(input.userId, input.event);
@@ -178,7 +203,7 @@ export function queueIntakeRecorded(input: {
     pending.set(key, {
       event: input.event,
       originDeviceToken: input.originDeviceToken,
-      asOf: new Date(),
+      asOf: input.asOf ?? new Date(),
     });
     if (queued) return;
     const timer = setTimeout(() => {
@@ -203,6 +228,47 @@ export function queueIntakeRecorded(input: {
       `medication_intake_recorded_queue_failed: ${message}`,
     );
   }
+}
+
+/** One user's events in the order they were written: an undo comes last. */
+const announcing = new Map<string, Promise<void>>();
+
+/**
+ * Tell the other devices what a write answered or opened again: the slot by
+ * the dose ledger, then the visible confirmation of it. `onReopened` gets the
+ * slots that are open again. Never throws.
+ */
+export function announceRecorded(input: {
+  userId: string;
+  events: readonly DoseEvent[];
+  originDeviceToken: string | null;
+  onReopened: (
+    doses: { medicationId: string; slotInstant: Date }[],
+  ) => Promise<void>;
+}): Promise<void> {
+  const { userId, events, originDeviceToken } = input;
+  const asOf = new Date();
+  const run = async () => {
+    for (const written of events) {
+      try {
+        const event = await intakeRecordedEventOf(userId, written);
+        if (!event) continue;
+        queueIntakeRecorded({ userId, event, originDeviceToken, asOf });
+        const { medicationId, slotInstant } = event;
+        if (event.outcome === "reopened" && slotInstant) {
+          await input.onReopened([{ medicationId, slotInstant }]);
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        getEvent()?.addWarning(`medication_intake_recorded_failed: ${message}`);
+      }
+    }
+  };
+  const turn = (announcing.get(userId) ?? Promise.resolve()).then(run);
+  announcing.set(userId, turn);
+  return turn.finally(() => {
+    if (announcing.get(userId) === turn) announcing.delete(userId);
+  });
 }
 
 /** Whether the owner gets the confirmation at all (see the module doc). */
@@ -249,7 +315,7 @@ export function intakeRecordedPayload(
     eventType: INTAKE_RECORDED_EVENT,
     medicationId: event.medicationId,
     intakeId: event.intakeId,
-    slotInstant: event.slotInstant.toISOString(),
+    slotInstant: event.slotInstant?.toISOString() ?? null,
     outcome: event.outcome,
     takenAt: event.takenAt?.toISOString() ?? null,
     takenVia: event.takenVia,
@@ -358,7 +424,7 @@ async function sendIntakeRecorded(userId: string, item: Pending) {
           device.apnsEnvironment === "production" ? "production" : "sandbox",
         pushType: "alert",
         priority: 5,
-        collapseId: `intake-${item.event.medicationId}-${item.event.slotInstant.getTime()}`,
+        collapseId: recordedCollapseId(item.event),
         payload,
       });
       if (result.ok) anyOk = true;

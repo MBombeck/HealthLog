@@ -35,7 +35,10 @@ import {
   queueMedicationIntakeSync,
   type IntakeSyncRequest,
 } from "@/lib/notifications/medication-intake-sync";
-import type { IntakeRecordedEvent } from "@/lib/notifications/medication-intake-recorded";
+import {
+  announceRecorded,
+  type DoseEvent,
+} from "@/lib/notifications/medication-intake-recorded";
 import { releaseReopenedDoseStarts } from "@/lib/push-relay/live-activity-settle";
 import {
   noteDataChanged,
@@ -46,33 +49,33 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
 export interface DoseChange extends IntakeSyncRequest {
   /** What changed: intake rows, or the medication itself. */
   scope: "intakes" | "medication";
+  /**
+   * The rows this write answered or opened again. The owner's other iOS
+   * devices get the visible confirmation of each, naming the slot it answers
+   * (`medication-intake-recorded.ts`).
+   */
+  recorded?: DoseEvent | readonly DoseEvent[];
 }
 
 export function afterDoseChange(change: DoseChange): void {
-  const { scope, ...sync } = change;
-  invalidateUserMedications(change.userId);
-  // A dose answered and open again may get its Live Activity back.
-  const reopened = (
-    change.recorded === undefined
-      ? []
-      : Array.isArray(change.recorded)
-        ? change.recorded
-        : [change.recorded]
-  ).filter((r: IntakeRecordedEvent) => r.outcome === "reopened");
-  if (reopened.length > 0) {
+  const { scope, recorded = [], ...sync } = change;
+  const { userId, originDeviceToken } = sync;
+  invalidateUserMedications(userId);
+  queueMedicationIntakeSync(sync);
+  const events = [recorded].flat();
+  if (events.length > 0) {
     fireAndForget(
       () =>
-        releaseReopenedDoseStarts(
-          change.userId,
-          reopened.map((r) => ({
-            medicationId: r.medicationId,
-            slotInstant: r.slotInstant,
-          })),
-        ),
-      { action: "medication.dose_start.release" },
+        announceRecorded({
+          userId,
+          events,
+          originDeviceToken: originDeviceToken ?? null,
+          // A dose answered and open again may get its Live Activity back.
+          onReopened: (doses) => releaseReopenedDoseStarts(userId, doses),
+        }),
+      { action: "notification.intake_recorded.announce" },
     );
   }
-  queueMedicationIntakeSync(sync);
   const domains: DataDomain[] =
     scope === "medication" ? ["intakes", "medications"] : ["intakes"];
   fireAndForget(

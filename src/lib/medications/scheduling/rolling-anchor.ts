@@ -125,6 +125,8 @@ export async function loadRollingAnchors(
     userTz: string;
     medications: readonly RollingAnchorMedication[];
     lastIntakeAt: (medicationId: string) => Date | null;
+    /** An intake row to read as if it were not there. */
+    without?: readonly string[];
   },
 ): Promise<(medicationId: string) => Date | null> {
   const { userId, userTz, lastIntakeAt } = input;
@@ -134,6 +136,7 @@ export async function loadRollingAnchors(
     where: {
       userId,
       deletedAt: null,
+      ...(input.without && { id: { notIn: [...input.without] } }),
       skipped: true,
       takenAt: null,
       autoMissed: false,

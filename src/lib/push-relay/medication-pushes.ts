@@ -69,7 +69,8 @@ export type RecordedOutcome = (typeof RECORDED_OUTCOMES)[number];
 export interface RecordedFields {
   medicationId: string;
   intakeId: string;
-  slotInstant: Date;
+  /** Null when the take answers no slot. */
+  slotInstant: Date | null;
   outcome: RecordedOutcome;
   takenAt: Date | null;
   /** Null on a skip and on `reopened`. */
@@ -79,6 +80,15 @@ export interface RecordedFields {
    * published test vectors predate it and build the envelope without.
    */
   asOf?: Date;
+}
+
+/** One confirmation per slot; a take on no slot replaces only its own. */
+export function recordedCollapseId(
+  event: Pick<RecordedFields, "medicationId" | "intakeId" | "slotInstant">,
+): string {
+  return event.slotInstant
+    ? `intake-${event.medicationId}-${event.slotInstant.getTime()}`
+    : `intake-${event.intakeId}`;
 }
 
 /** The sealed confirmation of one recorded dose. */
@@ -93,7 +103,7 @@ export function intakeRecordedMessage(
     data: {
       medicationId: event.medicationId,
       intakeId: event.intakeId,
-      slotInstant: event.slotInstant.toISOString(),
+      slotInstant: event.slotInstant?.toISOString() ?? null,
       outcome: event.outcome,
       takenAt: event.takenAt?.toISOString() ?? null,
       takenVia: event.takenVia,
@@ -122,7 +132,7 @@ export function sendSealedIntakeRecorded(
   ctx: PushContext,
 ): Promise<SealedSendResult> {
   const message = intakeRecordedMessage(event, text);
-  const collapseKey = `intake-${event.medicationId}-${event.slotInstant.getTime()}`;
+  const collapseKey = recordedCollapseId(event);
   return sendSealed(
     devices.map((device) => ({ device, message, collapseKey })),
     ctx,
