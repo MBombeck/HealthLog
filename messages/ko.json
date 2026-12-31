@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Apple 건강에 기록한다는 의미",
       "revoked": "취소됨",
       "hideRevoked": "취소된 토큰 숨기기",
+      "noExpiry": "만료 없음",
       "menuLabel": "{name} 작업",
       "scope": {
         "all": "전체 접근",

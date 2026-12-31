@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Что значит запись в Apple Здоровье",
       "revoked": "Отозван",
       "hideRevoked": "Скрыть отозванные",
+      "noExpiry": "Без срока действия",
       "menuLabel": "Действия для {name}",
       "scope": {
         "all": "Полный доступ",

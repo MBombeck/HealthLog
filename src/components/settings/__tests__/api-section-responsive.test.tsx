@@ -24,6 +24,16 @@ const sampleTokens = [
     state: "active",
   },
   {
+    id: "tok-dated",
+    name: "Scale",
+    permissions: ["measurements:write"],
+    lastUsedAt: "2026-05-08T12:00:00Z",
+    expiresAt: "2027-05-01T08:00:00Z",
+    createdAt: "2026-05-01T08:00:00Z",
+    revoked: false,
+    state: "active",
+  },
+  {
     id: "tok-revoked",
     name: "Old laptop",
     permissions: ["measurements:write"],
@@ -99,6 +109,16 @@ describe("ApiSection — one token table", () => {
     expect(html).toMatch(/<td class="[^"]*hidden[^"]*md:table-cell/);
     // … and the name cell carries the last-used line below md.
     expect(html).toMatch(/<span class="[^"]*md:hidden[^"]*">/);
+  });
+
+  it("says which token has no expiry, beside its last use", () => {
+    const html = render();
+    const row = (name: string) =>
+      html.split("<tr").find((part) => part.includes(`>${name}<`)) ?? "";
+    // Once for the column, once for the phone's lines under the name.
+    expect(row("iOS app").match(/>No expiry</g)).toHaveLength(2);
+    expect(row("iOS app")).toContain("Last used: ");
+    expect(row("Scale")).not.toContain("No expiry");
   });
 
   it("keeps revoked tokens out of the table until asked", () => {

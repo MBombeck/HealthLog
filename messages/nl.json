@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Wat schrijven naar Apple Gezondheid betekent",
       "revoked": "Ingetrokken",
       "hideRevoked": "Ingetrokken verbergen",
+      "noExpiry": "Zonder vervaldatum",
       "menuLabel": "Acties voor {name}",
       "scope": {
         "all": "Volledige toegang",

@@ -80,19 +80,30 @@ export function accessMeta(
 
 /**
  * A token's two dates for the table, and the same two for a phone, where the
- * columns and their headings are hidden and each value names itself.
+ * columns and their headings are hidden and each value names itself. A token
+ * that never runs out says so under its last use.
  */
 export function tokenDates(
-  token: { state: TokenState; lastUsedAt: string | null; createdAt: string },
+  token: {
+    state: TokenState;
+    lastUsedAt: string | null;
+    /** Absent for a connected assistant, whose list names no end. */
+    expiresAt?: string | null;
+    createdAt: string;
+  },
   t: Translate,
   formatDate: (iso: string) => string,
   instant: (iso: string) => string,
-): Pick<AccessRow, "date" | "meta" | "phoneMeta"> {
+): Pick<AccessRow, "date" | "meta" | "metaDetail" | "phoneMeta"> {
   const date = formatDate(token.createdAt);
   const meta = accessMeta(token.state, token.lastUsedAt, t, instant);
   return {
     date,
     meta,
+    metaDetail:
+      token.state === "active" && token.expiresAt === null
+        ? t("settings.tokenList.noExpiry")
+        : undefined,
     phoneMeta: [
       token.state === "active"
         ? `${t("settings.tokenTableLastUsed")}: ${meta}`
@@ -113,7 +124,7 @@ export interface AccessRow {
   date: string;
   /** Last used, or why it no longer works. */
   meta: string;
-  /** A second line under it (how often a share link was opened). */
+  /** A second line under it (how often a link was opened, no expiry). */
   metaDetail?: string;
   /** The lines under the name on a phone; `meta` when absent. */
   phoneMeta?: readonly string[];

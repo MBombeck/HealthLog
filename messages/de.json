@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Was das Schreiben in Apple Health bedeutet",
       "revoked": "Widerrufen",
       "hideRevoked": "Widerrufene ausblenden",
+      "noExpiry": "Ohne Ablauf",
       "menuLabel": "Aktionen für {name}",
       "scope": {
         "all": "Vollzugriff",

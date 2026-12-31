@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "O que significa gravar no Apple Saúde",
       "revoked": "Revogado",
       "hideRevoked": "Ocultar revogados",
+      "noExpiry": "Sem expiração",
       "menuLabel": "Ações para {name}",
       "scope": {
         "all": "Acesso total",

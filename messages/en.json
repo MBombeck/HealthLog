@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "What writing to Apple Health means",
       "revoked": "Revoked",
       "hideRevoked": "Hide revoked",
+      "noExpiry": "No expiry",
       "menuLabel": "Actions for {name}",
       "scope": {
         "all": "Full access",

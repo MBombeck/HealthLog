@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Co oznacza zapis do Apple Zdrowie",
       "revoked": "Unieważniony",
       "hideRevoked": "Ukryj unieważnione",
+      "noExpiry": "Bez terminu ważności",
       "menuLabel": "Akcje dla {name}",
       "scope": {
         "all": "Pełny dostęp",

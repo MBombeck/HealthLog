@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Ce que signifie l’écriture dans Apple Santé",
       "revoked": "Révoqué",
       "hideRevoked": "Masquer les révoqués",
+      "noExpiry": "Sans expiration",
       "menuLabel": "Actions pour {name}",
       "scope": {
         "all": "Accès complet",

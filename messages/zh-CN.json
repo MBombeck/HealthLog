@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "写入 Apple 健康意味着什么",
       "revoked": "已撤销",
       "hideRevoked": "隐藏已撤销",
+      "noExpiry": "永不过期",
       "menuLabel": "{name} 的操作",
       "scope": {
         "all": "完全访问",

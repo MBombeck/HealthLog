@@ -7995,6 +7995,7 @@
       "mirrorMoreLabel": "Cosa significa scrivere in Apple Salute",
       "revoked": "Revocato",
       "hideRevoked": "Nascondi revocati",
+      "noExpiry": "Senza scadenza",
       "menuLabel": "Azioni per {name}",
       "scope": {
         "all": "Accesso completo",
