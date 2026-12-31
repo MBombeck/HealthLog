@@ -57,9 +57,19 @@ const RAW_SCOPES =
 const SERVER_EXPIRY =
   /\b(?:apiToken|token|tok)\??\.expiresAt(?:\.getTime\(\))?\s*(?:<|<=|>|>=)/;
 
-/** A token query that reads a missing date as live, in Prisma or in SQL. */
-const NULL_IS_LIVE =
-  /apiToken\b[\s\S]{0,400}?\{\s*expiresAt:\s*null\s*\}\s*,\s*\{\s*expiresAt:\s*\{\s*gte?:|api_tokens\b[\s\S]{0,400}?expires_at"?\s+IS\s+NULL\s+OR\b/i;
+/**
+ * A token query that reads a missing date as live, in Prisma or in SQL,
+ * whichever of the two conditions comes first.
+ */
+const NULL_IS_LIVE = new RegExp(
+  [
+    String.raw`apiToken\b[\s\S]{0,400}?\{\s*expiresAt:\s*null\s*\}\s*,\s*\{\s*expiresAt:\s*\{\s*gte?:`,
+    String.raw`apiToken\b[\s\S]{0,400}?\{\s*expiresAt:\s*\{\s*gte?:[^{}]*\}\s*,?\s*\}\s*,\s*\{\s*expiresAt:\s*null\s*\}`,
+    String.raw`api_tokens\b[\s\S]{0,400}?expires_at"?\s+IS\s+NULL\s+OR\b`,
+    String.raw`api_tokens\b[\s\S]{0,400}?expires_at"?\s*>[^;]{0,120}?\bOR\s+[\w."]*expires_at"?\s+IS\s+NULL`,
+  ].join("|"),
+  "i",
+);
 const LIVE_TOKENS = "lib/auth/live-tokens.ts";
 
 const readTree = (dir: string, floor: number) =>
@@ -144,11 +154,15 @@ describe("access handed out is one list", () => {
       "apiToken: {\n is: { OR: [\n{ expiresAt: null },\n{ expiresAt: { gte: now } }] } }",
       "JOIN api_tokens t ON t.id = d.x\n AND (t.expires_at IS NULL\n OR t.expires_at > now())",
       'FROM "api_tokens" WHERE "expires_at" IS NULL OR "expires_at" > now()',
+      "prisma.apiToken.count({ where: { OR: [{ expiresAt: { gt: new Date() } }, { expiresAt: null }] } })",
+      "JOIN api_tokens t ON t.id = d.x\n AND (t.expires_at > (${at}::timestamptz AT TIME ZONE 'UTC')\n OR t.expires_at IS NULL)",
+      'FROM "api_tokens" WHERE "expires_at" >= now() OR "expires_at" IS NULL',
     ])
       expect(NULL_IS_LIVE.test(sample), sample).toBe(true);
     // The end of a token, and a grant's own open end, are other questions.
     for (const sample of [
       "apiToken: { is: { OR: [{ revoked: true }, { expiresAt: null }, { expiresAt: { lte: now } }] } }",
+      "apiToken: { is: { OR: [{ expiresAt: { lte: now } }, { expiresAt: null }] } }",
       "accountGrant.count({ where: { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } })",
     ])
       expect(NULL_IS_LIVE.test(sample), sample).toBe(false);
