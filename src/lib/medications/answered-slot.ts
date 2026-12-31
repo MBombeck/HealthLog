@@ -7,6 +7,10 @@
  * at 07:30, so the 09:00 reminder rang on, and an additional take beside an
  * open dose must leave that dose's reminder alone. The dose ledger says which
  * slot it is, the same one the list and the card read; null is none.
+ *
+ * A slot that ledger still holds open is never named as answered. A second
+ * take on the day of the last one can put a plan counted from it on the same
+ * next date again: whatever dose it was meant for, that date is still due.
  */
 import { prisma } from "@/lib/db";
 import {
@@ -34,14 +38,15 @@ export type AnsweredDose = Pick<
 const sameInstant = (a: Date) => (b: { at: Date }) =>
   a.getTime() === b.at.getTime();
 
-/** Whether nobody answered the slot by now. */
+/** Whether nobody answered the slot by now: the list still asks for it. */
 async function isSlotOpen(
   window: Parameters<typeof loadDoseLedger>[0],
   slot: Date,
 ): Promise<boolean> {
-  const { openRollingBands, rows } = await loadDoseLedger(window);
+  const { openRollingBands, stillOpenRollingBands, rows } =
+    await loadDoseLedger(window);
   return (
-    openRollingBands.some(sameInstant(slot)) ||
+    [...openRollingBands, ...stillOpenRollingBands].some(sameInstant(slot)) ||
     rows.some(
       (row) =>
         row.kind === "slot" &&
@@ -72,7 +77,7 @@ function rollingSlotOf(
 export async function answeredSlotOf(
   userId: string,
   dose: AnsweredDose,
-  /** Only a slot nobody answered by now: the dose was undone. */
+  /** The dose was undone: only a slot that is open again. */
   { reopened = false }: { reopened?: boolean } = {},
 ): Promise<Date | null> {
   const medication = await prisma.medication.findFirst({
@@ -138,6 +143,5 @@ export async function answeredSlotOf(
       : (band?.at ??
         nearestAnchorBand(dose.scheduledFor, without.openRollingBands)?.at ??
         null);
-  if (slot && reopened && !(await isSlotOpen(window, slot))) return null;
-  return slot;
+  return slot && (await isSlotOpen(window, slot)) === reopened ? slot : null;
 }
