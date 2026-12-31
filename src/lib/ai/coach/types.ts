@@ -255,7 +255,6 @@ export type CoachStreamEvent =
   | { type: "reasoning"; text: string }
   | {
       type: "done";
-      /** Both absent when the reply is kept in no thread. */
       conversationId?: string;
       messageId?: string;
       usage?: CoachUsage;

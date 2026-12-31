@@ -216,7 +216,7 @@ function guardStream(
     sendUnsaved(controller, `${spoke ? "\n\n" : ""}${text(code)}`);
   });
   return new Response(stream, {
-    status: response.status,
+    status: 200,
     headers: response.headers,
   });
 }
