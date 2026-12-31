@@ -415,11 +415,13 @@ function HandoverLink({
 }) {
   const { t } = useTranslations();
   const [copied, setCopied] = useState(false);
+  const [kept, setKept] = useState(false);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link.url);
       setCopied(true);
+      setKept(true);
       toastWrittenOutcome("success", t("common.copied"));
       window.setTimeout(() => setCopied(false), 2_000);
     } catch (failure) {
@@ -459,6 +461,8 @@ function HandoverLink({
               id="managed-profile-handover-url"
               readOnly
               value={link.url}
+              // Shown once: closing the sheet asks until it was copied.
+              data-seed={kept ? link.url : undefined}
               className="min-w-0 flex-1 font-mono md:pointer-fine:text-xs"
               onFocus={(e) => e.currentTarget.select()}
             />

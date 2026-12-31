@@ -13488,6 +13488,7 @@
       "deletedAccount": "Een verwijderd account"
     },
     "managedActivity": {
+      "empty": "Nog niets vastgelegd.",
       "title": "Activiteit in het profiel van {name}",
       "you": "Jij",
       "opened": "{name} opende het profiel {count}×",

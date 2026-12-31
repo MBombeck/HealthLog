@@ -23,7 +23,10 @@ import { ReproofCancelledError } from "@/components/settings/security-section/us
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import {
+  ResponsiveSheet,
+  sheetBodyHasUnsavedInput,
+} from "@/components/ui/responsive-sheet";
 import { RowMenu } from "@/components/ui/row-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
@@ -213,7 +216,9 @@ export function ManagedProfileRow({
         open={open}
         onOpenChange={setOpen}
         title={title[panel]}
-        dirty={panel === "edit" && dirty}
+        // The edit form starts filled and says for itself; the others start
+        // empty, and a handover link nobody copied counts as input.
+        dirty={panel === "edit" ? dirty : sheetBodyHasUnsavedInput}
         footer={
           panel === "edit" || panel === "handover" ? (
             <div ref={setFooter} className="flex w-full" />

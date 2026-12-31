@@ -13488,6 +13488,7 @@
       "deletedAccount": "Un account eliminato"
     },
     "managedActivity": {
+      "empty": "Ancora nulla di registrato.",
       "title": "Attività nel profilo di {name}",
       "you": "Tu",
       "opened": "{name} ha aperto il profilo {count}×",

@@ -13488,6 +13488,7 @@
       "deletedAccount": "已删除的账户"
     },
     "managedActivity": {
+      "empty": "尚无记录。",
       "title": "{name} 档案中的活动",
       "you": "你",
       "opened": "{name} 打开了该档案 {count}次",

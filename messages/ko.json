@@ -13488,6 +13488,7 @@
       "deletedAccount": "삭제된 계정"
     },
     "managedActivity": {
+      "empty": "아직 기록된 내용이 없습니다.",
       "title": "{name}님 프로필의 활동",
       "you": "나",
       "opened": "{name}님이 프로필을 {count}번 열었어요",

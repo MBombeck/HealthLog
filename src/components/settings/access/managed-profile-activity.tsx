@@ -36,6 +36,9 @@ export function ManagedProfileActivity({ profileId }: { profileId: string }) {
       {isError && (
         <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       )}
+      {data && entries.length === 0 && (
+        <p className="text-sm">{t("recordSharing.managedActivity.empty")}</p>
+      )}
       {entries.length > 0 && (
         <ul data-slot="managed-profile-activity-list" className="divide-y">
           {entries.map((entry) => (

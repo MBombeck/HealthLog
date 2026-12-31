@@ -13488,6 +13488,7 @@
       "deletedAccount": "Удалённый аккаунт"
     },
     "managedActivity": {
+      "empty": "Пока ничего не записано.",
       "title": "Активность в профиле {name}",
       "you": "Вы",
       "opened": "{name} открыл(а) профиль {count}×",
