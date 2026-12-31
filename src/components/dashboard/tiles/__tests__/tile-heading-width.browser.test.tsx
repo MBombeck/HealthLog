@@ -44,6 +44,7 @@ function Strip({ width, count }: { width: number; count: number }) {
             latest={47}
             avg7={50}
             avg30={47}
+            slope30={null}
           />
         ))}
       </div>
