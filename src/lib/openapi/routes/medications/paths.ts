@@ -1077,7 +1077,17 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       summary: "Import a dose history for one medication",
       description:
         "Accepts 1..1000 `{ datum, uhrzeit }` rows and enqueues a background import, answering 202 with a job id and the URL to poll. The body may be the bare array or an object carrying one — the first array-valued property is taken. Identity comes from the INSTANT, which is also the grain the database enforces, so a re-import of the same file dedups. Since v1.51.0 an import sent with a session brings back the doses it holds that were deleted before it was submitted. One sent with a Bearer token leaves every deleted dose deleted and counts it as `already_recorded`. The key was not always the instant: an optional third field decided the replay key while presenting itself as a quantity, and a file that repeated one value down that column collapsed a month of history onto a single key. The field is gone from the contract rather than accepted-and-ignored, and a payload still carrying it imports unchanged. Timestamps are bounded on the FUTURE side only — importing years of history is the point, so the past side is open back to 1900. Only one import may run per medication at a time. Rate-limited 60/min keyed on the ACTOR. Delegable at MANAGE level over the `medications` section: the import is additive with duplicates skipped, every written row tombstones, and the `IMPORT` provenance it stamps stays true under delegation because it describes where the data came from and not who typed it. Body capped at 1 MiB. Cookie or Bearer auth.",
-      requestParams: { path: z.object({ id: z.string() }) },
+      requestParams: {
+        path: z.object({ id: z.string() }),
+        query: z.object({
+          dryRun: z
+            .enum(["1", "true"])
+            .optional()
+            .describe(
+              "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything.",
+            ),
+        }),
+      },
       requestBody: {
         required: true,
         content: {
@@ -1107,6 +1117,18 @@ export const medicationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       },
       responses: {
         ...recordRefusal(),
+        "200": {
+          description:
+            "With `dryRun` only. `repeatsEarlierImport` is true when most of these doses are already stored hours off, at the times an earlier version read in the server's time zone, and at least one is not stored at its right time: importing then stores doses a second time. It is a warning, never a refusal.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                z.object({ repeatsEarlierImport: z.boolean() }),
+                "MedicationIntakeImportDryRunEnvelope",
+              ),
+            },
+          },
+        },
         "202": {
           description:
             "Accepted and enqueued. Nothing is imported yet: poll `statusUrl` for progress and the per-row skip reasons.",

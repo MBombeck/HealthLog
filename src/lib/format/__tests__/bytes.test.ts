@@ -17,7 +17,9 @@ describe("formatBytes", () => {
   it("prints the digits in the reader's locale", () => {
     expect(formatBytes(1_288_490_189, "de")).toBe("1,2 GB");
     expect(formatBytes(1_288_490_189, "de-DE")).toBe("1,2 GB");
-    expect(formatBytes(1_310_720, "fr")).toBe("1,3 MB");
+    expect(formatBytes(1_310_720, "fr")).toBe("1,3 Mo");
+    expect(formatBytes(1_310_720, "ru")).toBe("1,3 МБ");
+    expect(formatBytes(512, "fr")).toBe("512 o");
   });
 
   it("never prints a negative size", () => {

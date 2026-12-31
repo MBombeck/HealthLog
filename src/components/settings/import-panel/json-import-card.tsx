@@ -23,6 +23,7 @@ import {
 } from "./import-examples";
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 
 /**
  * The sentence for a 422: a reason of the import's own (a file over the row
@@ -58,6 +59,8 @@ export interface JsonImportResult {
    * The account's names were kept, never overwritten.
    */
   keptLabelKeys: string[];
+  /** The measurement types of the file, once it wrote any. */
+  types?: string[];
 }
 
 /** The route's `data`, read field by field; a missing count reads as none. */
@@ -122,6 +125,10 @@ export function JsonImportResultView({ result }: { result: JsonImportResult }) {
         message={message}
         testId="import-json-result"
       />
+      <AreaOffRows
+        types={result.types}
+        modules={result.moodEntries > 0 ? ["mood"] : []}
+      />
       {result.droppedLinkKeys.length > 0 && (
         <p
           className="text-muted-foreground text-xs"
@@ -144,6 +151,19 @@ export function JsonImportResultView({ result }: { result: JsonImportResult }) {
       )}
     </>
   );
+}
+
+/** The distinct `type`s of the file's measurements. */
+function typesInFile(payload: unknown): string[] {
+  const rows = (payload as { measurements?: unknown } | null)?.measurements;
+  if (!Array.isArray(rows)) return [];
+  return [
+    ...new Set(
+      rows.flatMap((row: { type?: unknown } | null) =>
+        typeof row?.type === "string" ? [row.type] : [],
+      ),
+    ),
+  ];
 }
 
 export function JsonImportSource() {
@@ -196,7 +216,11 @@ export function JsonImportSource() {
         setError(t("settings.sections.export.import.json.failed"));
         return;
       }
-      setResult(readJsonImportResult((await res.json()).data ?? null));
+      const written = readJsonImportResult((await res.json()).data ?? null);
+      setResult({
+        ...written,
+        types: written.measurements > 0 ? typesInFile(payload) : [],
+      });
     } catch {
       setError(t("settings.sections.export.import.json.failed"));
     } finally {

@@ -21,10 +21,7 @@ import { Link2, Send, type LucideIcon } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { FitbitRemovalNotice } from "@/components/settings/integrations/fitbit-removal-notice";
-import {
-  IntegrationAddSheet,
-  addableItems,
-} from "@/components/settings/integrations/integration-add-sheet";
+import { IntegrationAddSheet } from "@/components/settings/integrations/integration-add-sheet";
 import { IntegrationListCard } from "@/components/settings/integrations/integration-list";
 import { overviewKeyFromHash } from "@/components/settings/integrations/integration-registry";
 import { IntegrationSheet } from "@/components/settings/integrations/integration-sheet";
@@ -96,23 +93,20 @@ export function IntegrationsSection({
   const pick = (item: IntegrationOverviewItem) => openIntegration(item.key);
   const sources = all.filter((i) => i.group === "source" && i.setUp);
   const channels = all.filter((i) => i.group === "channel" && i.setUp);
-  const canAdd = addableItems(all).length > 0;
 
   const emptyLine = (title: string) => (
     <EmptyState
       variant="plain"
       title={title}
       action={
-        canAdd ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => openIntegrationsAdd(true)}
-          >
-            {t("common.add")}
-          </Button>
-        ) : undefined
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => openIntegrationsAdd(true)}
+        >
+          {t("common.add")}
+        </Button>
       }
     />
   );

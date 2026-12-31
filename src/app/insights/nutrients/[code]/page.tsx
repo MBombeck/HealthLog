@@ -84,7 +84,7 @@ function NutrientDetail({ code }: { code: NutrientCode }) {
       backLink={
         <BackLink
           href={nutrientsHref(range)}
-          label={t("nutrients.page.title")}
+          label={t("insights.navNutrients")}
           dataSlot="nutrient-page-back"
         />
       }

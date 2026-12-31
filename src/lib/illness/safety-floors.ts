@@ -22,8 +22,8 @@
  *      never names a condition (no "hypertensive emergency", no "DKA").
  *   3. SYMPTOM-COUPLED → emergency copy; ASYMPTOMATIC → contact-doctor copy.
  *      The caller passes whether the user flagged symptoms with the reading.
- *   4. MODULE-GATED. The caller only runs the relevant check when the module
- *      is enabled (glucose module for glucose, the always-on BP core for BP).
+ *   4. NOT MODULE-GATED. An area switched off is hidden, not unsafe to warn
+ *      about: glucose is checked like blood pressure, whatever the switch says.
  *
  * Pure given its inputs — no Prisma, no I/O. The caller resolves the recent
  * same-kind readings + the symptom flag and passes them in; the dispatch +

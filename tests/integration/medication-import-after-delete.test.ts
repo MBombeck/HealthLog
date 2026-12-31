@@ -85,6 +85,36 @@ async function runImport(auth: RouteAuth, id: string, rows: Row[]) {
   return processMedicationIntakeImportJob(await queueImport(auth, id, rows));
 }
 
+/** An import the earlier version finished: its rows at the given instants. */
+async function earlierImport(
+  userId: string,
+  medicationId: string,
+  instants: Date[],
+) {
+  const job = await prisma.medicationIntakeImportJob.create({
+    data: {
+      recordUserId: userId,
+      actorUserId: userId,
+      medicationId,
+      payload: toJson({
+        entries: instants.map((at) => ({
+          scheduledFor: at.toISOString(),
+          takenAt: at.toISOString(),
+          idempotencyKey: medicationImportIdempotencyKey(medicationId, at),
+        })),
+      }),
+      progress: toJson({
+        processed: 0,
+        total: instants.length,
+        imported: 0,
+        skippedByReason: {},
+        touchedDays: [],
+      }),
+    },
+  });
+  await processMedicationIntakeImportJob(job.id);
+}
+
 async function purge(auth: RouteAuth, id: string) {
   const answer = await callRoute(purgeIntakes, {
     method: "DELETE",
@@ -93,6 +123,22 @@ async function purge(auth: RouteAuth, id: string) {
     auth,
   });
   expect(answer.status).toBe(200);
+}
+
+async function warns(auth: RouteAuth, id: string, rows: Row[]) {
+  const answer = await callRoute<{ repeatsEarlierImport: boolean }>(
+    importIntakes,
+    {
+      method: "POST",
+      route: "/api/medications/{id}/intake/import",
+      params: { id },
+      query: { dryRun: 1 },
+      body: rows,
+      auth,
+    },
+  );
+  expect(answer.status).toBe(200);
+  return answer.data.repeatsEarlierImport;
 }
 
 async function liveInstants(medicationId: string) {
@@ -124,32 +170,12 @@ describe("importing a dose history again after deleting it", () => {
     const at = (row: Row, hours: number) =>
       new Date(Date.parse(`${row.datum}T${row.uhrzeit}Z`) + hours * 3_600_000);
 
-    // What the earlier version queued: the rows read in the server's zone.
-    const job = await prisma.medicationIntakeImportJob.create({
-      data: {
-        recordUserId: user.id,
-        actorUserId: user.id,
-        medicationId: med.id,
-        payload: toJson({
-          entries: rows.map((row) => {
-            const stored = at(row, -1);
-            return {
-              scheduledFor: stored.toISOString(),
-              takenAt: stored.toISOString(),
-              idempotencyKey: medicationImportIdempotencyKey(med.id, stored),
-            };
-          }),
-        }),
-        progress: toJson({
-          processed: 0,
-          total: rows.length,
-          imported: 0,
-          skippedByReason: {},
-          touchedDays: [],
-        }),
-      },
-    });
-    await processMedicationIntakeImportJob(job.id);
+    // What the earlier version stored: the rows read in the server's zone.
+    await earlierImport(
+      user.id,
+      med.id,
+      rows.map((row) => at(row, -1)),
+    );
     expect(await liveInstants(med.id)).toHaveLength(20);
 
     await purge(auth, med.id);
@@ -400,5 +426,66 @@ describe("importing a dose history again after deleting it", () => {
     });
     expect(await liveInstants(med.id)).toHaveLength(2);
     expect(await unitsLeft(box.id)).toBe(498);
+  });
+});
+
+describe("the check before importing a list again", () => {
+  // The times lie five hours apart, New York's winter offset from the test
+  // server's zone (UTC): the old time of 13:00 is the right time of 08:00.
+  const rows = days(5, ["08:00:00", "13:00:00"]);
+  const inServerZone = (row: Row) => new Date(`${row.datum}T${row.uhrzeit}`);
+
+  it("warns while the doses of the earlier import are there, and never refuses", async () => {
+    const { user, auth, med } = await setUp("America/New_York");
+    expect(await warns(auth, med.id, rows)).toBe(false);
+    await earlierImport(user.id, med.id, rows.map(inServerZone));
+    // The nightly cleanup drops the job row; the doses are what stays.
+    await prisma.medicationIntakeImportJob.deleteMany();
+
+    expect(await warns(auth, med.id, rows)).toBe(true);
+    // A part of the list doubles too, and so does a list that has grown.
+    expect(await warns(auth, med.id, rows.slice(0, 3))).toBe(true);
+    expect(await warns(auth, med.id, days(7, ["08:00:00", "13:00:00"]))).toBe(
+      true,
+    );
+    // The check itself imports nothing.
+    expect(await liveInstants(med.id)).toHaveLength(10);
+    expect(await prisma.medicationIntakeImportJob.count()).toBe(0);
+
+    // Replaced as the changelog says: the list is right now, and a further
+    // import of it, or of a longer one, finds every dose.
+    await purge(auth, med.id);
+    expect(await warns(auth, med.id, rows)).toBe(false);
+    expect(await runImport(auth, med.id, rows)).toMatchObject({ imported: 10 });
+    expect(await warns(auth, med.id, rows)).toBe(false);
+    expect(await warns(auth, med.id, days(7, ["08:00:00", "13:00:00"]))).toBe(
+      false,
+    );
+    expect(await runImport(auth, med.id, rows)).toMatchObject({ imported: 0 });
+  });
+
+  it("is about doses that are then stored twice, and is quiet once they are", async () => {
+    const { user, auth, med } = await setUp("America/New_York");
+    const list = days(5, ["08:00:00", "14:00:00"]);
+    await earlierImport(user.id, med.id, list.map(inServerZone));
+    // An open dose at its right time is filled by the import, and doubles too.
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: new Date("2026-01-05T13:00:00Z"),
+        source: "REMINDER",
+      },
+    });
+    expect(await warns(auth, med.id, list)).toBe(true);
+    expect(await runImport(auth, med.id, list)).toMatchObject({ imported: 10 });
+    expect(await liveInstants(med.id)).toHaveLength(20);
+    expect(await warns(auth, med.id, list)).toBe(false);
+  });
+
+  it("stays quiet for a record in the server's own zone", async () => {
+    const { user, auth, med } = await setUp("UTC");
+    await earlierImport(user.id, med.id, rows.map(inServerZone));
+    expect(await warns(auth, med.id, rows)).toBe(false);
   });
 });

@@ -81,10 +81,6 @@ const { notifySafetyFloor, notifyIllnessRedFlag } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/illness/safety-floor-notify", () => ({ notifySafetyFloor }));
 vi.mock("@/lib/illness/red-flag-notify", () => ({ notifyIllnessRedFlag }));
-vi.mock("@/lib/modules/gate", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/modules/gate")>()),
-  isModuleEnabled: vi.fn(async () => true),
-}));
 
 const prisma = getPrismaClient();
 const TZ = "America/New_York";

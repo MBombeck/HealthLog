@@ -5,7 +5,7 @@
  * importing a client component.
  */
 import type { InsightMetric } from "@/lib/insights/metric-availability";
-import type { SubPageSlug } from "@/lib/insights/sub-page-metric";
+import type { ManagerGroup, SubPageSlug } from "@/lib/insights/sub-page-metric";
 
 /**
  * Slug → (label key, gating metric) mapping. Keeping the metric here
@@ -221,4 +221,21 @@ export const SUB_PAGE_TABS: Record<
   medications: { labelKey: "insights.navMedication", metric: "MEDICATION" },
   // Nutrient intake (hydration + micronutrients).
   nutrients: { labelKey: "insights.navNutrients", metric: "NUTRIENTS" },
+};
+
+/**
+ * The one name of each group of metrics: its pill and the pill's menu, the
+ * catalog heading and the arrangement all read it here.
+ */
+export const MANAGER_GROUP_LABEL_KEYS: Record<ManagerGroup, string> = {
+  vitals: "insights.tabStrip.vitalsParent.label",
+  body: "insights.tabStrip.bodyParent.label",
+  activity: "insights.tabStrip.activityParent.label",
+  sleep: "insights.editMode.groupSleep",
+  heart: "insights.tabStrip.heartParent.label",
+  hearing: "insights.tabStrip.hearingParent.label",
+  environment: "insights.tabStrip.environmentParent.label",
+  metabolic: "insights.tabStrip.metabolicParent.label",
+  mood: "insights.editMode.groupMood",
+  events: "insights.editMode.groupEvents",
 };

@@ -329,7 +329,8 @@ describe("POST /api/onboarding/complete", () => {
     expect(derived.illness).toBe(false);
     expect(derived.mood).toBe(false);
     expect(derived.doctorReport).toBe(false);
-    expect(derived.vaccinations).toBe(false);
+    // Never asked about, so left at its default, which is on.
+    expect(derived).not.toHaveProperty("vaccinations");
     // The delegated keys are never written into the blob.
     expect(derived).not.toHaveProperty("cycle");
     expect(derived).not.toHaveProperty("coach");
@@ -430,8 +431,14 @@ describe("POST /api/onboarding/complete", () => {
     await postComplete();
     expect((await modulePrefs(user.id)).glucose).toBe(false);
 
-    await lowGlucose(user.id, "NIGHTSCOUT");
+    // Off hides the area. A dangerous value typed in still raises the alert,
+    // as a blood pressure does.
+    const reading = await lowGlucose(user.id, "MANUAL");
     expect(await glucoseShown()).toBe(false);
+    const { runSafetyFloorCheck } =
+      await import("@/lib/illness/safety-floor-check");
+    await runSafetyFloorCheck({ userId: user.id, written: [reading] });
+    expect(await alerted(user.id)).toBe(1);
   });
 
   it("switches nothing off for a person who skipped the areas question", async () => {
@@ -550,7 +557,7 @@ describe("POST /api/onboarding/complete", () => {
     expect(prefs).not.toHaveProperty("workouts");
     // A domain with nothing in it is still switched off by the answers.
     expect(prefs.illness).toBe(false);
-    expect(prefs.vaccinations).toBe(false);
+    expect(prefs).not.toHaveProperty("vaccinations");
   });
 
   it("switches cycle tracking on through its own column when the area is chosen", async () => {

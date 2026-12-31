@@ -164,6 +164,10 @@ const READERS_WITHOUT_RULE: Record<
     reason: "probe",
     why: "whether any device recovery row exists, to explain an empty card",
   },
+  "lib/insights/comprehensive-overview/has-records.ts": {
+    reason: "probe",
+    why: "whether the record has any reading at all, for the empty overview",
+  },
   "lib/dashboard/widgets/unavailable-widgets.ts": {
     reason: "probe",
     why: "whether a type has any row at all, to hide a widget without data",

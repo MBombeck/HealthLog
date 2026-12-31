@@ -20,13 +20,14 @@ export function onDemandSheet<P extends { open: boolean }>(
     const [wanted, setWanted] = useState(false);
     if (props.open && !wanted) setWanted(true);
     if (!wanted) return null;
+    const takeBack = () => close(props);
     return (
       <OnDemandPart
         part={part}
         props={props}
         wanted={props.open}
-        loading={<SheetLoading />}
-        onFailed={() => close(props)}
+        loading={props.open ? <SheetLoading onCancel={takeBack} /> : null}
+        onFailed={takeBack}
       />
     );
   };

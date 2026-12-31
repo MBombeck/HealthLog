@@ -76,7 +76,7 @@ vi.mock("@/hooks/use-account-switch", () => ({
 
 import { GrantInviteForm } from "../grant-invite-form";
 import { GrantsReceivedCard } from "../grants-received-card";
-import { revokeBody } from "../grants-given-card";
+import { revokeBody } from "../revoke-body";
 
 function render(node: React.ReactNode): string {
   return renderToStaticMarkup(

@@ -9919,6 +9919,15 @@ paths:
           schema:
             type: string
           required: true
+        - in: query
+          name: dryRun
+          schema:
+            description: "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything."
+            type: string
+            enum:
+              - "1"
+              - "true"
+          description: "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything."
       requestBody:
         required: true
         content:
@@ -9926,6 +9935,14 @@ paths:
             schema:
               $ref: "#/components/schemas/MedicationIntakeImportRequest"
       responses:
+        "200":
+          description: "With `dryRun` only. `repeatsEarlierImport` is true when most of these doses are already stored hours off,
+            at the times an earlier version read in the server's time zone, and at least one is not stored at its right
+            time: importing then stores doses a second time. It is a warning, never a refusal."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationIntakeImportDryRunEnvelope"
         "202":
           description: "Accepted and enqueued. Nothing is imported yet: poll `statusUrl` for progress and the per-row skip reasons."
           content:
@@ -27849,12 +27866,13 @@ paths:
         again. The merge is one-directional — a module the answers name is switched on, a module they do not name is
         switched off only where the record does not already carry an explicit on and holds no data in that domain. Never
         switched off are the modules a connection fills on its own (`glucose`, `sleep`, `recovery`, `workouts`,
-        `environment`), and a skipped areas question switches nothing off: those keys stay absent, which reads as the
-        default. The `cycle` key is not written here at all: it delegates to the cycle profile, which this route sets to
-        `true` when the cycle area was chosen and never to `false`. In the same derivation the dashboard order is seeded
-        from the answers — the tiles of the chosen areas (and the medication tile for a schedule) move to the front and
-        are made visible — but only while the layout column is still unset, so a person who already arranged their tiles
-        is never clobbered. A half-answered flow derives nothing and is not stamped as complete.
+        `environment`) and `vaccinations`, which no question asks about, and a skipped areas question switches nothing
+        off: those keys stay absent, which reads as the default. The `cycle` key is not written here at all: it
+        delegates to the cycle profile, which this route sets to `true` when the cycle area was chosen and never to
+        `false`. In the same derivation the dashboard order is seeded from the answers — the tiles of the chosen areas
+        (and the medication tile for a schedule) move to the front and are made visible — but only while the layout
+        column is still unset, so a person who already arranged their tiles is never clobbered. A half-answered flow
+        derives nothing and is not stamped as complete.
 
 
         The response carries `onboarding` beside `completed`; a caller that never entered the needs flow gets the fixed
@@ -77660,6 +77678,29 @@ components:
         - data
         - error
       additionalProperties: false
+    MedicationIntakeImportDryRunEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            repeatsEarlierImport:
+              type: boolean
+          required:
+            - repeatsEarlierImport
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     MedicationIntakeImportAcceptedEnvelope:
       type: object
       properties:
@@ -91564,20 +91605,22 @@ components:
                   since 1.51 (green from 67, yellow 34 to 66, red up to 33); one from another device keeps the colour it
                   has always had."
               fresh:
-                description: "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`,
-                  `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band,
-                  no sentence, at most 'last {score} on {asOfDay}'."
+                description: "1.50 READINESS and SLEEP_SCORE, since 1.51 RECOVERY_SCORE too: true when the value describes today
+                  (`ReadinessValue.fresh`, `SleepScoreValue.fresh`: the night that ended this morning;
+                  `WellnessScoreValue.fresh`, a device's recovery as well as HealthLog's own). False: show an empty ring
+                  face, no band, no sentence, at most 'last {score} on {asOfDay}'."
                 type: boolean
               asOfDay:
-                description: "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to
-                  (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`)."
+                description: "1.50 READINESS and SLEEP_SCORE, since 1.51 RECOVERY_SCORE too: the local day (YYYY-MM-DD) the score
+                  belongs to (`ReadinessValue.asOfDay`, `WellnessScoreValue.asOfDay`, or the wake day
+                  `SleepScoreValue.night`)."
                 type: string
               source:
                 description: "1.50, RECOVERY_SCORE only: the `MeasurementSource` of the row the ring shows. `COMPUTED` is HealthLog's
-                  own stored readiness (the proxy ring): it is left out when a READINESS ring with a band (fresh) is
-                  also present, and stays beside a stale READINESS ring (band null) so a client that skips that ring
-                  still shows one; the proxy ring retires in 1.51. Any other source is the device's own score, named
-                  after it (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge)."
+                  own readiness blend stored at 04:45 (the proxy ring): it is left out when a READINESS ring with a band
+                  (fresh) is also present, and stays beside a stale READINESS ring, with a band only while it is fresh
+                  itself; the proxy ring retires in 1.51. Any other source is the device's own score, named after it
+                  (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge)."
                 type: string
               doses:
                 description: MED_COMPLIANCE only — today's dose tally behind the progress score, for a 'taken/scheduled' ring display
@@ -92291,6 +92334,10 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        hasRecords:
+          type: boolean
+          description: Whether the record holds any entry at all, whenever it was recorded. False only while nothing has ever been
+            recorded; `totalMeasurements` counts 90 days.
         revalidating:
           type: boolean
           description: True when the body is served from last-good cache (stale-while-revalidate) while a fresh aggregation runs
@@ -92333,6 +92380,7 @@ components:
         - hasProvider
         - dataSpanDays
         - totalMeasurements
+        - hasRecords
         - revalidating
         - ai
       additionalProperties: false
@@ -101453,6 +101501,11 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: Total data rows parsed (excludes header).
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementType"
+          description: The measurement types the run wrote; empty in `dryRun`.
         dryRun:
           type: boolean
         rows:
@@ -101464,6 +101517,7 @@ components:
         - updated
         - skipped
         - total
+        - types
         - dryRun
         - rows
       additionalProperties: false

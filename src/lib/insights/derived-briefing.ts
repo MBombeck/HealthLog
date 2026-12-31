@@ -12,8 +12,8 @@
  * `null` (the common case) when nothing notable crosses the gate, so the
  * generate route pays zero token cost for users with no derived signal.
  *
- * 1.50: a readiness that is not `fresh` rests on an earlier day and is no
- * statement about today, so it is not offered. Recovery follows the one
+ * A score that is not `fresh` rests on an earlier day and is no statement
+ * about today, so it is not offered (`standsForNow`). Recovery follows the one
  * proxy rule (`isProxyRecovery`): the computed proxy is HealthLog's own
  * readiness blend and is never offered as a second signal; a device's
  * recovery is offered under the device's own name.
@@ -32,6 +32,7 @@ import {
   readCurrentCanonicalRecovery,
 } from "@/lib/insights/derived/recovery-resolve";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
+import { standsForNow } from "@/lib/scores/shown";
 
 /** One derived signal worth a sentence in the briefing. */
 export interface DerivedBriefingSignal {
@@ -101,8 +102,8 @@ export async function detectDerivedBriefingSignals(
       fresh?: boolean;
     };
     if (typeof v.score !== "number" || typeof v.band !== "string") continue;
-    // An old blend says nothing about today.
-    if (cand.metric === "READINESS" && v.fresh !== true) continue;
+    // An old score says nothing about today, whoever worked it out.
+    if (!standsForNow(v)) continue;
     if (!isNotable(v.band, derived.confidence.score)) continue;
     let label = cand.label;
     if (cand.metric === "RECOVERY_SCORE") {

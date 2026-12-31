@@ -14,6 +14,7 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 
 import { MEASUREMENT_TYPE_LABEL_KEYS } from "./type-label-key-table";
+import { typeWords } from "./type-words";
 
 export { MEASUREMENT_TYPE_LABEL_KEYS };
 
@@ -99,8 +100,8 @@ export interface MetricName {
 }
 
 /**
- * The one way a surface names a measurement type. An unknown type reads as
- * itself in both forms rather than as a missing key.
+ * The one way a surface names a measurement type. A type without a label
+ * reads as its words in both forms (`typeWords`), never as the identifier.
  */
 /**
  * Metrics read as one value that are no single `MeasurementType`: blood
@@ -135,7 +136,7 @@ export function metricName(
     return { full: t(keys.full), short: t(keys.short) };
   }
   const fullKey = MEASUREMENT_TYPE_LABEL_KEYS[type as MeasurementType];
-  const full = fullKey ? t(fullKey) : type;
+  const full = fullKey ? t(fullKey) : typeWords(type);
   const shortKey = MEASUREMENT_TYPE_SHORT_LABEL_KEYS[type as MeasurementType];
   return { full, short: shortKey ? t(shortKey) : full };
 }

@@ -31,6 +31,7 @@ import {
   readCurrentCanonicalRecovery,
 } from "@/lib/insights/derived/recovery-resolve";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
+import { standsForNow } from "@/lib/scores/shown";
 import {
   SCORE_GREEN_FLOOR,
   SCORE_YELLOW_FLOOR,
@@ -370,7 +371,7 @@ export async function buildDerivedSnapshotBlock(
         fresh?: boolean;
         components?: Array<{ key: string; value: number | null }>;
       };
-      readinessFresh = v.fresh === true;
+      readinessFresh = standsForNow(v);
       readinessBand = typeof v.band === "string" ? v.band : undefined;
       readinessContributors = Array.isArray(v.components)
         ? v.components.map((c) => ({ key: c.key, value: c.value }))
@@ -379,7 +380,7 @@ export async function buildDerivedSnapshotBlock(
     // A score that does not stand for now is the last one, not today's: no
     // band, and the day it rests on.
     const dated = derived.value as { fresh?: boolean; asOfDay?: string };
-    if (metric === "READINESS" ? !readinessFresh : dated.fresh === false) {
+    if (!standsForNow(dated)) {
       delete entry.band;
       if (typeof dated.asOfDay === "string") entry.asOfDay = dated.asOfDay;
     }

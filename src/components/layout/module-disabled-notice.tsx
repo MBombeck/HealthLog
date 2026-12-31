@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAuth } from "@/hooks/use-auth";
-import { useModuleToggle } from "@/hooks/use-module-toggle";
+import {
+  useModuleEnabledState,
+  useModuleToggle,
+} from "@/hooks/use-module-toggle";
 import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
 import type { ModuleAccessState } from "@/lib/sharing/module-disclosure";
 import { useTranslations } from "@/lib/i18n/context";
@@ -75,7 +78,7 @@ export function ModuleDisabledNotice({
         title={t(NOTICE_TITLE[state], { module: moduleName })}
         action={
           state === "disabled" ? (
-            <TurnOnButton moduleKey={moduleKey} />
+            <ModuleTurnOnButton moduleKey={moduleKey} />
           ) : undefined
         }
       />
@@ -83,13 +86,36 @@ export function ModuleDisabledNotice({
   );
 }
 
+/**
+ * Whether the record itself has a module switched off, the one state its
+ * holder can change here. A module the operator removed or a grant leaves out
+ * is not "off".
+ */
+export function useModuleOffState(): (key: ModuleKey) => boolean {
+  const { user } = useAuth();
+  const enabled = useModuleEnabledState();
+  return (key) =>
+    user != null &&
+    (user.moduleAccess?.[key] !== undefined
+      ? user.moduleAccess[key] === "disabled"
+      : !enabled(key));
+}
+
 /** Switches the record's own module back on, where the person is. */
-function TurnOnButton({ moduleKey }: { moduleKey: ModuleKey }) {
+export function ModuleTurnOnButton({
+  moduleKey,
+  variant,
+}: {
+  moduleKey: ModuleKey;
+  variant?: "outline";
+}) {
   const { t } = useTranslations();
   const toggle = useModuleToggle();
   return (
     <Button
+      type="button"
       size="sm"
+      variant={variant}
       data-slot="module-off-turn-on"
       disabled={toggle.isPending}
       onClick={() => toggle.mutate({ key: moduleKey, enabled: true })}

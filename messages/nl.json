@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "Slaapbeoordeling"
   },
   "metricCatalog": {
-    "title": "Wat HealthLog kan bijhouden",
     "description": "Alle meetdomeinen die HealthLog ondersteunt, of je er al gegevens voor hebt of niet, en welke bron ze kan leveren.",
     "statusModuleOff": "Uit",
     "loadError": "Je trackingstatus kon niet worden geladen.",
@@ -2710,6 +2709,8 @@
       "method": "Zo wordt het berekend"
     },
     "import": {
+      "repeatTitle": "Opnieuw importeren?",
+      "repeatWarning": "De meeste van deze innames staan er al op andere tijden en kunnen dan dubbel voorkomen.",
       "resultSuccess": "{imported, plural, one {# inname} other {# innames}} geïmporteerd",
       "resultPartial": "{imported} geïmporteerd, {skipped} overgeslagen.",
       "resultNothing": "Er is niets geïmporteerd: {skipped, plural, one {de # registratie is overgeslagen} other {alle # registraties zijn overgeslagen}}.",
@@ -3765,8 +3766,8 @@
     "navSleep": "Slaap",
     "navHrv": "HRV",
     "navRestingHr": "Rusthartslag",
-    "navOxygenSaturation": "Zuurstof",
-    "navBodyTemperature": "Temperatuur",
+    "navOxygenSaturation": "Zuurstofsaturatie",
+    "navBodyTemperature": "Lichaamstemperatuur",
     "navSteps": "Stappen",
     "navActiveEnergy": "Actieve energie",
     "navAriaLabel": "Naar sectie springen",
@@ -3774,32 +3775,25 @@
     "pillScrollRight": "Tabbladen naar rechts scrollen",
     "tabStrip": {
       "vitalsParent": {
-        "label": "Vitaal",
-        "header": "Vitale functies"
+        "label": "Vitale waarden"
       },
       "bodyParent": {
-        "label": "Lichaam",
-        "header": "Lichaamssamenstelling"
+        "label": "Lichaam"
       },
       "activityParent": {
-        "label": "Activiteit",
-        "header": "Activiteit en mobiliteit"
+        "label": "Activiteit"
       },
       "heartParent": {
-        "label": "Hart",
-        "header": "Hartgezondheid"
+        "label": "Hart"
       },
       "hearingParent": {
-        "label": "Gehoor",
-        "header": "Gehoor en geluidsblootstelling"
+        "label": "Gehoor"
       },
       "environmentParent": {
-        "label": "Omgeving",
-        "header": "Omgeving"
+        "label": "Omgeving"
       },
       "metabolicParent": {
-        "label": "Stofwisseling",
-        "header": "Stofwisseling"
+        "label": "Stofwisseling"
       }
     },
     "hrv": {
@@ -4324,8 +4318,8 @@
         }
       }
     },
-    "navBloodGlucose": "Glucose",
-    "navBloodKetones": "Ketonen",
+    "navBloodGlucose": "Bloedglucose",
+    "navBloodKetones": "Bloedketonen",
     "bloodKetones": {
       "title": "Bloedketonen",
       "description": "Je bèta-hydroxybutyraatwaarden, in {unit}.",
@@ -4373,7 +4367,7 @@
         "title": "Nog geen gegevens over de zenuwresponsscore"
       }
     },
-    "navTotalBodyWater": "Lichaamswater",
+    "navTotalBodyWater": "Totaal lichaamswater",
     "navExtracellularWater": "Extracellulair water",
     "navIntracellularWater": "Intracellulair water",
     "navNerveResponseScore": "Zenuwresponsscore",
@@ -4394,7 +4388,7 @@
         "title": "Nog geen gegevens over trappen"
       }
     },
-    "navFlightsClimbed": "Verdiepingen",
+    "navFlightsClimbed": "Beklommen verdiepingen",
     "walkingRunningDistance": {
       "title": "Afstand wandelen + hardlopen",
       "description": "De afstand die je per dag wandelend en hardlopend hebt afgelegd, in {unit}.",
@@ -4403,7 +4397,7 @@
         "title": "Nog geen afstandsgegevens"
       }
     },
-    "navWalkingRunningDistance": "Afstand",
+    "navWalkingRunningDistance": "Afstand wandelen + hardlopen",
     "fatFreeMass": {
       "title": "Vetvrije massa",
       "description": "Je vetvrije massa in de loop van de tijd, in {unit}.",
@@ -4449,7 +4443,7 @@
         "title": "Nog geen gegevens over huidtemperatuur"
       }
     },
-    "navSkinTemperature": "Huidtemp.",
+    "navSkinTemperature": "Huidtemperatuur",
     "pulseWaveVelocity": {
       "title": "Polsgolfsnelheid",
       "description": "Je arteriële polsgolfsnelheid in de loop van de tijd, in m/s. Hogere waarden wijzen op stijvere slagaders.",
@@ -4503,7 +4497,7 @@
         "title": "Nog geen daglichtgegevens"
       }
     },
-    "navTimeInDaylight": "Daglicht",
+    "navTimeInDaylight": "Tijd in daglicht",
     "walkingSteadiness": {
       "title": "Loopstabiliteit",
       "description": "Je loopstabiliteit in de loop van de tijd, als percentage.",
@@ -4521,7 +4515,7 @@
         "title": "Nog geen gegevens over hard geluid"
       }
     },
-    "navAudioExposureEvent": "Hard geluid",
+    "navAudioExposureEvent": "Momenten met hard geluid",
     "respiratoryRate": {
       "title": "Ademhalingsfrequentie",
       "description": "Je ademhalingsfrequentie in de loop van de tijd, in ademhalingen per minuut.",
@@ -4566,7 +4560,7 @@
         "title": "Nog geen gegevens over dubbele ondersteuning"
       }
     },
-    "navWalkingDoubleSupport": "Dubbele ondersteuning",
+    "navWalkingDoubleSupport": "Tijd met dubbele ondersteuning",
     "walkingStepLength": {
       "title": "Paslengte tijdens wandelen",
       "description": "Je gemiddelde paslengte tijdens het wandelen in de loop van de tijd, in {unit}.",
@@ -4575,7 +4569,7 @@
         "title": "Nog geen gegevens over paslengte"
       }
     },
-    "navWalkingStepLength": "Paslengte",
+    "navWalkingStepLength": "Paslengte tijdens wandelen",
     "walkingSpeed": {
       "title": "Loopsnelheid",
       "description": "Je gemiddelde loopsnelheid in de loop van de tijd, in {unit}.",
@@ -4694,7 +4688,8 @@
         "channel": {
           "ALCOHOL": "alcoholgebruik",
           "WORKOUT_MINUTES": "trainingsminuten",
-          "TRAINING_LOAD": "trainingsbelasting"
+          "TRAINING_LOAD": "trainingsbelasting",
+          "SYMPTOM_SEVERITY": "ernst van symptomen"
         }
       },
       "inTargetTitle": "Binnen je bereik",
@@ -4957,7 +4952,7 @@
         "title": "Nog geen gegevens over polstemperatuur"
       }
     },
-    "navWristTemperature": "Polstemp.",
+    "navWristTemperature": "Polstemperatuur",
     "falls": {
       "title": "Valpartijen",
       "description": "Harde valpartijen die je Apple Watch heeft gedetecteerd, per dag geteld.",
@@ -4975,7 +4970,7 @@
         "title": "Nog geen gegevens over zes minuten wandelen"
       }
     },
-    "navSixMinuteWalk": "6 min wandelen",
+    "navSixMinuteWalk": "Zes minuten wandelen",
     "stairAscentSpeed": {
       "title": "Snelheid trap op",
       "description": "Hoe snel je trappen oploopt, gemeten door je iPhone of Watch.",
@@ -4984,7 +4979,7 @@
         "title": "Nog geen gegevens over snelheid trap op"
       }
     },
-    "navStairAscentSpeed": "Trap op",
+    "navStairAscentSpeed": "Snelheid trap op",
     "stairDescentSpeed": {
       "title": "Snelheid trap af",
       "description": "Hoe snel je trappen afloopt, gemeten door je iPhone of Watch.",
@@ -4993,7 +4988,7 @@
         "title": "Nog geen gegevens over snelheid trap af"
       }
     },
-    "navStairDescentSpeed": "Trap af",
+    "navStairDescentSpeed": "Snelheid trap af",
     "breathingDisturbances": {
       "title": "Ademhalingsstoornissen",
       "description": "Hoe vaak je ademhaling tijdens de slaap verstoord was.",
@@ -5002,7 +4997,7 @@
         "title": "Nog geen gegevens over ademhalingsstoornissen"
       }
     },
-    "navBreathingDisturbances": "Ademhaling",
+    "navBreathingDisturbances": "Ademhalingsstoornissen",
     "rhythmEvents": {
       "sectionTitle": "Gezondheidsmeldingen van je apparaat",
       "loadError": "Je apparaatmeldingen kunnen niet worden geladen.",
@@ -5131,9 +5126,9 @@
       "dismiss": "Verbergen tot het volgende panel"
     },
     "navGripStrength": "Knijpkracht",
-    "navPainNrs": "Pijn",
-    "navWaistCircumference": "Taille",
-    "navWaistToHeight": "Taille-lengte",
+    "navPainNrs": "Pijn (0-10)",
+    "navWaistCircumference": "Tailleomtrek",
+    "navWaistToHeight": "Taille-lengteverhouding",
     "gripStrength": {
       "title": "Knijpkracht",
       "description": "Maximale handknijpkracht, een maat voor de kracht van het hele lichaam.",
@@ -5171,7 +5166,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "ECG-opnamen",
       "loadError": "Je ECG-opnamen kunnen niet worden geladen.",
       "backToList": "Terug naar opnamen",
       "clinicianNote": "Als deze uitslag je zorgen baart, bespreek deze opname dan met een zorgverlener.",
@@ -5205,7 +5199,8 @@
         "cta": "Opnamen bekijken"
       },
       "emptyTitle": "Nog geen ECG-opnamen",
-      "emptyCta": "Apparaat koppelen"
+      "emptyCta": "Apparaat koppelen",
+      "recordTitle": "ECG-opname"
     },
     "intradayPulse": {
       "title": "Hartslag die dag",
@@ -5788,7 +5783,7 @@
         "title": "API en tokens"
       },
       "advanced": {
-        "title": "Geavanceerd"
+        "title": "Verwijderen of wissen"
       },
       "export": {
         "title": "Exporteren en importeren",
@@ -7492,15 +7487,6 @@
         "immediateNotice": "Bij verwijderen worden je gegevens direct gewist. Als deze server versleutelde back-ups buiten de host bewaart, worden de kopieën van je gegevens direct daarna uit die opslag verwijderd, of bij de volgende nachtelijke run als de opslag niet bereikbaar is. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
         "graceNotice": "Als je je account verwijdert, wordt het meteen vergrendeld en na {days, plural, one {# dag} other {# dagen}} gewist, samen met de back-ups van dit account, ook de versleutelde buiten de server. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Alle gegevens verwijderen werkt net zo: een kopie van het dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder die kan terugzetten. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn."
       },
-      "posture": {
-        "title": "Privacyniveau",
-        "description": "Bepaal hoeveel van je gegevens met AI-functies wordt gedeeld.",
-        "openAi": "AI-privacymodus"
-      },
-      "sessions": {
-        "title": "Sessies en apparaten",
-        "description": "Waar je bent ingelogd, welke apparaten de tweede factor overslaan en de beveiligingsactiviteit van je account."
-      },
       "whoHasAccess": {
         "title": "Wie bij je dossier kan",
         "doors": {
@@ -7931,7 +7917,6 @@
       "channels": "Bezorgkanalen",
       "sources": "Gegevensbronnen",
       "addTitle": "Toevoegen",
-      "allAdded": "Alles wat deze server aanbiedt, is ingesteld.",
       "noSources": "Nog geen gegevensbron",
       "noChannels": "Nog geen bezorgkanaal",
       "ownCredentials": "Eigen app-gegevens nodig",
@@ -12897,7 +12882,6 @@
       "silicon": "Silicium"
     },
     "page": {
-      "title": "Inname van voedingsstoffen",
       "description": "Dagtotalen uit je gezondheidsapp of een tracker.",
       "moduleOffDescription": "Zet de module voedingsstoffen aan om hier je vochtinname, energie, macronutriënten en je inname van vitaminen en mineralen te zien. Gesynchroniseerde inname wordt onderdeel van de gegevens die de Coach kan lezen.",
       "moduleOffCta": "Voedingsstoffen aanzetten",
@@ -14806,7 +14790,9 @@
       "careCalendar": "agenda, kalender, ICS, abonnement, bezoeken, afspraken, vaccinaties",
       "whoHasAccess": "toegang, wie ziet, delen, links, tokens, sessies",
       "adminPush": "push, relay, Web Push, VAPID, APNs, bezorging",
-      "adminSystemStatus": "migraties, versie, update, kanaal, edge, database"
+      "adminSystemStatus": "migraties, versie, update, kanaal, edge, database",
+      "deleteOrReset": "Geavanceerd",
+      "briefingHistory": "AI-privacymodus"
     }
   },
   "shortcuts": {
@@ -16140,7 +16126,6 @@
     "goals": "Doelen",
     "goalsSet": "{count, plural, one {# ingesteld} other {# ingesteld}}",
     "sources": "Bronnen",
-    "import": "Importeren",
     "export": "Exporteren"
   },
   "list": {

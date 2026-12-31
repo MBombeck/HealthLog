@@ -19,9 +19,8 @@ import { apiFetchRaw, apiGet } from "@/lib/api/api-fetch";
 import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
 import { useTranslations } from "@/lib/i18n/context";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { queryKeys } from "@/lib/query-keys";
-import type { MeasurementType } from "@/generated/prisma/client";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import { useImportJob } from "./use-refresh-after-import";
 import {
@@ -30,6 +29,7 @@ import {
   ImportSource,
   useFinishedJobMeta,
 } from "./import-card-shell";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 
 /** The folder source's sheet on the integrations page. */
 const HEALTH_CONNECT_FOLDER_HREF =
@@ -321,11 +321,7 @@ export function HealthConnectImportSource() {
             <ListItem
               key={type}
               data-testid="import-health-connect-type"
-              title={
-                MEASUREMENT_TYPE_LABEL_KEYS[type as MeasurementType]
-                  ? t(MEASUREMENT_TYPE_LABEL_KEYS[type as MeasurementType])
-                  : type
-              }
+              title={metricName(type, t).full}
               trailing={written}
             />
           ))}
@@ -343,6 +339,7 @@ export function HealthConnectImportSource() {
           ))}
         </ImportDetails>
       )}
+      {isDone && <HealthConnectAreas job={job} />}
       {/* The same export fetched from a WebDAV folder on a schedule is a
           connection, set up under Integrations; this row leads there. */}
       <ListGroup>
@@ -354,5 +351,22 @@ export function HealthConnectImportSource() {
         />
       </ListGroup>
     </ImportSource>
+  );
+}
+
+/** The switched-off areas this export brought values for. */
+function HealthConnectAreas({ job }: { job: HealthConnectJob }) {
+  const { result } = job;
+  return (
+    <AreaOffRows
+      types={summarizeHealthConnectResult(result).types.map((row) => row.type)}
+      modules={[
+        ...((result?.workouts?.inserted ?? 0) > 0
+          ? (["workouts"] as const)
+          : []),
+        ...(result?.nutrients?.moduleOff ? (["nutrients"] as const) : []),
+        ...(result?.cycle?.moduleOff ? (["cycle"] as const) : []),
+      ]}
+    />
   );
 }

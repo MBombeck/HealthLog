@@ -536,6 +536,7 @@ export async function runCsvImport(input: {
     updated: tally.updated,
     skipped: tally.skipped,
     total: rows.length,
+    types: [...new Set(tally.touched.map((row) => row.type))],
     dryRun,
     // Per-row status, mirroring the batch route's per-entry envelope. The
     // normalised payload is stripped: the client only needs line + status.

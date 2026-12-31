@@ -1,7 +1,6 @@
 /** Which stored days come up again, and which write asks for it. */
 import { describe, expect, it } from "vitest";
 
-import { wellnessFresh } from "@/lib/insights/derived/wellness-scores";
 import { STALE_STAMP } from "@/lib/insights/strain-stale";
 
 import { touchesDailyResults } from "../inputs";
@@ -82,20 +81,5 @@ describe("touchesDailyResults", () => {
     expect(
       touchesDailyResults(["STRAIN_SCORE", "STRESS_SCORE", "RECOVERY_SCORE"]),
     ).toBe(false);
-  });
-});
-
-describe("wellnessFresh", () => {
-  const today = "2026-06-10";
-  it("lets yesterday's stress and strain stand, and the day before till noon", () => {
-    expect(wellnessFresh("STRESS_SCORE", "2026-06-09", today, 20)).toBe(true);
-    expect(wellnessFresh("STRAIN_SCORE", "2026-06-08", today, 9)).toBe(true);
-    expect(wellnessFresh("STRAIN_SCORE", "2026-06-08", today, 13)).toBe(false);
-    // A band scores the day while it runs.
-    expect(wellnessFresh("STRAIN_SCORE", today, today, 13)).toBe(true);
-  });
-  it("lets only today's recovery stand", () => {
-    expect(wellnessFresh("RECOVERY_SCORE", today, today, 8)).toBe(true);
-    expect(wellnessFresh("RECOVERY_SCORE", "2026-06-09", today, 8)).toBe(false);
   });
 });

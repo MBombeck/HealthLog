@@ -30,7 +30,7 @@ export default function InsightsEcgDetailPage({
 
   return (
     <SubPageShell
-      title={t("insights.ecg.sectionTitle")}
+      title={t("insights.ecg.recordTitle")}
       // No description. The one the list page carries describes the list,
       // and a detail page must not claim to be the list.
       backLink={

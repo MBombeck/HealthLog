@@ -299,7 +299,7 @@ describe("settings sections — SSR smoke", () => {
     // `<ExportSection>` so what remains is the irreversible delete-all
     // path. The heading (supplied by the frame) + dangerZone surface are the
     // only primary surfaces here now.
-    expect(html).toContain("Advanced");
+    expect(html).toContain("Delete or reset");
     expect(html).not.toContain("settings.export");
     expect(html).not.toContain("doctorReport");
   });

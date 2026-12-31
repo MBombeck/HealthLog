@@ -54,7 +54,7 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
     expect(html).not.toContain(">Weight<");
     expect(html).not.toContain(">Pulse<");
     expect(html).not.toContain(">Mood<");
-    expect(html).not.toContain(">Medication<");
+    expect(html).not.toContain(">Medications<");
     expect(html).not.toContain(">BMI<");
     expect(html).not.toContain(">Sleep<");
   });
@@ -77,7 +77,7 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
     // Pills without data drop.
     expect(html).not.toContain(">Blood pressure<");
     expect(html).not.toContain(">Mood<");
-    expect(html).not.toContain(">Medication<");
+    expect(html).not.toContain(">Medications<");
     expect(html).not.toContain(">Sleep<");
     // v1.4.34 — the parent "Vitals" pill stays out when no
     // HealthKit vitals metric has data (none in this availability).
@@ -128,7 +128,7 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
     };
     const html = render(<InsightsTabStrip availability={availability} />);
     expect(html).toContain(">Mood<");
-    expect(html).not.toContain(">Medication<");
+    expect(html).not.toContain(">Medications<");
   });
 
   it("lights up Medication when hasMedication flips to true", () => {
@@ -138,7 +138,7 @@ describe("<InsightsTabStrip> — availability gating (v1.4.27 F19)", () => {
       hasMedication: true,
     };
     const html = render(<InsightsTabStrip availability={availability} />);
-    expect(html).toContain(">Medication<");
+    expect(html).toContain(">Medications<");
     expect(html).not.toContain(">Mood<");
   });
 
@@ -245,7 +245,7 @@ describe("<InsightsTabStrip> — vitals group collapse (v1.4.34 IW-D)", () => {
     expect(html).toContain(">Weight<");
     expect(html).toContain(">Sleep<");
     expect(html).toContain(">Mood<");
-    expect(html).toContain(">Medication<");
+    expect(html).toContain(">Medications<");
   });
 });
 

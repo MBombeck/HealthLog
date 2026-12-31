@@ -166,6 +166,10 @@ async function readSetupPresence(
         )
         OR EXISTS (SELECT 1 FROM google_health_connections WHERE user_id = ${userId})
         OR EXISTS (
+          SELECT 1 FROM import_jobs
+          WHERE user_id = ${userId} AND status = 'done'
+        )
+        OR EXISTS (
           SELECT 1 FROM health_connect_remote_sources
           WHERE user_id = ${userId} AND enabled
         )

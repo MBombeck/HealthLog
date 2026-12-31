@@ -37,6 +37,7 @@ import {
   buildMetricSignal,
   type MetricSignal,
 } from "@/lib/insights/metric-signal";
+import { standsForNow } from "@/lib/scores/shown";
 import type { GradedSeries } from "@/lib/insights/graded-series";
 import type { ReadinessValue } from "./readiness";
 import type { SleepScoreValue } from "./sleep-score";
@@ -296,7 +297,7 @@ export function resolveDeterministicAssessment(
   if (derived.status !== "ok") return null;
   // A score that does not stand for now is not a statement about today: no
   // sentence for it (`fresh` on every assessable score's value).
-  if ((derived.value as { fresh?: unknown } | null)?.fresh === false) {
+  if (!standsForNow((derived.value ?? {}) as { fresh?: unknown })) {
     return null;
   }
 

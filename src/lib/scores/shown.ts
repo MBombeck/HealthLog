@@ -12,6 +12,17 @@ export function hasScoreValue(score: number | null | undefined): boolean {
   return typeof score === "number" && Number.isFinite(score);
 }
 
+/**
+ * Whether a score still stands for now: the one rule for every score,
+ * HealthLog's own and a device's. The value says so itself (`fresh`, with
+ * the day it describes in `asOfDay`); one without the field makes no
+ * statement about its day and stands. A score that does not stand has no
+ * ring, no band and no sentence anywhere, at most "last {score} on {day}".
+ */
+export function standsForNow(value: { fresh?: unknown }): boolean {
+  return value.fresh !== false;
+}
+
 /** The scores that have a value, in their order. */
 export function scoresWithValue<T extends { score: number | null }>(
   scores: readonly T[],

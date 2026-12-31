@@ -14,6 +14,7 @@ import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import {
   PERSON_TASK_ROWS,
+  personTaskHref,
   SetupTaskRow,
 } from "@/components/onboarding/setup-task-rows";
 import { useOnboardingRestart } from "@/components/onboarding/use-onboarding-flow";
@@ -89,7 +90,7 @@ export function SetupCard() {
                 key={task.id}
                 task={task}
                 kind="person"
-                href={row.href}
+                href={personTaskHref(task)}
                 Icon={row.Icon}
               />
             );

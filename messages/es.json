@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "Valoración del sueño"
   },
   "metricCatalog": {
-    "title": "Lo que HealthLog puede registrar",
     "description": "Todos los ámbitos de métricas que admite HealthLog, tengas datos o no todavía, y qué los proporciona.",
     "statusModuleOff": "Desactivado",
     "loadError": "No se pudo cargar el estado de seguimiento.",
@@ -2710,6 +2709,8 @@
       "method": "Cómo se calcula"
     },
     "import": {
+      "repeatTitle": "¿Importar otra vez?",
+      "repeatWarning": "La mayoría de estas tomas ya están guardadas a otras horas y pueden quedar duplicadas.",
       "resultSuccess": "{imported, plural, one {# toma importada} other {# tomas importadas}}",
       "resultPartial": "{imported} importadas, {skipped} omitidas.",
       "resultNothing": "No se importó nada: {skipped, plural, =1 {se omitió la única entrada} other {se omitieron las # entradas}}.",
@@ -3759,14 +3760,14 @@
     "navWeight": "Peso",
     "navPulse": "Pulso",
     "navMood": "Estado de ánimo",
-    "navMedication": "Medicamento",
+    "navMedication": "Medicamentos",
     "navNutrients": "Nutrientes",
     "navBmi": "IMC",
     "navSleep": "Sueño",
     "navHrv": "VFC",
-    "navRestingHr": "FC reposo",
-    "navOxygenSaturation": "Oxígeno",
-    "navBodyTemperature": "Temperatura",
+    "navRestingHr": "FC en reposo",
+    "navOxygenSaturation": "Saturación de oxígeno",
+    "navBodyTemperature": "Temperatura corporal",
     "navSteps": "Pasos",
     "navActiveEnergy": "Energía activa",
     "navAriaLabel": "Saltar a sección",
@@ -3774,32 +3775,25 @@
     "pillScrollRight": "Desplazar las pestañas a la derecha",
     "tabStrip": {
       "vitalsParent": {
-        "label": "Vitales",
-        "header": "Constantes vitales"
+        "label": "Constantes vitales"
       },
       "bodyParent": {
-        "label": "Cuerpo",
-        "header": "Composición corporal"
+        "label": "Cuerpo"
       },
       "activityParent": {
-        "label": "Actividad",
-        "header": "Actividad y movilidad"
+        "label": "Actividad"
       },
       "heartParent": {
-        "label": "Corazón",
-        "header": "Salud cardíaca"
+        "label": "Corazón"
       },
       "hearingParent": {
-        "label": "Audición",
-        "header": "Audición y exposición sonora"
+        "label": "Audición"
       },
       "environmentParent": {
-        "label": "Entorno",
-        "header": "Entorno"
+        "label": "Entorno"
       },
       "metabolicParent": {
-        "label": "Metabólico",
-        "header": "Metabólico"
+        "label": "Metabólico"
       }
     },
     "hrv": {
@@ -4324,8 +4318,8 @@
         }
       }
     },
-    "navBloodGlucose": "Glucosa",
-    "navBloodKetones": "Cetonas",
+    "navBloodGlucose": "Glucemia",
+    "navBloodKetones": "Cetonas en sangre",
     "bloodKetones": {
       "title": "Cetonas en sangre",
       "description": "Tus valores de beta-hidroxibutirato, en {unit}.",
@@ -4373,7 +4367,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navTotalBodyWater": "Agua corporal",
+    "navTotalBodyWater": "Agua corporal total",
     "navExtracellularWater": "Agua extracelular",
     "navIntracellularWater": "Agua intracelular",
     "navNerveResponseScore": "Puntuación de respuesta nerviosa",
@@ -4394,7 +4388,7 @@
         "title": "Aún no hay datos de pisos"
       }
     },
-    "navFlightsClimbed": "Pisos",
+    "navFlightsClimbed": "Pisos subidos",
     "walkingRunningDistance": {
       "title": "Distancia a pie + corriendo",
       "description": "Distancia caminando y corriendo cada día, en {unit}.",
@@ -4403,7 +4397,7 @@
         "title": "Aún no hay datos de distancia"
       }
     },
-    "navWalkingRunningDistance": "Distancia",
+    "navWalkingRunningDistance": "Distancia a pie + corriendo",
     "fatFreeMass": {
       "title": "Masa libre de grasa",
       "description": "Tu masa libre de grasa en el tiempo, en {unit}.",
@@ -4449,7 +4443,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navSkinTemperature": "Temp. piel",
+    "navSkinTemperature": "Temperatura de la piel",
     "pulseWaveVelocity": {
       "title": "Velocidad de onda de pulso",
       "description": "Tu velocidad de onda de pulso arterial en el tiempo, en m/s. Valores más altos sugieren arterias más rígidas.",
@@ -4494,7 +4488,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navAudioExposureHeadphone": "Audio auriculares",
+    "navAudioExposureHeadphone": "Audio de auriculares",
     "timeInDaylight": {
       "title": "Tiempo con luz diurna",
       "description": "Minutos al día con luz diurna.",
@@ -4503,7 +4497,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navTimeInDaylight": "Luz diurna",
+    "navTimeInDaylight": "Tiempo con luz diurna",
     "walkingSteadiness": {
       "title": "Estabilidad al andar",
       "description": "Tu estabilidad al andar en el tiempo, en porcentaje.",
@@ -4521,7 +4515,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navAudioExposureEvent": "Eventos de ruido",
+    "navAudioExposureEvent": "Eventos de audio fuerte",
     "respiratoryRate": {
       "title": "Frecuencia respiratoria",
       "description": "Tu frecuencia respiratoria en el tiempo, en respiraciones por minuto.",
@@ -4566,7 +4560,7 @@
         "title": "Aún no hay datos"
       }
     },
-    "navWalkingDoubleSupport": "Doble apoyo",
+    "navWalkingDoubleSupport": "Tiempo de doble apoyo",
     "walkingStepLength": {
       "title": "Longitud de paso",
       "description": "Tu longitud de paso media en el tiempo, en {unit}.",
@@ -4694,7 +4688,8 @@
         "channel": {
           "ALCOHOL": "consumo de alcohol",
           "WORKOUT_MINUTES": "minutos de entrenamiento",
-          "TRAINING_LOAD": "carga de entrenamiento"
+          "TRAINING_LOAD": "carga de entrenamiento",
+          "SYMPTOM_SEVERITY": "nivel de intensidad de los síntomas"
         }
       },
       "inTargetTitle": "En tu rango",
@@ -4957,7 +4952,7 @@
         "title": "Aún no hay datos de temperatura de muñeca"
       }
     },
-    "navWristTemperature": "Temp. muñeca",
+    "navWristTemperature": "Temperatura de muñeca",
     "falls": {
       "title": "Caídas",
       "description": "Caídas fuertes que detectó tu Apple Watch, contadas por día.",
@@ -4975,7 +4970,7 @@
         "title": "Aún no hay datos de marcha de 6 minutos"
       }
     },
-    "navSixMinuteWalk": "Marcha 6 min",
+    "navSixMinuteWalk": "Marcha de 6 minutos",
     "stairAscentSpeed": {
       "title": "Velocidad subiendo escaleras",
       "description": "Lo rápido que subes escaleras, medido por tu iPhone o Watch.",
@@ -4984,7 +4979,7 @@
         "title": "Aún no hay datos de subida de escaleras"
       }
     },
-    "navStairAscentSpeed": "Subir escaleras",
+    "navStairAscentSpeed": "Velocidad subiendo escaleras",
     "stairDescentSpeed": {
       "title": "Velocidad bajando escaleras",
       "description": "Lo rápido que bajas escaleras, medido por tu iPhone o Watch.",
@@ -4993,7 +4988,7 @@
         "title": "Aún no hay datos de bajada de escaleras"
       }
     },
-    "navStairDescentSpeed": "Bajar escaleras",
+    "navStairDescentSpeed": "Velocidad bajando escaleras",
     "breathingDisturbances": {
       "title": "Alteraciones respiratorias",
       "description": "Con qué frecuencia se alteró tu respiración durante el sueño.",
@@ -5002,7 +4997,7 @@
         "title": "Aún no hay datos de alteraciones respiratorias"
       }
     },
-    "navBreathingDisturbances": "Respiración",
+    "navBreathingDisturbances": "Alteraciones respiratorias",
     "rhythmEvents": {
       "sectionTitle": "Notificaciones de salud del dispositivo",
       "loadError": "No se pudieron cargar las notificaciones de tu dispositivo.",
@@ -5131,9 +5126,9 @@
       "dismiss": "Ocultar hasta el próximo análisis"
     },
     "navGripStrength": "Fuerza de agarre",
-    "navPainNrs": "Dolor",
-    "navWaistCircumference": "Cintura",
-    "navWaistToHeight": "Cintura/altura",
+    "navPainNrs": "Dolor (0-10)",
+    "navWaistCircumference": "Perímetro de cintura",
+    "navWaistToHeight": "Índice cintura-altura",
     "gripStrength": {
       "title": "Fuerza de agarre",
       "description": "Fuerza máxima de prensión, un indicador de la fuerza de todo el cuerpo.",
@@ -5171,7 +5166,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "Registros de ECG",
       "loadError": "No se pudieron cargar tus registros de ECG.",
       "backToList": "Volver a los registros",
       "clinicianNote": "Si este resultado te preocupa, comenta este registro con un profesional médico.",
@@ -5205,7 +5199,8 @@
         "cta": "Ver registros"
       },
       "emptyTitle": "Aún no hay registros de ECG",
-      "emptyCta": "Conectar un dispositivo"
+      "emptyCta": "Conectar un dispositivo",
+      "recordTitle": "Registro de ECG"
     },
     "intradayPulse": {
       "title": "Pulso del día",
@@ -5788,7 +5783,7 @@
         "title": "API y tokens"
       },
       "advanced": {
-        "title": "Avanzado"
+        "title": "Eliminar o restablecer"
       },
       "export": {
         "title": "Exportar e importar",
@@ -7492,15 +7487,6 @@
         "immediateNotice": "La eliminación borra tus datos de inmediato. Si este servidor guarda copias de seguridad cifradas externas, las copias de tus datos se borran de ese almacenamiento justo después, o en la siguiente ejecución nocturna si no está disponible. Las copias en las copias de seguridad de toda la base de datos caducan al terminar su periodo de conservación.",
         "graceNotice": "Cuando eliminas tu cuenta, se bloquea de inmediato y se borra al cabo de {days, plural, one {# día} other {# días}}, junto con las copias de seguridad de esta cuenta, incluidas las cifradas fuera del servidor. Hasta entonces, un administrador de este servidor puede deshacer la eliminación. Eliminar todos los datos funciona igual: se guarda una copia del historial durante {days, plural, one {# día} other {# días}}, para que un administrador pueda restaurarla. Las copias en las copias de seguridad de toda la base de datos caducan al terminar su periodo de conservación."
       },
-      "posture": {
-        "title": "Configuración de privacidad",
-        "description": "Controla cuántos de tus datos se comparten con las funciones de IA.",
-        "openAi": "Modo de privacidad de IA"
-      },
-      "sessions": {
-        "title": "Sesiones y dispositivos",
-        "description": "Dónde tienes la sesión iniciada, qué dispositivos omiten el segundo factor y la actividad de seguridad de tu cuenta."
-      },
       "whoHasAccess": {
         "title": "Quién puede acceder a tu historial",
         "doors": {
@@ -7931,7 +7917,6 @@
       "channels": "Canales de entrega",
       "sources": "Fuentes de datos",
       "addTitle": "Añadir",
-      "allAdded": "Todo lo que ofrece este servidor está configurado.",
       "noSources": "Aún no hay fuentes de datos",
       "noChannels": "Aún no hay canales de entrega",
       "ownCredentials": "Requiere tus propias credenciales de app",
@@ -12897,7 +12882,6 @@
       "silicon": "Silicio"
     },
     "page": {
-      "title": "Ingesta de nutrientes",
       "description": "Totales diarios de tu app de salud o de un registrador.",
       "moduleOffDescription": "Activa el módulo de nutrientes para ver aquí la hidratación, la energía, los macronutrientes y la ingesta de vitaminas/minerales. Los datos sincronizados pasarán a formar parte del registro que el Coach puede leer.",
       "moduleOffCta": "Activar nutrientes",
@@ -14806,7 +14790,9 @@
       "careCalendar": "calendario, ICS, suscripción, citas, revisiones, vacunas",
       "whoHasAccess": "acceso, quién ve, compartir, enlaces, tokens, sesiones",
       "adminPush": "push, relé, Web Push, VAPID, APNs, entrega",
-      "adminSystemStatus": "migraciones, versión, actualización, canal, edge, base de datos"
+      "adminSystemStatus": "migraciones, versión, actualización, canal, edge, base de datos",
+      "deleteOrReset": "Avanzado",
+      "briefingHistory": "Modo de privacidad de IA"
     }
   },
   "shortcuts": {
@@ -16140,7 +16126,6 @@
     "goals": "Objetivos",
     "goalsSet": "{count, plural, one {# definido} other {# definidos}}",
     "sources": "Fuentes",
-    "import": "Importar",
     "export": "Exportar"
   },
   "list": {

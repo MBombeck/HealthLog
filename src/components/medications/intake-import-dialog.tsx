@@ -28,6 +28,7 @@ import {
 
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,8 @@ export function IntakeImportDialog({
   const [result, setResult] = useState<IntakeImportResultState | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
+  /** An earlier version stored this list's doses at other times. */
+  const [confirmRepeat, setConfirmRepeat] = useState(false);
   const queryClient = useQueryClient();
 
   function resetImportForm() {
@@ -95,7 +98,7 @@ export function IntakeImportDialog({
     }
   }
 
-  async function handleImport() {
+  async function handleImport(confirmed = false) {
     if (!medicationId || !jsonText.trim()) return;
     setImporting(true);
     setResult(null);
@@ -110,11 +113,22 @@ export function IntakeImportDialog({
       }
 
       try {
+        const url = `/api/medications/${medicationId}/intake/import`;
+        if (!confirmed) {
+          const check = await apiPost<{ repeatsEarlierImport: boolean }>(
+            `${url}?dryRun=1`,
+            data,
+          );
+          if (check.repeatsEarlierImport) {
+            setConfirmRepeat(true);
+            return;
+          }
+        }
         const kickoff = await apiPost<{
           jobId: string;
           status: "queued";
           statusUrl: string;
-        }>(`/api/medications/${medicationId}/intake/import`, data);
+        }>(url, data);
         const d = await waitForMedicationIntakeImport(kickoff.statusUrl);
         setResult({
           kind: "outcome",
@@ -167,7 +181,7 @@ export function IntakeImportDialog({
             {t("common.cancel")}
           </Button>
           <Button
-            onClick={handleImport}
+            onClick={() => handleImport()}
             disabled={importing || !jsonText.trim()}
             aria-busy={importing || undefined}
           >
@@ -219,6 +233,14 @@ export function IntakeImportDialog({
           {result && <IntakeImportResultView result={result} />}
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmRepeat}
+        onOpenChange={setConfirmRepeat}
+        title={t("medications.import.repeatTitle")}
+        body={t("medications.import.repeatWarning")}
+        confirmLabel={t("common.import")}
+        onConfirm={() => handleImport(true)}
+      />
     </ResponsiveSheet>
   );
 }
