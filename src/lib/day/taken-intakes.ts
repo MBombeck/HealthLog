@@ -4,7 +4,10 @@
  * `GET /api/symptoms/events` share, so both place a symptom against the
  * same doses.
  */
-import { readDoseHistories } from "@/lib/medications/dose-set-at";
+import {
+  OWN_DOSE_SELECT,
+  readDoseHistories,
+} from "@/lib/medications/dose-set-at";
 import { prisma } from "@/lib/db";
 import type { DayEvent } from "@/lib/day/contract";
 import { recordHref } from "@/lib/links/hrefs";
@@ -44,8 +47,7 @@ export async function readTakenIntakeEvents(
       medication: {
         select: {
           name: true,
-          dose: true,
-          updatedAt: true,
+          ...OWN_DOSE_SELECT,
           schedules: {
             select: { dose: true, unitsPerDose: true },
             orderBy: MEDICATION_SCHEDULE_ORDER,

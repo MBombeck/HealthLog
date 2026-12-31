@@ -4,25 +4,36 @@
  * `Medication.updatedAt` does not say it: a dose taken, a snooze, a low-stock
  * note, a refill and every other edit move it as well. An audit entry names
  * the fields an edit changed. Without an entry about the dose nothing has set
- * it, as far back as the log reaches: to its oldest entry, or to the last
- * restore, which gave the medications new ids. Where the log does not reach
- * back to the step, the row's last write is the only bound left.
+ * it since it was added, as far back as the log reaches: to its oldest entry,
+ * or to the last restore, which gave the medications new ids. Where the log
+ * does not reach back to the step, the dose may have been set since.
  */
 import { prisma } from "@/lib/db";
 
 import {
-  disagrees,
   doseHistory,
+  isOutdated,
   type DoseHistory,
   type DoseStep,
   type OwnDose,
 } from "./dose-on-day";
 
-/** What a read of a medication brings along for its dose history. */
-export interface MedicationWithSteps<T extends DoseStep> {
-  id: string;
+/** The columns of the medication its dose history asks for. */
+export const OWN_DOSE_SELECT = {
+  dose: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+interface OwnDoseRow {
   dose: string | null;
+  createdAt: Date;
   updatedAt: Date;
+}
+
+/** What a read of a medication brings along for its dose history. */
+export interface MedicationWithSteps<T extends DoseStep> extends OwnDoseRow {
+  id: string;
   doseChanges: readonly T[];
 }
 
@@ -40,12 +51,15 @@ function parsed(details: string | null): Record<string, unknown> {
 const later = (a: Date, b: Date) => (a > b ? a : b);
 
 /**
- * Per medication id. Reads nothing unless a step and the medication's dose
- * differ, and the row's last write does not already make the step the newer.
+ * Per medication id. Reads the log only where the last step and the
+ * medication's dose differ, and the row's last write leaves open which of the
+ * two is the newer.
  */
 export async function readDoseSetAt(
   userId: string,
   medications: readonly MedicationWithSteps<DoseStep>[],
+  timeZone: string,
+  now: Date = new Date(),
 ): Promise<Map<string, DoseSetAt>> {
   const setAt = new Map<string, DoseSetAt>(
     medications.map((m) => [
@@ -54,11 +68,7 @@ export async function readDoseSetAt(
     ]),
   );
   const asked = medications.filter((m) =>
-    m.doseChanges.some(
-      (step) =>
-        disagrees(step, m.dose) &&
-        !(step.createdAt && step.createdAt > m.updatedAt),
-    ),
+    isOutdated(m.doseChanges, timeZone, m.dose, m.updatedAt, now),
   );
   if (asked.length === 0) return setAt;
   const [oldest, entries] = await Promise.all([
@@ -91,9 +101,10 @@ export async function readDoseSetAt(
   if (!oldest) return setAt;
 
   const read = entries.map((e) => ({ ...e, details: parsed(e.details) }));
-  for (const { id, updatedAt } of asked) {
-    let doseSetAt: Date | null = null;
-    let since = oldest.createdAt;
+  for (const { id, createdAt: addedAt, updatedAt } of asked) {
+    // Added with its dose, also by an import, which files no entry for it.
+    let doseSetAt = oldest.createdAt <= addedAt ? addedAt : null;
+    let since = later(oldest.createdAt, addedAt);
     for (const { action, details, createdAt } of read) {
       const isRestore = action === "admin.backups.restore.start";
       if (!isRestore && details.medicationId !== id) continue;
@@ -122,7 +133,7 @@ export async function readDoseHistories<T extends DoseStep>(
   timeZone: string,
   now: Date = new Date(),
 ): Promise<Map<string, DoseHistory<T>>> {
-  const setAt = await readDoseSetAt(userId, medications);
+  const setAt = await readDoseSetAt(userId, medications, timeZone, now);
   return new Map(
     medications.map((m) => {
       const own = { dose: m.dose, ...setAt.get(m.id)! };
@@ -135,10 +146,10 @@ export async function readDoseHistories<T extends DoseStep>(
 export function withDoseSteps<
   T extends DoseStep & {
     medicationId: string;
-    medication: { dose: string | null; updatedAt: Date };
+    medication: OwnDoseRow;
   },
 >(
-  medications: readonly { id: string; dose: string | null; updatedAt: Date }[],
+  medications: readonly (OwnDoseRow & { id: string })[],
   steps: readonly T[],
 ): MedicationWithSteps<T>[] {
   const bySteps = Map.groupBy(steps, (step) => step.medicationId);

@@ -300,6 +300,16 @@ describe("a step and the medication's dose name different amounts", () => {
     );
     expect(res.status).toBe(201);
     const id = ((await res.json()) as { data: { id: string } }).data.id;
+    // 60 days back, with the entry of it and an older one of the account.
+    const createdAt = ago(60);
+    await db.medication.update({ where: { id }, data: { createdAt } });
+    await db.auditLog.updateMany({
+      where: { action: "medication.create" },
+      data: { createdAt },
+    });
+    await db.auditLog.create({
+      data: { userId: USER_ID, action: "auth.login", createdAt: ago(70) },
+    });
     await step(id, 10, 60);
     return id;
   }
@@ -396,25 +406,59 @@ describe("a step and the medication's dose name different amounts", () => {
     });
   });
 
+  it("takes an old step uploaded late for what it is", async () => {
+    const id = await added();
+    await db.medicationDoseChange.deleteMany({});
+    // The dose was set 60 days ago; this one ended before.
+    await step(id, 5, 200);
+    const own = {
+      today: ["10 mg"],
+      intake: [null],
+      list: ["10 mg"],
+      listed: [null, null],
+      glp1: [null],
+      coach: [null],
+    };
+    // Also where the upload is the last write of all.
+    await dailyUse(id);
+    await db.medicationDoseChange.updateMany({
+      data: { createdAt: new Date() },
+    });
+    expect(await seen()).toEqual(own);
+    // An import adds a medication without an entry of its own.
+    await db.auditLog.deleteMany({ where: { action: "medication.create" } });
+    expect(await seen()).toEqual(own);
+  });
+
+  it("files a changed dose with the edit or not at all", async () => {
+    const id = await added();
+    await db.$executeRawUnsafe(
+      `ALTER TABLE "audit_logs" ADD CONSTRAINT "no_edit" CHECK ("action" <> 'medication.update') NOT VALID`,
+    );
+    try {
+      const { PUT } = await import("@/app/api/medications/[id]/route");
+      const res = await PUT(json(`/${id}`, "PUT", { dose: "15 mg" }), at(id));
+      expect(res.status).toBe(500);
+    } finally {
+      await db.$executeRawUnsafe(
+        `ALTER TABLE "audit_logs" DROP CONSTRAINT "no_edit"`,
+      );
+    }
+    const row = await db.medication.findUniqueOrThrow({ where: { id } });
+    expect(row.dose).toBe("10 mg");
+  });
+
   it("needs a log that reaches back to the step", async () => {
     const id = await added();
-    // The entry of the creation is past its retention, an older one is not.
-    await db.auditLog.deleteMany({ where: { action: "medication.create" } });
-    await db.auditLog.create({
-      data: { userId: USER_ID, action: "auth.login", createdAt: ago(30) },
-    });
     await step(id, 12.5, 10);
     await dailyUse(id);
-    expect(await seen()).toEqual(STEP_STANDS);
-
-    // A restore since: what was edited before it is not found by the id.
-    const start = await db.auditLog.create({
-      data: {
-        userId: USER_ID,
-        action: "admin.backups.restore.start",
-        details: JSON.stringify({ backupId: "b", ownerId: USER_ID }),
-      },
+    // The older entries are past their retention, the oldest left is newer
+    // than the medication and older than the step.
+    await db.auditLog.deleteMany({});
+    const oldest = await db.auditLog.create({
+      data: { userId: USER_ID, action: "auth.login", createdAt: ago(30) },
     });
+    expect(await seen()).toEqual(STEP_STANDS);
     const unknown = {
       today: [null],
       intake: [null],
@@ -423,12 +467,26 @@ describe("a step and the medication's dose name different amounts", () => {
       glp1: [null],
       coach: [null],
     };
-    expect(await seen()).toEqual(unknown);
+    // Newer than the step: the dose may have been set in between.
     await db.auditLog.update({
-      where: { id: start.id },
-      data: { createdAt: ago(5), action: "auth.login" },
+      where: { id: oldest.id },
+      data: { createdAt: ago(5) },
+    });
+    expect(await seen()).toEqual(unknown);
+    // So it is after a restore: what was edited before has another id.
+    await db.auditLog.update({
+      where: { id: oldest.id },
+      data: { createdAt: ago(70) },
     });
     expect(await seen()).toEqual(STEP_STANDS);
+    await db.auditLog.create({
+      data: {
+        userId: USER_ID,
+        action: "admin.backups.restore.start",
+        details: JSON.stringify({ backupId: "b", ownerId: USER_ID }),
+      },
+    });
+    expect(await seen()).toEqual(unknown);
     await db.auditLog.deleteMany({});
     expect(await seen()).toEqual(unknown);
   });

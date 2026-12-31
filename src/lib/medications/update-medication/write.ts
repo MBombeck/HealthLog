@@ -463,12 +463,22 @@ async function recordPauseTransition(
   }
 }
 
+export type EditedMedication = Prisma.MedicationGetPayload<{
+  include: { schedules: true };
+}>;
+
 /**
  * The transaction. Throws `CourseWriteError` when a concurrent course write
  * landed between the preflight check and the course write; nothing is then
- * written.
+ * written. `audit` files the edit in it.
  */
-export async function writeMedicationEdit(edit: MedicationEditWrite) {
+export async function writeMedicationEdit(
+  edit: MedicationEditWrite,
+  audit: (
+    tx: Prisma.TransactionClient,
+    edited: EditedMedication,
+  ) => Promise<void>,
+): Promise<EditedMedication> {
   const { user, id, input, normalisedSchedules, trackingChanged, willTrack } =
     edit;
   const { schedules } = input;
@@ -489,7 +499,7 @@ export async function writeMedicationEdit(edit: MedicationEditWrite) {
 
     const baseUpdateData = medicationUpdateData(edit);
 
-    const updated = await tx.medication.update({
+    let edited = await tx.medication.update({
       where: { id },
       data: { ...baseUpdateData, ...edit.pausedAtPatch },
       include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
@@ -509,8 +519,9 @@ export async function writeMedicationEdit(edit: MedicationEditWrite) {
         },
         tx,
       );
-      return { ...updated, ...projected };
+      edited = { ...edited, ...projected };
     }
-    return updated;
+    await audit(tx, edited);
+    return edited;
   });
 }

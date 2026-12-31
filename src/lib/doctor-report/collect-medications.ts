@@ -208,7 +208,7 @@ export async function findReportMedications(
       ),
     ]),
   );
-  const doseSetAt = await readDoseSetAt(userId, medications);
+  const doseSetAt = await readDoseSetAt(userId, medications, timeZone);
   return medications.map((m) => ({
     ...m,
     ...doseSetAt.get(m.id)!,

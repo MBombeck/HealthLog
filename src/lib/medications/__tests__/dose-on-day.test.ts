@@ -63,8 +63,9 @@ describe("the dose a medication had on a day", () => {
     expect(doses.recordedOn("2026-12-31")).toBeNull();
   });
 
-  it("stands when it was recorded after the medication's dose was set", () => {
-    const recorded = (createdAt: string, doseSetAt: Date | null = EDITED) =>
+  it("stands when it is newer than the medication's dose", () => {
+    const SET = new Date("2026-04-09T06:00:00Z");
+    const recorded = (createdAt: string, doseSetAt: Date | null = SET) =>
       history(
         STEPS.map((s) => ({ ...s, createdAt: new Date(createdAt) })),
         "5 mg",
@@ -72,16 +73,17 @@ describe("the dose a medication had on a day", () => {
         doseSetAt,
       );
     // A phone adds the step and leaves the medication's dose alone.
-    for (const newer of [
-      recorded("2026-05-02T00:00:00Z"),
-      recorded("2026-09-02T00:00:00Z", null),
-    ]) {
-      expect(newer.textOn("2026-06-10")).toBe("7.5 mg");
-      expect(newer.textOn("2026-12-31")).toBe("7.5 mg");
-      expect(newer.at(NOW)?.doseValue).toBe(7.5);
-    }
+    const newer = recorded("2026-04-09T08:00:00Z");
+    expect(newer.textOn("2026-06-10")).toBe("7.5 mg");
+    expect(newer.textOn("2026-12-31")).toBe("7.5 mg");
+    expect(newer.at(NOW)?.doseValue).toBe(7.5);
+    // An old step uploaded late: recorded later, in effect before.
+    const late = recorded("2026-09-02T00:00:00Z", EDITED);
+    expect(late.recordedOn("2026-06-10")).toBeNull();
+    expect(late.recordedOn("2026-04-08")).toBe("5 mg");
+    expect(late.textOn("2026-12-31")).toBe("5 mg");
     // The dose set since: nobody wrote down from when.
-    const older = recorded("2026-04-09T08:00:00Z");
+    const older = recorded("2026-04-09T05:00:00Z");
     expect(older.recordedOn("2026-06-10")).toBeNull();
     expect(older.textOn("2026-12-31")).toBe("5 mg");
     // It may have been set since, or not: no dose at all.

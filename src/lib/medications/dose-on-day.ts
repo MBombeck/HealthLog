@@ -17,9 +17,11 @@
  *     point since and nobody wrote down when: from that step on the dose is
  *     unknown. The steps before it stand.
  *   - The other way round, a step recorded on a phone leaves the medication's
- *     dose alone. A step recorded after that dose was last set is the newer
- *     word of the two, so it stands. When the dose was set is read from the
- *     audit log (`dose-set-at.ts`). In doubt no dose is named, today either.
+ *     dose alone. A step both recorded after that dose was last set and in
+ *     effect no earlier than that day is the newer word of the two, so it
+ *     stands. An old step uploaded late is not. When the dose was set is read
+ *     from the audit log (`dose-set-at.ts`). In doubt no dose is named, today
+ *     either.
  *   - Without a step that has begun, nothing on record says the dose ever was
  *     another. A medication is then named with its own (`textOn`); a single
  *     dose is not.
@@ -84,7 +86,7 @@ const IN_MG: Record<string, number> = {
  * Whether the medication's own dose names another amount than the step. Only
  * amounts of one kind compare: "1 pen" beside a step of 5 mg says nothing.
  */
-export function disagrees(step: DoseStep, own: string | null): boolean {
+function disagrees(step: DoseStep, own: string | null): boolean {
   const read = /^\s*(\d+(?:[.,]\d+)?)\s*(\D.*?)\s*$/.exec(own ?? "");
   if (!read) return false;
   const amount = (value: number, unit: string) => {
@@ -97,14 +99,9 @@ export function disagrees(step: DoseStep, own: string | null): boolean {
   return a.unit === b.unit && Math.abs(a.value - b.value) > 1e-6 * b.value;
 }
 
-/** `own` is the medication; null where the caller must not ask its dose. */
-export function doseHistory<T extends DoseStep>(
-  steps: readonly T[],
-  timeZone: string,
-  own: OwnDose | null,
-  now: Date = new Date(),
-): DoseHistory<T> {
-  const dated = steps
+/** The steps with their calendar days, in order; unreadable dates left out. */
+function byDay<T extends DoseStep>(steps: readonly T[], timeZone: string) {
+  return steps
     .map((step) => ({ step, from: new Date(step.effectiveFrom) }))
     .filter(({ from }) => !Number.isNaN(from.getTime()))
     .map((s) => ({ ...s, day: statedOrInstantDayKey(s.from, timeZone) }))
@@ -112,15 +109,46 @@ export function doseHistory<T extends DoseStep>(
       (a, b) =>
         a.day.localeCompare(b.day) || a.from.getTime() - b.from.getTime(),
     );
+}
+
+/**
+ * Whether the last step that has begun names another amount than the
+ * medication, and is not known to be newer than a dose that stood `since`.
+ */
+export function isOutdated(
+  steps: readonly DoseStep[],
+  timeZone: string,
+  dose: string | null,
+  since: Date,
+  now: Date,
+): boolean {
+  const today = userDayKey(now, timeZone);
+  const latest = byDay(steps, timeZone).findLast((s) => s.day <= today);
+  if (!latest || !disagrees(latest.step, dose)) return false;
+  const recorded = latest.step.createdAt;
+  return !(
+    recorded &&
+    recorded > since &&
+    latest.day >= userDayKey(since, timeZone)
+  );
+}
+
+/** `own` is the medication; null where the caller must not ask its dose. */
+export function doseHistory<T extends DoseStep>(
+  steps: readonly T[],
+  timeZone: string,
+  own: OwnDose | null,
+  now: Date = new Date(),
+): DoseHistory<T> {
+  const dated = byDay(steps, timeZone);
   const today = userDayKey(now, timeZone);
   const lastOn = (day: string) =>
     dated.findLast((s) => s.day <= day)?.step ?? null;
   const latest = lastOn(today);
   const ownDose = own?.dose ?? null;
   const outdated =
-    latest !== null &&
-    disagrees(latest, ownDose) &&
-    !(own && latest.createdAt && latest.createdAt > own.doseStoodSince);
+    own !== null &&
+    isOutdated(steps, timeZone, own.dose, own.doseStoodSince, now);
   const on = (day: string) => {
     const step = lastOn(day);
     return outdated && step === latest ? null : step;

@@ -21,6 +21,7 @@
  * `./allergies-part.ts`; imaging and ECG: `./exams-part.ts`.
  */
 import {
+  OWN_DOSE_SELECT,
   readDoseHistories,
   withDoseSteps,
 } from "@/lib/medications/dose-set-at";
@@ -204,7 +205,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         createdAt: true,
         note: true,
         noteEncrypted: true,
-        medication: { select: { name: true, dose: true, updatedAt: true } },
+        medication: { select: { name: true, ...OWN_DOSE_SELECT } },
       },
       orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
     }),
