@@ -6240,6 +6240,8 @@
           "wellbeing": "Umore e benessere",
           "rest": "Altre funzioni"
         },
+        "partOff": "Disattivato: {name}",
+        "partsOff": "{count} disattivati",
         "doctorReportOff": {
           "title": "Disattivare il referto medico?",
           "body": "I link di condivisione aperti mostreranno solo i documenti allegati. Se lo riattivi, mostreranno di nuovo il referto.",

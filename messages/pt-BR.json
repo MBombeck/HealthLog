@@ -6240,6 +6240,8 @@
           "wellbeing": "Humor e bem-estar",
           "rest": "Outras funções"
         },
+        "partOff": "Desativado: {name}",
+        "partsOff": "{count} desativados",
         "doctorReportOff": {
           "title": "Desativar o relatório médico?",
           "body": "Os links de compartilhamento abertos mostrarão apenas os documentos anexados. Ao ativá-lo de novo, eles voltam a mostrar o relatório.",
