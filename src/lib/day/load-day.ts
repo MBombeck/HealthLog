@@ -25,6 +25,7 @@ import {
   readDayEnvironment,
   type DayEnvironment,
 } from "@/lib/environment/day-weather";
+import { readDayCustomMetrics } from "@/lib/custom-metrics/day-values";
 import { readDayNutrients } from "@/lib/day/nutrients";
 import { readDayMeals } from "@/lib/day/meals";
 import type { DayEvent, DayResponse, DayRunningItem } from "@/lib/day/contract";
@@ -146,7 +147,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
   // nutrients routes read under the `measurements` domain too), and go with
   // the nutrients module.
   const nutrientsReadable = valuesReadable && access.modules.nutrients === true;
-  const [readings, parts, scores, outdoors, nutrients, meals] =
+  const [readings, parts, scores, outdoors, nutrients, meals, customMetrics] =
     await Promise.all([
       valuesReadable || sleepReadable
         ? resolveDayReadings(
@@ -196,6 +197,10 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
       // leaves them out (#1116 adds nothing to the Coach).
       nutrientsReadable && args.modelBound !== true
         ? readDayMeals(recordId, tz, dayStart, dayEnd)
+        : Promise.resolve([]),
+      // The same holds for the person's own metrics.
+      valuesReadable && args.modelBound !== true
+        ? readDayCustomMetrics({ userId: recordId, day, tz, dayStart, dayEnd })
         : Promise.resolve([]),
     ]);
 
@@ -259,6 +264,7 @@ export async function loadDay(args: LoadDayArgs): Promise<DayResponse> {
     running,
     values,
     ...(glucoseKetoneIndex.length > 0 ? { glucoseKetoneIndex } : {}),
+    ...(customMetrics.length > 0 ? { customMetrics } : {}),
     events,
     notable: notable.map(({ kind, type, params }) => ({ kind, type, params })),
     scores,

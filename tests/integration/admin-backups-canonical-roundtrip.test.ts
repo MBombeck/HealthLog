@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
@@ -108,6 +108,11 @@ function makeS3Store(): S3Like & { objects: Map<string, Buffer> } {
       const body = objects.get(key);
       if (!body) throw new Error(`Missing S3 object: ${key}`);
       return body;
+    }),
+    getObjectStream: vi.fn(async (key) => {
+      const body = objects.get(key);
+      if (!body) throw new Error(`Missing S3 object: ${key}`);
+      return Readable.from([body]);
     }),
     headObject: vi.fn(async (key) => objects.has(key)),
     listObjects: vi.fn(async (prefix) =>

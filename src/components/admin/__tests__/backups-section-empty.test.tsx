@@ -14,6 +14,7 @@ const healthySchedule = {
     error: null,
   },
   lastRunFailed: false,
+  lastRunIncomplete: false,
 };
 
 const mocks = vi.hoisted(() => ({
@@ -177,6 +178,7 @@ describe("BackupsSection — schedule health", () => {
       stale: true,
       lastRun: null,
       lastRunFailed: false,
+      lastRunIncomplete: false,
     });
 
     expect(html).toContain('data-slot="backup-schedule-notice"');
@@ -193,6 +195,7 @@ describe("BackupsSection — schedule health", () => {
         error: "job timed out",
       },
       lastRunFailed: true,
+      lastRunIncomplete: false,
     });
 
     expect(html).toContain("The last scheduled backup run failed");
@@ -201,6 +204,22 @@ describe("BackupsSection — schedule health", () => {
 
   it("shows no count beside the title while there is nothing to count", () => {
     expect(render()).not.toContain('data-slot="badge"');
+  });
+
+  it("says so when the last run completed without every account", () => {
+    const html = withSchedule({
+      ...healthySchedule,
+      lastRun: {
+        at: "2026-08-30T03:46:00.000Z",
+        state: "completed",
+        error: "1 of 2 accounts got no copy",
+      },
+      lastRunIncomplete: true,
+    });
+
+    expect(html).toContain('data-slot="backup-schedule-notice"');
+    expect(html).toContain("1 of 2 accounts got no copy");
+    expect(html).not.toContain("The last scheduled backup run failed");
   });
 
   it("survives a response that predates the schedule field", () => {

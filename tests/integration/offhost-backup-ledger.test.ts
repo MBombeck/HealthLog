@@ -10,7 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Buffer } from "node:buffer";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 
 import {
   classifyOffhostBackup,
@@ -49,6 +49,8 @@ function makeBucket(): S3Like & { store: Map<string, Buffer> } {
       store.set(key, Buffer.concat(chunks));
     },
     getObject: async (key) => store.get(key) ?? Buffer.alloc(0),
+    getObjectStream: async (key) =>
+      Readable.from([store.get(key) ?? Buffer.alloc(0)]),
     headObject: async (key) => store.has(key),
     listObjects: async () => [],
     deleteObject: async (key) => {

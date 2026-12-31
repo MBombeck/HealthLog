@@ -22,6 +22,7 @@ import {
 import { getWorkerPrisma } from "./shared";
 import { reportJobProgress } from "@/lib/jobs/job-observer";
 import {
+  forgetBackupAttempt,
   markBackupAttemptFinished,
   markBackupAttemptStarted,
   orderInterruptedLast,
@@ -258,6 +259,8 @@ export async function handleDataBackup(
           // the account keeps it and the next run tries again. Not a failure.
           if (err instanceof BackupBusyError) {
             skippedRestoring++;
+            // No attempt was made, so none may read as one without a copy.
+            await forgetBackupAttempt(prisma, DATA_BACKUP_QUEUE, user.id);
             evt.addWarning(
               `Skipped user ${user.id}: a restore of the current copy is queued or running`,
             );
@@ -296,6 +299,11 @@ export async function handleDataBackup(
         backed,
         total: users.length,
         users_failed: usersFailed,
+        // The run completes with an account missing, and says so: the failing
+        // jobs card and the backups page list it (`FanOutTally`).
+        items_attempted: backed + usersFailed,
+        items_failed: usersFailed,
+        partial_failed: usersFailed > 0,
         records_oversized: oversized,
         users_skipped_restoring: skippedRestoring,
         stopped_early: stoppedEarly,
@@ -305,11 +313,12 @@ export async function handleDataBackup(
       // `ok: true` about it is how an instance goes a month and a half without
       // a usable copy while every surface reads healthy. Per-account failures
       // still ride out as counts when SOME account got a copy — that is the
-      // fan-out rule, and that account's own row ages on the backups page —
-      // but zero out of a non-empty cohort is the pass failing rather than a
-      // leg of it, so pg-boss records a failed run and the backups page reads
-      // it back through `readLastQueueRun`. An account skipped because its
-      // copy is being restored still has that copy, so it does not count.
+      // fan-out rule, and the readiness signal for the weekly copy turns to
+      // attention within the hour, which tells the admins. But zero out of a
+      // non-empty cohort is the pass failing rather than a leg of it, so
+      // pg-boss records a failed run and the backups page reads it back
+      // through `readLastQueueRun`. An account skipped because its copy is
+      // being restored still has that copy, so it does not count.
       if (users.length > 0 && backed === 0 && usersFailed > 0) {
         return jobFailed("no account could be backed up", lastError, did);
       }

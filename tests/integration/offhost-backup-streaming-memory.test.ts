@@ -133,6 +133,9 @@ function makeCountingS3(keep?: string): S3Like & {
     getObject: async (): Promise<Buffer> => {
       throw new Error("not used");
     },
+    getObjectStream: async (): Promise<Readable> => {
+      throw new Error("not used");
+    },
     headObject: async (): Promise<boolean> => false,
     listObjects: async (): Promise<Array<{ key: string }>> => [],
     deleteObject: async (): Promise<void> => {},

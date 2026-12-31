@@ -48,11 +48,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { BpHomeWeekSection } from "./bp-home-week-section";
 import { SharedDocuments } from "./documents-list";
 import { ShareDownloadActions } from "./download-actions";
-import { EmergencySection, PatientIdentitySection } from "./identity-sections";
+import { IdentitySections } from "./identity-sections";
 import {
-  IllnessSection,
-  SeizuresSection,
-  ImagingSection,
+  ConditionSections,
+  ExamSections,
   ImmunizationsSection,
   SurgicalHistorySection,
   LabResultsSection,
@@ -233,16 +232,11 @@ export function ClinicianView({
         {report ? (
           <>
             {/* ── identity ─────────────────────────────────────────── */}
-            <EmergencySection
+            <IdentitySections
               t={t}
               report={report}
               scope={scope}
               locale={locale}
-            />
-            <PatientIdentitySection
-              t={t}
-              report={report}
-              scope={scope}
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
 
@@ -291,10 +285,13 @@ export function ClinicianView({
               fmtLab={fmtRecorded}
             />
 
-            <ImagingSection
+            <ExamSections
               t={t}
               report={report}
               scope={scope}
+              fmtDate={fmt.date}
+              fmtDigits={fmt.number}
+              fmtDateTime={fmtDateTime}
               fmtCalendarDate={calendarDateIn(dateFormat, locale)}
             />
             {/* ── medications ──────────────────────────────────────── */}
@@ -332,13 +329,13 @@ export function ClinicianView({
             />
 
             {/* ── history ──────────────────────────────────────────── */}
-            <IllnessSection
+            <ConditionSections
               t={t}
               report={report}
               scope={scope}
               fmtDate={fmt.date}
+              fmtNum={fmtNum}
             />
-            <SeizuresSection t={t} report={report} scope={scope} />
             <VisitsSection
               t={t}
               report={report}

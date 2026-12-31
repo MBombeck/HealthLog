@@ -1,6 +1,6 @@
 /**
  * The imaging exams on the doctor report (#1672). Reference data, read whole
- * and oldest first when the `IMAGING_EXAMS` leaf and the `imaging` module
+ * and newest first when the `IMAGING_EXAMS` leaf and the `imaging` module
  * admit it. The four text fields are opened fail-soft; the filed documents
  * are not part of the report.
  */
@@ -13,7 +13,7 @@ export async function loadImagingExams(
 ): Promise<DoctorReportData["imagingExams"]> {
   const rows = await prisma.imagingExam.findMany({
     where: { userId },
-    orderBy: [{ performedAt: "asc" }, { id: "asc" }],
+    orderBy: [{ performedAt: "desc" }, { id: "desc" }],
     select: {
       performedAt: true,
       modality: true,

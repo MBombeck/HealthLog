@@ -45,6 +45,7 @@ vi.mock("@/lib/db", () => ({
     dataBackup: { findUnique: vi.fn() },
     user: { findUnique: vi.fn() },
     measurement: { count: vi.fn().mockResolvedValue(0) },
+    workout: { count: vi.fn().mockResolvedValue(0) },
     $transaction: mocks.transaction,
   },
   toJson: <T>(value: T) => value,
@@ -62,7 +63,7 @@ vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
 vi.mock("@/lib/export/pre-restore-copy", () => ({
   accountMark: vi.fn(async () => "unchanged"),
   takePreRestoreCopy: vi.fn(async () => ({ id: "kept" })),
-  dropPreRestoreCopy: vi.fn(),
+  settleFailedRestore: vi.fn(async () => "open"),
 }));
 vi.mock("@/lib/logging/context", () => ({
   annotate: vi.fn(),
@@ -505,13 +506,16 @@ function recordingTx(
     // `$executeRaw` and friends: the restore's per-account lock, and the
     // measurement insert, which answer with a row count. `$queryRaw` is the
     // tenant check's read of the schema's foreign keys, which a mock has none
-    // of (the integration suite runs it against the real catalogue).
+    // of (the integration suite runs it against the real catalogue). The raw
+    // reads are the ones of the rows set aside, which a mock has none of either.
     get: (_t, model: string) =>
       model === "$queryRaw"
         ? async () => []
-        : model.startsWith("$")
-          ? async () => 0
-          : delegate(model),
+        : model === "$queryRawUnsafe"
+          ? async () => [{ n: 0 }]
+          : model.startsWith("$")
+            ? async () => 0
+            : delegate(model),
   });
 }
 

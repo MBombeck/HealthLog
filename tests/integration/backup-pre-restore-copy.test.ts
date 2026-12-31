@@ -177,7 +177,11 @@ describe("a manual run", () => {
     await run({ manual: true });
     const manual = await copy(user.id, "MANUAL");
     expect((await readReadinessInputs()).weekly.accounts).toEqual([
-      { createdAt: expect.any(Date), lastCopyAt: manual.createdAt },
+      {
+        createdAt: expect.any(Date),
+        lastCopyAt: manual.createdAt,
+        lastAttemptFailed: false,
+      },
     ]);
   });
 });

@@ -144,7 +144,7 @@ export function DayView({
     ) ?? [];
   const isEmpty =
     data !== undefined &&
-    data.values.length === 0 &&
+    data.values.length + (data.customMetrics?.length ?? 0) === 0 &&
     data.events.length === 0 &&
     data.running.length === 0 &&
     !(data.scores?.length || data.nutrients?.length) &&

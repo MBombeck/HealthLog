@@ -39,6 +39,11 @@ import {
 } from "./contract";
 import { isoDateTime } from "@/lib/validations/datetime";
 
+import {
+  dayCustomMetric,
+  timelineCustomMetricOption,
+  timelineCustomMetricSeries,
+} from "./custom-metric-schemas";
 import { dateKeySchema } from "./date-key-schema";
 import {
   timelineSymptomOption,
@@ -226,6 +231,12 @@ export const dayResponseSchema = z
       .describe(
         "#1367 — the day's glucose-ketone index, oldest first: glucose (mmol/L) over ketones (mmol/L) for each ketone reading above zero with a glucose reading at the same instant or within 15 minutes either side. Computed at read time; show it as given. Absent when the day has none, when either reading type is hidden from the caller, and on older servers.",
       ),
+    customMetrics: z
+      .array(dayCustomMetric)
+      .optional()
+      .describe(
+        "The person's own metrics with an entry on the day, by name. Entries in a unit the metric no longer has are left out. Absent when the day has none, and when readings are not shared with the caller.",
+      ),
     events: z.array(dayEvent),
     notable: z.array(dayNotable),
     scores: z
@@ -407,7 +418,7 @@ export const timelineQuerySchema = withWindowRules(
       .string()
       .optional()
       .describe(
-        "Comma-separated value series to include, as `MeasurementType` names, `MOOD`, a lab marker as `lab:<biomarkerId>` (see `availableLabs`), or a person-defined symptom as `symptom:<definitionId>` (see `availableSymptoms`). A name given twice counts once, so the list is bounded by the names that exist; an unknown measurement name or a malformed marker or symptom key answers 422. At most 24 lab markers and 24 symptoms are drawn (ids, unlike names, are not a closed set): the first 24 of each are kept and any further ones left out without an error. A lab marker or symptom that is not in the record (deleted, or another record's) is likewise left out of `labSeries` / `symptomSeries`, so a stored choice never breaks the page.",
+        "Comma-separated value series to include, as `MeasurementType` names, `MOOD`, a lab marker as `lab:<biomarkerId>` (see `availableLabs`), a person-defined symptom as `symptom:<definitionId>` (see `availableSymptoms`), or one of the person's own metrics as `metric:<metricId>` (see `availableCustomMetrics`). A name given twice counts once, so the list is bounded by the names that exist; an unknown measurement name or a malformed marker, symptom or metric key answers 422. At most 24 lab markers, 24 symptoms and 24 own metrics are drawn (ids, unlike names, are not a closed set): the first 24 of each are kept and any further ones left out without an error. One that is not in the record (deleted, or another record's) is likewise left out of `labSeries` / `symptomSeries` / `customMetricSeries`, so a stored choice never breaks the page.",
       ),
   }),
 );
@@ -632,6 +643,16 @@ export const timelineResponseSchema = z
       .array(timelineSymptomOption)
       .describe(
         "Every person-defined symptom this record has logged at least once, hidden ones included (their history is kept), in the record's own order, when the caller may see illness data. Each may be named in `values` by its `key`.",
+      ),
+    customMetricSeries: z
+      .array(timelineCustomMetricSeries)
+      .describe(
+        "The own metrics named in `values`, in the order named, each averaged per `bucket`.",
+      ),
+    availableCustomMetrics: z
+      .array(timelineCustomMetricOption)
+      .describe(
+        "Every own metric with an entry, by name, when the caller may see readings.",
       ),
     notable: z.array(
       z.object({ date: dateKeySchema, kind: z.enum(DAY_NOTABLE_KINDS) }),

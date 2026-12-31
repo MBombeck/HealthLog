@@ -94,6 +94,8 @@ function timeline(values: readonly string[]): TimelineResponse {
         isActive,
       }),
     ),
+    customMetricSeries: [],
+    availableCustomMetrics: [],
     notable: [],
   };
 }

@@ -59,6 +59,17 @@ export function usePullToRefresh({
     let pulling = false;
     let busy = false;
     let lastDistance = 0;
+    // A touch reports to the element it began on, for as long as it lasts. If
+    // the page swaps that element out under the finger (a skeleton for the
+    // loaded list), the rest never reaches `window`, so the end of the pull is
+    // heard on the element itself.
+    let held: EventTarget | null = null;
+    const letGo = () => {
+      held?.removeEventListener("touchmove", onTouchMove);
+      held?.removeEventListener("touchend", onTouchEnd);
+      held?.removeEventListener("touchcancel", onTouchEnd);
+      held = null;
+    };
 
     // v1.30.1 — the authenticated shell's actual scroll container is
     // `<main id="main-content">` (`AuthShell` sets it `overflow-y-auto`
@@ -93,9 +104,15 @@ export function usePullToRefresh({
     const onTouchStart = (e: TouchEvent) => {
       if (busy || e.touches.length !== 1 || !atTop() || modalOpen()) return;
       startY = e.touches[0].clientY;
+      letGo();
+      held = e.target ?? window;
+      held.addEventListener("touchmove", onTouchMove, { passive: true });
+      held.addEventListener("touchend", onTouchEnd, { passive: true });
+      held.addEventListener("touchcancel", onTouchEnd, { passive: true });
     };
 
-    const onTouchMove = (e: TouchEvent) => {
+    const onTouchMove = (event: Event) => {
+      const e = event as TouchEvent;
       if (busy || startY === null) return;
       const dy = e.touches[0].clientY - startY;
       if (dy <= 0 || !atTop() || modalOpen()) {
@@ -110,6 +127,7 @@ export function usePullToRefresh({
     };
 
     const onTouchEnd = () => {
+      letGo();
       if (busy || !pulling) {
         startY = null;
         return;
@@ -131,14 +149,11 @@ export function usePullToRefresh({
     };
 
     window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     return () => {
       window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
-      window.removeEventListener("touchcancel", onTouchEnd);
+      letGo();
+      // Suspended in the middle of a pull: nothing is left to end it.
+      if (pulling) setPullDistance(0);
     };
   }, [disabled, threshold]);
 

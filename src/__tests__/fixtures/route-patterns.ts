@@ -467,6 +467,10 @@ export const ROUTE_PATTERNS: Record<string, RouteEntry> = {
     textBudget: INSIGHTS_WORDS,
     heightBudget: HEIGHT_NOT_MEASURED,
   },
+  "/insights/relations": {
+    pattern: "C",
+    textBudget: INSIGHTS_WORDS,
+  },
   "/insights/respiratory-rate": {
     pattern: "I",
     textBudget: INSIGHTS_WORDS,

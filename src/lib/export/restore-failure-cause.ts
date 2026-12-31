@@ -11,6 +11,8 @@
  * from the message text, which can quote the rows involved.
  */
 
+import { redactSecrets } from "@/lib/logging/redact";
+
 export type RestoreFailureCause =
   "timeout" | "lock" | "constraint" | "storage" | "connection" | "other";
 
@@ -118,6 +120,19 @@ export function classifyRestoreFailure(err: unknown): ClassifiedRestoreFailure {
     return { cause: "connection", code: prisma };
   }
   return { cause: "other", code: prisma };
+}
+
+/**
+ * What the audit row keeps of a failed transaction: the class, the code and
+ * the text without the call's arguments, which are rows of the file.
+ */
+export function restoreFailureForAudit(
+  err: unknown,
+): ClassifiedRestoreFailure & { message: string } {
+  return {
+    ...classifyRestoreFailure(err),
+    message: redactSecrets(err instanceof Error ? err.message : String(err)),
+  };
 }
 
 /**
