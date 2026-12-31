@@ -156,6 +156,10 @@ const READERS_WITHOUT_RULE: Record<
     reason: "probe",
     why: "the newest updatedAt of any row, a cache fingerprint; no value is read",
   },
+  "lib/insights/recovery-score.ts": {
+    reason: "probe",
+    why: "the stored readiness of one day, HealthLog's own row; the blend itself reads through `computeReadiness`",
+  },
   "lib/insights/score-row.ts": {
     reason: "maintenance",
     why: "whether a reading a stored score rested on was deleted or corrected, any source's; no value is read",
