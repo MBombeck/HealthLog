@@ -85,6 +85,7 @@ import {
   parseDoseMg,
   resolveDoseMg,
 } from "../drug-level-chart";
+import { doseHistory } from "@/lib/medications/dose-on-day";
 
 function render(node: React.ReactNode, locale: "en" | "de" = "en") {
   return renderToStaticMarkup(
@@ -347,20 +348,33 @@ describe("parseDoseMg / resolveDoseMg helpers", () => {
       },
     ];
 
-    // Before any history → fallback.
-    expect(resolveDoseMg("2025-12-15T00:00:00Z", history, 1)).toBe(1);
-    // Inside the 2.5-mg window.
-    expect(resolveDoseMg("2026-02-15T00:00:00Z", history, 1)).toBe(2.5);
+    const doseAt = (takenAt: string, doseTaken?: string) =>
+      resolveDoseMg(
+        { takenAt, doseTaken },
+        doseHistory(history, "UTC", null),
+        1,
+      );
+    // Before the first step the medication's own dose stands in: a dose left
+    // out of the sum would count as not injected.
+    expect(doseAt("2025-12-15T00:00:00Z")).toBe(1);
+    expect(doseAt("2026-02-15T00:00:00Z")).toBe(2.5);
     // On the 5-mg boundary day.
-    expect(resolveDoseMg("2026-03-01T00:00:00Z", history, 1)).toBe(5);
-    // Inside the 5-mg window.
-    expect(resolveDoseMg("2026-04-15T00:00:00Z", history, 1)).toBe(5);
-    // Inside the latest window.
-    expect(resolveDoseMg("2026-05-10T00:00:00Z", history, 1)).toBe(7.5);
+    expect(doseAt("2026-03-01T00:00:00Z")).toBe(5);
+    expect(doseAt("2026-04-15T00:00:00Z")).toBe(5);
+    expect(doseAt("2026-05-10T00:00:00Z")).toBe(7.5);
+    // The amount written with the dose goes first.
+    expect(doseAt("2026-05-10T00:00:00Z", "3,75 mg")).toBe(3.75);
+    expect(doseAt("2026-05-10T00:00:00Z", "1 pen")).toBe(7.5);
   });
 
-  it("returns the fallback when takenAt is unparseable", () => {
-    expect(resolveDoseMg("not-an-iso", [], 42)).toBe(42);
+  it("takes the medication's dose without any history", () => {
+    expect(
+      resolveDoseMg(
+        { takenAt: "2026-05-10T00:00:00Z" },
+        doseHistory([], "UTC", null),
+        42,
+      ),
+    ).toBe(42);
   });
 });
 

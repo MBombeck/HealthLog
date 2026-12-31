@@ -10,6 +10,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readNote } from "@/lib/crypto/note-cipher";
+import { invalidateUserTimezone } from "@/lib/tz/resolver";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -58,6 +59,7 @@ beforeEach(async () => {
   cookieJar.clear();
   headerJar.clear();
   for (const id of [USER_ID, OTHER_ID]) {
+    invalidateUserTimezone(id);
     await prisma.user.create({
       data: { id, username: id, email: `${id}@example.test`, timezone: "UTC" },
     });
@@ -140,20 +142,21 @@ describe("POST /api/medications/[id]/glp1 — clientId", () => {
     ).toBe(1);
   });
 
-  it("keeps creating steps without a client id, and per medication with one", async () => {
+  it("creates steps without a client id, and per medication with one", async () => {
     const a = await seedMedication();
     const b = await seedMedication();
     expect((await postStep(a, STEP)).status).toBe(201);
-    expect((await postStep(a, STEP)).status).toBe(201);
-    expect((await postStep(a, { ...STEP, clientId: "x" })).status).toBe(201);
+    const later = { ...STEP, effectiveFrom: "2026-09-29T08:00:00.000Z" };
+    expect((await postStep(a, later)).status).toBe(201);
     expect((await postStep(b, { ...STEP, clientId: "x" })).status).toBe(201);
+    expect((await postStep(a, { ...STEP, doseValue: 1 })).status).toBe(201);
     expect(await prisma.medicationDoseChange.count()).toBe(4);
   });
 
   it("lists the client id with every step", async () => {
     const medicationId = await seedMedication();
     await postStep(medicationId, { ...STEP, clientId: "step-a" });
-    await postStep(medicationId, STEP);
+    await postStep(medicationId, { ...STEP, doseValue: 1 });
     const { GET } = await glp1();
     const res = await (GET as Handler)(
       request("GET", `/api/medications/${medicationId}/glp1`),
@@ -172,6 +175,94 @@ describe("POST /api/medications/[id]/glp1 — clientId", () => {
         422,
       );
     }
+  });
+});
+
+describe("POST /api/medications/[id]/glp1: the same step twice", () => {
+  const { note, ...PLAIN } = STEP;
+  const evening = "2026-09-01T19:30:00.000Z";
+  const steps = (medicationId: string) =>
+    prisma.medicationDoseChange.findMany({
+      where: { medicationId },
+      orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
+    });
+
+  it("keeps one row and the note, whichever copy carried it", async () => {
+    for (const [first, second] of [
+      [PLAIN, STEP],
+      [STEP, PLAIN],
+      [STEP, STEP],
+    ]) {
+      const medicationId = await seedMedication();
+      const created = await postStep(medicationId, {
+        ...first,
+        clientId: "phone",
+      });
+      expect(created.status).toBe(201);
+      const { id } = (await created.json()).data.doseChange;
+
+      const again = await postStep(medicationId, {
+        ...second,
+        effectiveFrom: evening,
+        clientId: "tablet",
+      });
+      expect(again.status).toBe(200);
+      expect((await again.json()).data.doseChange).toMatchObject({
+        id,
+        note,
+        clientId: "phone",
+        effectiveFrom: STEP.effectiveFrom,
+      });
+      const stored = await steps(medicationId);
+      expect(stored).toHaveLength(1);
+      expect(readNote(stored[0].noteEncrypted, stored[0].note)).toBe(note);
+    }
+  });
+
+  it("stores one row when both copies arrive at once", async () => {
+    const medicationId = await seedMedication();
+    const answers = await Promise.all(
+      ["a", "b", "c"].map((clientId) =>
+        postStep(medicationId, { ...PLAIN, clientId }),
+      ),
+    );
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 200, 201]);
+    expect(await steps(medicationId)).toHaveLength(1);
+  });
+
+  it("reads the day in the record's zone", async () => {
+    await prisma.user.update({
+      where: { id: USER_ID },
+      data: { timezone: "Asia/Tokyo" },
+    });
+    invalidateUserTimezone(USER_ID);
+    const medicationId = await seedMedication();
+    // 08:00 UTC is 1 September in Tokyo, 19:30 UTC already the 2nd.
+    expect((await postStep(medicationId, PLAIN)).status).toBe(201);
+    expect(
+      (await postStep(medicationId, { ...PLAIN, effectiveFrom: evening }))
+        .status,
+    ).toBe(201);
+  });
+
+  it("stores every change that says something of its own", async () => {
+    const medicationId = await seedMedication();
+    const at = (hour: string, doseValue: number, more = {}) =>
+      postStep(medicationId, {
+        ...PLAIN,
+        effectiveFrom: `2026-09-01T${hour}:00:00.000Z`,
+        doseValue,
+        ...more,
+      });
+    // Up and back down on one day: the third repeats the first, not a copy.
+    expect((await at("08", 0.5)).status).toBe(201);
+    expect((await at("10", 1)).status).toBe(201);
+    expect((await at("12", 0.5)).status).toBe(201);
+    // Another unit, and another note.
+    expect((await at("13", 0.5, { doseUnit: "mcg" })).status).toBe(201);
+    expect((await at("15", 2, { note: "one" })).status).toBe(201);
+    expect((await at("16", 2, { note: "two" })).status).toBe(201);
+    expect(await steps(medicationId)).toHaveLength(6);
   });
 });
 

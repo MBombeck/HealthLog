@@ -76,7 +76,7 @@ export function formatDose(
  */
 export function withFormattedDoses<
   T extends {
-    medications?: { dose: string }[];
+    medications?: { dose: string | null }[];
     medicationAdministrations?: { doseText: string | null }[];
     bpHomeWeeks?: { medications: { dose: string | null }[] }[] | null;
   },
@@ -86,7 +86,7 @@ export function withFormattedDoses<
     ...(report.medications && {
       medications: report.medications.map((m) => ({
         ...m,
-        dose: formatDose(m.dose, t, locale),
+        dose: formatDose(m.dose, t, locale) || null,
       })),
     }),
     ...(report.medicationAdministrations && {

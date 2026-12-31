@@ -40,6 +40,7 @@ import {
   dateOnlyKey,
   dateOnlyWindow,
   dayKeyAsUtcMidnight,
+  statedOrInstantDayKey,
 } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -166,7 +167,12 @@ const INDEX_READERS: Partial<
       prisma.medicationDoseChange.findMany({
         where: {
           medication: { userId: frame.userId },
-          effectiveFrom: instantWindow(frame),
+          // Half a day more on each side: a step stated by its date stands
+          // at noon UTC, which is another local day from UTC+12 on.
+          effectiveFrom: {
+            gte: new Date(frame.start.getTime() - 14 * 3_600_000),
+            lt: new Date(frame.end.getTime() + 14 * 3_600_000),
+          },
         },
         select: { effectiveFrom: true },
       }),
@@ -210,11 +216,10 @@ const INDEX_READERS: Partial<
       "medications",
       intakes.map((r) => r.takenAt),
     );
-    markInstants(
-      frame,
-      "medications",
-      changes.map((r) => r.effectiveFrom),
-    );
+    for (const { effectiveFrom } of changes) {
+      const day = statedOrInstantDayKey(effectiveFrom, frame.tz);
+      mark(frame.marks, day, "medications", frame.from, frame.to);
+    }
     // A pause stands inside its course, as the day view reads it: one set
     // after the course ended marks nothing, and a resume after the course's
     // last day marks no day.

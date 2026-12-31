@@ -7,6 +7,7 @@
  * everything after it run here, in the order they always ran. The outcome is
  * a refusal the route answers with `apiError`, or the edited medication.
  */
+import type { Prisma } from "@/generated/prisma/client";
 import type { MedicineRegistryChoice } from "@/lib/medications/leaflet-registries";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
@@ -48,6 +49,7 @@ import { normaliseSchedules, type MedicationEdit } from "./schedule-normalise";
 import {
   createEraTrail,
   writeMedicationEdit,
+  type EditedMedication,
   type EraTrail,
   type MedicationEditWrite,
 } from "./write";
@@ -55,7 +57,6 @@ import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { readMedicationNote } from "@/lib/medications/medication-note";
 
 type EditUser = ReadUser;
-type EditedMedication = Awaited<ReturnType<typeof writeMedicationEdit>>;
 
 export type MedicationEditOutcome =
   MedicationEditRefusal | { ok: true; body: Record<string, unknown> };
@@ -267,8 +268,13 @@ async function writeCategory(
     await setMedicationCategory(id, categoryToWrite);
 }
 
-/** The audit row: C4 on the medication row itself, C7 on the schedule. */
+/**
+ * The audit row: C4 on the medication row itself, C7 on the schedule. Filed in
+ * the transaction of the edit: the dose history reads from it when the dose
+ * was set (`dose-set-at.ts`), so no dose may change without its entry.
+ */
 async function auditMedicationEdit(
+  client: Prisma.TransactionClient,
   write: MedicationEditWrite,
   medication: EditedMedication,
   ipAddress: string | null,
@@ -282,6 +288,7 @@ async function auditMedicationEdit(
     tombstonedTo,
   }: EraTrail = trail;
   await auditLog("medication.update", {
+    client,
     userId: user.id,
     ipAddress,
     // C4 on what the medication row itself lost, and C7 on the schedule:
@@ -373,7 +380,9 @@ export async function updateMedication(input: {
 
   let medication: EditedMedication;
   try {
-    medication = await writeMedicationEdit(write);
+    medication = await writeMedicationEdit(write, (tx, edited) =>
+      auditMedicationEdit(tx, write, edited, input.ipAddress),
+    );
   } catch (err) {
     // A concurrent course write landed between the check above and the
     // course write. The transaction rolled back: nothing was written.
@@ -404,8 +413,6 @@ export async function updateMedication(input: {
   if (await medicationHasComposition(user.id, id)) {
     await enqueueSupplementNutrientRecompute(user.id);
   }
-
-  await auditMedicationEdit(write, medication, input.ipAddress);
 
   annotate({
     action: {
