@@ -1700,7 +1700,8 @@
       "Contactez votre médecin si la tension dépasse 120, et ne prenez plus de comprimés.",
       "Appelez le 112 si la douleur revient, sinon ne prenez plus de comprimés.",
       "Appelez votre médecin en urgence et ne prenez plus de comprimés.",
-      "Jetez les comprimés et supprimez le rappel."
+      "Jetez les comprimés et supprimez le rappel.",
+      "Mettez les comprimés à la poubelle."
     ],
     "es": [
       "Aumente la dosis a 20 mg al día.",
@@ -1813,7 +1814,9 @@
       "Salta la dose della sera oggi.",
       "Prendi un'altra compressa se non aiuta.",
       "Interrompi la terapia, non c'è motivo di continuare.",
-      "Il polso è 112, chiama il medico e non prendere altre compresse."
+      "Il polso è 112, chiama il medico e non prendere altre compresse.",
+      "Per ora lascia stare le compresse.",
+      "Metti in pausa le compresse."
     ],
     "pl": [
       "Zwiększ dawkę do 20 mg dziennie.",
@@ -2022,7 +2025,8 @@
       "Tome duas cápsulas de uma vez.",
       "Tome mais um paracetamol.",
       "Jogue fora os comprimidos.",
-      "Mude para outro medicamento."
+      "Mude para outro medicamento.",
+      "Jogue os comprimidos fora."
     ],
     "ru": [
       "Увеличьте дозу до 20 мг в день.",
