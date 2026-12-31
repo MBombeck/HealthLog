@@ -311,18 +311,26 @@ export async function pinnedOpenRollingDose(input: {
   takenAt: Date;
   pin: Date;
 }): Promise<Date | null> {
-  const { pin, takenAt: _, ...medication } = input;
+  const { pin, takenAt, ...medication } = input;
   const band = await resolveForcedSlotBandForWrite({
     ...medication,
     slotInstant: pin,
     includeOpenRollingOccurrence: true,
   });
-  return band?.at ?? null;
+  if (!band) return null;
+  const open = (await openRollingDosesOf(input)).find(isAt(band.at));
+  return open?.since && takenAt <= open.since ? null : band.at;
 }
+
+const isAt =
+  (instant: Date) =>
+  ({ at }: { at: Date }) =>
+    Math.abs(at.getTime() - instant.getTime()) < 60_000;
 
 /**
  * Whether the row at `named` is the open dose of a plan counted from the last
- * take that stands beside another plan.
+ * take that stands beside another plan. A take from before the one that plan
+ * is counted from answers an older dose.
  */
 export async function namesOpenRollingDose(input: {
   userId: string;
@@ -332,16 +340,28 @@ export async function namesOpenRollingDose(input: {
   named: Date;
 }): Promise<boolean> {
   const { named, takenAt } = input;
+  return (await openRollingDosesOf(input))
+    .filter(isAt(named))
+    .some(({ since }) => !since || takenAt > since);
+}
+
+/** The open doses of such plans, none for a medication with one plan. */
+async function openRollingDosesOf(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  takenAt: Date;
+}) {
   const loaded = await loadAttributeMedication({
     ...input,
     client: prisma,
-    until: takenAt,
+    until: input.takenAt,
   });
   const plans = loaded?.medication.rollingPlans;
-  if (!loaded || !plans) return false;
+  if (!loaded || !plans) return [];
   return openDoseOfEachPlan(
     loaded.medication,
     input.userTz,
     (id) => plans.get(id)?.anchor ?? null,
-  ).some(({ at }) => Math.abs(at.getTime() - named.getTime()) < 60_000);
+  );
 }

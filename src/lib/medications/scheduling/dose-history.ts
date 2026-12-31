@@ -523,15 +523,11 @@ function adHocRow(
 export function offerOpenDoses(
   rows: readonly DoseHistoryRow[],
   open: readonly SlotBand[],
+  /** The take the plan of a dose is counted from, also outside `rows`. */
+  countedFrom: (scheduleId: string) => Date | null,
 ): DoseHistoryRow[] {
   const lastTakeOf = (band: SlotBand) =>
-    Math.max(
-      ...rows.map((row) =>
-        row.kind === "slot" && row.band?.scheduleId === band.scheduleId
-          ? +(row.intake?.takenAt ?? 0)
-          : 0,
-      ),
-    );
+    +(countedFrom(band.scheduleId ?? "") ?? 0);
   return rows.map((row) => {
     const takenAt = row.kind === "ad_hoc" ? row.intake?.takenAt : null;
     if (!takenAt || row.nearestSlot?.filled === false) return row;

@@ -181,7 +181,7 @@ export function openDoseOfEachPlan(
   medication: RollingAnchorMedication,
   userTz: string,
   anchorOf: (scheduleId: string) => Date | null,
-): { at: Date; days: number }[] {
+): { at: Date; days: number; since: Date | null }[] {
   return medication.schedules.flatMap((row) => {
     if (!row.rollingIntervalDays) return [];
     const lastIntakeAt = anchorOf(row.id);
@@ -194,7 +194,9 @@ export function openDoseOfEachPlan(
         lastIntakeAt,
       }),
     );
-    return open ? [{ at: open.at, days: row.rollingIntervalDays }] : [];
+    return open
+      ? [{ at: open.at, days: row.rollingIntervalDays, since: lastIntakeAt }]
+      : [];
   });
 }
 

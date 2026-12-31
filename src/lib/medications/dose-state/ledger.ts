@@ -582,6 +582,7 @@ function composeDoseLedger(input: {
       ? offerOpenDoses(
           ledger.rows,
           openRollingDoses(ledger, mapped, OFFER_AHEAD_MS),
+          (id) => ledger.rollingPlans?.get(id)?.anchor ?? null,
         )
       : ledger.rows,
     bands: ledger.bands,
