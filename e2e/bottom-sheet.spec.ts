@@ -361,7 +361,6 @@ test.describe("the bottom sheet", () => {
     await page.goto("/");
     const main = page.locator("#main-content");
     await expect(main).toBeVisible();
-    await page.waitForTimeout(800);
 
     // Watch for the refresh disc for the rest of the test.
     await page.evaluate(() => {
@@ -376,9 +375,12 @@ test.describe("the bottom sheet", () => {
       page.evaluate(() => (window as unknown as { ptrSeen: number }).ptrSeen);
 
     // The control: the same pull on the page itself does arm the disc, so
-    // the watch above can see it (short of the refresh threshold).
-    await touchDrag(page, 195, 320, { dy: 90, ms: 400, holdMs: 120 });
-    await expect.poll(ptrSeen).toBeGreaterThan(0);
+    // the watch above can see it (short of the refresh threshold). Repeated:
+    // a pull before the page listens to touches does nothing.
+    await expect(async () => {
+      await touchDrag(page, 195, 320, { dy: 90, ms: 400, holdMs: 120 });
+      expect(await ptrSeen()).toBeGreaterThan(0);
+    }).toPass();
     await page.waitForTimeout(300);
     await page.evaluate(() => {
       (window as unknown as { ptrSeen: number }).ptrSeen = 0;
