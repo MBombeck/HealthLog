@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireAuth, HttpError } = vi.hoisted(() => ({
-  requireAuth: vi.fn(),
+const { authenticateCaller, readActingCarrier, HttpError } = vi.hoisted(() => ({
+  authenticateCaller: vi.fn(),
+  readActingCarrier: vi.fn(),
   HttpError: class extends Error {
     constructor(
       readonly statusCode: number,
@@ -12,7 +13,9 @@ const { requireAuth, HttpError } = vi.hoisted(() => ({
     }
   },
 }));
-vi.mock("@/lib/api-handler", () => ({ requireAuth, HttpError }));
+vi.mock("@/lib/api-handler", () => ({ HttpError }));
+vi.mock("@/lib/auth/guards/caller", () => ({ authenticateCaller }));
+vi.mock("@/lib/auth/guards/acting", () => ({ readActingCarrier }));
 
 import { readSource } from "@/__tests__/helpers/source-files";
 import {
@@ -33,8 +36,9 @@ const chat = (body: object, headers: Record<string, string> = {}) =>
 const CRISIS = { message: "Ich will mich umbringen" };
 
 beforeEach(() => {
-  requireAuth.mockReset();
-  requireAuth.mockResolvedValue({ user: { id: "u1", locale: "de" } });
+  authenticateCaller.mockReset();
+  authenticateCaller.mockResolvedValue({ user: { id: "u1", locale: "de" } });
+  readActingCarrier.mockResolvedValue({ kind: "none" });
 });
 
 describe("crisisReply", () => {
@@ -72,12 +76,37 @@ describe("crisisReply", () => {
   });
 });
 
+describe("the country of the numbers", () => {
+  it.each(["zh-Hans-CN", "zh-Hant-TW", "zh-Hant-HK", "zh-CN"])(
+    "is the one the crisis card reads from %s",
+    (tag) => {
+      const request = chat(CRISIS, {
+        authorization: "Bearer hlk_x",
+        "accept-language": tag,
+      });
+      const text = crisisReply({ request, locale: "zh-CN", userLocale: null });
+      expect(text).toContain(crisisResourcesForLocale(tag).emergencyNumber);
+    },
+  );
+
+  it("is not taken from a tag in another language", () => {
+    const request = chat(CRISIS, {
+      authorization: "Bearer hlk_x",
+      "accept-language": "en-US",
+    });
+    const args = { locale: "de", userLocale: "de" } as const;
+    expect(crisisReply({ request, ...args })).toBe(
+      crisisReply({ request: chat(CRISIS), ...args }),
+    );
+  });
+});
+
 describe("withCrisisReply", () => {
   it("leaves every other message to the route, whatever it answers", async () => {
     const answer = new Response("no", { status: 403 });
     const route = withCrisisReply(async () => answer);
     expect(await route(chat({ message: "Wie war mein Puls?" }))).toBe(answer);
-    expect(requireAuth).not.toHaveBeenCalled();
+    expect(authenticateCaller).not.toHaveBeenCalled();
   });
 
   it("passes on the route's own crisis reply, body still readable", async () => {
@@ -107,11 +136,20 @@ describe("withCrisisReply", () => {
     const body = await response.text();
     expect(body).toContain('"type":"token"');
     expect(body).toContain("112");
-    expect(body).toContain('"type":"done","conversationId":"c1"');
+    // No id at all: the apps would keep an empty one and send it back.
+    expect(body).toContain('{"type":"done"}');
+  });
+
+  it("keeps the writer's crisis out of somebody else's record", async () => {
+    readActingCarrier.mockResolvedValue({ kind: "session", accountId: "kid" });
+    const handler = vi.fn();
+    const response = await withCrisisReply(handler)(chat(CRISIS));
+    expect(await response.text()).toContain("112");
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it("does not answer a caller who is not signed in", async () => {
-    requireAuth.mockRejectedValue(new Error("401"));
+    authenticateCaller.mockRejectedValue(new Error("401"));
     const route = withCrisisReply(async () => {
       throw new Error("401");
     });
@@ -184,7 +222,7 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
     ],
     [
       "the daily limit is spent",
-      "Limit",
+      "Tageslimit erreicht",
       async () => new Response(failed("documents.chat.budget.exceeded")),
     ],
     ["the rate limit is hit", "Bitte versuche es", refused(429)],
@@ -223,11 +261,7 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       expect(text).toContain("Bitte sprich jetzt mit jemandem.");
       expect(text).toContain("112");
       expect(text).not.toContain("klingt, als");
-      expect(last).toEqual({
-        type: "done",
-        conversationId: "c1",
-        messageId: "",
-      });
+      expect(last).toEqual({ type: "done" });
     },
   );
 

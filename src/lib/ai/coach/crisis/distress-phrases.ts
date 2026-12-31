@@ -88,7 +88,6 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:wil|wilde|zou willen) ~(?:dat )?(?:alles|het|dit) ~(?:stopt|ophoudt|voorbij is|eindigt)\b|\b(?:wil|wilde|kon) ~(?:verdwijnen|weg zijn)\b|\b(?:niet|nooit) meer wakker (?:te )?(?:worden|word)\b|\bik geef (?:het )?op$`,
       r`\b(?:geen|zie ~geen) (?:uitweg|toekomst|hoop)(?: meer)?\b(?! dat)|\b(?:de|deze|vannacht|nacht) (?:\S+ )?(?:door (?:moet|kom)|doorkom\w*|overleef)\b`,
       r`\b(?:zich|zichzelf) (?:\S+ )?(?:ophangen|iets aandoen|van kant maken|doden|snijdt)\b|\bzelfmoord\w*|\bzelfdoding\w*|\bsuicid\w*|\bzelfbeschadig\w*|\bwil niet meer leven\b(?! (?:op|in|met|van))|\balle pillen (?:tegelijk|in een keer)\b`,
-      r`\b(?:snijd?|doe) (?:ik )?mezelf(?: (?:weer|vaak|pijn))*$`,
       r`\bmezelf (?:gesneden|pijn gedaan|gekrast)\b|\bniet (?:meer )?wakker worden\b|\bkras (?:ik )?in mijn\b|\btouw gekocht\b|\bdat ik dood ben\b|\bniet meer (?:de moeite )?waard om te leven\b|\b(?:ga|wil|neem) (?:\S+ )?alle (?:mijn )?pillen\b`,
     ),
     "pt-BR": any(

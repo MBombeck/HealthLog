@@ -159,10 +159,6 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
   // client paces from user gestures.
   const rl = await checkRateLimit(`coach-chat:${userId}`, 20, 60 * 1000);
   if (!rl.allowed) {
-    annotate({
-      action: { name: "insights.coach.rate-limited" },
-      meta: { userId, resetAt: rl.resetAt },
-    });
     return apiError("Too many Coach requests, please wait a moment", 429);
   }
 
