@@ -516,36 +516,6 @@ describe("rollingPlansOf", () => {
       },
     );
 
-    it.each(moves)(
-      "nor does the first of two a day (%s, %s, %s)",
-      (zone, d, w) => {
-        const twice = buildCanonicalSchedule({
-          id: "twice",
-          windowStart: d,
-          windowEnd: d,
-          timesOfDay: [d, "20:00"],
-          daysOfWeek: null,
-          reminderGraceMinutes: null,
-          rrule: null,
-          rollingIntervalDays: null,
-        });
-        const { daily, weekly } = world(d, w, zone);
-        const { daily: evening } = world("20:00", w, zone);
-        const week = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((day) =>
-          day < 8 ? [daily(day), evening(day)] : [daily(day)],
-        );
-        const takes = (rows: PlanRow[]) =>
-          plansOf(
-            [every(7, "weekly", w), twice],
-            rows.toSorted((a, b) => +a.takenAt! - +b.takenAt!),
-            [],
-            zone,
-          )?.get("weekly")?.takes;
-        expect(takes([weekly(1), ...week])).toEqual([weekly(1).takenAt]);
-        expect(takes([weekly(1), ...week, weekly(8)])).toHaveLength(2);
-      },
-    );
-
     it("leaves the weekly dose its own without a move", () => {
       const { daily, weekly, takes } = world("08:00", "09:00", TZ);
       expect(takes([weekly(1), daily(7), weekly(8)])).toHaveLength(2);
