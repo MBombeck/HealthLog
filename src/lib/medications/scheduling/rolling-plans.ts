@@ -434,6 +434,23 @@ function ownersOf(
     return allOpen.filter((line) => line.plan === moved);
   }
   const clock = clockAt(row.scheduledFor, ctx.timeZone);
+  // Two such plans answered the same day, then a move: both doses are as far
+  // from their plans' times, and 09:00 in Berlin is the 08:00 of London.
+  const alike = allOpen.filter((line) =>
+    lines.some(({ plan, answered }) => {
+      if (plan === line.plan || answered === undefined) return false;
+      const shift = minutesFrom(
+        clockAt(new Date(answered), ctx.timeZone),
+        timeOf(plan),
+      );
+      return (
+        shift !== 0 &&
+        Math.abs(answered - at) < DAY_MS &&
+        shift === minutesFrom(clock, timeOf(line.plan))
+      );
+    }),
+  );
+  if (alike.length === 1) return alike;
   const atFixedTime = era.schedules.some(
     (s) => !isRolling(s) && s.timesOfDay.includes(clock),
   );

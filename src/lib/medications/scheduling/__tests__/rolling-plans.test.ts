@@ -429,6 +429,29 @@ describe("rollingPlansOf", () => {
     expect(plans?.get("fortnight")?.takes).toEqual([at(1, "21:10")]);
   });
 
+  it.each(
+    ["Europe/London", "America/New_York"].flatMap((zone) =>
+      [
+        [3, 7],
+        [7, 3],
+      ].map(([early, late]) => [zone, early!, late!] as const),
+    ),
+  )(
+    "gives each of two first doses to its plan after a move to %s (%s and %s days)",
+    (zone, early, late) => {
+      const eight = take(at(1, "08:00"));
+      const nine = take(at(1, "09:00"));
+      const plans = plansOf(
+        [every(early, "eight", "08:00"), every(late, "nine", "09:00")],
+        [eight, nine],
+        [],
+        zone,
+      );
+      expect(plans?.get("eight")?.takes).toEqual([eight.takenAt]);
+      expect(plans?.get("nine")?.takes).toEqual([nine.takenAt]);
+    },
+  );
+
   it("moves only the plan whose dose was skipped", () => {
     const rows = [first, skip(at(5, "21:00")), skip(at(8, "09:00"))];
     const anchor = plansOf([weekly, daily], rows)?.get("weekly")?.anchor;
