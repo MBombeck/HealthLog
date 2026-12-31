@@ -139,6 +139,15 @@ describe("a take is stored unless it is on record", () => {
     await neverAskedAgain(j, "1 20:00", "1 15:17");
   });
 
+  it.each(WAYS)("one plan, the dose before it stays open, %s", async (way) => {
+    const j = await start([daily("08:00", "13:00")], []);
+    expect(await j.take(way, "1 08:10", "1 13:00")).toEqual(stored("1 13:00"));
+    const asked = await j.asked("1 08:20");
+    expect(naming(asked, "1 08:00")).toEqual(
+      expect.arrayContaining(["list", "card", "today", "slots", "reminders"]),
+    );
+  });
+
   it.each(WAYS)("one plan, a named dose out of reach, %s", async (way) => {
     const j = await start([daily("08:00", "20:00")], ["1 08:00"]);
     // The morning dose holds a take; the name says it is not that one.

@@ -232,18 +232,18 @@ describe("POST /api/medications/[id]/intake — backfilling a missed slot", () =
     expect(rows.filter((r) => r.kind === "ad_hoc")).toHaveLength(0);
   });
 
-  it("still refuses to fill a slot that lies ahead of the take", async () => {
+  it("still refuses to fill a slot far ahead of the take", async () => {
     const prisma = getPrismaClient();
     const user = await makeUser();
     await signIn(user.id);
     const hours = slotHours();
     const medicationId = await seedTwiceDaily(user.id, hours);
 
-    // Tomorrow's first slot — the "late-morning dose must not consume the
-    // evening slot" invariant, stated across a day boundary so it holds
-    // whatever the clock says when the suite runs.
+    // The day after tomorrow's first slot: past the six hours a named dose
+    // counts ahead, whatever the clock says when the suite runs, so a
+    // late-morning dose does not consume the evening slot.
     const futureSlot = localHmAsUtc(
-      new Date(Date.now() + DAY_MS),
+      new Date(Date.now() + 2 * DAY_MS),
       TZ,
       hours.a,
       0,
