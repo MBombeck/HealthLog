@@ -252,9 +252,7 @@ function ChatBubbleImpl({
     // Falls back to the display name's initials, as the top bar does, when
     // the user has not uploaded an avatar.
     const avatarUrl = user?.avatarUrl ?? null;
-    const initials = user
-      ? nameInitials(accountName(user), locale) || null
-      : null;
+    const initials = user && nameInitials(accountName(user), locale);
     return (
       <div
         data-slot="coach-bubble-user"
