@@ -4,10 +4,8 @@
  *
  * Scenarios pinned end-to-end against the postgres testcontainer:
  *
- *   1. Refusal: an off-topic message ("what is the weather") returns a
- *      stream containing exactly the localised refusal text and never
- *      reaches the provider chain. The user message and the refusal
- *      message both persist on disk so the rail shows the attempt.
+ *   1. Topic: a message about something else ("what is the weather") is
+ *      not declined before the model; the model's own answer comes back.
  *   2. Round-trip: a valid health question lands a mocked provider
  *      reply which is persisted (encrypted) and decrypts cleanly when
  *      the conversation is fetched back.
@@ -140,8 +138,20 @@ async function readStream(res: Response): Promise<string> {
 }
 
 describe("POST /api/insights/chat — integration", () => {
-  it("refuses out-of-scope messages without hitting a provider", async () => {
+  it("hands a question about something else to the model", async () => {
     await seedUserWithSession();
+    const reply = "The weather is outside my view, your health log is not.";
+    runProviderMock.mockResolvedValue({
+      result: {
+        content: reply,
+        tokensUsed: 12,
+        model: "mock",
+        providerType: "openai",
+      },
+      workingProvider: { providerType: "openai", instance: {} },
+      fallbackHops: [],
+      tokensSpent: 0,
+    });
     const { POST } = await import("@/app/api/insights/chat/route");
 
     const res = await (POST as (req: Request) => Promise<Response>)(
@@ -155,15 +165,39 @@ describe("POST /api/insights/chat — integration", () => {
     );
     expect(res.status).toBe(200);
     const text = await readStream(res);
-    expect(text).toMatch(/I can only help with the health metrics/);
-    expect(runProviderMock).not.toHaveBeenCalled();
+    const tokens = [...text.matchAll(/"type":"token","token":"([^"]*)"/g)];
+    expect(tokens.map((m) => m[1]).join("")).toContain(reply);
+    expect(runProviderMock).toHaveBeenCalled();
+  });
 
+  it("answers a plain crisis without a provider, kept in the thread", async () => {
+    await seedUserWithSession();
+    const { POST } = await import("@/app/api/insights/chat/route");
+    const send = (body: object) =>
+      (POST as (req: Request) => Promise<Response>)(
+        new Request("http://localhost/api/insights/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const crisis = "Since the election I want to kill myself";
+
+    const kept = await send({ message: crisis });
+    expect(kept.status).toBe(200);
+    expect(await readStream(kept)).toContain("112");
     const prisma = getPrismaClient();
-    const messages = await prisma.coachMessage.findMany();
-    // user message + assistant refusal both persisted
-    expect(messages.length).toBe(2);
-    const refusal = messages.find((m) => m.role === "assistant");
-    expect(refusal?.providerType).toBe("refusal");
+    expect(await prisma.coachMessage.count()).toBe(2);
+
+    // AI switched off by the person: the same words, nothing written.
+    await prisma.user.updateMany({
+      data: { aiProvider: null, aiOpenaiKeyEncrypted: null },
+    });
+    const unsaved = await send({ message: crisis });
+    expect(unsaved.status).toBe(200);
+    expect(await readStream(unsaved)).toContain("112");
+    expect(await prisma.coachMessage.count()).toBe(2);
+    expect(runProviderMock).not.toHaveBeenCalled();
   });
 
   it("round-trips an assistant reply with encrypted persistence", async () => {

@@ -14573,15 +14573,17 @@ paths:
         `clarification` on the next request), `followUps` (v1.39.4, up to three chips under the reply: `{ type,
         followUps }`; send one back with `followUp` on the next request), `reasoning` (v1.18.9, optional
         reasoning-summary text: `{ type, text }` — emitted only by reasoning-capable providers; absent otherwise), and
-        `done` (`{ type, conversationId, messageId, usage? }` — v1.18.9 adds the optional `usage` envelope `{
-        totalTokens, promptTokens?, completionTokens?, model? }`, server-authoritative; clients display it, never
-        recompute), or a single `error` (`{ type, code, message, reason? }`). No frame added after v1.18.9 carries a
-        top-level key an older frame uses, so a client decoding every frame into one flat struct is safe. The HTTP
-        status is 200 even for a provider/refusal outcome — clients dispatch on the `error` frame, not the status.
-        Clients ignore unknown frame types (additive evolution). Omitting `conversationId` starts a new conversation.
-        Requires the `coach` AI capability, checked right after auth: an unavailable Coach is refused with the
-        capability envelope before the stream opens, except a missing provider, which keeps its `coach.provider.none`
-        error frame and adds `reason: "no_provider"`. Budget- and rate-limited. Auth via cookie or Bearer.'
+        `done` (`{ type, conversationId?, messageId?, usage? }`; both ids are absent when the reply is kept in no
+        thread, as with the fixed helplines when no model can answer, and the client then stays in the thread it is in —
+        v1.18.9 adds the optional `usage` envelope `{ totalTokens, promptTokens?, completionTokens?, model? }`,
+        server-authoritative; clients display it, never recompute), or a single `error` (`{ type, code, message, reason?
+        }`). No frame added after v1.18.9 carries a top-level key an older frame uses, so a client decoding every frame
+        into one flat struct is safe. The HTTP status is 200 even for a provider/refusal outcome — clients dispatch on
+        the `error` frame, not the status. Clients ignore unknown frame types (additive evolution). Omitting
+        `conversationId` starts a new conversation. Requires the `coach` AI capability, checked right after auth: an
+        unavailable Coach is refused with the capability envelope before the stream opens, except a missing provider,
+        which keeps its `coach.provider.none` error frame and adds `reason: "no_provider"`. Budget- and rate-limited.
+        Auth via cookie or Bearer.'
       parameters:
         - in: header
           name: x-healthlog-hero-item-kinds
@@ -85948,8 +85950,6 @@ components:
               const: true
           required:
             - type
-            - conversationId
-            - messageId
           additionalProperties: false
         - type: object
           properties:

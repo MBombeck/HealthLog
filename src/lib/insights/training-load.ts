@@ -3,7 +3,7 @@
  * training impulse.
  *
  * The impulse is the Banister TRIMP the nightly strain run already writes to
- * `strain_trimp_cache`: one row per scored UTC day, 0 on a scored day without
+ * `strain_trimp_cache`: one row per scored day of the person, 0 on a scored day without
  * training. The strain run writes no row on a day with neither a scorable
  * workout nor active energy, so a missing row alone does not tell rest from
  * absence. A day without a row is therefore classified from the underlying
@@ -15,7 +15,7 @@
  *   - none of these: nothing reached the server, not rated.
  *
  * An unrated day holds the averages instead of pulling them toward zero.
- * The series runs to the day the strain run scores (yesterday in UTC), so a
+ * The series runs to the day the strain run scores (the person's yesterday), so a
  * stretch without data after the last rated day shows as unrated days and
  * in `recentRatedDays`; `asOf` names the last rated day. Over the impulse run
  * the two exponentially weighted averages of the fitness-fatigue model
@@ -34,7 +34,8 @@
  */
 import { Prisma, type MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { shiftDateKey } from "@/lib/tz/format";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { startOfLocalDayKey } from "@/lib/tz/local-day";
 
 export const CTL_DAYS = 42;
 export const ATL_DAYS = 7;
@@ -62,7 +63,7 @@ export interface TrainingLoadPoint {
 export type TrainingLoad =
   | {
       status: "ok";
-      /** The last rated day the figures describe (UTC day key). */
+      /** The last rated day the figures describe. */
       asOf: string;
       ctl: number;
       atl: number;
@@ -91,9 +92,9 @@ export type TrainingLoad =
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
 /**
- * What the read knows about the days without a stored impulse: the UTC days
- * with any activity data (steps, heart rate, active energy) and the UTC days
- * with a workout.
+ * What the read knows about the days without a stored impulse: the days
+ * with any activity data (steps, heart rate, active energy) and the days with
+ * a workout.
  */
 export interface TrainingLoadActivity {
   dataDays: ReadonlySet<string>;
@@ -218,30 +219,31 @@ export interface TrainingLoadCell {
   v: number | null;
 }
 
-/** The UTC day the strain run last scored (yesterday) and the read window. */
-function trainingLoadWindow(now: Date) {
-  // The strain run scores the previous UTC day (`scoreDayKey`). Restated
-  // here rather than imported: `score-row` sits on the score writers' import
-  // graph, and this read stays off it.
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the strain cache is keyed on the UTC score day
-  const until = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
-  const from = shiftDateKey(until, -TRAINING_LOAD_READ_DAYS);
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the strain cache is keyed on the UTC score day
-  const fromInstant = new Date(`${from}T00:00:00.000Z`);
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: the strain cache is keyed on the UTC score day
-  const endInstant = new Date(`${shiftDateKey(until, 1)}T00:00:00.000Z`);
-  return { until, from, fromInstant, endInstant };
+/** The newest day the person has finished (what strain scores) and the read window. */
+function trainingLoadWindow(now: Date, tz: string) {
+  // `lastFinishedDay` in `score-row`, restated rather than imported:
+  // `score-row` sits on the score writers' import graph, and this read stays
+  // off it.
+  const until = shiftDateKey(userDayKey(now, tz), -1);
+  return { until, from: shiftDateKey(until, -TRAINING_LOAD_READ_DAYS) };
 }
 
 /**
  * The training load's three reads as one query of `TrainingLoadCell` rows:
- * the stored impulse per day, the days a presence type has a DAY rollup
- * (bucketed on the UTC day the strain cache keys on), and the UTC days with
- * a workout. A caller that reads more in the same statement (readiness, on
+ * the stored impulse per day, the days a presence type has a DAY rollup (UTC
+ * buckets, near enough to say that a device was worn), and the person's days
+ * with a workout. A caller that reads more in the same statement (readiness, on
  * every hot route) embeds it; `readTrainingLoad` runs it alone.
  */
-export function trainingLoadSql(userId: string, now: Date): Prisma.Sql {
-  const { from, until, fromInstant, endInstant } = trainingLoadWindow(now);
+export function trainingLoadSql(
+  userId: string,
+  now: Date,
+  tz: string,
+): Prisma.Sql {
+  const { from, until } = trainingLoadWindow(now, tz);
+  const after = shiftDateKey(until, 1);
+  const fromInstant = startOfLocalDayKey(from, tz);
+  const endInstant = startOfLocalDayKey(after, tz);
   return Prisma.sql`
     (SELECT 'trimp' AS kind, "day", "day_trimp"::float8 AS v
        FROM "strain_trimp_cache"
@@ -254,10 +256,10 @@ export function trainingLoadSql(userId: string, now: Date): Prisma.Sql {
       WHERE "user_id" = ${userId}
         AND "granularity" = 'DAY'
         AND "type"::text = ANY(${TRAINING_LOAD_PRESENCE_TYPES}::text[])
-        AND "bucket_start" >= ${fromInstant} AND "bucket_start" < ${endInstant}
+        AND "bucket_start" >= ${from}::timestamp AND "bucket_start" < ${after}::timestamp
         AND "count" > 0)
     UNION ALL
-    (SELECT DISTINCT 'workout', to_char("started_at", 'YYYY-MM-DD'), NULL::float8
+    (SELECT DISTINCT 'workout', to_char("started_at" AT TIME ZONE 'UTC' AT TIME ZONE ${tz}, 'YYYY-MM-DD'), NULL::float8
        FROM "workouts"
       WHERE "user_id" = ${userId}
         AND "started_at" >= ${fromInstant} AND "started_at" < ${endInstant})
@@ -268,13 +270,14 @@ export function trainingLoadSql(userId: string, now: Date): Prisma.Sql {
 export function trainingLoadFromCells(
   cells: readonly TrainingLoadCell[],
   now: Date,
+  tz: string,
 ): TrainingLoad {
   const rows = cells
     .filter((c) => c.kind === "trimp")
     .map((c) => ({ day: c.day, dayTrimp: c.v ?? 0 }));
   const days = (kind: "presence" | "workout") =>
     new Set(cells.filter((c) => c.kind === kind).map((c) => c.day));
-  return computeTrainingLoad(rows, trainingLoadWindow(now).until, {
+  return computeTrainingLoad(rows, trainingLoadWindow(now, tz).until, {
     dataDays: days("presence"),
     workoutDays: days("workout"),
   });
@@ -282,15 +285,16 @@ export function trainingLoadFromCells(
 
 /**
  * Read the stored impulse, the days with activity data (from the daily
- * rollups) and the days with a workout, and run the model up to the day the
- * strain run scores (yesterday in UTC).
+ * rollups) and the days with a workout, and run the model up to the person's
+ * yesterday, the newest day strain scores.
  */
 export async function readTrainingLoad(
   userId: string,
+  tz: string,
   now: Date = new Date(),
 ): Promise<TrainingLoad> {
   const cells = await prisma.$queryRaw<TrainingLoadCell[]>(
-    trainingLoadSql(userId, now),
+    trainingLoadSql(userId, now, tz),
   );
-  return trainingLoadFromCells(cells, now);
+  return trainingLoadFromCells(cells, now, tz);
 }

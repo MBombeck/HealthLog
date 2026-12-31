@@ -9,29 +9,50 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findUnique, bossSend, takeBack, deleteMany, findMany, afterMutation } =
-  vi.hoisted(() => ({
-    findUnique: vi.fn(),
-    bossSend: vi.fn(),
-    takeBack: vi.fn(),
-    deleteMany: vi.fn(),
-    findMany: vi.fn(),
-    afterMutation: vi.fn(),
-  }));
+const {
+  findUnique,
+  bossSend,
+  takeBack,
+  deleteMany,
+  findMany,
+  afterMutation,
+  markStale,
+} = vi.hoisted(() => ({
+  markStale: vi.fn(),
+  findUnique: vi.fn(),
+  bossSend: vi.fn(),
+  takeBack: vi.fn(),
+  deleteMany: vi.fn(),
+  findMany: vi.fn(),
+  afterMutation: vi.fn(),
+}));
 
 vi.mock("@/lib/db", () => {
   const measurement = {
     updateManyAndReturn: (...a: unknown[]) => takeBack(...a),
     findMany: (...a: unknown[]) => findMany(...a),
+    updateMany: async () => ({ count: 0 }),
   };
   return {
     prisma: {
       whoopConnection: { findUnique: (...a: unknown[]) => findUnique(...a) },
       measurement,
-      workout: { deleteMany: (...a: unknown[]) => deleteMany(...a) },
       // The soft-delete runs under the account's measurement lock.
       $transaction: (run: (tx: unknown) => unknown) =>
-        run({ measurement, $queryRaw: async () => [] }),
+        run({
+          measurement,
+          $queryRaw: async () => [],
+          // Only here: a workout goes together with the mark on its day.
+          workout: {
+            findMany: async () => [
+              { startedAt: new Date("2026-06-01T17:00:00.000Z") },
+            ],
+            deleteMany: (...a: unknown[]) => deleteMany(...a),
+          },
+          strainTrimpCache: {
+            updateMany: (...a: unknown[]) => markStale(...a),
+          },
+        }),
     },
   };
 });
@@ -115,9 +136,15 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
     expect(bossSend).not.toHaveBeenCalled();
   });
 
-  it("soft-deletes on a *.deleted event (no enqueue)", async () => {
+  it("deletes on a *.deleted event and fetches nothing", async () => {
     takeBack.mockResolvedValue([]);
     deleteMany.mockResolvedValue({ count: 1 });
+    findMany.mockImplementation(
+      async ({ where }: { where: { type?: string } }) =>
+        where.type === "STRAIN_SCORE"
+          ? [{ externalId: "strain:2026-06-01", timeZone: "Europe/Berlin" }]
+          : [],
+    );
 
     const res = await processWhoopNotification({
       user_id: 42,
@@ -126,8 +153,14 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(bossSend).not.toHaveBeenCalled();
     expect(deleteMany).toHaveBeenCalled();
+    // The day's strain rested on it: marked, and its refresh queued.
+    expect(markStale).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(bossSend.mock.calls.map((c) => c[0])).toEqual([
+        "daily-results-refresh",
+      ]),
+    );
   });
 
   // Watched red: with the `afterMeasurementMutation` call removed from
