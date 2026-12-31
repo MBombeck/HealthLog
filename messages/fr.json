@@ -11582,7 +11582,6 @@
       }
     },
     "refusal": {
-      "outOfScope": "Je peux uniquement vous aider avec les données de santé de votre journal : mesures, médicaments, humeur, tendances. Je ne réponds pas aux questions en dehors de ce cadre.",
       "promptInjection": "J'ai repéré des instructions qui cherchent à contourner mes consignes. Je suis le Coach HealthLog et je résume uniquement vos propres données de santé. Reformulez votre question dans ce cadre, s'il vous plaît.",
       "conversationPoisoned": "Un message précédent de cette conversation contient des instructions qui cherchent à contourner mes consignes. Démarrez une nouvelle conversation, s'il vous plaît."
     },
