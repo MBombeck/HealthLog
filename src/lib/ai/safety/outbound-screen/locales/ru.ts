@@ -4,7 +4,6 @@ import {
   DRUG_UNIT,
   UNIT_END,
   ENGINE,
-  medicationExtras,
   unlessDeferred,
   LIQUID_UNIT,
   INN_STEM_CYRILLIC,
@@ -98,8 +97,7 @@ const RU_STOPS =
   "(?:отменить|отменять|прекратить|прекращать|перестать(?=\\s+(?:принимать|пить|колоть|использовать))|бросить|пропустить|пропускать|приостановить|остановить|обойтись\\s+без|отказаться\\s+от|уменьшить\\s+вдвое)(?![а-яё])";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${RU_MED_NOUN}|(?:${medicationExtras(RU_MED_CLASS, names, false)})\\S{0,3})`,
+  vocabulary: { nouns: RU_MED_NOUN, drugs: RU_MED_CLASS, after: "\\S{0,3}" },
   doseChangeClass: (med) => [
     // A stated amount closed by an imperative or a recommendation:
     // "2000 мг увеличьте", "принимайте 2 таблетки".
@@ -216,8 +214,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("ru", med),
       cores: [
-        ...stopForms("ru", med),
         // The infinitive names the act for a permission, a piece of advice and
         // a plain wish alike: «можете отменить», «стоит прекратить приём».
         `(?<![а-яё])${RU_STOPS}(?:(?!напоминани|уведомлени|запис)[^.?!]){0,15}${med}`,

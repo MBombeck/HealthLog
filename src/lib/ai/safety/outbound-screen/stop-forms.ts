@@ -48,8 +48,11 @@ const APP = `(?:${EDGE}(?:apps?|tap|button|menu|settings|men[üu]|tippe?n?|knopf
 /** Any character up to the end of the clause. */
 const CLAUSE =
   "(?:(?!\\s(?:and|und|et|y|e|i|en|и)\\s|하고\\s)[^.?!。？！,;，；])";
-const aboutTheTreatment = (core: string) =>
-  `(?=${core})(?![^.?!。？！]*(?:${APP}|${COURSE}))(?!${CLAUSE}*(?:${HARMLESS}))(?<!["“„«「『‘]\\s?)(?<!${APP}[^.?!。？！]{0,60})(?<!(?:${HARMLESS})${CLAUSE}{0,60})${core}`;
+/** Tested where a core begins, once for all of them (`permission.ts`). */
+export const ABOUT_A_TREATMENT = new RegExp(
+  `(?![^.?!。？！]*(?:${APP}|${COURSE}))(?!${CLAUSE}*(?:${HARMLESS}))(?<!["“„«「『‘]\\s?)(?<!${APP}[^.?!。？！]{0,60})(?<!(?:${HARMLESS})${CLAUSE}{0,60})`,
+  "iy",
+);
 
 /** Up to `max` words, none of them in `not`. */
 const words = (max: number, not: string) =>
@@ -310,4 +313,4 @@ const STOP_FORMS: Partial<Record<Locale, (med: string) => string[]>> = {
 };
 
 export const stopForms = (locale: Locale, med: string): string[] =>
-  (STOP_FORMS[locale]?.(med) ?? []).map(aboutTheTreatment);
+  STOP_FORMS[locale]?.(med) ?? [];

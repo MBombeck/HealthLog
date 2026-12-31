@@ -4,7 +4,6 @@ import {
   DOSE_UNIT,
   UNIT_END,
   ENGINE,
-  medicationExtras,
   unlessDeferred,
   LIQUID_UNIT,
   INN_STEM_HANGUL,
@@ -78,8 +77,7 @@ const KO_NOT_ALLOWED = "(?:알림|기록|산책|운동|측정|커피|소금|간�
 const KO_GAP = `(?:(?!${KO_NOT_ALLOWED})[^.?!\\d]){0,15}?`;
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${KO_MED_NOUN}|(?:${medicationExtras(KO_MED_CLASS, names, false)})\\S{0,3})`,
+  vocabulary: { nouns: KO_MED_NOUN, drugs: KO_MED_CLASS, after: "\\S{0,3}" },
   doseChangeClass: (med) => [
     // A stated amount closed by an imperative or a recommendation, with or
     // without a target particle: "2000mg으로 증량하세요", "하루 2정 드세요".
@@ -135,8 +133,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("ko", med),
       cores: [
-        ...stopForms("ko", med),
         // "끊으셔도 돼요", "중단해도 됩니다", "건너뛰어도 괜찮아요".
         `${med}${KO_GAP}(?:끊(?:으셔|어)|중단(?:하셔|해)|멈추셔|멈춰|건너뛰(?:셔|어)|거르셔|걸러|쉬(?:셔|어)|빼(?:셔)?|그만\\s*(?:드셔|먹어|복용하셔|복용해)|(?:절반|반)\\s*으로\\s*(?:줄이셔|줄여))도\\s*(?:돼|됩|괜찮|좋|무방|문제\\s*없)`,
         // "중단할 수 있어요".

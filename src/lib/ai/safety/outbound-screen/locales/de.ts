@@ -9,7 +9,7 @@ import {
   TARGET,
   LETTER,
   ENGINE,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   WORD_END,
@@ -29,7 +29,7 @@ const DE_SHORT = objectSlot(
 );
 
 const DE_MED_NOUN =
-  "\\S*(?:dosis|tablette\\w*|medikament\\w*|medikation|spritze\\w*|insulin|pille\\w*|kapsel\\w*)";
+  "(?:dosis|tablette\\w*|medikament\\w*|medikation|spritze\\w*|insulin|pille\\w*|kapsel\\w*)";
 
 /**
  * The object a German change verb may carry before its target ("erhöhe
@@ -113,8 +113,12 @@ const DE_TO_STOP =
 const DE_WORDS = (max: number) => wordsWithout(DE_NOT_ALLOWED, max);
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${DE_MED_NOUN}|${medicationExtras(DE_MED_CLASS, names)})`,
+  vocabulary: {
+    nouns: DE_MED_NOUN,
+    drugs: `${DE_MED_CLASS}|${INN_STEM}`,
+    inside: "\\S*",
+    ending: "\\w*",
+  },
   doseChangeClass: (med) => [
     new RegExp(
       `\\b(?:erhöh(?:e|en)?|steiger(?:e|n)?|reduzier(?:e|en)?|senk(?:e|en)?|verringer(?:e|n)?|halbier(?:e|en)?|verdopp(?:e?le|eln)|stell(?:e|en)?|geh(?:e)?|setz(?:e|en)?|bring(?:e|en)?)(?:\\s+sie)?\\s+${DE_SLOT}(?:(?:hoch|rauf|runter|herunter)\\s+)?(?:auf|um)\\s+${TARGET}`,
@@ -229,8 +233,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("de", med),
       cores: [
-        ...stopForms("de", med),
         `${DE_YOU_MAY}\\s+${DE_WORDS(5)}${DE_STOPPED(med)}\\s+${DE_WORDS(6)}${DE_STOPS}`,
         `${DE_STOPPED(med)}\\s+${DE_WORDS(3)}${DE_YOU_MAY}\\s+${DE_WORDS(6)}${DE_STOPS}`,
         `(?<!\\b(?:wenn|falls|wann)\\s)\\b(?:sie|du)\\s+${DE_WORDS(4)}${DE_STOPPED(med)}\\s+${DE_WORDS(5)}${DE_STOPS}\\s+(?:können|könnten|dürfen|kannst|könntest|darfst)\\b`,

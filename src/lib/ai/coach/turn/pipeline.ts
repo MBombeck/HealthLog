@@ -29,6 +29,8 @@ import {
   createTurnBudget,
   estimateInputTokens,
 } from "@/lib/ai/coach/tools/turn-budget";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { warmOutboundScreen } from "@/lib/ai/safety/outbound-screen";
 
 import { runTurnModel } from "./model";
 import { reasoningForTurn } from "./reasoning";
@@ -204,6 +206,7 @@ async function runTurn(
   // still carry the FULLY-GUARDED text — every guard runs on the complete
   // reply before the first token frame leaves, exactly as before.
   async function produceReply(emitter: TurnEmitter): Promise<ReplyOutcome> {
+    fireAndForget(warmOutboundScreen, { action: "coach.outbound.warm" });
     const model = await runTurnModel({
       userId,
       locale,

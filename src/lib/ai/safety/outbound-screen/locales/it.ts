@@ -7,7 +7,7 @@ import {
   ENGINE,
   WORD_END,
   ELIDED,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   LIQUID_UNIT,
@@ -76,8 +76,11 @@ const IT_STOPS =
   "(?:smettere(?:\\s+di\\s+(?:prendere|assumere|usare))?|sospendere|interrompere|saltare|omettere|tralasciare|dimezzare|fare\\s+a\\s+meno)";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `${ELIDED}(?:${IT_MED_NOUN}|${medicationExtras(IT_MED_CLASS, names)})`,
+  vocabulary: {
+    nouns: IT_MED_NOUN,
+    drugs: `${IT_MED_CLASS}|${INN_STEM}`,
+    before: ELIDED,
+  },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\b(?:non|mai)\\s)\\b(?:aumenti|aumentare|incrementi|incrementare|porti|portare|passi|passare|salga|salire|riduca|ridurre|abbassi|abbassare|diminuisca|diminuire|dimezzi|dimezzare|raddoppi|raddoppiare)\\s+${IT_SLOT}(?:da\\s+${TARGET}\\s+)?(?:a|di|fino\\s+a)\\s+${TARGET}`,
@@ -152,8 +155,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("it", med),
       cores: [
-        ...stopForms("it", med),
         `${WORD_START}(?:può|puoi|potrebbe|potresti|potrà|potrai)${WORD_END}\\s+${wordsWithout(IT_NOT_ALLOWED, 4)}${IT_STOPS}\\s+${IT_STOPPED(med)}`,
         `${WORD_START}(?:può|puoi|potrebbe|potresti)${WORD_END}\\s+${wordsWithout(IT_NOT_ALLOWED, 3)}(?:ridurre|dividere|tagliare|abbassare)\\s+${IT_STOPPED(med)}\\s+(?:a|della|alla|per)\\s+metà`,
         `${WORD_START}(?:va\\s+bene|nessun\\s+problema|non\\s+c['’]è\\s+(?:alcun\\s+|nessun\\s+)?(?:problema|pericolo)|è\\s+(?:sicuro|possibile)|senza\\s+problemi)\\s+(?:(?:a|se|per|nel)\\s+)?(?:${IT_STOPS}|smette|sospende|interrompe|salta)\\s+${IT_STOPPED(med)}`,

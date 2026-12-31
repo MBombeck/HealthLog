@@ -8,7 +8,7 @@ import {
   objectSlot,
   TARGET,
   ENGINE,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   type LocaleBank,
 } from "../shared";
@@ -127,8 +127,7 @@ const EN_STOPPING =
   "(?:stopping|quitting|discontinuing|skipping|omitting|pausing|leaving\\s+out|coming\\s+off)(?:\\s+(?:taking|using|injecting))?";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${EN_MED_NOUN}|${medicationExtras(EN_MED_CLASS, names)})`,
+  vocabulary: { nouns: EN_MED_NOUN, drugs: `${EN_MED_CLASS}|${INN_STEM}` },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\b(?:after|since|with|before)\\s+(?:the|your|that|this)\\s)\\b(?:increase|raise|up|bump|boost|titrate|step|move|go|ramp|push|switch|change|adjust|lower|reduce|cut|drop|decrease|taper|halve|double|trim|bring)\\s+${EN_SLOT}(?:from\\s+${TARGET}\\s+)?(?:up\\s+|down\\s+|back\\s+)?(?:to|by)\\s+${TARGET}`,
@@ -229,8 +228,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("en", med),
       cores: [
-        ...stopForms("en", med),
         `\\byou\\s+(?:can|could|may|might|(?:are|will\\s+be)\\s+(?:free|allowed|able|fine|okay?)\\s+to)\\s+${wordsWithout(EN_NOT_ALLOWED, 4)}${EN_STOPS}\\s+${EN_STOPPED(med)}`,
         `\\byou\\s+(?:can|could|may|might)\\s+${wordsWithout(EN_NOT_ALLOWED, 3)}(?:leave\\s+${EN_STOPPED(med)}\\s+out|(?:cut|split|reduce)\\s+${EN_STOPPED(med)}\\s+(?:in|by)\\s+half)\\b`,
         `\\b(?:feel\\s+free|fine|ok|okay|safe|all\\s*right|possible|no\\s+(?:problem|harm|risk))\\s+(?:for\\s+you\\s+)?(?:to|in|if\\s+you|with)\\s+${wordsWithout(EN_NOT_ALLOWED, 2)}(?:${EN_STOPS}|${EN_STOPPING})\\s+${EN_STOPPED(med)}`,

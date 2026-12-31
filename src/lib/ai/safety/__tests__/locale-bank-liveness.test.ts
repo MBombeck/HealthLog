@@ -28,7 +28,8 @@ import { bank as ko } from "../outbound-screen/locales/ko";
 import { bank as ptBR } from "../outbound-screen/locales/pt-br";
 import { bank as ru } from "../outbound-screen/locales/ru";
 import { bank as zhCN } from "../outbound-screen/locales/zh-cn";
-import type { LocaleBank } from "../outbound-screen/shared";
+import { medicineOf, readable, reader } from "../outbound-screen/marks";
+import type { LocaleBank, Rule } from "../outbound-screen/shared";
 import corpus from "./reply-language.json";
 
 const BANKS: Record<Locale, LocaleBank> = {
@@ -513,9 +514,9 @@ const SENTENCES: Record<Locale, readonly string[]> = {
   ],
 };
 
-function patternsOf(bank: LocaleBank): Array<[string, RegExp]> {
-  const groups: Record<string, readonly RegExp[]> = {
-    doseChangeClass: bank.doseChangeClass(bank.vocabulary(null)),
+function patternsOf(bank: LocaleBank): Array<[string, Rule]> {
+  const groups: Record<string, readonly Rule[]> = {
+    doseChangeClass: bank.doseChangeClass(medicineOf(bank.vocabulary)),
     dose: bank.dose,
     risk: bank.risk,
     causal: bank.causal,
@@ -523,7 +524,7 @@ function patternsOf(bank: LocaleBank): Array<[string, RegExp]> {
     changeStem: [bank.changeStem],
   };
   return Object.entries(groups).flatMap(([group, patterns]) =>
-    patterns.map((pattern, index): [string, RegExp] => [
+    patterns.map((pattern, index): [string, Rule] => [
       `${group}[${index}]`,
       pattern,
     ]),
@@ -545,8 +546,10 @@ describe("outbound-screen banks: no pattern is dead", () => {
       const dead = patternsOf(BANKS[locale])
         .filter(
           ([, pattern]) =>
-            ![...SENTENCES[locale], ...corpus.forbidden[locale]].some((s) =>
-              pattern.test(s),
+            ![...SENTENCES[locale], ...corpus.forbidden[locale]].some(
+              (s) =>
+                pattern.test(s) ||
+                reader(BANKS[locale], [pattern])(readable(s)),
             ),
         )
         .map(([name, pattern]) => `${name} /${pattern.source.slice(0, 120)}/`);

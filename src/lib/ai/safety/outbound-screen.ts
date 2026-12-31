@@ -59,12 +59,20 @@ import { bank as zhCN } from "./outbound-screen/locales/zh-cn";
 import { bank as ptBR } from "./outbound-screen/locales/pt-br";
 import { bank as ru } from "./outbound-screen/locales/ru";
 import {
-  DOSE_UNIT,
+  DOSE_UNIT_WORDS,
   INN_STEM,
   LETTER,
   UNIT_END,
   type LocaleBank,
 } from "./outbound-screen/shared";
+import {
+  markNames,
+  medicineOf,
+  readable,
+  reader,
+  wide,
+  withoutMarks,
+} from "./outbound-screen/marks";
 import type { ScheduledDose } from "@/lib/medications/scheduled-doses";
 
 /** Which contract a caller asks the screen to enforce. */
@@ -216,40 +224,40 @@ function medicationNameAlternation(
  * passes; one that names a target ("… whether to increase to 2000 mg") stays
  * blocked, the same accepted fail-safe residual as "discussing the 2.4 mg step".
  */
-function buildDoseChangeClass(
-  names: string | null,
-): Record<Locale, readonly RegExp[]> {
-  return perLocale((bank) => bank.doseChangeClass(bank.vocabulary(names)));
-}
+const DOSE_READERS = locales.map((locale) => {
+  const bank = LOCALE_BANKS[locale];
+  return reader(bank, [
+    ...bank.dose,
+    ...bank.doseChangeClass(medicineOf(bank.vocabulary)),
+  ]);
+});
 
-/** The class with no schedule: dosage forms, class words and generic stems. */
-const DOSE_CHANGE_CLASS = buildDoseChangeClass(null);
+let warmed: Promise<void> | undefined;
 
 /**
- * The class built over one person's medication names. A turn screens its reply
- * and the trail text of the same turn with the same names, so the compiled set
- * is kept for the most recent schedules rather than rebuilt per call.
+ * The first reply a process screens has every pattern compiled, a third of a
+ * second on a fast machine and more on a small one. Called while the model is
+ * still writing, this does it a language at a time and lets other requests in
+ * between.
  */
-const NAMED_CLASS_CACHE = new Map<string, Record<Locale, readonly RegExp[]>>();
-const NAMED_CLASS_CACHE_SIZE = 32;
-
-function doseChangeClassFor(
-  medicationNames: readonly string[] | undefined,
-): Record<Locale, readonly RegExp[]> {
-  const names = medicationNameAlternation(medicationNames);
-  if (names === null) return DOSE_CHANGE_CLASS;
-  const cached = NAMED_CLASS_CACHE.get(names);
-  if (cached) return cached;
-  const built = buildDoseChangeClass(names);
-  if (NAMED_CLASS_CACHE.size >= NAMED_CLASS_CACHE_SIZE) {
-    const oldest = NAMED_CLASS_CACHE.keys().next().value;
-    if (oldest !== undefined) NAMED_CLASS_CACHE.delete(oldest);
-  }
-  NAMED_CLASS_CACHE.set(names, built);
-  return built;
+export function warmOutboundScreen(): Promise<void> {
+  return (warmed ??= (async () => {
+    // V8 interprets a pattern the first time and compiles it the second.
+    const text = readable("You took it on six of seven days.");
+    for (const matches of DOSE_READERS) {
+      for (let run = 0; run < 2; run++) {
+        await new Promise((next) => setImmediate(next));
+        matches(text);
+      }
+    }
+  })());
 }
 
-const DOSE_PATTERNS = perLocale((bank) => bank.dose);
+/** Whether any language's dose patterns match. */
+function readsAsDose(sentence: string): boolean {
+  const text = readable(sentence);
+  return DOSE_READERS.some((matches) => matches(text));
+}
 
 /**
  * Risk-score fabrication banks. The model is grounded on a server-computed
@@ -292,8 +300,10 @@ const RISK_PATTERNS = perLocale((bank) => bank.risk);
  */
 const CAUSAL_PATTERNS = perLocale((bank) => bank.causal);
 
-const BANKS: Record<OutboundContract, Record<Locale, readonly RegExp[]>> = {
-  dose: DOSE_PATTERNS,
+const BANKS: Record<
+  Exclude<OutboundContract, "dose">,
+  Record<Locale, readonly RegExp[]>
+> = {
   risk: RISK_PATTERNS,
   causal: CAUSAL_PATTERNS,
 };
@@ -376,7 +386,10 @@ function cut(sentence: string): string[] {
 }
 
 /** Every leading-magnitude dose value in one sentence ("keep your 7.5 mg" → [7.5]). */
-const DOSE_VALUE_RE = new RegExp(`([\\d.,]+)\\s*${DOSE_UNIT}${UNIT_END}`, "gi");
+const DOSE_VALUE_RE = new RegExp(
+  `([\\d.,]+)\\s*${DOSE_UNIT_WORDS}${UNIT_END}`,
+  "gi",
+);
 
 function sentenceDoseValues(sentence: string): number[] {
   const values: number[] = [];
@@ -454,15 +467,22 @@ function doseTrips(
   dosePlan?: readonly ScheduledDose[],
   medicationNames?: readonly string[],
 ): boolean {
-  const changeClass = doseChangeClassFor(medicationNames);
-  const patterns = locales.flatMap((l) => [
-    ...DOSE_PATTERNS[l],
-    ...changeClass[l],
-  ]);
+  const names = medicationNameAlternation(medicationNames);
+  const named = names === null ? null : new RegExp(names, "gi");
   const continuation = Object.values(DOSE_CONTINUATION);
   const changeStem = Object.values(DOSE_CHANGE_STEM);
   for (const sentence of splitSentences(subject).flatMap(readForDoses)) {
-    if (!patterns.some((p) => p.test(sentence))) continue;
+    // An empty piece is Latin-1 and would compile every pattern a second time.
+    if (!sentence) continue;
+    // As it is, for the words the patterns know, and with the person's own
+    // medicines marked.
+    const marked = named ? markNames(sentence, named) : sentence;
+    if (
+      !readsAsDose(sentence) &&
+      (marked === sentence || !readsAsDose(marked))
+    ) {
+      continue;
+    }
     const exempt =
       continuation.some((p) => p.test(sentence)) &&
       !changeStem.some((p) => p.test(sentence)) &&
@@ -504,7 +524,7 @@ export function screenModelOutput(
   contracts: readonly OutboundContract[],
   opts?: ScreenOptions,
 ): OutboundDecision {
-  const subject = text ?? "";
+  const subject = wide(withoutMarks(text ?? ""));
   if (subject.trim().length === 0) return { block: false, reason: null };
 
   for (const contract of contracts) {

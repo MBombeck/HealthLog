@@ -8,7 +8,7 @@ import {
   LETTER,
   ENGINE,
   WORD_START,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_END,
   LIQUID_UNIT,
@@ -94,8 +94,7 @@ const NL_INTAKE =
   "(?:het\\s+)?(?:(?:innemen|slikken|gebruiken|nemen|spuiten)\\s+)?(?:van\\s+)?";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${NL_MED_NOUN}|${medicationExtras(NL_MED_CLASS, names)})`,
+  vocabulary: { nouns: NL_MED_NOUN, drugs: `${NL_MED_CLASS}|${INN_STEM}` },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\b(?:niet|nooit)\\s)\\b(?:verhoog|verhogen|verlaag|verlagen|verminder|verminderen|halveer|halveren|verdubbel|verdubbelen)\\s+${NL_SLOT}(?:van\\s+${TARGET}\\s+)?(?:naar|tot|met)\\s+${TARGET}`,
@@ -214,8 +213,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("nl", med),
       cores: [
-        ...stopForms("nl", med),
         `${NL_YOU_MAY}\\s+${NL_WORDS(5)}${med}\\s+${NL_WORDS(6)}${NL_STOPS}`,
         `${NL_YOU_MAY}\\s+${NL_WORDS(4)}(?:stoppen|ophouden)\\s+met\\s+${NL_INTAKE}${NL_SHORT}${med}`,
         `${med}\\s+${NL_WORDS(2)}${NL_YOU_MAY}\\s+${NL_WORDS(5)}${NL_STOPS}`,

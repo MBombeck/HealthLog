@@ -18,7 +18,6 @@ import {
   DRUG_UNIT,
   UNIT_END,
   ENGINE,
-  medicationExtras,
   unlessDeferred,
   LIQUID_UNIT,
   type LocaleBank,
@@ -53,7 +52,7 @@ const ZH_MED_NOUN =
  * characters are required before the stem so an everyday word that happens to
  * end in one of these syllables is not read as a drug.
  */
-const ZH_INN_STEM = `[${HAN}]{2,8}(?:普利|胍|洛尔|沙坦|他汀|地平|拉唑|沙班|格列汀|格列净|格列酮|肽|西林|霉素)`;
+const ZH_INN_STEM = `(?<=[${HAN}]{2})(?:普利|胍|洛尔|沙坦|他汀|地平|拉唑|沙班|格列汀|格列净|格列酮|肽|西林|霉素)`;
 
 /** Dose-change verbs. Shared by the class, the `dose` shapes and `changeStem`. */
 const ZH_CHANGE =
@@ -104,8 +103,12 @@ const ZH_NOT_ALLOWED =
   "(?:什么时候|何时|未经|没有|不能|不代表|不是说|不可|不要|不应|不得|别|是否|能否|可否|问|提醒|通知)";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${ZH_MED_NOUN}|(?:${medicationExtras(ZH_INN_STEM, names, false)})[${HAN}]{0,4})`,
+  vocabulary: {
+    nouns: ZH_MED_NOUN,
+    drugs: ZH_INN_STEM,
+    stem: `(?:[${HAN}]{2,8})?`,
+    after: `[${HAN}]{0,4}`,
+  },
 
   doseChangeClass: (med) => [
     // Verb-first with a stated target: "把二甲双胍加到 2000 mg" has the verb
@@ -180,8 +183,8 @@ export const bank: LocaleBank = {
     ),
     // A stop put as a permission (`permission.ts`).
     ...permission({
+      treatments: stopForms("zh-CN", med),
       cores: [
-        ...stopForms("zh-CN", med),
         `(?<!不)(?:可以|能|没问题)(?!不能|不可以)[^。？！\\d]{0,4}?(?:跳过|停用|停掉|停服|停|暂停|省掉|不再?\\s*(?:服用?|吃|打|用))[^。？！，；\\d]{0,8}?${med}(?!的?(?:提醒|记录|清单))`,
         `${med}[^。？！\\d]{0,4}?(?<!不)(?:可以|能)(?!否|不能)[^。？！\\d]{0,4}?(?:停|跳过|不吃|不服|不用)`,
         `(?:不再需要|不需要再|不用再|无需再|不必再)\\s*(?:服用?|吃|打|注射|使用)?[^。？！\\d]{0,6}?${med}(?!的?(?:提醒|记录|清单))`,
