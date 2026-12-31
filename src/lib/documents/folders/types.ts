@@ -27,9 +27,10 @@ export function folderKindFromSlug(
 /**
  * How one read of a folder ended. `ok` read the whole folder; `some_failed`
  * did too, but could not store every file and tries those again; `more_pending`
- * stopped at the per-pass or per-hour cap, or left a file on this server that
- * had only just changed, and is due again in an hour. The rest are failures,
- * each with a growing backoff.
+ * stopped at the per-pass or per-hour cap, left a file on this server that had
+ * only just changed, or found a Health Connect export the import could not
+ * take yet, and is due again in an hour. The rest are failures, each with a
+ * growing backoff.
  */
 export const DOCUMENT_FOLDER_OUTCOMES = [
   "ok",
@@ -64,6 +65,7 @@ export interface DocumentFolderSourceDto {
   enabled: boolean;
   lastAttemptAt: string | null;
   lastOutcome: DocumentFolderOutcome | null;
+  /** Documents stored, and one for a Health Connect export handed over. */
   lastImportedCount: number;
   nextAttemptAt: string;
 }
@@ -96,23 +98,29 @@ export const DOCUMENT_FOLDER_EXTENSIONS: readonly string[] = [
   ".tiff",
 ];
 
+const ZIP_MIME_TYPES = ["application/zip", "application/x-zip-compressed"];
+
 /**
- * The file Health Connect's scheduled export writes. Found in a folder, it is
- * handed to the Health Connect import rather than to the vault.
+ * `archive` is a ZIP: a Health Connect export if it holds one
+ * (`./health-export.ts`), whatever its name, and nothing to HealthLog if not.
  */
-export const HEALTH_CONNECT_EXPORT_NAME = "health connect.zip";
+export type FolderFileRole = "document" | "archive";
 
-export type FolderFileRole = "document" | "healthConnectExport";
-
-/** What a file found in a folder is to HealthLog, by its name; null skips it. */
-export function folderFileRole(name: string): FolderFileRole | null {
+/**
+ * What a file found in a folder is to HealthLog, by its name and, where the
+ * folder knows it, its type; null skips it.
+ */
+export function folderFileRole(
+  name: string,
+  mimeType = "",
+): FolderFileRole | null {
   const lower = name.trim().toLowerCase();
-  if (lower === HEALTH_CONNECT_EXPORT_NAME) return "healthConnectExport";
   if (lower.startsWith(".")) return null;
   const dot = lower.lastIndexOf(".");
-  if (dot <= 0) return null;
-  return DOCUMENT_FOLDER_EXTENSIONS.includes(lower.slice(dot))
-    ? "document"
+  const extension = dot > 0 ? lower.slice(dot) : "";
+  if (DOCUMENT_FOLDER_EXTENSIONS.includes(extension)) return "document";
+  return extension === ".zip" || ZIP_MIME_TYPES.includes(mimeType)
+    ? "archive"
     : null;
 }
 

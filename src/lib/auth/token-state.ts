@@ -6,25 +6,44 @@
  * Lists used to compare `expiresAt` against the device clock, so a token read
  * as active on one screen and expired on another, and neither had to agree
  * with the server that refuses it. The lists now carry this answer as `state`.
- * Client-safe: no imports.
+ * Client-safe: imports only scope names.
  */
+import { mayLackExpiry } from "@/lib/auth/token-lifetime";
 
 export const TOKEN_STATES = ["active", "expired", "revoked"] as const;
 export type TokenState = (typeof TOKEN_STATES)[number];
 
-/** Expired from the instant `expiresAt` is reached; no expiry never expires. */
+/** What the rule reads: the date, and the scopes that say if one is needed. */
+export interface TokenExpiry {
+  expiresAt: Date | null;
+  permissions: readonly string[];
+}
+
+/** The columns the rule needs, for a query that reads little else. */
+export const TOKEN_EXPIRY_SELECT = {
+  expiresAt: true,
+  permissions: true,
+} as const;
+
+/**
+ * Expired from the instant `expiresAt` is reached. A token without a date
+ * never expires when its scopes allow that (`mayLackExpiry`) and counts as
+ * expired when they do not, so a missing date never keeps a sign-in or a
+ * reading token alive.
+ */
 export function isTokenExpired(
-  expiresAt: Date | null,
+  { expiresAt, permissions }: TokenExpiry,
   now: Date = new Date(),
 ): boolean {
-  return expiresAt !== null && expiresAt.getTime() <= now.getTime();
+  if (expiresAt === null) return !mayLackExpiry(permissions);
+  return expiresAt.getTime() <= now.getTime();
 }
 
 /** Revoked wins over expired: a revoke is the owner's act, expiry is time. */
 export function tokenState(
-  token: { revoked: boolean; expiresAt: Date | null },
+  token: TokenExpiry & { revoked: boolean },
   now: Date = new Date(),
 ): TokenState {
   if (token.revoked) return "revoked";
-  return isTokenExpired(token.expiresAt, now) ? "expired" : "active";
+  return isTokenExpired(token, now) ? "expired" : "active";
 }

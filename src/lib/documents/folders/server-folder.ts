@@ -36,9 +36,9 @@ import { folderFileRole, type FolderFileRole } from "./types";
 /** Longest folder path a source may store. */
 export const SERVER_FOLDER_REF_MAX = 1024;
 /**
- * Files a read looks at, in name order, after the names a read takes are
- * picked out: a folder with more holds the later ones back until earlier
- * files leave the folder.
+ * Documents, and beside them archives, a read looks at, in name order, after
+ * the names a read takes are picked out: a folder with more holds the later
+ * ones back until earlier files leave the folder.
  */
 export const SERVER_FOLDER_MAX_ENTRIES = 2000;
 
@@ -135,7 +135,8 @@ export interface ServerFolderFile {
 /**
  * The files directly in the folder whose names a read takes, sorted by name.
  * A symlink is followed only when its target is a regular file inside the
- * root; directories, sockets and everything else are skipped.
+ * root; directories, sockets and everything else are skipped. Documents come
+ * first, then archives.
  */
 export async function listServerFolder(resolved: {
   root: string;
@@ -153,7 +154,10 @@ export async function listServerFolder(resolved: {
   }
   picked.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const files: ServerFolderFile[] = [];
-  for (const entry of picked.slice(0, SERVER_FOLDER_MAX_ENTRIES)) {
+  const capped = (["document", "archive"] as const).flatMap((role) =>
+    picked.filter((f) => f.role === role).slice(0, SERVER_FOLDER_MAX_ENTRIES),
+  );
+  for (const entry of capped) {
     const role = entry.role;
     let real: string;
     try {
@@ -225,6 +229,22 @@ export async function readServerFile(
       bytes,
       sha256: createHash("sha256").update(bytes).digest("hex"),
     };
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The file's bytes from `start` to the size it was listed with; null if gone. */
+export async function readServerFileFrom(
+  file: Pick<ServerFolderFile, "path" | "size">,
+  start: number,
+): Promise<Buffer | null> {
+  const handle = await openServerFile(file.path).catch(() => null);
+  if (!handle) return null;
+  try {
+    const buffer = Buffer.alloc(file.size - start);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, start);
+    return bytesRead === buffer.length ? buffer : null;
   } finally {
     await handle.close();
   }

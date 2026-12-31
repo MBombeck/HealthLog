@@ -11,6 +11,7 @@
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
+import { NOT_RECORDED_BY_PERSON } from "@/lib/measurements/sources";
 import { moduleForMetric } from "@/lib/gamification/achievement-modules";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { Prisma } from "@/generated/prisma/client";
@@ -201,7 +202,7 @@ export async function buildAchievementsResult(
       WHERE m."user_id" = ${userId}
         AND m."measured_at" >= ${startDate}
         AND m."measured_at" <= ${now}
-        AND m."source"::text <> 'IMPORT'
+        AND m."source"::text <> ALL(${[...NOT_RECORDED_BY_PERSON]}::text[])
         AND m."type" IN ('WEIGHT'::measurement_type, 'BLOOD_PRESSURE_SYS'::measurement_type, 'BLOOD_PRESSURE_DIA'::measurement_type, 'PULSE'::measurement_type)
         AND m."deleted_at" IS NULL
       GROUP BY 1, 2, 3
@@ -289,7 +290,7 @@ export async function buildAchievementsResult(
       where: {
         userId,
         measuredAt: { gte: startDate, lte: now },
-        source: { not: "IMPORT" },
+        source: { notIn: [...NOT_RECORDED_BY_PERSON] },
         type: "SLEEP_DURATION",
         deletedAt: null,
       },

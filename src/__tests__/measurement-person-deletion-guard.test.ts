@@ -87,9 +87,10 @@ describe("a reading the person deletes stays deleted", () => {
       const source = stripComments(readSourceText(join(ROOT, file)));
       // `deletionKeepsOut` is `deletedByPerson` under the write's origin;
       // `importRevives` and `revivalColumns` are the same rule on the
-      // import paths.
+      // import paths. `deletedInHealthLog` is the wider rule of the phone's
+      // samples: it refuses every deletion but the source's own.
       expect(source).toMatch(
-        /\b(deletedByPerson|deletionKeepsOut|importRevives|revivalColumns)\s*\(/,
+        /\b(deletedByPerson|deletedInHealthLog|deletionKeepsOut|importRevives|revivalColumns)\s*\(/,
       );
     },
   );

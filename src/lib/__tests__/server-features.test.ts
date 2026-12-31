@@ -10,6 +10,7 @@ import { dayResponseSchema } from "@/lib/day/wire-schemas";
 import { publishedDateFormat } from "@/lib/format-locale";
 import { APPLE_HEALTH_TYPE_MAP } from "@/lib/measurements/apple-health-mapping";
 import { updateBiomarkerSchema } from "@/lib/validations/biomarkers";
+import { updateIntakeEventSchema } from "@/lib/validations/medication";
 import { nutrientBatchSchema } from "@/lib/validations/nutrients";
 import { NUTRIENT_CATALOG } from "@/lib/nutrients/catalog";
 import { moduleListLayoutPutSchema } from "@/lib/validations/settings-prefs";
@@ -109,6 +110,10 @@ describe("keys of 1.51 without a path of their own", () => {
           units: [{ unit: "mil/mm3", factor: 1 }],
         }),
       ).toEqual({ units: [{ unit: "mil/mm3", factor: 1 }] }),
+    "medication.intake-edit-dose": () =>
+      expect(updateIntakeEventSchema.parse({ doseTaken: null })).toEqual({
+        doseTaken: null,
+      }),
     "nutrients.meal-codes": () => {
       for (const [nutrient, unit] of [
         ["chloride", "mg"],

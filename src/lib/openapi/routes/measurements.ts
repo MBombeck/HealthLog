@@ -264,6 +264,10 @@ const batchResponse = z
 const deleteByExternalIdsRequest = z
   .object({
     externalIds: z.array(z.string().min(1).max(120)).min(0).max(500),
+    source: z.enum(["APPLE_HEALTH", "CLINIC"]).default("APPLE_HEALTH").meta({
+      description:
+        "Whose rows the ids name: the app's own samples, or, with `CLINIC`, the vital signs `POST /api/labs/fhir-batch` stored. Send it only to a server that lists `clinical-records.vital-signs`; an older one refuses the field with 422.",
+    }),
     computedAt: isoDateTime().optional().meta({
       description:
         "When the phone found the `stats:` rows of the list (day totals, heart-rate windows) empty. A total sent afterwards with an earlier `computedAt` is answered `skipped`, reason `stale`, instead of bringing the row back, and a row computed later than this is not deleted. A time more than five minutes ahead of the server's clock counts as the moment it arrives. Samples in the list ignore it. Send it only to a server that lists `measurements.stats-deletion-computed-at`; an older one refuses the field with 422.",
@@ -1628,7 +1632,7 @@ export const measurementPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Measurements"],
       summary: "Delete measurements by external ID (iOS deletion-sync)",
       description:
-        "Removes the user's HealthKit-ingested measurement rows (source `APPLE_HEALTH`) whose externalId is in the request list. Only app-minted rows are eligible: an externalId that maps to an integration- or manually-sourced row (a colliding externalUUID) is a no-op, never a delete. Rows owned by another user are silently skipped (cross-user 404 guard). Up to 500 externalIds per call.",
+        'Removes the user\'s HealthKit-ingested measurement rows (source `APPLE_HEALTH`) whose externalId is in the request list. With `source: "CLINIC"` it removes vital signs from clinical records instead, by the `externalIds` that `POST /api/labs/fhir-batch` answered. Only app-minted rows are eligible: an externalId that maps to an integration- or manually-sourced row (a colliding externalUUID) is a no-op, never a delete. Rows owned by another user are silently skipped (cross-user 404 guard). Up to 500 externalIds per call.',
       requestBody: {
         required: true,
         content: {

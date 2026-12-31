@@ -332,7 +332,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     return refuseUnauthenticated(request, "Invalid or revoked token");
   }
 
-  if (isTokenExpired(apiToken.expiresAt)) {
+  if (isTokenExpired(apiToken)) {
     return refuseUnauthenticated(request, "Token expired");
   }
 

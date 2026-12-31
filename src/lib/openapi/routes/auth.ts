@@ -570,7 +570,11 @@ const apiTokenInfo = z
     lastUsedAt: isoDateTime()
       .nullable()
       .describe("Stamped fire-and-forget on use; null for an unused token."),
-    expiresAt: isoDateTime().nullable(),
+    expiresAt: isoDateTime()
+      .nullable()
+      .describe(
+        "Null for a token without an expiry: it works until it is revoked. Only integration tokens that read nothing of the record can have none.",
+      ),
     createdAt: isoDateTime(),
     revoked: z
       .boolean()
@@ -619,7 +623,7 @@ const apiTokenListResponse = z
 const createMeasurementTokenRequest = createMeasurementTokenSchema.meta({
   id: "CreateMeasurementTokenRequest",
   description:
-    "Mint a measurement-ingest Bearer. There is no `scope` field: this endpoint mints one shape and the permission array is a literal, so no request can widen it. `name` is what the token is listed under — name it after the thing you are pasting it into, because that is what you will be reading when you decide whether to revoke it. `expiresInDays` defaults to 365. `mirrorToAppleHealth` (default false) lets the HealthLog app write the token's readings into Apple Health; it can be changed later at `PATCH /api/tokens/{id}`.",
+    "Mint a measurement-ingest Bearer. There is no `scope` field: this endpoint mints one shape and the permission array is a literal, so no request can widen it. `name` is what the token is listed under — name it after the thing you are pasting it into, because that is what you will be reading when you decide whether to revoke it. `expiresInDays` defaults to 365; `null` mints a token without an expiry, which works until it is revoked. `mirrorToAppleHealth` (default false) lets the HealthLog app write the token's readings into Apple Health; it can be changed later at `PATCH /api/tokens/{id}`.",
 });
 
 const createMeasurementTokenResponse = z
@@ -630,7 +634,9 @@ const createMeasurementTokenResponse = z
         "The raw `hlk_` Bearer, RETURNED EXACTLY ONCE. It is stored only as an HMAC-SHA256 hash, so there is no way to retrieve it later; a client that does not capture it here has to mint a replacement. Treat it as a secret in logs, crash reports and analytics.",
       ),
     name: z.string(),
-    expiresAt: isoDateTime(),
+    expiresAt: isoDateTime()
+      .nullable()
+      .describe("Null when the token was minted without an expiry."),
   })
   .meta({
     id: "CreateMeasurementTokenResponse",
@@ -641,7 +647,7 @@ const createMeasurementTokenResponse = z
 const createWorkoutTokenRequest = createWorkoutTokenSchema.meta({
   id: "CreateWorkoutTokenRequest",
   description:
-    "Mint a workout-ingest Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the bridge it is pasted into. `expiresInDays` defaults to 365.",
+    "Mint a workout-ingest Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the bridge it is pasted into. `expiresInDays` defaults to 365; `null` mints a token without an expiry, which works until it is revoked.",
 });
 
 const createWorkoutTokenResponse = z
@@ -652,7 +658,9 @@ const createWorkoutTokenResponse = z
         "The raw `hlk_` Bearer, RETURNED EXACTLY ONCE. It is stored only as an HMAC-SHA256 hash and cannot be retrieved later. Treat it as a secret.",
       ),
     name: z.string(),
-    expiresAt: isoDateTime(),
+    expiresAt: isoDateTime()
+      .nullable()
+      .describe("Null when the token was minted without an expiry."),
   })
   .meta({
     id: "CreateWorkoutTokenResponse",
@@ -664,7 +672,7 @@ const createEnvironmentHomeTokenRequest = createEnvironmentHomeTokenSchema.meta(
   {
     id: "CreateEnvironmentHomeTokenRequest",
     description:
-      "Mint a home-switch Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the automation it is pasted into. `expiresInDays` defaults to 365.",
+      "Mint a home-switch Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the automation it is pasted into. `expiresInDays` defaults to 365; `null` mints a token without an expiry, which works until it is revoked.",
   },
 );
 
@@ -676,7 +684,9 @@ const createEnvironmentHomeTokenResponse = z
         "The raw `hlk_` Bearer, RETURNED EXACTLY ONCE. It is stored only as an HMAC-SHA256 hash and cannot be retrieved later. Treat it as a secret.",
       ),
     name: z.string(),
-    expiresAt: isoDateTime(),
+    expiresAt: isoDateTime()
+      .nullable()
+      .describe("Null when the token was minted without an expiry."),
   })
   .meta({
     id: "CreateEnvironmentHomeTokenResponse",
@@ -687,7 +697,7 @@ const createEnvironmentHomeTokenResponse = z
 const createDocumentTokenRequest = createDocumentTokenSchema.meta({
   id: "CreateDocumentTokenRequest",
   description:
-    "Mint a document-upload Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the system it is pasted into. `expiresInDays` defaults to 365.",
+    "Mint a document-upload Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is listed under; name it after the system it is pasted into. `expiresInDays` defaults to 365; `null` mints a token without an expiry, which works until it is revoked.",
 });
 
 const createDocumentTokenResponse = z
@@ -698,7 +708,9 @@ const createDocumentTokenResponse = z
         "The raw `hlk_` Bearer, RETURNED EXACTLY ONCE. It is stored only as an HMAC-SHA256 hash and cannot be retrieved later. Treat it as a secret.",
       ),
     name: z.string(),
-    expiresAt: isoDateTime(),
+    expiresAt: isoDateTime()
+      .nullable()
+      .describe("Null when the token was minted without an expiry."),
   })
   .meta({
     id: "CreateDocumentTokenResponse",

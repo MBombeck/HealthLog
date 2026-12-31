@@ -203,7 +203,11 @@ const BUDGET = {
   // person's own metrics: one read for each of the two sections, and two for
   // the metrics with their entries over the band's window. A fixed number,
   // whatever the number of metrics or entries.
-  dayView: 50,
+  // 50 → 51 (1.51.0): the doses taken that day read the plans and the dose
+  // steps of their medications, to name the dose that applied then; the
+  // section's two reads of the dose steps became one. A fixed number,
+  // whatever the number of doses or steps.
+  dayView: 51,
   // 60 → 59: one coverage probe per GET request (see the digest).
   // 59 → 51: one read of the source order per GET request (see the summary).
   // 51 → 52: the account's first day of the week, read once per GET request

@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2690,
-  "total": 7958,
+  "total": 7957,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -1928,7 +1928,7 @@
     "lib/illness/day-log-write.ts": 2,
     "lib/illness/red-flag-notify.ts": 1,
     "lib/import/__tests__/unzip-export-xml.test.ts": 2,
-    "lib/import/unzip-export-xml.ts": 2,
+    "lib/import/unzip-export-xml.ts": 1,
     "lib/insights-layout.ts": 15,
     "lib/insights/__tests__/background-reasoning-wire.test.ts": 1,
     "lib/insights/__tests__/biomarker-status.test.ts": 1,

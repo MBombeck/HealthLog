@@ -213,6 +213,17 @@ export const updateIntakeEventSchema = z
       .describe(
         "Set the injection site of this dose, or `null` to clear it. Absent keeps it. A site is accepted only on a dose that is taken after the edit, of an INJECTION medication with site tracking on, and inside the medication's effective allowed set (its allowed sites minus the account-wide exclusions); anything else answers 422 `medications.intake.injection_site.disallowed`. Clearing is always allowed.",
       ),
+    /** The amount taken, when the person corrects it. */
+    doseTaken: z
+      .string()
+      .trim()
+      .min(1)
+      .max(50)
+      .nullable()
+      .optional()
+      .describe(
+        "Since v1.51.0. The amount actually taken, free text as on `POST /api/medications/{id}/intake`, at most 50 characters. `null` takes the recorded amount off: the dose then counts with the one of its day. Absent keeps it, also when the edit moves the dose to another slot. Written only on a dose that is taken after the edit; one that is not has no amount. Changes no stock, as on create: the supply takes the units of the plan. Announced by the key `medication.intake-edit-dose` in `features` on `GET /api/version`; an older server ignores the field.",
+      ),
     expectedSyncVersion: expectedSyncVersionSchema.describe(
       "Since v1.51.0. The row's `syncVersion` this edit is based on, the same precondition the undo sends on `DELETE /api/medications/{id}/intake/{eventId}`: when somebody changed the dose since, 409 `medications.intake.changedSinceSeen` and nothing is written. Compared under the lock the write takes, also when the dose moves to another slot. Absent means unchecked.",
     ),
@@ -220,7 +231,7 @@ export const updateIntakeEventSchema = z
   .meta({
     id: "UpdateMedicationIntakeEventRequest",
     description:
-      "Edit a single intake event. Since v1.48.0 it can also set or clear the dose's `injectionSite`. v1.15.18 re-runs window-band slot attribution whenever `takenAt` or `skipped` change, snapping `scheduledFor` to the matched slot (or the take's own time when it falls in no window). `forceSlotInstant` overrides that to pin the take onto a named real slot (explicit null unpins, re-attributing by band); an explicit `scheduledFor` still wins when supplied directly. `takenAt` must not be in the future (5-minute clock-skew allowance) nor more than 5 years in the past; a `takenAt` before the medication's start date returns 422.",
+      "Edit a single intake event. Since v1.48.0 it can also set or clear the dose's `injectionSite`, since v1.51.0 its amount, `doseTaken`. v1.15.18 re-runs window-band slot attribution whenever `takenAt` or `skipped` change, snapping `scheduledFor` to the matched slot (or the take's own time when it falls in no window). `forceSlotInstant` overrides that to pin the take onto a named real slot (explicit null unpins, re-attributing by band); an explicit `scheduledFor` still wins when supplied directly. `takenAt` must not be in the future (5-minute clock-skew allowance) nor more than 5 years in the past; a `takenAt` before the medication's start date returns 422.",
   });
 
 /**

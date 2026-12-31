@@ -366,7 +366,9 @@ async function editIntakeInPlace(
         // same anchor).
         ...(attributionSource !== undefined && { attributionSource }),
         // An edit of the outcome is the person's own record.
-        ...((data.takenAt !== undefined || data.skipped !== undefined) && {
+        ...((data.takenAt !== undefined ||
+          data.skipped !== undefined ||
+          data.doseTaken !== undefined) && {
           autoRecorded: false,
         }),
         // A dose that was not taken before is a take the person records here
@@ -379,9 +381,7 @@ async function editIntakeInPlace(
             fromAppleHealth: false,
             takenVia: ctx.takenVia,
           })),
-        // An amount belongs to its take: it goes when the take does, and a
-        // dose taken only now starts without one.
-        ...(!(isTaken(row) && next.takenAt !== null) && { doseTaken: null }),
+        doseTaken: editedAmount(data, row, next.takenAt !== null),
         // The key names the write whose outcome the row holds: another
         // outcome takes it off (`replaced-outcome.ts`), a corrected time not.
         ...((next.skipped !== row.skipped ||
@@ -418,6 +418,22 @@ async function editIntakeInPlace(
   );
 }
 
+/**
+ * The amount the dose has after the edit. It belongs to its take: it goes when
+ * the take does, a dose taken only now has none but the one named here, and an
+ * edit that does not name one keeps what was written. Stock follows the plan's
+ * units, never this text, on an edit as on a new dose.
+ */
+function editedAmount(
+  data: Pick<IntakeEventEdit, "doseTaken">,
+  row: MedicationIntakeEvent,
+  taken: boolean,
+): string | null {
+  if (!taken) return null;
+  if (data.doseTaken !== undefined) return data.doseTaken;
+  return isTaken(row) ? row.doseTaken : null;
+}
+
 const isTaken = (row: { takenAt: Date | null; skipped: boolean }) =>
   row.takenAt !== null && !row.skipped;
 
@@ -441,6 +457,7 @@ async function moveIntakeToSlot(
     nextSkipped: boolean;
     wasTaken: boolean;
     injectionSite: InjectionSiteKey | null | undefined;
+    doseTaken: string | null;
     seenVersion: number | undefined;
   },
 ) {
@@ -480,15 +497,12 @@ async function moveIntakeToSlot(
         takenVia: event.takenVia ?? undefined,
         attributionSource,
         // A slot move is a re-binding, not a new dose: the recorded site and
-        // dose override ride along unless the same edit sets a new site (#169).
+        // amount ride along unless the same edit names others (#169, #2366).
         injectionSite:
           move.injectionSite !== undefined
             ? move.injectionSite
             : (event.injectionSite as InjectionSiteKey | null),
-        doseTaken:
-          wasTaken && nextTakenAt !== null && !nextSkipped
-            ? event.doseTaken
-            : null,
+        doseTaken: move.doseTaken,
         ...(!wasTaken && { takenVia: ctx.takenVia }),
         stockByCaller: true,
       }),
@@ -598,6 +612,11 @@ export async function updateIntakeEvent(
         nextSkipped,
         wasTaken,
         injectionSite,
+        doseTaken: editedAmount(
+          data,
+          event,
+          nextTakenAt !== null && !nextSkipped,
+        ),
         seenVersion: data.expectedSyncVersion,
       });
   if (updated === "changedSinceSeen") return changed;
@@ -639,16 +658,14 @@ export async function updateIntakeEvent(
           takenAt: event.takenAt,
           skipped: event.skipped,
           injectionSite: event.injectionSite,
+          doseTaken: event.doseTaken,
         },
-        // The slot-write result carries the canonical four. The dose override
-        // is not compared because the move path copies it onto the converged
-        // row by construction; the injection site is, since #169 lets an
-        // edit set it.
         after: {
           scheduledFor: updated.scheduledFor,
           takenAt: updated.takenAt,
           skipped: updated.skipped,
           injectionSite: updated.injectionSite,
+          doseTaken: updated.doseTaken,
         },
       }),
     },

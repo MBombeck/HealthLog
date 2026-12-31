@@ -4,6 +4,8 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     medication: { findMany: vi.fn() },
     moodEntry: { findMany: vi.fn() },
+    // No log: when the dose was set is unknown.
+    auditLog: { findFirst: async () => null, findMany: async () => [] },
   },
 }));
 
@@ -53,6 +55,7 @@ function fakeMedication(overrides: Partial<Record<string, unknown>> = {}) {
       },
     ],
     unitsPerDose: 1,
+    updatedAt: new Date("2026-05-01T00:00:00.000Z"),
     inventoryItems: [],
     inventoryEvents: [],
     intakeEvents: [],
@@ -521,6 +524,56 @@ describe("buildGlp1SnapshotBlock under the lookback limit", () => {
       days: 30,
     });
     expect(out?.medications[0].doseHistory.map((d) => d.value)).toEqual([7.5]);
+  });
+
+  it("names the dose in effect, not a step planned ahead", async () => {
+    const now = new Date("2026-10-04T12:00:00.000Z");
+    const step = (day: string, doseValue: number) => ({
+      doseValue,
+      doseUnit: "mg",
+      effectiveFrom: new Date(`${day}T08:00:00.000Z`),
+      note: null,
+    });
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({
+        doseChanges: [step("2026-08-01", 5), step("2026-10-20", 7.5)],
+      }),
+    ]);
+    const out = await buildGlp1SnapshotBlock("user-1", now, "UTC");
+    expect(out?.medications[0].currentDose).toMatchObject({
+      value: 5,
+      since: "2026-08-01",
+    });
+  });
+
+  it("names no current dose the medication's own contradicts", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({ dose: "10 mg" }),
+    ]);
+    const now = new Date("2026-10-04T12:00:00.000Z");
+    const out = await buildGlp1SnapshotBlock("user-1", now, "UTC");
+    expect(out?.medications[0].currentDose).toBeNull();
+    expect(out?.medications[0].doseHistory).toHaveLength(1);
+  });
+
+  it("dates a step stated by its date as that date", async () => {
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({
+        doseChanges: [
+          {
+            doseValue: 5,
+            doseUnit: "mg",
+            // Noon UTC: 1 August, although Auckland's clock reads the 2nd.
+            effectiveFrom: new Date("2026-08-01T12:00:00.000Z"),
+            note: null,
+          },
+        ],
+      }),
+    ]);
+    const now = new Date("2026-10-04T12:00:00.000Z");
+    const out = await buildGlp1SnapshotBlock("user-1", now, "Pacific/Auckland");
+    expect(out?.medications[0].currentDose?.since).toBe("2026-08-01");
+    expect(out?.medications[0].doseHistory[0].effectiveFrom).toBe("2026-08-01");
   });
 });
 

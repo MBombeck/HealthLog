@@ -5,7 +5,7 @@
  * batch's shared state.
  */
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
-import { afterIdentityFieldsChanged } from "@/lib/auth/identity-change";
+import { fillProfileHeight } from "@/lib/profile/fill-height";
 import type { DeletionMark } from "@/lib/cycle/deletion-guard";
 import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import {
@@ -252,69 +252,21 @@ export async function writeCycleDetailRecords(
 }
 
 /**
- * Heights onto the profile. The profile holds one height, which BMI and the
- * waist-to-height ratio read; Health Connect's newest height fills it when
- * the profile has none, and a height already set is never overwritten
- * (`skipped`, reason `profile_height_set`, or `unchanged` when it matches).
- * No history is kept, so a delete does not take the height back.
+ * Heights onto the profile, which holds one (`fillProfileHeight`): `skipped`
+ * with reason `profile_height_set` when it has another, or `unchanged` when
+ * it matches.
  */
 export async function writeHeights(
   run: BatchRun,
   heights: ReadonlyArray<{ index: number; heightCm: number; at: Date }>,
 ): Promise<void> {
-  const { prisma, input } = run;
-  const plausible = heights.filter(
-    (h) => h.heightCm >= HEIGHT_MIN_CM && h.heightCm <= HEIGHT_MAX_CM,
-  );
-  const newest = plausible.reduce<(typeof heights)[number] | null>(
-    (best, h) => (best === null || h.at > best.at ? h : best),
-    null,
-  );
-  let filled = false;
-  if (newest) {
-    const { count } = await prisma.user.updateMany({
-      where: { id: input.userId, heightCm: null },
-      data: { heightCm: newest.heightCm },
-    });
-    filled = count > 0;
-    if (filled) {
-      await afterIdentityFieldsChanged(input.userId, {
-        anthropometrics: true,
-        timezone: false,
-      });
-    }
-  }
-  const stored = filled
-    ? newest!.heightCm
-    : (
-        await prisma.user.findUnique({
-          where: { id: input.userId },
-          select: { heightCm: true },
-        })
-      )?.heightCm;
-  for (const h of heights) {
-    if (h.heightCm < HEIGHT_MIN_CM || h.heightCm > HEIGHT_MAX_CM) {
-      run.results.push({
-        kind: "record",
-        index: h.index,
-        status: "skipped",
-        reason: "out_of_range",
-      });
-    } else if (filled && h === newest) {
-      run.results.push({ kind: "record", index: h.index, status: "inserted" });
-    } else if (stored != null && Math.abs(stored - h.heightCm) < 0.5) {
-      run.results.push({ kind: "record", index: h.index, status: "unchanged" });
-    } else {
-      run.results.push({
-        kind: "record",
-        index: h.index,
-        status: "skipped",
-        reason: "profile_height_set",
-      });
-    }
-  }
+  const outcomes = await fillProfileHeight(run.input.userId, heights);
+  heights.forEach(({ index }, i) => {
+    const outcome = outcomes[i]!;
+    run.results.push(
+      outcome === "inserted" || outcome === "unchanged"
+        ? { kind: "record", index, status: outcome }
+        : { kind: "record", index, status: "skipped", reason: outcome },
+    );
+  });
 }
-
-/** The profile's height bounds (`PUT /api/auth/profile`). */
-const HEIGHT_MIN_CM = 50;
-const HEIGHT_MAX_CM = 300;

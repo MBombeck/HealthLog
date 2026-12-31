@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "트레이닝 준비도",
     "typeAcuteTrainingLoad": "급성 훈련 부하",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "병원",
     "valueOutOfRange": "{min}에서 {max} {unit} 사이의 값을 입력해 주세요.",
     "valueOutOfRangeNoUnit": "{min}에서 {max} 사이의 값을 입력해 주세요.",
     "lastValueDeviates": "지난 측정값과 많이 다릅니다. 맞나요?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "외부 기기",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "병원"
         },
         "deviceLabels": {
           "watch": "워치",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Apple 건강에 기록한다는 의미",
       "revoked": "취소됨",
       "hideRevoked": "취소된 토큰 숨기기",
+      "noExpiry": "만료 없음",
+      "validUntil": "{date}까지 유효",
       "menuLabel": "{name} 작업",
       "scope": {
         "all": "전체 접근",
@@ -8009,8 +8013,8 @@
         "homes": "위치 전환"
       },
       "scopeInfo": {
-        "measurements": "측정값, 사용자 지표 값, 일일 영양소 합계를 기록에 추가합니다. 읽기, 변경, 삭제는 할 수 없습니다.",
-        "workouts": "새 운동을 기록에 추가합니다. 읽기, 변경, 삭제는 할 수 없습니다.",
+        "measurements": "측정값, 사용자 지표 값, 일일 영양소 합계를 기록에 추가합니다. 읽기는 할 수 없으며, 토큰으로 들어온 항목만 바꾸거나 삭제할 수 있습니다.",
+        "workouts": "새 운동을 기록에 추가합니다. 읽기와 삭제는 할 수 없으며, 토큰으로 들어온 항목만 변경할 수 있습니다.",
         "documents": "새 문서를 보관함에 추가합니다. 목록 보기, 열기, 변경, 삭제는 할 수 없습니다.",
         "homes": "저장한 위치 중 하나로 사용 중인 위치를 바꿉니다. 위치 목록이나 다른 것은 읽을 수 없습니다."
       },

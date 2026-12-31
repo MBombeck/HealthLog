@@ -333,6 +333,7 @@ describe("POST /api/labs/fhir-batch", () => {
         name: "narrow",
         tokenHash: hashToken(narrow),
         permissions: ["fhir:read"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     headerJar.set("authorization", `Bearer ${narrow}`);
@@ -349,6 +350,7 @@ describe("POST /api/labs/fhir-batch", () => {
         name: "login",
         tokenHash: hashToken(full),
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     headerJar.set("authorization", `Bearer ${full}`);

@@ -62,6 +62,7 @@ const REPORTED_TAIL = TAIL_VIA(
  */
 const WRITE_SITES: Record<string, string> = {
   "lib/import/csv-write.ts": TAIL,
+  "lib/labs/fhir-import/write-vitals.ts": TAIL,
   "lib/import/json/measurements.ts": TAIL_VIA("lib/import/json/run.ts"),
   "app/api/measurements/[id]/route.ts": TAIL,
   "app/api/measurements/bulk-delete/route.ts": TAIL,

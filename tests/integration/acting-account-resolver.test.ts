@@ -102,6 +102,7 @@ async function mintToken(userId: string): Promise<string> {
       name: "acting-account-test",
       tokenHash: hashToken(raw),
       permissions: ["*"],
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   return raw;

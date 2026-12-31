@@ -1,6 +1,20 @@
 import { z } from "zod/v4";
 
 /**
+ * How long an integration token lives, in days. Omitted takes the route's
+ * default of a year; null means no expiry (#2346). Only the four mints below
+ * use it: each issues one scope that `mayLackExpiry` admits. The MCP mint has
+ * its own schema, which refuses null.
+ */
+const tokenLifetimeDaysSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(365)
+  .nullable()
+  .optional();
+
+/**
  * Body of `POST /api/tokens/measurements` — mint a Bearer for third-party
  * measurement ingest.
  *
@@ -10,15 +24,14 @@ import { z } from "zod/v4";
  * at all. That is the strongest form of the no-mass-assignment rule: not a
  * field validated against an allowlist, but a field that does not exist.
  *
- * `expiresInDays` is bounded rather than optional-and-unbounded because the
- * credential is pasted into something that runs unattended. The route's default
- * is deliberately long for the same reason — an automation that stops working
- * silently is worse than one that stops working loudly — but a caller who wants
- * a short-lived token can always ask for one.
+ * The route's default lifetime is deliberately long, because the credential is
+ * pasted into something that runs unattended and an automation that stops
+ * working silently is worse than one that stops working loudly. A caller can
+ * ask for a shorter one, or for none by saying so (`null`).
  */
 export const createMeasurementTokenSchema = z.object({
   name: z.string().min(1, "Name required").max(100),
-  expiresInDays: z.number().int().min(1).max(365).optional(),
+  expiresInDays: tokenLifetimeDaysSchema,
   /**
    * Whether the HealthLog app writes this token's readings into Apple Health
    * (#1272). Off unless the person turns it on; changeable later with
@@ -43,21 +56,21 @@ export type CreateMeasurementTokenInput = z.infer<
 /**
  * Body of `POST /api/tokens/documents` — mint a Bearer that can upload
  * documents and nothing else. The same shape as the measurement mint and for
- * the same reasons: no scope field, a bounded lifetime.
+ * the same reasons: no scope field, the same lifetimes.
  */
 export const createDocumentTokenSchema = z.object({
   name: z.string().min(1, "Name required").max(100),
-  expiresInDays: z.number().int().min(1).max(365).optional(),
+  expiresInDays: tokenLifetimeDaysSchema,
 });
 
 /**
  * Body of `POST /api/tokens/workouts` — mint a Bearer that can push workouts
  * and nothing else (#1054). The same shape as the other two mints and for the
- * same reasons: no scope field, a bounded lifetime.
+ * same reasons: no scope field, the same lifetimes.
  */
 export const createWorkoutTokenSchema = z.object({
   name: z.string().min(1, "Name required").max(100),
-  expiresInDays: z.number().int().min(1).max(365).optional(),
+  expiresInDays: tokenLifetimeDaysSchema,
 });
 
 /**
@@ -66,5 +79,5 @@ export const createWorkoutTokenSchema = z.object({
  */
 export const createEnvironmentHomeTokenSchema = z.object({
   name: z.string().min(1, "Name required").max(100),
-  expiresInDays: z.number().int().min(1).max(365).optional(),
+  expiresInDays: tokenLifetimeDaysSchema,
 });
