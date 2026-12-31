@@ -149,16 +149,19 @@ export function loadFactorOf(load: TrainingLoad, todayKey: string): FactorRead {
 /**
  * The device's debt for the sleep debt part, read only for an account with a
  * `SLEEP_DEBT` reading, so an account without a band sends no statement for
- * it. A failed read leaves the computed balance in place, never the score.
+ * it. A failed read leaves the computed balance in place, never the score,
+ * unless the score is stored (`toStore`): then it throws.
  */
 export function readNativeSleepDebt(
   userId: string,
   coverage: RollupCoverageMap,
   priorityJson: unknown,
   now: Date,
+  toStore = false,
 ): Promise<NativeSleepDebt | null> {
   if (!coverage.has("SLEEP_DEBT")) return Promise.resolve(null);
-  return loadNativeSleepDebt(userId, priorityJson, now).catch(() => {
+  return loadNativeSleepDebt(userId, priorityJson, now).catch((err) => {
+    if (toStore) throw err;
     annotate({ meta: { readinessNativeSleepDebtReadFailed: true } });
     return null;
   });

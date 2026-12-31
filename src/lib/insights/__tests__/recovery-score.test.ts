@@ -131,8 +131,13 @@ describe("persistRecoveryScore", () => {
     await persist(prisma);
     await persist(prisma, new Date("2026-06-09T08:30:00Z"));
     expect(computeReadinessMock.mock.calls.map((c) => c[2])).toEqual([
-      { now: NOW, tz: "UTC", untilNow: true },
-      { now: new Date("2026-06-02T23:59:59.999Z"), tz: "UTC", untilNow: true },
+      { now: NOW, tz: "UTC", untilNow: true, toStore: true },
+      {
+        now: new Date("2026-06-02T23:59:59.999Z"),
+        tz: "UTC",
+        untilNow: true,
+        toStore: true,
+      },
     ]);
   });
 

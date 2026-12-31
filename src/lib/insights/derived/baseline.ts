@@ -176,8 +176,7 @@ export interface BaselineProfileUser {
  * byte-identical `findUnique` + gender-narrow + `ageInYears`. The
  * `prisma` arg is the caller's client (the nightly worker passes its shared
  * connection; the route passes the request client) so both reads hit one
- * pool. `now` is unused here but accepted so a future age-as-of-date refinement
- * is a one-line change in this single place.
+ * pool. The age is today's; {@link profileAsOf} has it on an earlier day.
  */
 export async function loadBaselineProfile(
   prisma: PrismaClient,
@@ -210,6 +209,20 @@ export async function loadBaselineProfile(
     thresholdsJson: user?.thresholdsJson ?? null,
     timezone: user?.timezone ?? DEFAULT_TIMEZONE,
   };
+}
+
+/**
+ * The profile with the age the person had on the day `at` lies in, so a day
+ * worked out again after a birthday comes out as it did before.
+ */
+export function profileAsOf(
+  profile: BaselineProfile,
+  at: Date,
+  tz: string,
+): BaselineProfile {
+  return profile.dateOfBirth
+    ? { ...profile, ageYears: ageInYears(profile.dateOfBirth, tz, at) }
+    : profile;
 }
 
 export interface VitalsBaselineOpts {

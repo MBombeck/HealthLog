@@ -73,7 +73,10 @@ import {
   type PrismaClient,
 } from "@/generated/prisma/client";
 import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
-import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
+import {
+  loadBaselineProfile,
+  profileAsOf,
+} from "@/lib/insights/derived/baseline";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
@@ -650,7 +653,11 @@ export async function loadStrainInputs(
   // Reuse the shared profile loader, then narrow to the Strain profile
   // (age + sex; height is not a TRIMP input). One loader for all three
   // engines + the derived route.
-  const base = await loadBaselineProfile(prisma, userId);
+  const base = profileAsOf(
+    await loadBaselineProfile(prisma, userId),
+    day.start,
+    day.tz,
+  );
   const profile: StrainProfile = {
     ageYears: base.ageYears,
     sex: base.sex,

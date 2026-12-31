@@ -65,7 +65,10 @@ const pulse = (day: string): Reading => ({
   at: `${day}T12:00:00.000Z`,
 });
 
-/** Back up the person's record the way the nightly job does, and restore it. */
+/**
+ * Back up the person's record the way the nightly job does, and restore it as
+ * a server does that never had the heart-rate series.
+ */
 async function backUpAndRestore(userId: string): Promise<void> {
   await handleDataBackup([
     { id: "job", name: "data-backup", data: null } as Job<null>,
@@ -80,6 +83,7 @@ async function backUpAndRestore(userId: string): Promise<void> {
     ipAddress: null,
     restoreInstanceSettings: false,
   });
+  await prisma.workoutSamples.deleteMany();
 }
 
 /** Two trained days, one of them with active energy as well. */

@@ -137,6 +137,7 @@ export async function persistRecoveryScore(
     now: new Date(Math.min(dayEnd, now.getTime())),
     tz,
     untilNow: true,
+    toStore: true,
   });
   const score =
     readiness.status === "ok" && readiness.value.fresh

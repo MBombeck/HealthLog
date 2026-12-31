@@ -62,7 +62,7 @@ import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
-import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { resolveStoredTimezone } from "@/lib/tz/resolver";
 
 import {
   ALL_DAILY_RESULT_INPUTS,
@@ -510,8 +510,42 @@ export async function refreshDailyResults(
     shouldStop?: () => boolean;
   },
 ): Promise<DailyRefreshResult> {
+  const asRead = await readProfile(prisma, userId);
+  const result = await refreshOnProfile(prisma, userId, asRead.tz, opts);
+  // A change in the middle marked days that this pass has written over since.
+  if ((await readProfile(prisma, userId)).key !== asRead.key) {
+    await reconsiderDailyResults(prisma, userId, opts.now);
+  }
+  return result;
+}
+
+/**
+ * The zone the days are cut in, with a key of all a profile change has the
+ * results read again for. From the database and not from the zone cache, which
+ * another process does not clear and which answers a failed read with the
+ * server's zone.
+ */
+async function readProfile(
+  prisma: PrismaClient,
+  userId: string,
+): Promise<{ tz: string; key: string }> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true, dateOfBirth: true, gender: true },
+  });
+  return {
+    tz: await resolveStoredTimezone(user?.timezone),
+    key: JSON.stringify(user),
+  };
+}
+
+async function refreshOnProfile(
+  prisma: PrismaClient,
+  userId: string,
+  tz: string,
+  opts: Parameters<typeof refreshDailyResults>[2],
+): Promise<DailyRefreshResult> {
   const now = opts.now ?? new Date();
-  const tz = await resolveUserTimezone(userId);
   const today = userDayKey(now, tz);
   const finished = lastFinishedDay(now, tz);
   const from = shiftDateKey(
@@ -623,8 +657,9 @@ export async function refreshDailyResults(
 export async function reconsiderDailyResults(
   prisma: PrismaClient,
   userId: string,
+  now = new Date(),
 ): Promise<void> {
-  const from = Date.now() - (DAILY_RESULT_WINDOW_DAYS + 2) * MS_PER_DAY;
+  const from = now.getTime() - (DAILY_RESULT_WINDOW_DAYS + 2) * MS_PER_DAY;
   await prisma.measurement.updateMany({
     where: {
       userId,

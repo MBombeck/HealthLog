@@ -71,7 +71,7 @@ import {
 } from "./coverage";
 import { HRV_MEASURES } from "@/lib/measurements/hrv-measure";
 import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
-import type { BaselineProfile } from "./baseline";
+import { profileAsOf, type BaselineProfile } from "./baseline";
 import {
   damperDeduction,
   loadFactorOf,
@@ -268,6 +268,8 @@ export interface ReadinessOpts {
    * when today has none (`fresh`, `asOfDay`).
    */
   untilNow?: boolean;
+  /** The result is stored: a read that fails throws, no part stands in. */
+  toStore?: boolean;
 }
 
 /**
@@ -276,7 +278,7 @@ export interface ReadinessOpts {
  */
 export async function computeReadiness(
   userId: string,
-  profile: BaselineProfile,
+  account: BaselineProfile,
   opts: ReadinessOpts = {},
 ): Promise<Derived<ReadinessValue>> {
   const windowDays = opts.windowDays ?? DEFAULT_WINDOW_DAYS;
@@ -285,10 +287,12 @@ export async function computeReadiness(
   const computedAt = nowProvenanceTimestamp(now);
   const coverage = opts.coverage ?? (await probeRollupCoverage(userId));
   const untilNow = opts.untilNow === true;
+  const toStore = opts.toStore === true;
+  const profile = untilNow ? profileAsOf(account, now, tz) : account;
 
   // One parts read per request: hot routes ask for readiness more than once.
   const parts = await memoizePerRequest(
-    `readiness-parts:${userId}:${now.getTime()}:${windowDays}:${untilNow}:${tz}`,
+    `readiness-parts:${userId}:${now.getTime()}:${windowDays}:${untilNow}:${toStore}:${tz}`,
     () =>
       readReadinessParts(userId, profile, {
         windowDays,
@@ -296,6 +300,7 @@ export async function computeReadiness(
         coverage,
         tz,
         untilNow,
+        toStore,
       }),
     { readsOnly: true },
   );
@@ -423,6 +428,7 @@ interface PartsContext {
   coverage: RollupCoverageMap;
   tz: string;
   untilNow: boolean;
+  toStore: boolean;
 }
 
 /** One blended part's provenance: what it read and how deep its history is. */
@@ -445,7 +451,7 @@ async function readReadinessParts(
   profile: BaselineProfile,
   ctx: PartsContext,
 ) {
-  const { windowDays, now, coverage, tz, untilNow } = ctx;
+  const { windowDays, now, coverage, tz, untilNow, toStore } = ctx;
   const asked = new Set(readinessPartsFor(await resolveModuleMap(userId)));
   const todayKey = userDayKey(now, tz);
   const hour = hourInTz(now, tz);
@@ -463,7 +469,7 @@ async function readReadinessParts(
   // The account's one HRV measure (`hrv-measure.ts`): the night and the day
   // read only that one, so an account with RMSSD never scores SDNN.
   const [hrvMeasure, priorityJson] = await Promise.all([
-    readPrimaryHrvMeasure(userId, coverage),
+    readPrimaryHrvMeasure(userId, coverage, untilNow ? now : undefined),
     loadUserSourcePriority(userId),
   ]);
   // One read of the sleep rows serves the sleep score and the nights the
@@ -487,7 +493,8 @@ async function readReadinessParts(
   // leaves their parts out (the day values stand in), never the score. They
   // are one statement, so a failed night read drops the load part as well.
   const [nightRead, resp, sleep, mood, native] = await Promise.all([
-    readNightVitals(userId, nights, nightMeasures, now, tz).catch(() => {
+    readNightVitals(userId, nights, nightMeasures, now, tz).catch((err) => {
+      if (toStore) throw err;
       annotate({ meta: { readinessNightReadFailed: true } });
       return null;
     }),
@@ -503,7 +510,7 @@ async function readReadinessParts(
     asked.has("mood")
       ? readMoodStability(userId, windowDays, now, tz, untilNow)
       : { value: null, historyDays: 0 },
-    readNativeSleepDebt(userId, coverage, priorityJson, now),
+    readNativeSleepDebt(userId, coverage, priorityJson, now, toStore),
   ]);
   const night = nightRead?.vitals ?? new Map<MeasurementType, NightVital>();
   const load: FactorRead = nightRead
