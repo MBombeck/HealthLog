@@ -92,9 +92,11 @@ overrides:
   # archiver through testcontainers. The 3.x and 5.x minimatch lines sit below
   # the advisory range and stay put. GHSA-3924-r96c-gp9w (minimatch 11.0.6 to
   # 11.0.9, a `__proto__` key skews the shared matcher cache) raised the floor
-  # to 11.0.10; still development-only, the image carries no 11.x copy.
+  # to 11.0.10, GHSA-p9q2-3w37-w9wr (up to 11.0.24, a short pattern blocks the
+  # event loop for seconds) to 11.0.25; still development-only, the image
+  # carries no 11.x copy.
   "glob@>=9.0.0 <14.0.2": "^14.0.2"
-  "minimatch@>=7.0.0 <11.0.10": "^11.0.10"
+  "minimatch@>=7.0.0 <11.0.25": "^11.0.25"
   # Address4 decoded leading-zero octets as decimal, so `010.0.0.1` parsed as
   # 10.0.0.1 rather than being rejected. That is the exact alt-notation class
   # `isPublicUrl` exists to catch, and this copy arrives under the MCP SDK's
