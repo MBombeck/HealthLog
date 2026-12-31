@@ -205,20 +205,17 @@ describe("a weekly plan beside a daily one", () => {
   });
 
   it("puts a late evening dose on its evening, the weekly one near", async () => {
+    // Taken already, it is an extra dose: `recorded-dose-names-its-slot`.
     const after = at(8, "00:20");
-    const slotOf = async (days: number) => {
-      await truncateAllTables(getPrismaClient());
-      const { userId, id: medicationId } = await medicationWith(plans, [
-        weekly,
-        ...evenings(1, days),
-      ]);
-      vi.setSystemTime(after);
-      const take = { userId, medicationId, userTz: TZ, takenAt: after };
-      return (await resolveSlotForWriteByBand(take)).slotInstant;
-    };
-    expect(await slotOf(6)).toEqual(at(7, "21:00"));
-    // The evening's dose is taken: this is the weekly one, early.
-    expect(await slotOf(7)).toBeNull();
+    const { userId, id: medicationId } = await medicationWith(plans, [
+      weekly,
+      ...evenings(1, 6),
+    ]);
+    vi.setSystemTime(after);
+    const take = { userId, medicationId, userTz: TZ, takenAt: after };
+    expect((await resolveSlotForWriteByBand(take)).slotInstant).toEqual(
+      at(7, "21:00"),
+    );
   });
 
   it("keeps a named daily dose taken when the overdue one is taken after", async () => {

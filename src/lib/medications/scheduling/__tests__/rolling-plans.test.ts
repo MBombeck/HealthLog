@@ -108,6 +108,61 @@ describe("rollingPlansOf", () => {
     );
   });
 
+  // Every row stands on the clock of Berlin; the person has moved since.
+  describe.each([
+    "Asia/Tokyo",
+    "Australia/Sydney",
+    "Asia/Dubai",
+    "America/New_York",
+    "America/Los_Angeles",
+  ])("after a move to %s", (zone) => {
+    const slot = at(8, "09:00");
+    const anchorAfter = (
+      evening: string,
+      minutesLate: number,
+      rows: PlanRow[],
+    ) =>
+      plansOf(
+        [weekly, plan("daily", evening)],
+        [
+          first,
+          // Automatic taking records every dose on its minute.
+          ...[1, 2, 3, 4, 5, 6, 7, 8].map((d) =>
+            take(
+              new Date(+at(d, evening) + minutesLate * 60_000),
+              at(d, evening),
+            ),
+          ),
+          ...rows,
+        ],
+        [],
+        zone,
+      )?.get("weekly")?.anchor;
+
+    it.each([
+      ["21:00", 0],
+      ["21:00", 3],
+      ["19:00", 0],
+      ["08:00", 0],
+    ])("daily doses of %s, %i minutes late, stay daily", (evening, late) => {
+      expect(anchorAfter(evening, late, [])).toEqual(at(1, "09:05"));
+    });
+
+    it.each([
+      ["on its slot", take(at(8, "09:05"), slot)],
+      ["on its minute", take(slot)],
+      ["without its name", take(at(8, "09:10"))],
+      ["without its name, early", take(at(8, "08:20"))],
+    ])("the weekly dose taken before it %s stays taken", (_, row) => {
+      expect(anchorAfter("21:00", 0, [row])).toEqual(row.takenAt);
+    });
+
+    it("the weekly dose on record twice stays taken", () => {
+      const twice = [take(at(8, "09:10")), take(at(8, "09:10"))];
+      expect(anchorAfter("21:00", 0, twice)).toEqual(at(8, "09:10"));
+    });
+  });
+
   // The one rule for a take that names no dose, whatever the other plan is.
   // Its dose before the weekly one, taken on its minute or open; the take; and
   // whether it is the weekly dose of the 8th, 09:00.

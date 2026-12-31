@@ -148,7 +148,7 @@ export function rollingPlansOf(input: {
   const minutes = new Set(
     answers.map(({ row }) => minuteOf(row.scheduledFor.getTime())),
   );
-  const isOneOfMany = timesOfDayOf(answers, ctx.timeZone);
+  const timesOfDay = timesOfDayOf(answers, ctx.timeZone);
   const all: Line[] = [];
   let lines: Line[] = [];
   let next = 0;
@@ -161,7 +161,7 @@ export function rollingPlansOf(input: {
       if (!era.live && at > era.to.getTime()) break;
       for (const line of ownersOf(row, era, lines, fixed, {
         ...ctx,
-        isOneOfMany,
+        ...timesOfDay,
       })) {
         if (row.takenAt) {
           line.takes.push(row.takenAt);
@@ -323,12 +323,9 @@ const minuteOf = (t: number) => Math.round(t / MINUTE_MS);
  * person moved to another time zone since: the daily one has such a row the
  * next day, the weekly one does not.
  */
-function timesOfDayOf(
-  answers: readonly { row: PlanRow }[],
-  timeZone: string,
-): (at: Date, days: number) => boolean {
+function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
   let byClock: Map<string, number[]> | null = null;
-  return (at, days) => {
+  const isOneOfMany = (at: Date, days: number): boolean => {
     byClock ??= Map.groupBy(
       answers
         .map(({ row }) => row.scheduledFor.getTime())
@@ -337,8 +334,26 @@ function timesOfDayOf(
     );
     const same = byClock.get(clockAt(at, timeZone)) ?? [];
     const reach = days * DAY_MS;
-    return between(same, at.getTime() - reach, at.getTime() + reach).length > 1;
+    // Another day's: one dose can be on record twice.
+    return between(same, at.getTime() - reach, at.getTime() + reach).some(
+      (t) => Math.abs(t - at.getTime()) > DAY_MS / 2,
+    );
   };
+  /**
+   * Whether the plans were kept in another time zone around `at`: such a row
+   * stands within half a day of it at a time `ownTimes` does not have. The
+   * slots of that day were nobody's then.
+   */
+  const isElsewhere = (at: number, ownTimes: ReadonlySet<string>): boolean =>
+    answers.some(({ row }) => {
+      const slot = row.scheduledFor;
+      return (
+        Math.abs(slot.getTime() - at) < DAY_MS / 2 &&
+        !ownTimes.has(clockAt(slot, timeZone)) &&
+        isOneOfMany(slot, 1.5)
+      );
+    });
+  return { isOneOfMany, isElsewhere };
 }
 
 /** Recorded at a moment, not for a slot. */
@@ -356,7 +371,7 @@ function ownersOf(
   era: ScheduleEra,
   lines: readonly Line[],
   fixed: FixedSlots,
-  ctx: RecurrenceContext & { isOneOfMany: ReturnType<typeof timesOfDayOf> },
+  ctx: RecurrenceContext & ReturnType<typeof timesOfDayOf>,
 ): readonly Line[] {
   // The only plan of its time: every take is its own.
   if (era.schedules.length === 1) return lines;
@@ -422,11 +437,15 @@ function ownersOf(
   // of all planned doses decides: when that one is answered, this is an extra
   // dose and the one to come stays open. Later, one hours ahead is not meant.
   // The rarer plan is asked first: of two, its dose is the one to miss.
+  const ownTimes = new Set(era.schedules.flatMap((s) => [...s.timesOfDay]));
+  const unanswered = near.filter(
+    (slot) => !fixed.answered(slot) && !ctx.isElsewhere(slot, ownTimes),
+  );
   const claims = (line: Line) => {
     const ahead = dueOf(line, ctx)! - at;
     const anyNearer = ahead > HOUR_MS || (ahead > 0 && row.externalId != null);
     const others = lines.filter((other) => other !== line);
-    const open = near.filter((slot) => !fixed.answered(slot));
+    const open = [...unanswered];
     const answered = near.filter(fixed.answered);
     for (const other of others) {
       if (allOpen.includes(other)) open.push(dueOf(other, ctx)!);
@@ -440,7 +459,8 @@ function ownersOf(
   };
   const owner = [...allOpen]
     .sort((a, b) => b.plan.rollingIntervalDays! - a.plan.rollingIntervalDays!)
-    .find(claims);
+    // A daily dose taken on its minute, in the time zone before.
+    .find((line) => !oneOfMany(line) && claims(line));
   return owner ? [owner] : [];
 }
 
