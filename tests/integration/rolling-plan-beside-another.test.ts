@@ -199,6 +199,23 @@ describe("a weekly plan beside a daily one", () => {
     expect(await resolved(at(3, "20:30"))).toEqual(at(3, "21:00"));
   });
 
+  it("puts a late evening dose on its evening, the weekly one near", async () => {
+    const after = at(8, "00:20");
+    const slotOf = async (days: number) => {
+      await truncateAllTables(getPrismaClient());
+      const { userId, id: medicationId } = await medicationWith(plans, [
+        weekly,
+        ...evenings(1, days),
+      ]);
+      vi.setSystemTime(after);
+      const take = { userId, medicationId, userTz: TZ, takenAt: after };
+      return (await resolveSlotForWriteByBand(take)).slotInstant;
+    };
+    expect(await slotOf(6)).toEqual(at(7, "21:00"));
+    // The evening's dose is taken: this is the weekly one, early.
+    expect(await slotOf(7)).toBeNull();
+  });
+
   it("stays open after a pause it came due in", async () => {
     const medication = await medicationWith(plans, [weekly, ...evenings(1, 5)]);
     const pause = await getPrismaClient().medicationPauseEra.create({

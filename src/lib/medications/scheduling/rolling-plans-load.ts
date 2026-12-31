@@ -84,6 +84,18 @@ export function plansOfRows(
   });
 }
 
+/** Whether a take at `at` would be one of the plans counted from the last. */
+export function isTakeOfRollingPlan(
+  medication: Parameters<typeof plansOfRows>[0],
+  userTz: string,
+  rows: readonly PlanRow[],
+  at: Date,
+): boolean {
+  const take = { scheduledFor: at, takenAt: at, skipped: false };
+  const plans = plansOfRows(medication, userTz, [...rows, take]);
+  return [...(plans?.values() ?? [])].some((p) => p.takes.includes(at));
+}
+
 /** The medication with the plans its rows give, as of `until`. */
 export async function withPlans<
   M extends PlannedMedication & {
@@ -92,12 +104,15 @@ export async function withPlans<
 >(
   input: { client: RowClient; userId: string; userTz: string; until?: Date },
   medication: M,
-): Promise<M & { rollingPlans: RollingPlans | undefined }> {
+): Promise<
+  M & { rollingPlans: RollingPlans | undefined; planRows?: readonly PlanRow[] }
+> {
   const rows = await loadPlanRows(input.client, input.userId, [medication]);
   const own = rows.get(medication.id);
   return {
     ...medication,
     rollingPlans: plansOfRows(medication, input.userTz, own, input.until),
+    planRows: own,
   };
 }
 

@@ -24,6 +24,8 @@
  * + threads `lastIntakeAt` / `intakeInstants` in (mirrors
  * `resolve-slot-instant.ts`).
  */
+import type { PlanRow } from "@/lib/medications/scheduling/rolling-plans";
+import { isTakeOfRollingPlan } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
   attributeIntakeToSlot,
   type SlotBand,
@@ -54,6 +56,8 @@ export interface AttributeIntakeMedication extends WorkerMedicationRow {
    * Optional: callers without revisions keep the live-only behaviour.
    */
   scheduleRevisions?: ScheduleRevisionLike[];
+  /** The rows `rollingPlans` were read from. */
+  planRows?: readonly PlanRow[];
 }
 
 export interface AttributeTakenInput {
@@ -190,10 +194,15 @@ export function buildMedicationDayBands(input: {
  * days, past the next dose of a plan of two to five. What was decided about
  * that dose then landed on the one before it. With the open dose minted as
  * well, the tail ends where its window opens.
+ *
+ * Beside another plan the weekly dose is on time a day ahead, when a daily one
+ * is late after an hour. The rule that gives a take to its plan decides then,
+ * or a dose of the evening recorded after midnight would answer neither.
  */
 function openDoseTakesOver(
   day: Parameters<typeof buildMedicationDayBands>[0],
   bands: readonly SlotBand[],
+  matched: Date,
 ): boolean {
   if (!day.medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
     return false;
@@ -206,7 +215,16 @@ function openDoseTakesOver(
     day.around,
     withOpen.bands,
   )?.band.at.getTime();
-  return !bands.some((band) => band.at.getTime() === at);
+  if (bands.some((band) => band.at.getTime() === at)) return false;
+  const { rollingPlans, planRows } = day.medication;
+  const isTake = [...(rollingPlans?.values() ?? [])].some((plan) =>
+    plan.takes.some((take) => take.getTime() === matched.getTime()),
+  );
+  return (
+    !planRows ||
+    isTake ||
+    isTakeOfRollingPlan(day.medication, day.userTz, planRows, day.around)
+  );
 }
 
 /**
@@ -267,7 +285,7 @@ export function attributeTakenToSlot(
   if (
     !matched ||
     belongsToNextRollingDose(day, matched.band.at) ||
-    openDoseTakesOver(day, bands)
+    openDoseTakesOver(day, bands, matched.band.at)
   ) {
     return { slotInstant: null, status: null, hasExpectedSlots: true };
   }

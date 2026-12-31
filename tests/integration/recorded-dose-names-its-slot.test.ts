@@ -300,6 +300,36 @@ describe("a weekly dose counted from the last one", () => {
     });
   });
 
+  // The weekly dose is near enough to be taken early, the evening one nearer.
+  it.each(Object.entries(TAKES).filter(([by]) => by !== "the today list"))(
+    "leaves last evening's daily dose its take after midnight, by %s",
+    async (_, take) => {
+      const world = await setUp(7);
+      const prisma = getPrismaClient();
+      await prisma.medicationSchedule.create({
+        data: {
+          medicationId: world.id,
+          windowStart: "21:00",
+          windowEnd: "21:00",
+          timesOfDay: ["21:00"],
+        },
+      });
+      await prisma.medicationIntakeEvent.createMany({
+        data: [15, 16, 17, 18, 19, 20].map((day) => ({
+          userId: world.userId,
+          medicationId: world.id,
+          scheduledFor: at("21:00", day),
+          takenAt: at("21:00", day),
+        })),
+      });
+      vi.setSystemTime(at("00:20"));
+      await take(world);
+      expect(await pushes()).toMatchObject([
+        { outcome: "taken", slot: at("21:00", 21).toISOString() },
+      ]);
+    },
+  );
+
   it.each(Object.entries(SKIPS))("skipped by %s", async (_, skip) => {
     const world = await setUp(7);
     vi.setSystemTime(at("09:20"));
