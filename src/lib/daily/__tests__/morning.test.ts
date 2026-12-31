@@ -752,6 +752,25 @@ describe("morning cards", () => {
     ]);
   });
 
+  it("names what costs the most points, also within the usual range", () => {
+    // Weight times the points missing: HRV 13, resting pulse 7, mood 4.2. A
+    // vital this low can still lie inside the person's usual range.
+    const { cards } = buildDailyMorning(
+      input({
+        readiness: readiness({
+          components: [
+            { key: "mood", value: 58, weight: 0.1 },
+            { key: "rhr", value: 65, weight: 0.2 },
+            { key: "hrv", value: 48, weight: 0.25, measure: "HRV_RMSSD" },
+          ],
+        }),
+      }),
+      t,
+    );
+    const card = cards.find((c) => c.kind === "today_different");
+    expect(card?.lines[1]?.href).toBe(metricHref("HRV_RMSSD"));
+  });
+
   it("links a readiness part to the measure it read", () => {
     // Since 1.51 the resting heart rate part reads the night's pulse; its
     // line leads to that metric, not to the resting-pulse page.

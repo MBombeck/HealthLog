@@ -38,7 +38,7 @@
  *     (override-aware via `getEffectiveRange`) with ≥ 3 readings.
  *   - `score`: recovery score falling sharply — the last 7-day mean
  *     sits ≥ 15 points under the previous 7-day mean (≥ 3 samples in
- *     each window).
+ *     each window); see `coach-nudge-score.ts`.
  *   - `selfContext` (v1.16.0): the self-context questionnaire is
  *     incomplete or 60+ days stale AND the user actively talks to the
  *     Coach (a CoachUsage row in the last 14 days) — a gentle check-up
@@ -97,10 +97,6 @@ import {
   type ComposeNudgeWithAI,
   type NudgeAiTickBudget,
 } from "@/lib/jobs/coach-nudge-ai";
-import {
-  recoveryLadder,
-  resolveCanonicalRecovery,
-} from "@/lib/insights/derived/recovery-resolve";
 import { resolveRestMode } from "@/lib/illness/rest-mode";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
@@ -118,6 +114,7 @@ import {
   readTrendRows,
   type TriggerUser,
 } from "@/lib/jobs/coach-nudge-readings";
+import { scoreTriggered } from "@/lib/jobs/coach-nudge-score";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { mean } from "@/lib/stats/central";
@@ -145,10 +142,6 @@ export const COACH_NUDGE_COMPLIANCE_THRESHOLD = 0.6;
 export const COACH_NUDGE_COMPLIANCE_MIN_DOSES = 5;
 /** BP trigger: minimum systolic readings in the 7-day window. */
 export const COACH_NUDGE_BP_MIN_READINGS = 3;
-/** Score trigger: minimum recovery-score points the weekly mean must drop. */
-export const COACH_NUDGE_SCORE_DROP = 15;
-/** Score trigger: minimum samples per weekly window. */
-export const COACH_NUDGE_SCORE_MIN_SAMPLES = 3;
 /** Self-context trigger: profile older than this counts as stale. */
 export const COACH_NUDGE_SELF_CONTEXT_STALE_DAYS = 60;
 /** Self-context trigger: Coach usage within this window counts as active. */
@@ -324,19 +317,6 @@ export function evaluateSelfContextTrigger(
     now.getTime() - profile.updatedAt.getTime() >
     COACH_NUDGE_SELF_CONTEXT_STALE_DAYS * MS_PER_DAY;
   return incomplete || stale;
-}
-
-export function evaluateScoreTrigger(
-  recentValues: number[],
-  priorValues: number[],
-): boolean {
-  if (
-    recentValues.length < COACH_NUDGE_SCORE_MIN_SAMPLES ||
-    priorValues.length < COACH_NUDGE_SCORE_MIN_SAMPLES
-  ) {
-    return false;
-  }
-  return mean(priorValues)! - mean(recentValues)! >= COACH_NUDGE_SCORE_DROP;
 }
 
 /**
@@ -566,7 +546,6 @@ export async function findTriggerForUser(
   modules: Partial<Record<ModuleKey, boolean>> = {},
 ): Promise<CoachNudgeTrigger | null> {
   const sevenDaysAgo = new Date(now.getTime() - 7 * MS_PER_DAY);
-  const fourteenDaysAgo = new Date(now.getTime() - 14 * MS_PER_DAY);
 
   /** Whether the trigger may speak: its module is not switched off. */
   const asks = (trigger: CoachNudgeTrigger): boolean => {
@@ -592,34 +571,13 @@ export async function findTriggerForUser(
   if (groups.vitals && (await bpTriggered(user, sevenDaysAgo, now))) {
     return "bp";
   }
-  if (groups.vitals && asks("score")) {
-    // 3) Recovery score falling sharply week-over-week. RECOVERY_SCORE is
-    //    written by TWO sources (WHOOP-native + the COMPUTED proxy); reading
-    //    the raw rows would blend both series into the trend windows and let a
-    //    single night appear twice. Resolve to the ONE canonical row per night
-    //    (WHOOP wins when present) before the recent/prior split — the same
-    //    "one number, one engine" rule the wellness tile applies.
-    const scoreRows = await prisma.measurement.findMany({
-      where: {
-        userId: user.id,
-        type: "RECOVERY_SCORE",
-        deletedAt: null,
-        measuredAt: { gte: fourteenDaysAgo, lte: now },
-      },
-      select: { value: true, measuredAt: true, source: true },
-    });
-    const scores = resolveCanonicalRecovery(
-      scoreRows,
-      user.timezone ?? null,
-      recoveryLadder(await loadUserSourcePriority(user.id)),
-    );
-    const recent = scores
-      .filter((m) => m.measuredAt >= sevenDaysAgo)
-      .map((m) => m.value);
-    const prior = scores
-      .filter((m) => m.measuredAt < sevenDaysAgo)
-      .map((m) => m.value);
-    if (evaluateScoreTrigger(recent, prior)) return "score";
+  // 3) Recovery falling sharply week over week.
+  if (
+    groups.vitals &&
+    asks("score") &&
+    (await scoreTriggered(prisma, user, now))
+  ) {
+    return "score";
   }
 
   // 4) Weight weekly mean drifting away from the effective range.

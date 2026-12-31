@@ -30,6 +30,7 @@ import {
   isProxyRecovery,
   readCurrentCanonicalRecovery,
 } from "@/lib/insights/derived/recovery-resolve";
+import type { UsualRangeMark } from "@/lib/insights/derived/types";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
 import { standsForNow } from "@/lib/scores/shown";
 import {
@@ -200,6 +201,35 @@ const READINESS_CONTRIBUTOR_LABEL: Record<string, string> = {
 /** Parts that only take points off: a normal value never reads as favourable. */
 const DAMPER_KEYS: ReadonlySet<string> = new Set(["temperature", "spo2"]);
 
+/** A readiness contributor as the tension reads it. */
+type TensionContributor<K extends string = string> = UsualRangeMark & {
+  key: K;
+  value: number | null;
+};
+
+/**
+ * The contributors that read favourably and unfavourably, by key: the one
+ * split the Coach and the score card share. A value within the person's usual
+ * range is never unfavourable, however few points it has: no text may say "as
+ * usual" and "unfavourable" about one value. What costs the score most is
+ * another question, answered by the points alone.
+ */
+export function tensionSides<K extends string>(
+  contributors: ReadonlyArray<TensionContributor<K>>,
+): { positive: K[]; negative: K[] } {
+  const positive: K[] = [];
+  const negative: K[] = [];
+  for (const c of contributors) {
+    if (c.value === null) continue;
+    if (c.value >= TENSION_HIGH_SCORE) {
+      if (!DAMPER_KEYS.has(c.key)) positive.push(c.key);
+    } else if (c.value <= TENSION_LOW_SCORE && !c.withinUsual) {
+      negative.push(c.key);
+    }
+  }
+  return { positive, negative };
+}
+
 /**
  * v1.21.2 — derive the Tension Verdict from the readiness contributors.
  * Pure: a list of `{ key, value }` contributors (value 0..100, higher = better,
@@ -208,25 +238,18 @@ const DAMPER_KEYS: ReadonlySet<string> = new Set(["temperature", "spo2"]);
  * one reads unfavourably — a genuine internal disagreement. Null otherwise.
  */
 export function deriveTension(
-  contributors: Array<{ key: string; value: number | null }>,
+  contributors: TensionContributor[],
   band: string | undefined,
   clinicalOverride: boolean,
 ): TensionSnapshotEntry | null {
-  const positive: string[] = [];
-  const negative: string[] = [];
-  for (const c of contributors) {
-    if (c.value === null) continue;
-    const label = READINESS_CONTRIBUTOR_LABEL[c.key] ?? c.key;
-    if (c.value >= TENSION_HIGH_SCORE) {
-      if (!DAMPER_KEYS.has(c.key)) positive.push(label);
-    } else if (c.value <= TENSION_LOW_SCORE) negative.push(label);
-  }
+  const { positive, negative } = tensionSides(contributors);
   if (positive.length === 0 || negative.length === 0) return null;
+  const labelOf = (key: string) => READINESS_CONTRIBUTOR_LABEL[key] ?? key;
   return {
     fired: true,
     band: band ?? "yellow",
-    positive,
-    negative,
+    positive: positive.map(labelOf),
+    negative: negative.map(labelOf),
     clinicalOverride,
   };
 }
@@ -342,7 +365,7 @@ export async function buildDerivedSnapshotBlock(
   // read the per-contributor directions the composite band hides. Only the
   // readiness blend exposes them; recovery resolves to the same proxy when no
   // device-native row exists, so reading readiness once is enough.
-  let readinessContributors: Array<{ key: string; value: number | null }> = [];
+  let readinessContributors: TensionContributor[] = [];
   let readinessBand: string | undefined;
   let readinessFresh = false;
 
@@ -369,13 +392,11 @@ export async function buildDerivedSnapshotBlock(
       const v = derived.value as {
         band?: string;
         fresh?: boolean;
-        components?: Array<{ key: string; value: number | null }>;
+        components?: TensionContributor[];
       };
       readinessFresh = standsForNow(v);
       readinessBand = typeof v.band === "string" ? v.band : undefined;
-      readinessContributors = Array.isArray(v.components)
-        ? v.components.map((c) => ({ key: c.key, value: c.value }))
-        : [];
+      readinessContributors = Array.isArray(v.components) ? v.components : [];
     }
     // A score that does not stand for now is the last one, not today's: no
     // band, and the day it rests on.

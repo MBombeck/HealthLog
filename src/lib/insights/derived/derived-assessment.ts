@@ -36,10 +36,12 @@ import { metricName } from "@/lib/measurements/type-label-keys";
 import {
   buildMetricSignal,
   type MetricSignal,
+  type MetricSignalContributor,
 } from "@/lib/insights/metric-signal";
 import { standsForNow } from "@/lib/scores/shown";
 import type { GradedSeries } from "@/lib/insights/graded-series";
 import type { ReadinessValue } from "./readiness";
+import { READINESS_DAMPER_MAX_POINTS } from "./readiness-factors";
 import type { SleepScoreValue } from "./sleep-score";
 import type { WellnessScoreValue } from "./wellness-scores";
 import type { Derived } from "./types";
@@ -140,7 +142,8 @@ export function buildScoreSignal(
     // A damper only takes points off: one that takes none did nothing.
     signal.contributors = v.components
       .filter((c) => c.weight > 0 || c.value !== 100)
-      .map((c) => ({ key: c.key, value: c.value, weight: c.weight }));
+      .map((c) => ({ key: c.key, value: c.value, weight: c.weight }))
+      .sort((a, b) => pointsOff(b) - pointsOff(a));
     return signal;
   }
   if (metric === "SLEEP_SCORE") {
@@ -151,11 +154,9 @@ export function buildScoreSignal(
       graded: singlePointGraded(v.score, null),
     });
     if (!signal) return null;
-    signal.contributors = v.subScores.map((s) => ({
-      key: s.key,
-      value: s.value,
-      weight: s.weight,
-    }));
+    signal.contributors = v.subScores
+      .map((s) => ({ key: s.key, value: s.value, weight: s.weight }))
+      .sort((a, b) => pointsOff(b) - pointsOff(a));
     return signal;
   }
   // RECOVERY / STRESS / STRAIN — a persisted composite with a trend delta but
@@ -175,17 +176,22 @@ export function buildScoreSignal(
 
 // ── deterministic prose ────────────────────────────────────────────────────
 
-/** Rank present contributors by how far they sit from a full 100 (impact). */
+/**
+ * The points a part takes off the score: its share of the blend times what it
+ * lacks to 100. A readiness damper has no share and takes its own points.
+ */
+function pointsOff(c: MetricSignalContributor): number {
+  const share = c.weight > 0 ? c.weight : READINESS_DAMPER_MAX_POINTS / 100;
+  return c.value === null ? -1 : share * (100 - c.value);
+}
+
+/** The present contributors, the costliest first (as `buildScoreSignal` orders them). */
 function rankContributors(
   signal: MetricSignal,
-): { key: string; value: number; weight: number }[] {
-  return (signal.contributors ?? [])
-    .filter(
-      (c): c is { key: string; value: number; weight: number } =>
-        c.value !== null,
-    )
-    .map((c) => ({ key: c.key, value: c.value, weight: c.weight }))
-    .sort((a, b) => a.value - b.value);
+): (MetricSignalContributor & { value: number })[] {
+  return (signal.contributors ?? []).filter(
+    (c): c is MetricSignalContributor & { value: number } => c.value !== null,
+  );
 }
 
 /** A part of the score, named as the score's page names it. */
@@ -215,8 +221,8 @@ const ADDRESSABLE_CONTRIBUTORS: ReadonlySet<string> = new Set([
 /**
  * Compose the deterministic per-score assessment from the score's signal +
  * its contributors. Always returns a non-empty, factual, non-causal text.
- * Leads with the score + standing, then names the 1–2 lowest contributors
- * (the ones holding the score back) or the trend for the contributor-less
+ * Leads with the score + standing, then names the 1–2 contributors that
+ * cost the most points or the trend for the contributor-less
  * scores.
  */
 export function buildDeterministicScoreAssessment(
@@ -243,11 +249,16 @@ export function buildDeterministicScoreAssessment(
 
   const ranked = rankContributors(signal);
   if (ranked.length > 0) {
-    // Name the 1–2 weakest contributors (driving the score down) when the
+    // Name the 1–2 contributors that cost the most points when the
     // score is not maxed; affirm the strongest when it is high.
     if (band === "green") {
       // Only a weighted part can carry a score; a damper never adds to it.
-      const top = ranked.filter((c) => c.weight > 0).at(-1);
+      const top = ranked
+        .filter((c) => c.weight > 0)
+        .reduce<(typeof ranked)[number] | null>(
+          (best, c) => (best && best.value > c.value ? best : c),
+          null,
+        );
       if (top) {
         sentences.push(
           say("carriedBy", { part: contributorLabel(metric, top.key, t) }),
@@ -261,7 +272,7 @@ export function buildDeterministicScoreAssessment(
           ),
         }),
       );
-      // One next step from the weakest contributor, when it has one.
+      // One next step from the costliest contributor, when it has one.
       if (ADDRESSABLE_CONTRIBUTORS.has(ranked[0].key)) {
         sentences.push(say(`step.${ranked[0].key}`));
       }
