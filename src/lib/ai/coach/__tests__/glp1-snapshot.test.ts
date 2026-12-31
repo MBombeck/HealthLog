@@ -4,6 +4,8 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     medication: { findMany: vi.fn() },
     moodEntry: { findMany: vi.fn() },
+    // No log: when the dose was set is unknown.
+    auditLog: { findFirst: async () => null, findMany: async () => [] },
   },
 }));
 
@@ -53,6 +55,7 @@ function fakeMedication(overrides: Partial<Record<string, unknown>> = {}) {
       },
     ],
     unitsPerDose: 1,
+    updatedAt: new Date("2026-05-01T00:00:00.000Z"),
     inventoryItems: [],
     inventoryEvents: [],
     intakeEvents: [],

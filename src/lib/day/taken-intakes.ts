@@ -4,14 +4,11 @@
  * `GET /api/symptoms/events` share, so both place a symptom against the
  * same doses.
  */
+import { readDoseHistories } from "@/lib/medications/dose-set-at";
 import { prisma } from "@/lib/db";
 import type { DayEvent } from "@/lib/day/contract";
 import { recordHref } from "@/lib/links/hrefs";
-import {
-  doseHistory,
-  doseStepText,
-  plansDiffer,
-} from "@/lib/medications/dose-on-day";
+import { doseStepText, plansDiffer } from "@/lib/medications/dose-on-day";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
@@ -48,12 +45,18 @@ export async function readTakenIntakeEvents(
         select: {
           name: true,
           dose: true,
+          updatedAt: true,
           schedules: {
             select: { dose: true, unitsPerDose: true },
             orderBy: MEDICATION_SCHEDULE_ORDER,
           },
           doseChanges: {
-            select: { effectiveFrom: true, doseValue: true, doseUnit: true },
+            select: {
+              effectiveFrom: true,
+              doseValue: true,
+              doseUnit: true,
+              createdAt: true,
+            },
             orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
           },
         },
@@ -61,13 +64,16 @@ export async function readTakenIntakeEvents(
     },
     orderBy: [{ takenAt: "asc" }, { id: "asc" }],
   });
-  const histories = new Map(
-    rows.map(({ medicationId, medication }) => [
-      medicationId,
-      plansDiffer(medication.schedules)
-        ? null
-        : doseHistory(medication.doseChanges, timeZone, medication.dose),
-    ]),
+  // Plans with different amounts: the history has one dose for all of them.
+  const medications = new Map(
+    rows
+      .filter((r) => !plansDiffer(r.medication.schedules))
+      .map((r) => [r.medicationId, { ...r.medication, id: r.medicationId }]),
+  );
+  const histories = await readDoseHistories(
+    userId,
+    [...medications.values()],
+    timeZone,
   );
   const amountOn = (intake: (typeof rows)[number]) => {
     const step =

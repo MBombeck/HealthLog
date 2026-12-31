@@ -27,6 +27,7 @@ import {
   LedgerDoseActions,
   LedgerDoseRow,
 } from "@/components/medications/dose-history/ledger-row-item";
+import { plannedDoseText } from "@/components/medications/dose-history-ledger";
 import { DoseWords } from "@/components/medications/dose-words";
 import { DoseStateLabel } from "@/components/medications/dose-state-label";
 import type { LedgerRow } from "@/components/medications/dose-history-ledger-compute";
@@ -105,6 +106,14 @@ describe("dose vocabulary", () => {
     });
     expect(renderRow(row)).toContain("2\u00a0tablets");
     expect(renderRow(row, "2 tablets")).not.toContain("2\u00a0tablets");
+  });
+
+  it("plans the amount of the plan, not the medication's strength", () => {
+    const text = (...schedules: { dose?: string; unitsPerDose?: number }[]) =>
+      plannedDoseText({ dose: "5 mg", unitsPerDose: 1, schedules });
+    expect(text({})).toBe("5 mg");
+    expect(text({ dose: "2 tablets" })).toBe("2 tablets");
+    expect(text({ dose: "1 tablet" }, { dose: "2 tablets" })).toBe("");
   });
 
   it("says only what differs from the plan", () => {

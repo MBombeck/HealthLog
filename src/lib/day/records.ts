@@ -20,6 +20,10 @@
  * labs: `./labs-part.ts`; check-ups: `./checkups-part.ts`; allergies:
  * `./allergies-part.ts`; imaging and ECG: `./exams-part.ts`.
  */
+import {
+  readDoseHistories,
+  withDoseSteps,
+} from "@/lib/medications/dose-set-at";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { allergiesPart } from "@/lib/day/allergies-part";
 import { checkupsPart } from "@/lib/day/checkups-part";
@@ -27,7 +31,7 @@ import { ecgPart, imagingPart } from "@/lib/day/exams-part";
 import { labsPart } from "@/lib/day/labs-part";
 import { openText } from "@/lib/day/open-text";
 import { seizuresPart } from "@/lib/day/seizures-part";
-import { doseHistory, doseStepText } from "@/lib/medications/dose-on-day";
+import { doseStepText } from "@/lib/medications/dose-on-day";
 import { namedDose } from "@/lib/medications/dose-units";
 import type {
   DayEvent,
@@ -167,7 +171,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         medicationId: true,
         startsOn: true,
         endsOn: true,
-        medication: { select: { name: true, dose: true } },
+        medication: { select: { name: true } },
       },
     }),
     prisma.medicationPauseEra.findMany({
@@ -197,18 +201,21 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         effectiveFrom: true,
         doseValue: true,
         doseUnit: true,
+        createdAt: true,
         note: true,
         noteEncrypted: true,
-        medication: { select: { name: true } },
+        medication: { select: { name: true, dose: true, updatedAt: true } },
       },
       orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
     }),
   ]);
 
   const out: SectionPart = { running: [], events: [] };
-  const steps = Map.groupBy(doseChanges, (d) => d.medicationId);
-  const dosesOf = (medicationId: string, own: string) =>
-    doseHistory(steps.get(medicationId) ?? [], frame.tz, own);
+  const doses = await readDoseHistories(
+    userId,
+    withDoseSteps(meds, doseChanges),
+    frame.tz,
+  );
   // One running entry per medication. The medication, its course and its
   // pause are three rows in three tables, and listed one by one they read
   // as three medications ("Mounjaro 7.5 mg" above "Mounjaro"). The entry is
@@ -249,7 +256,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: med.id,
         title: med.name,
-        sub: namedDose(dosesOf(med.id, med.dose).textOn(day)),
+        sub: namedDose(doses.get(med.id)?.textOn(day)),
         since,
         until,
         href,
@@ -263,7 +270,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: namedDose(dosesOf(med.id, med.dose).recordedOn(day)),
+          meta: namedDose(doses.get(med.id)?.recordedOn(day)),
           href,
         }),
       );
@@ -276,7 +283,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: namedDose(dosesOf(med.id, med.dose).recordedOn(day)),
+          meta: namedDose(doses.get(med.id)?.recordedOn(day)),
           href,
         }),
       );
@@ -293,9 +300,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: course.id,
         title: course.medication.name,
-        sub: namedDose(
-          dosesOf(course.medicationId, course.medication.dose).recordedOn(day),
-        ),
+        sub: namedDose(doses.get(course.medicationId)?.recordedOn(day)),
         since,
         until,
         href,

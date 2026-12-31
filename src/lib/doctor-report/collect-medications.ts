@@ -21,6 +21,7 @@ import {
   readRollingAnchors,
 } from "@/lib/medications/adherence";
 import { lastDayEnd } from "@/lib/doctor-report-range";
+import { readDoseSetAt } from "@/lib/medications/dose-set-at";
 import { reportDoseHistory } from "./medications";
 import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
@@ -207,8 +208,10 @@ export async function findReportMedications(
       ),
     ]),
   );
+  const doseSetAt = await readDoseSetAt(userId, medications);
   return medications.map((m) => ({
     ...m,
+    ...doseSetAt.get(m.id)!,
     lastDoseAt: lastDoseOf.get(m.id) ?? null,
   }));
 }

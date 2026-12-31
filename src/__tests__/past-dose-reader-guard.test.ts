@@ -30,21 +30,15 @@ const FALLBACK_RE = new RegExp(String.raw`(?:\?\?|\|\|)\s*${OWN}`);
 const LAST_STEP_RE =
   /\b(?:dose|sorted)?[cC]hanges(?:\[[^\]]*\blength\s*-\s*1\s*\]|\.at\(\s*-1\s*\))/;
 
-/** Folders about past days, with the lookups that may name an own dose. */
+/** Folders about past days, which hand the whole medication to the history. */
 const PAST_DAY = /^lib\/(?:day|bp-home-week|doctor-report)\//;
-const OWN_RE = new RegExp(String.raw`(?<![\w."'\`-])${OWN}`, "g");
-const LOOKUP_RE = new RegExp(
-  String.raw`\b(?:dosesOf|doseHistory)\([^()]*,\s*${OWN}\s*,?\s*\)`,
-  "g",
-);
+const OWN_RE = new RegExp(String.raw`(?<![\w."\'\`-])${OWN}`);
 
-/** Files of those folders that read an own dose otherwise, and why. */
+/** Files of those folders that read an own dose, and why. */
 const PAST_DAY_OWN: Record<string, string> = {
   "lib/bp-home-week/report.ts":
     "Only while the row has not changed since the week.",
   "lib/bp-home-week/report-lines.ts": "Words the report's row, no medication.",
-  "lib/doctor-report/medications.ts":
-    "Handed to the history, unless a step after the report's last day is on record.",
   "lib/doctor-report/medication-lines.ts":
     "Words the report's row, no medication.",
 };
@@ -89,12 +83,11 @@ describe("a past day has the dose of that day", () => {
   });
 
   it("names an own dose for a past day only where the history has none", () => {
-    const readers = matching((text, rel) => {
-      if (!PAST_DAY.test(rel)) return false;
-      return (text.replace(LOOKUP_RE, "").match(OWN_RE) ?? []).length > 0;
-    });
+    const swept = FILES.filter(([rel]) => PAST_DAY.test(rel));
+    expect(swept.length).toBeGreaterThan(40);
+    const readers = matching(
+      (text, rel) => PAST_DAY.test(rel) && OWN_RE.test(text),
+    );
     expect(readers).toEqual(Object.keys(PAST_DAY_OWN).sort());
-    const records = FILES.find(([rel]) => rel === "lib/day/records.ts")![1];
-    expect(records.match(LOOKUP_RE)?.length).toBe(4);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { doseHistory, plansDiffer } from "../dose-on-day";
+import { doseHistory, plansDiffer, type DoseStep } from "../dose-on-day";
 
 const step = (effectiveFrom: string, doseValue: number) => ({
   effectiveFrom: new Date(effectiveFrom),
@@ -13,12 +13,22 @@ const STEPS = [
   step("2026-04-09T08:00:00Z", 7.5),
 ];
 
+/** When the medication's dose was set, and the bound where that is unknown. */
+const EDITED = new Date("2026-05-01T00:00:00Z");
+const WRITTEN = new Date("2026-09-01T00:00:00Z");
 const NOW = new Date("2026-12-31T12:00:00Z");
 const history = (
-  steps: typeof STEPS,
+  steps: readonly DoseStep[],
   own: string | null = "7.5 mg",
   timeZone = "UTC",
-) => doseHistory(steps, timeZone, own, NOW);
+  doseSetAt: Date | null = EDITED,
+) =>
+  doseHistory(
+    steps,
+    timeZone,
+    { dose: own, doseSetAt, doseStoodSince: doseSetAt ?? WRITTEN },
+    NOW,
+  );
 
 describe("the dose a medication had on a day", () => {
   it("is the last step on or before it, in any order of the rows", () => {
@@ -51,6 +61,33 @@ describe("the dose a medication had on a day", () => {
     expect(doses.textOn("2026-04-08")).toBe("5 mg");
     expect(doses.textOn("2026-12-31")).toBe("10 mg");
     expect(doses.recordedOn("2026-12-31")).toBeNull();
+  });
+
+  it("stands when it was recorded after the medication's dose was set", () => {
+    const recorded = (createdAt: string, doseSetAt: Date | null = EDITED) =>
+      history(
+        STEPS.map((s) => ({ ...s, createdAt: new Date(createdAt) })),
+        "5 mg",
+        "UTC",
+        doseSetAt,
+      );
+    // A phone adds the step and leaves the medication's dose alone.
+    for (const newer of [
+      recorded("2026-05-02T00:00:00Z"),
+      recorded("2026-09-02T00:00:00Z", null),
+    ]) {
+      expect(newer.textOn("2026-06-10")).toBe("7.5 mg");
+      expect(newer.textOn("2026-12-31")).toBe("7.5 mg");
+      expect(newer.at(NOW)?.doseValue).toBe(7.5);
+    }
+    // The dose set since: nobody wrote down from when.
+    const older = recorded("2026-04-09T08:00:00Z");
+    expect(older.recordedOn("2026-06-10")).toBeNull();
+    expect(older.textOn("2026-12-31")).toBe("5 mg");
+    // It may have been set since, or not: no dose at all.
+    const unclear = recorded("2026-05-02T00:00:00Z", null);
+    expect(unclear.recordedOn("2026-06-10")).toBeNull();
+    expect(unclear.textOn("2026-12-31")).toBeNull();
   });
 
   it("takes only an amount of the same kind for a disagreement", () => {

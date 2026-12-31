@@ -16,6 +16,10 @@
  *     amount than the last step that has begun, the dose changed at some
  *     point since and nobody wrote down when: from that step on the dose is
  *     unknown. The steps before it stand.
+ *   - The other way round, a step recorded on a phone leaves the medication's
+ *     dose alone. A step recorded after that dose was last set is the newer
+ *     word of the two, so it stands. When the dose was set is read from the
+ *     audit log (`dose-set-at.ts`). In doubt no dose is named, today either.
  *   - Without a step that has begun, nothing on record says the dose ever was
  *     another. A medication is then named with its own (`textOn`); a single
  *     dose is not.
@@ -33,6 +37,17 @@ export interface DoseStep {
   effectiveFrom: Date | string;
   doseValue: number;
   doseUnit: string;
+  /** When it was recorded; without it the step never counts as the newer. */
+  createdAt?: Date;
+}
+
+/** The medication's own dose, and what is known of when it was set. */
+export interface OwnDose {
+  dose: string | null;
+  /** The write that set it, where one is on record. */
+  doseSetAt: Date | null;
+  /** Nothing has set it after this instant. */
+  doseStoodSince: Date;
 }
 
 export interface DoseHistory<T extends DoseStep> {
@@ -44,7 +59,8 @@ export interface DoseHistory<T extends DoseStep> {
   recordedOn(day: string): string | null;
   /**
    * The dose to name the medication with on a day: the recorded one, else the
-   * medication's own today and where no step has begun.
+   * medication's own where no step has begun, and today when it is known to
+   * be newer than the last step.
    */
   textOn(day: string): string | null;
 }
@@ -68,7 +84,7 @@ const IN_MG: Record<string, number> = {
  * Whether the medication's own dose names another amount than the step. Only
  * amounts of one kind compare: "1 pen" beside a step of 5 mg says nothing.
  */
-function disagrees(step: DoseStep, own: string | null): boolean {
+export function disagrees(step: DoseStep, own: string | null): boolean {
   const read = /^\s*(\d+(?:[.,]\d+)?)\s*(\D.*?)\s*$/.exec(own ?? "");
   if (!read) return false;
   const amount = (value: number, unit: string) => {
@@ -81,11 +97,11 @@ function disagrees(step: DoseStep, own: string | null): boolean {
   return a.unit === b.unit && Math.abs(a.value - b.value) > 1e-6 * b.value;
 }
 
-/** `ownDose` is `Medication.dose`; null where the caller must not ask it. */
+/** `own` is the medication; null where the caller must not ask its dose. */
 export function doseHistory<T extends DoseStep>(
   steps: readonly T[],
   timeZone: string,
-  ownDose: string | null,
+  own: OwnDose | null,
   now: Date = new Date(),
 ): DoseHistory<T> {
   const dated = steps
@@ -100,7 +116,11 @@ export function doseHistory<T extends DoseStep>(
   const lastOn = (day: string) =>
     dated.findLast((s) => s.day <= day)?.step ?? null;
   const latest = lastOn(today);
-  const outdated = latest !== null && disagrees(latest, ownDose);
+  const ownDose = own?.dose ?? null;
+  const outdated =
+    latest !== null &&
+    disagrees(latest, ownDose) &&
+    !(own && latest.createdAt && latest.createdAt > own.doseStoodSince);
   const on = (day: string) => {
     const step = lastOn(day);
     return outdated && step === latest ? null : step;
@@ -114,7 +134,8 @@ export function doseHistory<T extends DoseStep>(
     at: (instant) => on(userDayKey(instant, timeZone)),
     recordedOn,
     textOn: (day) =>
-      recordedOn(day) ?? (latest === null || day >= today ? ownDose : null),
+      recordedOn(day) ??
+      (latest === null || (day >= today && own?.doseSetAt) ? ownDose : null),
   };
 }
 

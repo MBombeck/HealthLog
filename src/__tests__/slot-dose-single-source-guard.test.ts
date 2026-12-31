@@ -54,15 +54,9 @@ const NAMES_THE_MEDICATION = [
   "components/seizures/rescue-doses.tsx",
   "components/seizures/seizure-type-sheet.tsx",
   "components/settings/medications-section.tsx",
-  // Handed to the dose history (as in bp-home-week/report, day/records and the
-  // report's medications), which asks it whether the last step still holds.
-  "lib/ai/coach/glp1-snapshot.ts",
-  "lib/day/taken-intakes.ts",
   "lib/bp-home-week/report-lines.ts",
   "lib/bp-home-week/report.ts",
-  "lib/day/records.ts",
   "lib/doctor-report-pdf/seizure-section.ts",
-  "lib/doctor-report/medications.ts",
   "lib/doctor-report/medication-lines.ts",
   "lib/emergency-card/card-data.ts",
   "lib/emergency-card/rows.ts",
@@ -80,6 +74,7 @@ const NAMES_THE_MEDICATION = [
   "lib/mcp/tools/fetch.ts",
   "lib/mcp/tools/get-medication-schedule.ts",
   "lib/mcp/tools/search.ts",
+  "lib/medications/dose-set-at.ts",
   "lib/medications/format-dose.ts",
   "lib/medications/inventory/service.ts",
   "lib/medications/leaflet-registries.ts",

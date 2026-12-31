@@ -29,7 +29,11 @@ import type { DateKey } from "@/lib/day/contract";
 import { isOpenableDay } from "@/components/day/day-url";
 import { useTodayKey } from "@/components/day/use-today-key";
 import { LedgerAddDialog } from "@/components/medications/dose-history-add-dialog";
-import { plansDiffer } from "@/lib/medications/dose-on-day";
+import {
+  doseToOffer,
+  type OfferedMedication,
+} from "@/lib/medications/plan-amount";
+import { storedDoseText } from "@/lib/medications/slot-dose-text";
 import { IntakeEditDialog } from "@/components/medications/intake-edit-dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -91,6 +95,16 @@ export function ledgerColumns(groups: LedgerDayGroup[]): string[] {
     }
   }
   return [...times].sort();
+}
+
+/**
+ * What the form writes for a scheduled dose nobody changed: the amount the
+ * plans share, as stored. "" where they take different ones.
+ */
+export function plannedDoseText(medication: OfferedMedication): string {
+  return storedDoseText(
+    doseToOffer({ kind: "slot", slotDose: null }, medication),
+  );
 }
 
 /** Weeks shown at first, and added per "Show earlier weeks". */
@@ -225,9 +239,11 @@ export function DoseHistoryLedger({
       {data && groups.length > 0 && (
         <LedgerWeeks
           groups={groups}
-          plannedDose={
-            plansDiffer(schedules ?? []) ? undefined : medicationDose
-          }
+          plannedDose={plannedDoseText({
+            dose: medicationDose,
+            unitsPerDose: medicationUnitsPerDose,
+            schedules: schedules ?? [],
+          })}
           todayKey={todayKey}
           marking={marking}
           handlers={handlers}
@@ -318,7 +334,7 @@ function LedgerWeeks({
   handlers,
 }: {
   groups: LedgerDayGroup[];
-  plannedDose: string | undefined;
+  plannedDose: string;
   todayKey: string;
   marking: string | null;
   handlers: LedgerRowHandlers;

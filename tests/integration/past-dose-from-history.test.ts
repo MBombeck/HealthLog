@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { collectDoctorReportData } from "@/lib/doctor-report-data";
 import { selectionFromLeaves } from "@/lib/report-selection/selection";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -272,4 +273,163 @@ it("marks a dose step on its stated date in the seizure report", async () => {
   expect(
     await changesOf("2026-01-31T11:00:00.000Z", "2026-02-02T10:59:59.000Z"),
   ).toEqual(["2026-02-02"]);
+});
+
+describe("a step and the medication's dose name different amounts", () => {
+  const json = (path: string, method: string, body: unknown) =>
+    new NextRequest(`http://localhost/api/medications${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+  const dayKey = (days: number) => userDayKey(ago(days), "Europe/Berlin");
+  const at = (id: string) => ({ params: Promise.resolve({ id }) });
+
+  /** 10 mg for 60 days, added the way every client adds a medication. */
+  async function added() {
+    const { POST } = await import("@/app/api/medications/route");
+    const res = await POST(
+      json("", "POST", {
+        name: "Mounjaro",
+        dose: "10 mg",
+        treatmentClass: "GLP1",
+        startsOn: dayKey(60),
+        schedules: [{ windowStart: "07:00", windowEnd: "08:00" }],
+      }),
+    );
+    expect(res.status).toBe(201);
+    const id = ((await res.json()) as { data: { id: string } }).data.id;
+    await step(id, 10, 60);
+    return id;
+  }
+
+  /** The iPhone's "add step": it does not touch the medication. */
+  async function step(id: string, doseValue: number, days: number) {
+    const { POST } = await import("@/app/api/medications/[id]/glp1/route");
+    const effectiveFrom = ago(days).toISOString();
+    const res = await POST(
+      json(`/${id}/glp1`, "POST", {
+        doseChange: { effectiveFrom, doseValue, doseUnit: "mg" },
+      }),
+      at(id),
+    );
+    expect(res.status).toBeLessThan(300);
+  }
+
+  /** What moves the row's last write without a word about the dose. */
+  async function dailyUse(id: string) {
+    const { POST } = await import("@/app/api/medications/[id]/intake/route");
+    for (const days of [8, 1]) {
+      const takenAt = ago(days).toISOString();
+      const body = { takenAt, scheduledFor: takenAt };
+      const res = await POST(json(`/${id}/intake`, "POST", body), at(id));
+      expect(res.status).toBeLessThan(300);
+    }
+    await db.medication.update({
+      where: { id },
+      data: { lowStockNotifiedAt: new Date() },
+    });
+  }
+
+  async function edit(id: string, body: unknown) {
+    const { PUT } = await import("@/app/api/medications/[id]/route");
+    expect((await PUT(json(`/${id}`, "PUT", body), at(id))).status).toBe(200);
+  }
+
+  async function seen() {
+    const data = await collectDoctorReportData(
+      USER_ID,
+      { start: ago(20), end: new Date(), days: 20 },
+      selectionFromLeaves([
+        "MEDICATION_LIST",
+        "MEDICATION_ADMINISTRATIONS",
+        "GLP1_THERAPY",
+      ]),
+    );
+    const { buildGlp1SnapshotBlock } =
+      await import("@/lib/ai/coach/glp1-snapshot");
+    const coach = await buildGlp1SnapshotBlock(
+      USER_ID,
+      new Date(),
+      "Europe/Berlin",
+    );
+    return {
+      today: (await day(dayKey(0))).running,
+      intake: (await day(dayKey(8))).intakes,
+      list: data.medications.map((m) => m.dose),
+      listed: data.medicationAdministrations?.map((a) => a.dose?.value ?? null),
+      glp1: data.glp1?.medications.map((m) => m.currentDose?.value ?? null),
+      coach: coach?.medications.map((m) => m.currentDose?.value ?? null),
+    };
+  }
+
+  const STEP_STANDS = {
+    today: ["12.5 mg"],
+    intake: ["12.5 mg"],
+    list: ["12.5 mg"],
+    listed: [12.5, 12.5],
+    glp1: [12.5],
+    coach: [12.5],
+  };
+
+  it("takes a step recorded after the dose was set, whatever else was written", async () => {
+    const id = await added();
+    await step(id, 12.5, 10);
+    await dailyUse(id);
+    await edit(id, { name: "Mounjaro pen" });
+    expect(await seen()).toEqual(STEP_STANDS);
+  });
+
+  it("leaves the doses open once the dose was edited after the step", async () => {
+    const id = await added();
+    await step(id, 12.5, 10);
+    await edit(id, { dose: "15 mg" });
+    await dailyUse(id);
+    expect(await seen()).toEqual({
+      today: ["15 mg"],
+      intake: [null],
+      list: ["15 mg"],
+      listed: [null, null],
+      glp1: [null],
+      coach: [null],
+    });
+  });
+
+  it("needs a log that reaches back to the step", async () => {
+    const id = await added();
+    // The entry of the creation is past its retention, an older one is not.
+    await db.auditLog.deleteMany({ where: { action: "medication.create" } });
+    await db.auditLog.create({
+      data: { userId: USER_ID, action: "auth.login", createdAt: ago(30) },
+    });
+    await step(id, 12.5, 10);
+    await dailyUse(id);
+    expect(await seen()).toEqual(STEP_STANDS);
+
+    // A restore since: what was edited before it is not found by the id.
+    const start = await db.auditLog.create({
+      data: {
+        userId: USER_ID,
+        action: "admin.backups.restore.start",
+        details: JSON.stringify({ backupId: "b", ownerId: USER_ID }),
+      },
+    });
+    const unknown = {
+      today: [null],
+      intake: [null],
+      list: [null],
+      listed: [null, null],
+      glp1: [null],
+      coach: [null],
+    };
+    expect(await seen()).toEqual(unknown);
+    await db.auditLog.update({
+      where: { id: start.id },
+      data: { createdAt: ago(5), action: "auth.login" },
+    });
+    expect(await seen()).toEqual(STEP_STANDS);
+    await db.auditLog.deleteMany({});
+    expect(await seen()).toEqual(unknown);
+  });
 });

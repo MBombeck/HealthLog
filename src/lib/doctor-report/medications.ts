@@ -28,6 +28,8 @@ export interface MedicationRowForReport {
   id: string;
   name: string;
   dose: string | null;
+  doseSetAt: Date | null;
+  doseStoodSince: Date;
   treatmentClass: string | null;
   schedules: Parameters<typeof plansDiffer>[0];
   /** The steps up to the report's last day. */
@@ -35,6 +37,7 @@ export interface MedicationRowForReport {
     effectiveFrom: Date;
     doseValue: number;
     doseUnit: string;
+    createdAt: Date;
     note: string | null;
     noteEncrypted: Uint8Array | null;
   }>;
@@ -50,11 +53,13 @@ export interface MedicationRowForReport {
  * the report's period.
  */
 export function reportDoseHistory(
-  m: Pick<MedicationRowForReport, "dose" | "doseChanges" | "_count">,
+  m: Pick<
+    MedicationRowForReport,
+    "dose" | "doseSetAt" | "doseStoodSince" | "doseChanges" | "_count"
+  >,
   timeZone: string,
 ) {
-  const own = m._count?.doseChanges ? null : m.dose;
-  return doseHistory(m.doseChanges, timeZone, own);
+  return doseHistory(m.doseChanges, timeZone, m._count?.doseChanges ? null : m);
 }
 
 /** The intake columns the administration ledger reads. */
