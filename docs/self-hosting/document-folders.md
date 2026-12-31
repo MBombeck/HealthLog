@@ -28,16 +28,20 @@ archives**, and both need Documents switched on.
   HealthLog looks into every ZIP in the folder and takes the one that holds
   `health_connect_export.db`. On the server the name has to end in `.zip`. Any
   other ZIP is left alone and not opened again until it changes; at most 25
-  unknown ones are looked into per read.
+  unknown ones are looked into per read. A ZIP that Drive will not hand out, or
+  an export that cannot be read, is reported once and then left alone too. If
+  downloads were switched off for it and are allowed again, upload the file to
+  Drive again: as a new file it is read.
 - Of several exports in the folder only the one changed last is imported,
-  because each holds everything the phone's Health Connect has. An export older
-  than the last one imported is never read. Two phones that export into the
-  same folder are therefore not both read; give each its own way in.
+  because each holds everything the phone's Health Connect has. An export
+  older than the last one imported is never read. "Changed" is the date the
+  folder shows: a copy of an old export made today counts as today's, and its
+  older values stand until the next real export. Two phones that export into
+  the same folder are therefore not both read; give each its own way in.
 - The card counts a found export as one new file. Its import then runs in the
-  background, and its result is shown under **Settings > Export &
-  import**. While
-  another import is running the card says that more will follow, and the export
-  is tried again an hour later.
+  background, and its result is shown under **Settings > Export & import**.
+  While another import is running the card says that more will follow, and the
+  export is tried again an hour later.
 - At most 25 new documents a read, and 100 an hour per account across both
   folders. A folder with more is read again an hour later until it is done.
 - Imported documents are not read by AI on arrival. Their text is indexed

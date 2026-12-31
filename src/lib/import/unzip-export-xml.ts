@@ -46,6 +46,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
+import {
+  checkedHealthConnectDbEntry,
+  MAX_COMPRESSION_RATIO,
+  MAX_HEALTH_CONNECT_DB_BYTES,
+} from "./health-connect/db-member";
+
 /** Signature bytes for the End-Of-Central-Directory record. */
 const EOCD_SIGNATURE = 0x06054b50;
 const ZIP64_EOCD_LOCATOR = 0x07064b50;
@@ -61,16 +67,6 @@ const LOCAL_FILE_HEADER = 0x04034b50;
  * crafted) refuse the inflate before it OOMs the process.
  */
 const MAX_DECOMPRESSED_BYTES = 8 * 1024 * 1024 * 1024;
-/**
- * Pre-flight refusal threshold for the central-directory's advertised
- * ratio. Legitimate Apple Health XML compresses at maybe 10–20× under
- * DEFLATE; anything claiming a 200× expansion is a synthesized bomb.
- * This is a coarse signal — the byte-counting cap on the streamed
- * inflate output (`streamEntryToFile()` below) is the load-bearing
- * defence.
- */
-const MAX_COMPRESSION_RATIO = 200;
-
 /**
  * Floor for the output cap of a small member. The ratio cap alone would
  * refuse a tiny, legitimately very compressible export; below this many
@@ -316,39 +312,10 @@ export async function extractExportXml(
   }
 }
 
-/** The one member of a Health Connect export ZIP the importer reads. */
-export const HEALTH_CONNECT_DB_MEMBER = "health_connect_export.db";
-
-/**
- * Ceiling on the extracted Health Connect database. The export is a byte copy
- * of the phone's own database; years of minute-by-minute heart rate from a
- * watch put it in the hundreds of megabytes, and 4 GiB leaves room for that
- * while keeping a forged archive from filling the temp directory.
- */
-export const MAX_HEALTH_CONNECT_DB_BYTES = 4 * 1024 * 1024 * 1024;
-
 /** Where the Health Connect database landed. */
 export interface HealthConnectUnzipResult {
   dbPath: string;
   dbBytes: number;
-}
-
-/**
- * Find `health_connect_export.db` among the archive's members. The Health
- * Connect app writes it as the archive's single entry; any folder in front of
- * it (an archive repacked on a computer) is tolerated.
- */
-export function selectHealthConnectDbEntry<T extends { fileName: string }>(
-  entries: readonly T[],
-): T | null {
-  return (
-    entries.find(
-      (e) =>
-        !e.fileName.startsWith("__MACOSX/") &&
-        !e.fileName.endsWith("/") &&
-        baseName(e.fileName).toLowerCase() === HEALTH_CONNECT_DB_MEMBER,
-    ) ?? null
-  );
 }
 
 /**
@@ -363,7 +330,6 @@ export async function extractHealthConnectDb(
   archivePath: string,
   options: { maxBytes?: number } = {},
 ): Promise<HealthConnectUnzipResult> {
-  const maxBytes = options.maxBytes ?? MAX_HEALTH_CONNECT_DB_BYTES;
   const handle = await open(archivePath, "r");
   try {
     const fileSize = Number((await handle.stat()).size);
@@ -371,36 +337,7 @@ export async function extractHealthConnectDb(
       throw new Error("Archive is too large to address safely");
     }
     const entries = await readCentralDirectoryFromFile(handle, fileSize);
-    const entry = selectHealthConnectDbEntry(entries);
-    if (!entry) {
-      throw new Error(
-        `not_health_connect: the archive has no ${HEALTH_CONNECT_DB_MEMBER} member — is this a Health Connect export?`,
-      );
-    }
-    if (entry.compressionMethod !== 0 && entry.compressionMethod !== 8) {
-      throw new Error(
-        `Unsupported ZIP compression method ${entry.compressionMethod}` +
-          ` for ${HEALTH_CONNECT_DB_MEMBER} (expected 0=stored or 8=deflate)`,
-      );
-    }
-    if (entry.uncompressedSize > maxBytes) {
-      throw new Error(
-        `too_large: ${HEALTH_CONNECT_DB_MEMBER} declares ${entry.uncompressedSize} bytes` +
-          ` — refusing to extract (cap is ${maxBytes} bytes).`,
-      );
-    }
-    if (
-      entry.compressedSize > 0 &&
-      entry.uncompressedSize / entry.compressedSize > MAX_COMPRESSION_RATIO
-    ) {
-      throw new Error(
-        // eslint-disable-next-line healthlog/no-unlocalised-decimal -- zero fraction digits: a whole ratio, no decimal mark to localise
-        `${HEALTH_CONNECT_DB_MEMBER} advertises a ${(
-          entry.uncompressedSize / entry.compressedSize
-        ).toFixed(0)}× compression ratio (cap is ${MAX_COMPRESSION_RATIO}×)` +
-          " — refusing as a suspected zip bomb.",
-      );
-    }
+    const entry = checkedHealthConnectDbEntry(entries, options.maxBytes);
     const dbPath = join(
       tmpdir(),
       `healthlog-hc-import-${randomBytes(12).toString("hex")}.db`,
@@ -411,7 +348,7 @@ export async function extractHealthConnectDb(
       fileSize,
       entry,
       dbPath,
-      maxBytes,
+      options.maxBytes ?? MAX_HEALTH_CONNECT_DB_BYTES,
     );
     return { dbPath, dbBytes };
   } finally {

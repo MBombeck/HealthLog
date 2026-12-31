@@ -7,7 +7,9 @@
  * (`selectHealthConnectDbEntry`). A ZIP lists its members at its end, so the
  * last {@link TAIL_BYTES} answer that without fetching the rest. An archive
  * that is something else goes on the vault's source-key ledger and is not
- * opened again until it changes; nobody is told about it.
+ * opened again until it changes; nobody is told about it. One that Drive
+ * refuses to hand out, or that the import is certain to refuse, goes there
+ * too, and counts as a failed file once.
  *
  * Only the newest export counts. Each one is a copy of the phone's whole
  * database, and the import writes a changed value over the stored one without
@@ -19,11 +21,14 @@
 import { rm } from "node:fs/promises";
 
 import { prisma } from "@/lib/db";
-import { queueStagedHealthConnectImport } from "@/lib/import/health-connect/queue-staged";
 import {
-  readCentralDirectory,
+  checkedHealthConnectDbEntry,
   selectHealthConnectDbEntry,
-} from "@/lib/import/unzip-export-xml";
+} from "@/lib/import/health-connect/db-member";
+import { queueStagedHealthConnectImport } from "@/lib/import/health-connect/queue-staged";
+import { readCentralDirectory } from "@/lib/import/unzip-export-xml";
+
+import { DriveFileRefused } from "./drive-client";
 
 /** The end record with the longest comment, and room for the directory. */
 export const TAIL_BYTES = 64 * 1024 + 1024;
@@ -47,24 +52,47 @@ export interface FolderArchive {
   stage(): Promise<{ path: string; bytes: number; sha256: string } | null>;
 }
 
+/** An export the import would refuse on what its directory says alone. */
+class UnreadableExport extends Error {
+  override name = "UnreadableExport";
+}
+
 /** Whether the archive holds a Health Connect database; null when it is gone. */
 async function holdsExport(archive: FolderArchive): Promise<boolean | null> {
   const start = Math.max(0, archive.size - TAIL_BYTES);
   const tail = await archive.readFrom(start);
   if (!tail) return null;
+  let members: ReturnType<typeof readCentralDirectory>;
   try {
-    const members = readCentralDirectory(tail, start);
-    return selectHealthConnectDbEntry(members) !== null;
+    members = readCentralDirectory(tail, start);
   } catch {
     // No ZIP, an encrypted one, or one with more members than the end holds.
     return false;
   }
+  if (!selectHealthConnectDbEntry(members)) return false;
+  try {
+    checkedHealthConnectDbEntry(members);
+  } catch {
+    throw new UnreadableExport();
+  }
+  return true;
 }
+
+/** No later read of the same bytes comes out differently. */
+const isFinal = (err: unknown) =>
+  err instanceof UnreadableExport ||
+  (err instanceof DriveFileRefused && err.upstreamStatus === 403);
 
 /** The stored mark of the export last handed over: `<checksum>@<epoch ms>`. */
 function parseMark(mark: string | null): { checksum: string; ms: number } {
   const [checksum = "", ms = "0"] = (mark ?? "").split("@");
   return { checksum, ms: Number(ms) || 0 };
+}
+
+/** A clock that ran ahead must not lock out the exports after this one. */
+function markOf(archive: FolderArchive): string {
+  const ms = Math.trunc(Math.min(archive.modifiedMs, Date.now()));
+  return `${archive.checksum}@${ms}`;
 }
 
 export interface ExportSearch {
@@ -109,11 +137,20 @@ export async function takeNewestExport(
     select: { sourceId: true },
   });
   const known = new Set(dismissed.map((row) => row.sourceId));
+  const dismiss = (sourceId: string) =>
+    prisma.documentImportKey.createMany({
+      data: [{ userId, sourceSystem, sourceInstance, sourceId }],
+      skipDuplicates: true,
+    });
 
   let opened = 0;
   for (const archive of candidates) {
-    if (archive.checksum === last.checksum) return none;
     if (known.has(archive.key)) continue;
+    if (archive.checksum === last.checksum) {
+      // A copy of the last export: one between the two is still new.
+      if (last.ms > 0 && archive.modifiedMs > last.ms) continue;
+      return { outcome: "none", mark: markOf(archive) };
+    }
     if (opened >= ARCHIVES_PER_READ) return { ...none, outcome: "waiting" };
     opened += 1;
     let found: boolean | null;
@@ -121,15 +158,19 @@ export async function takeNewestExport(
       found = await holdsExport(archive);
     } catch (err) {
       search.onFailure(err);
+      if (isFinal(err)) await dismiss(archive.key);
       continue;
     }
-    if (found) return handOver(archive, search);
-    if (found === false) {
-      await prisma.documentImportKey.createMany({
-        data: [{ userId, sourceSystem, sourceInstance, sourceId: archive.key }],
-        skipDuplicates: true,
-      });
+    if (found) {
+      const result = await handOver(archive, search);
+      // Dated in the future it would stay the newest for as long as it lies
+      // there; taken once, it is out of the way of the exports after it.
+      if (result.mark !== search.mark && archive.modifiedMs > Date.now()) {
+        await dismiss(archive.key);
+      }
+      return result;
     }
+    if (found === false) await dismiss(archive.key);
   }
   return none;
 }
@@ -158,10 +199,8 @@ async function handOver(
   if (queued.outcome !== "queued" && queued.outcome !== "idempotent") {
     return { outcome: "waiting", mark: search.mark };
   }
-  // A clock that runs ahead must not lock out the exports after this one.
-  const ms = Math.trunc(Math.min(archive.modifiedMs, Date.now()));
   return {
     outcome: queued.outcome === "queued" ? "queued" : "none",
-    mark: `${archive.checksum}@${ms}`,
+    mark: markOf(archive),
   };
 }

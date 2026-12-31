@@ -20,10 +20,8 @@ import {
   buildHealthConnectFixture,
   zipHealthConnectDb,
 } from "../../../../tests/fixtures/health-connect/build-fixture";
-import {
-  extractHealthConnectDb,
-  selectHealthConnectDbEntry,
-} from "../unzip-export-xml";
+import { selectHealthConnectDbEntry } from "../health-connect/db-member";
+import { extractHealthConnectDb } from "../unzip-export-xml";
 
 function archive(options: Parameters<typeof zipHealthConnectDb>[2] = {}) {
   const dir = mkdtempSync(join(tmpdir(), "hc-unzip-"));

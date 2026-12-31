@@ -27,6 +27,8 @@ export interface FakeDriveFile {
   md5Checksum?: string | null;
   /** When its content last changed; the epoch when a test does not care. */
   modifiedTime?: string;
+  /** The size Drive lists, where a test needs another than the bytes have. */
+  listedSize?: number;
 }
 
 export interface QueuedAnswer {
@@ -192,7 +194,7 @@ export function createFakeDrive(publicKeyPem: string) {
           ...(f.md5Checksum === null
             ? {}
             : { md5Checksum: f.md5Checksum ?? md5(f.bytes) }),
-          size: String(f.bytes.byteLength),
+          size: String(f.listedSize ?? f.bytes.byteLength),
           ...(asked.includes("modifiedTime")
             ? { modifiedTime: f.modifiedTime ?? new Date(0).toISOString() }
             : {}),

@@ -4,11 +4,17 @@ import { crc32 } from "node:zlib";
 /**
  * A ZIP with one stored member. The default member is the one Health Connect
  * writes; any other name makes it somebody else's archive. `padding` puts
- * that many bytes in front of the archive's directory.
+ * that many bytes in front of the archive's directory; `method` and `inflated`
+ * forge what the directory says about the member.
  */
 export function fakeZip(
   tag: string,
-  { member = "health_connect_export.db", padding = 0 } = {},
+  {
+    member = "health_connect_export.db",
+    padding = 0,
+    method = 0,
+    inflated = undefined as number | undefined,
+  } = {},
 ): Buffer {
   const name = Buffer.from(member);
   const data = Buffer.concat([Buffer.from(tag), Buffer.alloc(padding, 7)]);
@@ -20,9 +26,10 @@ export function fakeZip(
   local.writeUInt16LE(name.length, 26);
   const central = Buffer.alloc(46);
   central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(method, 10);
   central.writeUInt32LE(crc32(data), 16);
   central.writeUInt32LE(data.length, 20);
-  central.writeUInt32LE(data.length, 24);
+  central.writeUInt32LE(inflated ?? data.length, 24);
   central.writeUInt16LE(name.length, 28);
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);

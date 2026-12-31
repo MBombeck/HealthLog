@@ -9,6 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import { mkdtemp, rename, rm, utimes, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,6 +68,8 @@ vi.mock("@/lib/documents/ingest", () => ({
 
 const queue = vi.hoisted(() => ({
   answer: "queued",
+  /** The staged file a queue that threw left behind. */
+  left: "",
   taken: [] as string[],
 }));
 vi.mock("@/lib/import/health-connect/queue-staged", () => ({
@@ -74,13 +77,20 @@ vi.mock("@/lib/import/health-connect/queue-staged", () => ({
     filePath: string;
     sha256: string;
   }) => {
+    if (queue.answer === "throws") {
+      queue.left = input.filePath;
+      throw new Error("queue down");
+    }
     await rm(input.filePath, { force: true });
     if (queue.answer === "queued") queue.taken.push(input.sha256);
     return { outcome: queue.answer, jobId: "job", bossJobId: "boss" };
   },
 }));
 
+import { REMOTE_MAX_BYTES } from "@/lib/import/health-connect/remote-fetch";
+
 import { sealServiceAccountKey } from "../drive-key";
+import { TAIL_BYTES } from "../health-export";
 import {
   readFolderSource,
   SERVER_FILE_SETTLE_MS,
@@ -96,6 +106,15 @@ import { fakeZip } from "./fake-zip";
 
 const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const HOUR = 3_600_000;
+
+/** What Drive serves of `zip` when it is the end of a file past the cap. */
+function endOfHugeZip(zip: Buffer): Buffer {
+  const end = Buffer.from(zip);
+  const at = end.length - 22 + 16;
+  const shift = REMOTE_MAX_BYTES + 1 - zip.length;
+  end.writeUInt32LE(end.readUInt32LE(at) + shift, at);
+  return Buffer.concat([Buffer.alloc(TAIL_BYTES - end.length), end]);
+}
 const account = makeServiceAccount();
 
 /** One folder, whichever kind: put files in, read it, count the bytes read. */
@@ -297,6 +316,88 @@ describe.each([
     },
   );
 
+  it("dated in the future does not lock out the ones after it", async () => {
+    await folder.put("future.zip", fakeZip("future"), -48);
+    expect(await folder.read()).toMatchObject({ imported: 1 });
+    const [, ms] = String(db.stamped?.lastExportChecksum).split("@");
+    expect(Number(ms)).toBeLessThanOrEqual(Date.now());
+    for (const [day, name] of ["one", "two", "three"].entries()) {
+      // Time passes: the mark was left a while ago.
+      const [checksum] = String(db.stamped?.lastExportChecksum).split("@");
+      const then = Date.now() - (10 - day) * HOUR;
+      db.stamped = { lastExportChecksum: `${checksum}@${then}` };
+      await folder.put(`${name}.zip`, fakeZip(name), 9.5 - day);
+      expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 1 });
+      const mark = db.stamped.lastExportChecksum;
+      expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+      // The future one does not take the mark back.
+      expect(db.stamped.lastExportChecksum).toBe(mark);
+    }
+    expect(queue.taken).toHaveLength(4);
+  });
+
+  it.each(["busy", "no_worker", "not_queued"])(
+    "dated in the future is tried again when the import answers %s",
+    async (answer) => {
+      await folder.put("future.zip", fakeZip("future"), -48);
+      queue.answer = answer;
+      expect(await folder.read()).toMatchObject({ outcome: "more_pending" });
+      expect(db.ledger.size).toBe(0);
+      queue.answer = "queued";
+      expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 1 });
+      expect(db.ledger.size).toBe(1);
+    },
+  );
+
+  it("gives a mark without a time the time of its export", async () => {
+    await folder.put("old.zip", fakeZip("old"), 50);
+    await folder.put("current.zip", fakeZip("current"), 5);
+    await folder.read();
+    const [checksum] = String(db.stamped?.lastExportChecksum).split("@");
+    db.stamped = { lastExportChecksum: checksum };
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+    await folder.remove("current.zip");
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+    expect(queue.taken).toHaveLength(1);
+  });
+
+  it("is not new when the import already had the same file", async () => {
+    await folder.put("export.zip", fakeZip("export"), 2);
+    queue.answer = "idempotent";
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+    queue.answer = "queued";
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+  });
+
+  it("leaves no staged file behind when the queue throws", async () => {
+    await folder.put("export.zip", fakeZip("export"), 2);
+    queue.answer = "throws";
+    queue.left = "";
+    expect(await folder.read()).toMatchObject({
+      outcome: "some_failed",
+      imported: 0,
+    });
+    expect(queue.left).not.toBe("");
+    expect(existsSync(queue.left)).toBe(false);
+  });
+
+  it.each([
+    ["an unknown compression", { method: 99 }],
+    ["a bomb's ratio", { method: 8, inflated: 1_000_000 }],
+  ])(
+    "refused beforehand for %s is said once and never queued",
+    async (_why, forged) => {
+      await folder.put("export.zip", fakeZip("export", forged), 2);
+      expect(await folder.read()).toEqual({
+        outcome: "some_failed",
+        imported: 0,
+        filesFailed: 1,
+      });
+      expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+      expect(queue.taken).toHaveLength(0);
+    },
+  );
+
   it("is not held back by a full document store", async () => {
     await folder.put("a.pdf", Buffer.from("%PDF-1.7"), 5);
     await folder.put("export.zip", fakeZip("export"), 2);
@@ -341,6 +442,85 @@ describe("Google Drive alone", () => {
       outcome: "some_failed",
       imported: 1,
       filesFailed: 1,
+    });
+    // Said once, not with every read.
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
+  });
+
+  it("reaches an export behind more refused archives than one read opens", async () => {
+    const folder = await driveFolder();
+    for (let i = 0; i < 25; i++) {
+      await folder.put(`locked-${i}.zip`, fakeZip(`${i}`), 1);
+      drive.state.refusedDownloads.set(drive.state.files[i].id, {
+        status: 403,
+        reason: "cannotDownloadAbusiveFile",
+      });
+    }
+    await folder.put("export.zip", fakeZip("export"), 2);
+    await folder.read();
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 1 });
+  });
+
+  it.each([
+    [404, "notFound", "some_failed"],
+    [416, "requestedRangeNotSatisfiable", "some_failed"],
+    [403, "userRateLimitExceeded", "rate_limited"],
+    [503, "backendError", "upstream_error"],
+  ])(
+    "tries an archive again after a %i (%s)",
+    async (status, reason, outcome) => {
+      const folder = await driveFolder();
+      await folder.put("export.zip", fakeZip("export"), 2);
+      const { id } = drive.state.files[0];
+      drive.state.refusedDownloads.set(id, { status, reason });
+      expect(await folder.read()).toMatchObject({ outcome, imported: 0 });
+      expect(db.ledger.size).toBe(0);
+      drive.state.refusedDownloads.clear();
+      expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 1 });
+    },
+  );
+
+  it("takes an export although the one before it was copied after it", async () => {
+    const folder = await driveFolder();
+    await folder.put("a.zip", fakeZip("a"), 9);
+    await folder.read();
+    await folder.put("b.zip", fakeZip("b"), 5);
+    await folder.put("Copy of a.zip", fakeZip("a"), 1);
+    // The first read left its mark before the copy was made.
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 1 });
+  });
+
+  it("does not fetch an export past the size cap", async () => {
+    const folder = await driveFolder();
+    const bytes = fakeZip("export");
+    await folder.put("export.zip", bytes, 1);
+    drive.state.files[0].listedSize = REMOTE_MAX_BYTES + 1;
+    const whole = drive.transport;
+    drive.transport = async (url, init) => {
+      const { Range } = (init.headers ?? {}) as Record<string, string>;
+      return Range
+        ? new Response(new Uint8Array(endOfHugeZip(bytes)), { status: 206 })
+        : whole(url, init);
+    };
+    expect(await folder.read()).toMatchObject({
+      outcome: "some_failed",
+      imported: 0,
+    });
+    expect(queue.taken).toHaveLength(0);
+    expect(drive.downloads()).toBe(0);
+  });
+
+  it("goes on past a file that shrank since the listing", async () => {
+    const folder = await driveFolder();
+    await folder.put("shrank.zip", fakeZip("x"), 1);
+    await folder.put("export.zip", fakeZip("export"), 2);
+    drive.state.refusedDownloads.set(drive.state.files[0].id, {
+      status: 416,
+      reason: "requestedRangeNotSatisfiable",
+    });
+    expect(await folder.read()).toMatchObject({
+      outcome: "some_failed",
+      imported: 1,
     });
   });
 });
