@@ -291,6 +291,30 @@ describe.each<Route>(["single", "bulk"])(
       },
     );
 
+    it.each([-60_000, -20_000, 0, 20_000])(
+      "keeps one take of a dose logged %s ms off its reminder row",
+      async (off) => {
+        const takenAt = new Date(DUE.getTime() + off);
+        const ctx = await setup(takenAt, true);
+        const named = { scheduledFor: DUE.toISOString() };
+        await post(route, ctx, {
+          ...named,
+          takenAt: takenAt.toISOString(),
+          idempotencyKey: `near-one-${route}`,
+        });
+        for (const minutes of [15, 216]) {
+          const again = new Date(takenAt.getTime() + minutes * 60_000);
+          vi.setSystemTime(again);
+          await post(route, ctx, {
+            ...named,
+            takenAt: again.toISOString(),
+            idempotencyKey: `near-${minutes}-${route}`,
+          });
+        }
+        expect(await takes(ctx.medication.id)).toEqual([takenAt]);
+      },
+    );
+
     it("takes a pin half a minute off as the dose, on its waiting row", async () => {
       const takenAt = new Date(DUE.getTime() + 2 * DAY);
       const ctx = await setup(takenAt, true);

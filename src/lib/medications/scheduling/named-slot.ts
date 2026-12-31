@@ -44,11 +44,6 @@ import {
   resolveForcedSlotBandForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 
-/**
- * A named instant this close to the band's slot names that slot: the minute
- * of slop the pin validation allows for a client-echoed anchor.
- */
-const SAME_SLOT_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** How far ahead of the take a named slot counts whatever its window. */
@@ -101,13 +96,7 @@ export async function bindNamedTake(input: {
   if (input.namedSlot === undefined) return byBand;
   // The usual case: the band already put the take on the slot it names. No
   // second read of the schedule (the bulk route runs this per entry).
-  if (
-    input.bandSlot !== null &&
-    Math.abs(input.bandSlot.getTime() - input.namedSlot.getTime()) <=
-      SAME_SLOT_MS
-  ) {
-    return byBand;
-  }
+  if (input.bandSlot?.getTime() === input.namedSlot.getTime()) return byBand;
   const band = await resolveForcedSlotBandForWrite({
     userId: input.userId,
     medicationId: input.medicationId,
@@ -115,11 +104,11 @@ export async function bindNamedTake(input: {
     slotInstant: input.namedSlot,
   });
   // Asked first: a dose taken at the very minute it was due is a slot of the
-  // plan and holds a take at once.
-  const passed = await bindPassedRollingDose(
-    input,
-    band?.at ?? input.namedSlot,
-  );
+  // plan and holds a take at once. Its row can stand on the named instant,
+  // seconds beside the plan's slot, so both are asked.
+  const passed =
+    (band && (await bindPassedRollingDose(input, band.at))) ??
+    (await bindPassedRollingDose(input, input.namedSlot));
   if (passed) return passed;
   if (band === null) return byBand;
   if (!namedSlotCountsForTake(band, input.takenAt)) return byBand;
@@ -138,7 +127,7 @@ async function rollingIntervalMs(
       medication: { userId },
       rollingIntervalDays: { gt: 0 },
     },
-    orderBy: { rollingIntervalDays: "asc" },
+    orderBy: [{ rollingIntervalDays: "asc" }, { id: "asc" }],
     select: { rollingIntervalDays: true },
   });
   return plan?.rollingIntervalDays ? plan.rollingIntervalDays * DAY_MS : null;

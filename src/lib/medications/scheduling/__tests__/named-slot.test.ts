@@ -83,13 +83,26 @@ describe("bindNamedTake", () => {
     const bound = await bindNamedTake({
       ...base,
       bandSlot: at("20:00"),
-      namedSlot: new Date(at("20:00").getTime() + 30_000),
+      namedSlot: at("20:00"),
     });
     expect(bound).toEqual({
       canonicalSlot: at("20:00"),
       attributionSource: "AUTO",
     });
     expect(resolveBand).not.toHaveBeenCalled();
+  });
+
+  it("keeps the band's slot when the named instant is seconds beside it", async () => {
+    resolveBand.mockResolvedValue(evening);
+    const bound = await bindNamedTake({
+      ...base,
+      bandSlot: at("20:00"),
+      namedSlot: new Date(at("20:00").getTime() + 30_000),
+    });
+    expect(bound).toEqual({
+      canonicalSlot: at("20:00"),
+      attributionSource: "AUTO",
+    });
   });
 
   it("puts the take on the named slot over the band's neighbour, as a pin", async () => {

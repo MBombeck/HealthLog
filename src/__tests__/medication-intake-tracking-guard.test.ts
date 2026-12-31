@@ -139,6 +139,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   "app/api/export/medications/route.ts": "medication CSV export of the record",
   // Intake WRITE helpers: they run only when a dose is being recorded, bind
   // it to the slot it belongs to and consume stock. They derive nothing due.
+  "lib/medications/scheduling/named-slot.ts":
+    "the interval of the plan whose dose a take names",
   "lib/medications/scheduling/slot-upsert.ts":
     "binds a recorded dose to its slot",
   "lib/medications/intake-slot-dedup.ts":
