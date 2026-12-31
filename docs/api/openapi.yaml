@@ -38198,9 +38198,11 @@ components:
           minLength: 1
           maxLength: 100
         expiresInDays:
-          type: integer
-          minimum: 1
-          maximum: 365
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 365
+            - type: "null"
         mirrorToAppleHealth:
           type: boolean
       required:
@@ -38208,8 +38210,9 @@ components:
       description: "Mint a measurement-ingest Bearer. There is no `scope` field: this endpoint mints one shape and the
         permission array is a literal, so no request can widen it. `name` is what the token is listed under — name it
         after the thing you are pasting it into, because that is what you will be reading when you decide whether to
-        revoke it. `expiresInDays` defaults to 365. `mirrorToAppleHealth` (default false) lets the HealthLog app write
-        the token's readings into Apple Health; it can be changed later at `PATCH /api/tokens/{id}`."
+        revoke it. `expiresInDays` defaults to 365; `null` mints a token without an expiry, which works until it is
+        revoked. `mirrorToAppleHealth` (default false) lets the HealthLog app write the token's readings into Apple
+        Health; it can be changed later at `PATCH /api/tokens/{id}`."
     CreateWorkoutTokenRequest:
       type: object
       properties:
@@ -38218,13 +38221,16 @@ components:
           minLength: 1
           maxLength: 100
         expiresInDays:
-          type: integer
-          minimum: 1
-          maximum: 365
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 365
+            - type: "null"
       required:
         - name
       description: "Mint a workout-ingest Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is
-        listed under; name it after the bridge it is pasted into. `expiresInDays` defaults to 365."
+        listed under; name it after the bridge it is pasted into. `expiresInDays` defaults to 365; `null` mints a token
+        without an expiry, which works until it is revoked."
     CreateEnvironmentHomeTokenRequest:
       type: object
       properties:
@@ -38233,13 +38239,16 @@ components:
           minLength: 1
           maxLength: 100
         expiresInDays:
-          type: integer
-          minimum: 1
-          maximum: 365
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 365
+            - type: "null"
       required:
         - name
       description: "Mint a home-switch Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is
-        listed under; name it after the automation it is pasted into. `expiresInDays` defaults to 365."
+        listed under; name it after the automation it is pasted into. `expiresInDays` defaults to 365; `null` mints a
+        token without an expiry, which works until it is revoked."
     CreateDocumentTokenRequest:
       type: object
       properties:
@@ -38248,13 +38257,16 @@ components:
           minLength: 1
           maxLength: 100
         expiresInDays:
-          type: integer
-          minimum: 1
-          maximum: 365
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 365
+            - type: "null"
       required:
         - name
       description: "Mint a document-upload Bearer. No `scope` field: the endpoint mints one shape. `name` is what the token is
-        listed under; name it after the system it is pasted into. `expiresInDays` defaults to 365."
+        listed under; name it after the system it is pasted into. `expiresInDays` defaults to 365; `null` mints a token
+        without an expiry, which works until it is revoked."
     UpdateMeasurementTokenRequest:
       type: object
       properties:
@@ -68346,6 +68358,8 @@ components:
               format: date-time
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
+          description: "Null for a token without an expiry: it works until it is revoked. Only add-only integration tokens can
+            have none."
         createdAt:
           type: string
           format: date-time
@@ -68435,9 +68449,12 @@ components:
         name:
           type: string
         expiresAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null when the token was minted without an expiry.
       required:
         - token
         - name
@@ -68471,9 +68488,12 @@ components:
         name:
           type: string
         expiresAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null when the token was minted without an expiry.
       required:
         - token
         - name
@@ -68507,9 +68527,12 @@ components:
         name:
           type: string
         expiresAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null when the token was minted without an expiry.
       required:
         - token
         - name
@@ -68543,9 +68566,12 @@ components:
         name:
           type: string
         expiresAt:
-          type: string
-          format: date-time
-          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+          description: Null when the token was minted without an expiry.
       required:
         - token
         - name

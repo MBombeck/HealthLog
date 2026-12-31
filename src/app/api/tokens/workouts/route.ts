@@ -108,13 +108,21 @@ export const POST = apiHandler(async (request: NextRequest) => {
     // defaults to `["*"]` when this property is absent, which is why the unit
     // suite asserts this array and not merely the 201.
     permissions: [WORKOUTS_WRITE_SCOPE],
-    expiresInDays: parsed.data.expiresInDays ?? DEFAULT_EXPIRY_DAYS,
+    // Null is an answer (no expiry): only an absent field takes the default.
+    expiresInDays:
+      parsed.data.expiresInDays === undefined
+        ? DEFAULT_EXPIRY_DAYS
+        : parsed.data.expiresInDays,
   });
 
   await auditLog("tokens.workouts.create", {
     userId: user.id,
     ipAddress: getClientIp(request),
-    details: { tokenId: issued.tokenId, scope: WORKOUTS_WRITE_SCOPE },
+    details: {
+      tokenId: issued.tokenId,
+      scope: WORKOUTS_WRITE_SCOPE,
+      noExpiry: issued.expiresAt === null,
+    },
   });
 
   // The raw token, once. It is stored as an HMAC and no path re-reveals it.
