@@ -52,6 +52,21 @@ describe("phoneNumbersIn", () => {
     ["Sam 01 23 45 67 89 Alex 0170 1234567", ["0123456789", "01701234567"]],
     ["Sam 1980 0170 1234567", ["01701234567"]],
     ["Sam 0170 1234567 1980", ["01701234567"]],
+    // The place in a list is not dialled along either.
+    ["1. 0170 1234567", ["01701234567"]],
+    ["1.0170 1234567", ["01701234567"]],
+    ["2. 02361 987654", ["02361987654"]],
+    ["12. +49 170 1234567", ["+491701234567"]],
+    ["1. 212-555-3004", ["2125553004"]],
+    ["1. (030) 1234567", ["0301234567"]],
+    ["01.23.45.67.89", ["0123456789"]],
+    // Nor a year or minutes after a number in small groups.
+    ["Sam 0170 123 45 67 1980", ["01701234567"]],
+    ["Sam 0201 690630 1980", ["0201690630"]],
+    ["Sam +41 79 139 50 09 1980", ["+41791395009"]],
+    ["Sam +49 2361 5312 1980", ["+49236153121980"]],
+    ["Sam 0170 123 45 67 45 min", ["01701234567"]],
+    ["Sam 06 12 34 56 78 45 min away", ["0612345678"]],
     // A number of a country whose numbers begin with neither + nor 0.
     ["Sam 347 1234567", ["3471234567"]],
     ["Sam: 612 345 678", ["612345678"]],
@@ -85,6 +100,7 @@ describe("phoneNumbersIn", () => {
     "Sam 030 1234 01021980",
     "Sam 0170 123 4567 80 guests",
     "Sam 0201 1234567 9-17",
+    "Sam 0170 123 45 67 45 guests",
     "Sam 0176 123456 78 Alex",
     "Sam 12 01 02 1980",
     "012",
@@ -150,6 +166,7 @@ describe("every digit typed, or nothing", () => {
     " 9 bis 17 Uhr",
     " - 2. Stock",
     " 80 Jahre",
+    " 45 min",
   ];
 
   it.each(FORMATS)("%s", (format) => {
@@ -157,7 +174,8 @@ describe("every digit typed, or nothing", () => {
     const wrong: string[] = [];
     for (let i = 0; i < 600; i += 1) {
       const number = format.replace(/#/g, digit);
-      const line = `Sam ${number}${NOTES[i % NOTES.length]}`;
+      const start = i % 2 ? "Sam" : "3.";
+      const line = `${start} ${number}${NOTES[i % NOTES.length]}`;
       const whole = number.replace("(0)", "").replace(/[^\d+]/g, "");
       const got = dials(line);
       if (got.length === 0) continue;

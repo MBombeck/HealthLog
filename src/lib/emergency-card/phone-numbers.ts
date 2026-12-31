@@ -64,6 +64,10 @@ const LOOSE_DATES = [
 const MAYBE_EIGHT = new RegExp(EIGHT_DIGITS.join("|"), "u");
 const MAYBE_DATE = new RegExp(LOOSE_DATES.join("|"), "u");
 
+/** "1. 0170 1234567": the place in a list, not "1.212.555.3004". */
+const LIST_NUMBER =
+  /^\s*[1-9]\d?\.(?:[ \t\u00a0\u202f]+(?=[+(]?\d)|(?=\+|\(?0))/;
+
 const HIDDEN = "\u0000";
 
 const digitsIn = (text: string) => text.replace(/\D/g, "").length;
@@ -155,9 +159,30 @@ function besideDates(piece: Piece): Piece[] {
 
 /** After a number, these say that the digits before them are none of it. */
 const UNIT =
-  /^(?:uhr|h|hrs?|hours|am|pm|jahre?|years?|ans|años|anni|jaar|lat|anos|лет|года?)$/iu;
+  /^(?:uhr|h|hrs?|hours|std|am|pm|min|mins|minutes|minuten|minuti|minutos|minut|мин|km|км|jahre?|years?|ans|años|anni|jaar|lat|anos|лет|года?)$/iu;
 /** "9 bis 17": a word between two hours. */
 const UNTIL = /^ ?(?:bis|to|till|until|à|a|tot|do|до) ?\d{1,2}(?!\d)/iu;
+
+/**
+ * Whether these digits already are a whole number, however it is grouped: as
+ * long as numbers of its kind get. "+49 2361 5312" is not, so "1980" may
+ * still be its last group.
+ */
+function isWhole(text: string): boolean {
+  const longest = text.startsWith("+")
+    ? 11
+    : text.startsWith("00")
+      ? 13
+      : /^\(?0/.test(text)
+        ? 10
+        : 9;
+  return digitsIn(text) >= longest;
+}
+
+function yearAfterWhole(text: string): RegExpExecArray | null {
+  const year = /[ \t\u00a0\u202f](?:19|20)\d{2}$/.exec(text);
+  return year && isWhole(text.slice(0, year.index)) ? year : null;
+}
 
 /**
  * Leaves out a last short group that belongs to the words after it: "24/7",
@@ -166,7 +191,9 @@ const UNTIL = /^ ?(?:bis|to|till|until|à|a|tot|do|до) ?\d{1,2}(?!\d)/iu;
  */
 function withoutNote(piece: Piece, after: string): Piece | null {
   // "24/7", or a year of birth after a whole number.
-  const always = /[ (]24\/7$|(?<=\d{7}) (?:19|20)\d{2}$/.exec(piece.text);
+  const always =
+    /[ (]24\/7$|(?<=\d{7}) (?:19|20)\d{2}$/.exec(piece.text) ??
+    yearAfterWhole(piece.text);
   if (always) return sliced(piece, 0, always.index);
   const group = new RegExp(
     `^(.*?(\\d+))${SEP}*${SPACE}${SEP}*(\\d{1,4})$`,
@@ -194,6 +221,7 @@ function withoutNote(piece: Piece, after: string): Piece | null {
   const odd =
     note.length === 1 ||
     block.length >= 5 ||
+    isWhole(before) ||
     (note.length === 2 && block.length === 4);
   return odd ? null : piece;
 }
@@ -264,7 +292,7 @@ function isBareNumber(piece: Piece, line: string): boolean {
   return (
     last &&
     digitsIn(text) >= 9 &&
-    /(?:^|[\p{L}:;)]\s*|[\p{L})],\s*)$/u.test(before)
+    /(?:^\s*|[\p{L}:;)]\s*|[\p{L})],\s*)$/u.test(before)
   );
 }
 
@@ -273,7 +301,7 @@ export function phoneNumbersIn(line: string): PhoneInText[] {
   const masked = PLAIN_DATES.reduce(
     (text, pattern) => text.replace(pattern, (m) => HIDDEN.repeat(m.length)),
     line,
-  );
+  ).replace(LIST_NUMBER, (m) => " ".repeat(m.length));
   return [...masked.matchAll(RUN)].flatMap((m) => {
     const end = m.index + m[0].length;
     const cut =
