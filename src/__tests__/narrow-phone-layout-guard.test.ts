@@ -29,6 +29,21 @@ describe("full-height pages follow the visible height", () => {
   );
 });
 
+describe("the chrome reaches the edges of the installed app", () => {
+  it("keeps the refresh disc below the status bar", () => {
+    const file = read("components/ui/pull-to-refresh-indicator.tsx");
+    expect(file).toContain("top-[calc(var(--safe-area-top)+0.5rem)]");
+  });
+
+  it("paints the top bar across the side insets of a phone held sideways", () => {
+    const file = read("components/layout/top-bar.tsx");
+    for (const side of ["left", "right"]) {
+      expect(file).toContain(`[calc(-1*var(--safe-area-${side}))]`);
+      expect(file).toContain(`[calc(1rem+var(--safe-area-${side}))]`);
+    }
+  });
+});
+
 describe("floating panels stay on the screen", () => {
   it("scrolls a popover that is taller than the room beside its trigger", () => {
     const file = read("components/ui/popover.tsx");
