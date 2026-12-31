@@ -463,7 +463,7 @@ describe("medications of the period", () => {
   it("gives no current dose for an injection that was paused or has ended", async () => {
     const prisma = getPrismaClient();
     const userId = await makeUser();
-    const glp1 = { treatmentClass: "GLP1" as const };
+    const glp1 = { treatmentClass: "GLP1" as const, dose: "2.5 mg" };
     const current = await daily(userId, "Tirzepatide", glp1);
     const paused = await daily(userId, "Semaglutide", {
       ...glp1,
@@ -600,7 +600,10 @@ describe("values stated by their date only", () => {
         },
       });
     }
-    const id = await daily(userId, "Tirzepatide", { treatmentClass: "GLP1" });
+    const id = await daily(userId, "Tirzepatide", {
+      dose: "2.5 mg",
+      treatmentClass: "GLP1",
+    });
     await prisma.medicationDoseChange.create({
       data: {
         medicationId: id,
