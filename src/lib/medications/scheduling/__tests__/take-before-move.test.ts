@@ -118,6 +118,7 @@ const [BERLIN, ATHENS, LONDON, NEW_YORK, ANGELES, AUCKLAND, HONOLULU, TOKYO] = [
   "Pacific/Honolulu",
   "Asia/Tokyo",
 ];
+const SAO_PAULO = "America/Sao_Paulo";
 const DAILY = plan(["08:00"]);
 const TWICE = plan(["08:00", "20:00"]);
 const FOUR = plan(["06:00", "12:00", "18:00", "23:59"]);
@@ -132,7 +133,7 @@ describe.each(["2026-01-05", "2026-07-08"])("a plan from %s on", (start) => {
     ["daily", "08:00", BERLIN, ANGELES, [DAILY]],
     ["daily", "08:00", NEW_YORK, TOKYO, [DAILY]],
     ["daily", "08:00", HONOLULU, AUCKLAND, [DAILY]],
-    ["twice a day, six hours on", "08:00", BERLIN, NEW_YORK, [TWICE]],
+    ["daily, eleven hours on", "08:00", AUCKLAND, LONDON, [DAILY]],
     ["twice a day", "20:00", BERLIN, TOKYO, [TWICE]],
     ["four times a day", "12:00", BERLIN, ATHENS, [FOUR]],
     ["on Wednesdays", "08:00", TOKYO, ANGELES, [WEDNESDAY]],
@@ -161,6 +162,9 @@ describe.each(["2026-01-05", "2026-07-08"])("a plan from %s on", (start) => {
   it.each<[string, string, string, string, object[]]>([
     ["daily", "08:00", AUCKLAND, HONOLULU, [DAILY]],
     ["daily", "08:00", TOKYO, ANGELES, [DAILY]],
+    // Exactly halfway between two doses: the later one is open.
+    ["daily, twelve hours on", "08:00", TOKYO, SAO_PAULO, [DAILY]],
+    ["twice a day, six hours on", "08:00", BERLIN, NEW_YORK, [TWICE]],
     ["twice a day, nine hours on", "08:00", BERLIN, ANGELES, [TWICE]],
     ["four times a day, six hours on", "12:00", BERLIN, NEW_YORK, [FOUR]],
     ["every day from the last dose", "08:00", AUCKLAND, HONOLULU, [EVERY(1)]],

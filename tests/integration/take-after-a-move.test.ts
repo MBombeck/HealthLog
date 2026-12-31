@@ -146,7 +146,16 @@ const MOVES = [
 describe.each(MOVES)("a dose taken before a move to %s", (zone, later) => {
   const plans: [string, object[], string][] = [
     ["alone", [daily("08:00")], "08:00"],
-    ["twice a day", [daily("08:00", "20:00")], "08:00"],
+    // Six hours on, 08:00 is as near to the evening dose: it is open.
+    ...(zone === "America/New_York"
+      ? []
+      : [
+          ["twice a day", [daily("08:00", "20:00")], "08:00"] as [
+            string,
+            object[],
+            string,
+          ],
+        ]),
     ["beside a weekly one", [daily("08:00"), weekly], "08:00"],
     ["a weekly one, by an old screen", [daily("08:00"), weekly], "09:00"],
   ];
@@ -210,7 +219,9 @@ describe.each(MOVES)("reminders after a move to %s", (zone) => {
       scheduledFor: at("08:00", HOME).toISOString(),
     });
     await w.move(at("09:30", HOME), zone);
-    expect(await reminded(zone, "07:30")).toEqual(["20:00"]);
+    expect(await reminded(zone, "07:30")).toEqual(
+      zone === "America/New_York" ? ["08:00", "20:00"] : ["20:00"],
+    );
     expect(await reminded(zone, "07:30", 9)).toEqual(["08:00", "20:00"]);
   });
 
@@ -291,6 +302,9 @@ it("sends no reminder for a dose skipped before the move, and stores its take", 
 
 it.each([
   [["08:00", "20:00"], "08:00", "America/Los_Angeles"],
+  // Exactly halfway between two doses.
+  [["08:00", "20:00"], "08:00", "America/New_York"],
+  [["08:00"], "08:00", "Pacific/Honolulu"],
   [["06:00", "12:00", "18:00", "23:30"], "12:00", "America/New_York"],
 ])(
   "stores the next of %j, its %s after a move to %s",

@@ -11,8 +11,8 @@
  * After a flight west the clock shows the same time again hours later, and by
  * then the next dose can be due: 08:00 taken in Auckland is ten in the morning
  * of the day before in Honolulu, and the 08:00 of the date comes 22 hours after
- * it. So the take is that dose only while no other time of the plan lies nearer
- * to it (`standsForAnother`).
+ * it. So the take is that dose only while every other time of the plan lies
+ * further from it (`standsForAnother`).
  *
  * The zone a dose was planned in is not on its row. The audit trail names each
  * change with the zone before it (`writeUserTimezone`); without an entry
@@ -127,8 +127,9 @@ export async function takeBeforeMove(input: {
 
 /**
  * Whether a dose taken at `taken` stands, on the clock of the present zone,
- * nearer to another time of the plan than to the later `slot`. Halfway between
- * two it is the one of the same name.
+ * as near to another time of the plan as to the later `slot`. Halfway between
+ * two the dose is open: 08:00 and 20:00, taken at 08:00 in Berlin, is two in
+ * the morning in New York.
  */
 async function standsForAnother(
   input: { userId: string; medicationId: string; slot: Date },
@@ -152,7 +153,7 @@ async function standsForAnother(
   });
   const { hour, minute } = wallClockInTz(slot, timeZone);
   const clock = [hour, minute].map((n) => String(n).padStart(2, "0")).join(":");
-  const isNearer = (at: number) => Math.abs(at - +taken) < ahead - MINUTE_MS;
+  const isNearer = (at: number) => Math.abs(at - +taken) < ahead + MINUTE_MS;
   return loaded.medication.schedules
     .map(buildCanonicalSchedule)
     .some((plan) => {
@@ -169,10 +170,11 @@ async function standsForAnother(
         new Date(+slot + 2 * DAY_MS),
         ctx,
       ).map(({ at }) => +at);
-      if (!times.some((at) => Math.abs(at - +slot) < MINUTE_MS)) return false;
+      const isSlot = (at: number) => Math.abs(at - +slot) < MINUTE_MS;
+      if (!times.some(isSlot)) return false;
       // On its first day a plan has no day before: the day after stands in.
-      return times.some(
-        (at) => isNearer(at) || (at > +slot && isNearer(at - 2 * DAY_MS)),
-      );
+      return times
+        .flatMap((at) => (at > +slot ? [at, at - 2 * DAY_MS] : [at]))
+        .some((at) => !isSlot(at) && isNearer(at));
     });
 }
