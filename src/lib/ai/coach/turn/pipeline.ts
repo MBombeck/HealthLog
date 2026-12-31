@@ -66,6 +66,7 @@ function estimateFirstRoundInput(ctx: {
  * away when it answers without a stream, when the stream closes otherwise.
  */
 export async function runCoachTurn(input: TurnInput): Promise<Response> {
+  fireAndForget(warmOutboundScreen, { action: "coach.outbound.warm" });
   let released = false;
   const release = () => {
     if (released) return;
@@ -206,7 +207,6 @@ async function runTurn(
   // still carry the FULLY-GUARDED text — every guard runs on the complete
   // reply before the first token frame leaves, exactly as before.
   async function produceReply(emitter: TurnEmitter): Promise<ReplyOutcome> {
-    fireAndForget(warmOutboundScreen, { action: "coach.outbound.warm" });
     const model = await runTurnModel({
       userId,
       locale,
