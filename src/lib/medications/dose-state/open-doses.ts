@@ -63,3 +63,32 @@ export function rowsWithOpenDoses(
     })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
+
+/**
+ * The doses a take in the window can still answer, from whatever day: a fixed
+ * one whose time has come and whose own window reaches into this one, and the
+ * open dose of each plan counted from the last one. `ledger` has to reach back
+ * further than the window by the widest late tail.
+ */
+export function openDosesFor(
+  ledger: DoseLedger,
+  medication: DoseLedgerMedication,
+  { from, to }: Window,
+  now: Date,
+): SlotBand[] {
+  const rolling = openRolling(ledger, medication).filter(({ at }) => at <= to);
+  const fixed = ledger.rows.flatMap(({ band, status }) => {
+    if (!band || band.at > to || band.at > now) return [];
+    if (band.overdueEnd < from) return [];
+    const plan = medication.schedules.find((s) => s.id === band.scheduleId);
+    const isOpen =
+      status === "upcoming" ||
+      // Missed by now; a take from before that still answers it. The slots of
+      // a plan counted from the last dose are its takes and end with the next.
+      (status === "missed" && plan?.rollingIntervalDays === null);
+    return isOpen && !rolling.some((b) => isSameSlot(b.at, band.at))
+      ? [band]
+      : [];
+  });
+  return [...rolling, ...fixed].sort((a, b) => +a.at - +b.at);
+}

@@ -782,6 +782,19 @@ describe("IntakeFormFields naming the day of a dose", () => {
     expect(html).toContain('data-kind="extra"');
   });
 
+  it("names the dose it was opened from, also one the ledger does not list", () => {
+    // Half past ten, opened from a dose due at ten; 09:00 is open as well.
+    const props = {
+      takenAt: "2026-06-01T08:30:00.000Z",
+      initialSlotAt: "2026-06-01T08:00:00.000Z",
+    };
+    for (const ledger of [{ rows: [SLOT_0900] }, "error"] as const) {
+      expect(writeOf(render(props, ledger))).toEqual({
+        scheduledFor: props.initialSlotAt,
+      });
+    }
+  });
+
   it("reads the day in the zone the open form holds", () => {
     const timeZone = "America/New_York";
     const takenAt = "2026-06-02T03:40:00.000Z";

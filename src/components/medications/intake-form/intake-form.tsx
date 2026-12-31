@@ -66,6 +66,7 @@ export interface IntakeFormSchedule {
   unitsPerDose?: number | null;
   scheduleType?: string | null;
   rollingIntervalDays?: number | null;
+  timesOfDay?: string[];
 }
 
 export interface IntakeFormMedication {
@@ -128,6 +129,7 @@ export function useIntakeFormState({
     takenAt: takenAtInstant,
     timeZone,
     chosenAt,
+    schedules: medication?.schedules,
   });
   const skipped = outcome === "skipped";
   // A skip names the slot it skips: none is offered without one in reach.

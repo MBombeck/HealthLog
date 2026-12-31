@@ -22,6 +22,7 @@ import { userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
 
 import {
+  markFixedSlots,
   openSlotsOf,
   slotsForTake,
   takeWindow,
@@ -60,7 +61,8 @@ function useDayLedger(
       const search = new URLSearchParams({
         from: from.toISOString(),
         to: to.toISOString(),
-        // A dose may be logged for a slot from before the medication was added.
+        // A dose may be logged for a slot from before the medication was added,
+        // or for one of an earlier day that is still open.
         earlierSlots: "true",
       });
       return apiGet<DayLedger>(
@@ -77,8 +79,11 @@ export function useIntakeDaySlots({
   takenAt,
   timeZone,
   chosenAt,
+  schedules,
 }: {
   medicationId: string | undefined;
+  /** The medication's plans, to tell fixed days from the last dose. */
+  schedules?: Parameters<typeof markFixedSlots>[1];
   /** The chosen time as an instant (ISO). */
   takenAt: string;
   /** The zone the open form holds, the one the time was typed in. */
@@ -88,7 +93,7 @@ export function useIntakeDaySlots({
 }): {
   status: DaySlotsStatus;
   slots: DaySlot[];
-  /** That dose while it is still open. */
+  /** That dose, as the ledger has it while it is open. */
   chosen: DaySlot | null;
 } {
   const { window, query } = useDayLedger(medicationId, takenAt, timeZone);
@@ -102,27 +107,34 @@ export function useIntakeDaySlots({
   const slots = useMemo(
     () =>
       query.data && window
-        ? slotsForTake(
-            openSlotsOf(query.data, window, takenAt),
-            window,
-            takenAt,
+        ? markFixedSlots(
+            slotsForTake(
+              openSlotsOf(query.data, window, takenAt),
+              window,
+              takenAt,
+            ),
+            schedules ?? [],
           )
         : NO_SLOTS,
-    [query.data, window, takenAt],
+    [query.data, window, takenAt, schedules],
   );
   const chosen = useMemo(() => {
-    if (!chosenAt || !own.query.data || !own.window) return null;
-    const at = new Date(chosenAt).getTime();
-    return (
+    if (!chosenAt) return null;
+    const instant = new Date(chosenAt);
+    const slot =
+      own.query.data &&
+      own.window &&
       openSlotsOf(own.query.data, own.window).find(
-        (slot) => slot.instant.getTime() === at,
-      ) ?? null
-    );
+        (open) => open.instant.getTime() === instant.getTime(),
+      );
+    // Not among the open doses, or not read: it is the one the person tapped
+    // all the same, never another. The server says when it is answered.
+    return slot || { slotHm: "", instant };
   }, [chosenAt, own.query.data, own.window]);
 
   const none = { slots: NO_SLOTS, chosen: null };
   if (!medicationId || !window) return { status: "ready", ...none };
-  if (query.isError) return { status: "error", ...none };
+  if (query.isError) return { status: "error", slots: NO_SLOTS, chosen };
   if (!query.data || (own.window && own.query.isLoading)) {
     return { status: "loading", ...none };
   }
