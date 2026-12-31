@@ -15,6 +15,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { carryDoses, MergeRace, planCarry, type MergeTx } from "./carry-doses";
 import { handOver } from "./hand-over";
 import { NOT_MERGED_AWAY } from "./not-merged";
+import { FACTS_SELECT, factsDiffer, looksLikeSame } from "./strength";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -94,6 +95,8 @@ interface MergeInput {
  * What can take over an Apple Health medication: an active medication of the
  * person's own whose doses are tracked. A record-only medication would drop
  * every dose the phone sends, and a one-time dose has no room for a second.
+ * One that stands for an Apple Health medication already takes no other: the
+ * phone's entry does not say which of the two a dose was for.
  */
 const TARGET_WHERE = {
   ...NOT_MERGED_AWAY,
@@ -101,6 +104,7 @@ const TARGET_WHERE = {
   active: true,
   trackIntake: true,
   oneShot: false,
+  merges: { none: {} },
 } satisfies Prisma.MedicationWhereInput;
 
 async function checkPair(
@@ -241,62 +245,49 @@ export async function mergeMedication(
   );
 }
 
-/** The words of a name without amounts, to compare two spellings of a drug. */
-function nameWords(name: string): string[] {
-  return name
-    .toLocaleLowerCase()
-    .split(/[^\p{L}]+/u)
-    .filter((word) => word.length >= 4);
-}
-
 export interface MergeCandidate {
   id: string;
   name: string;
   dose: string;
+  /** Its strength or form is not that of the Apple Health medication. */
+  differs: boolean;
 }
 
 /**
  * The medications an Apple Health one can stand for, by name, and the one the
- * picker opens on: the only one that shares a drug code or the first word of
- * the name. Null when none or several do.
+ * picker opens on: the only one with its drug code or its whole name
+ * (`looksLikeSame`). Null when none or several are.
  */
 export async function mergeCandidates(
   userId: string,
   medicationId: string,
-): Promise<{ candidates: MergeCandidate[]; suggestedId: string | null }> {
+): Promise<{
+  dose: string;
+  candidates: MergeCandidate[];
+  suggestedId: string | null;
+}> {
   const from = await prisma.medication.findFirst({
     where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
-    select: {
-      externalSource: true,
-      name: true,
-      rxNormCode: true,
-      atcCode: true,
-    },
+    select: { externalSource: true, ...FACTS_SELECT },
   });
   if (!from) throw new MergeRefused("notFound");
   if (from.externalSource !== "APPLE_HEALTH") {
-    return { candidates: [], suggestedId: null };
+    return { dose: from.dose, candidates: [], suggestedId: null };
   }
   const rows = await prisma.medication.findMany({
     where: { userId, ...TARGET_WHERE },
-    select: {
-      id: true,
-      name: true,
-      dose: true,
-      rxNormCode: true,
-      atcCode: true,
-    },
+    select: { id: true, ...FACTS_SELECT },
     orderBy: [{ name: "asc" }, { id: "asc" }],
   });
-  const first = nameWords(from.name)[0];
-  const alike = rows.filter(
-    (row) =>
-      (row.rxNormCode !== null && row.rxNormCode === from.rxNormCode) ||
-      (row.atcCode !== null && row.atcCode === from.atcCode) ||
-      (first !== undefined && nameWords(row.name)[0] === first),
-  );
+  const alike = rows.filter((row) => looksLikeSame(from, row));
   return {
-    candidates: rows.map(({ id, name, dose }) => ({ id, name, dose })),
+    dose: from.dose,
+    candidates: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      dose: row.dose,
+      differs: factsDiffer(from, row),
+    })),
     suggestedId: alike.length === 1 ? alike[0].id : null,
   };
 }

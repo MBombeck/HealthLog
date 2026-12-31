@@ -2394,7 +2394,7 @@
           "button": "Delete",
           "dialogTitle": "Delete {name}?",
           "dialogBody": "The medication, its schedules, intake history, side effects, API tokens, phase config and reminders will be removed permanently.",
-          "dialogBodyMerged": "The medication, {count, plural, one {the one merged into it} other {the # merged into it}} from Apple Health, its schedules, intake history, side effects, API tokens, phase config and reminders will be removed permanently.",
+          "dialogBodyMerged": "The medication, {name} merged into it from Apple Health, its schedules, intake history, side effects, API tokens, phase config and reminders will be removed permanently.",
           "toast": "Medication deleted"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "Same as one I already track",
       "placeholder": "Choose a medication",
+      "differs": "The strength or form is not the same. Merge them only if you are sure.",
       "confirm": "Merge",
       "keeps": "{name} stays, with its plan, supply and reminders. New intakes from Apple Health go there.",
       "moved": "{count, plural, one {# intake moves over} other {# intakes move over}}",
@@ -2979,7 +2980,6 @@
       "separate": "Separate from Apple Health",
       "separateTitle": "Separate {name}?",
       "separateBody": "{name} gets its plan and supply back, with {count, plural, one {# intake} other {# intakes}}.",
-      "separateStaying": "{count, plural, one {# newer intake} other {# newer intakes}} from Apple Health will stay with {name}.",
       "separateUntil": "Possible until {date}.",
       "separateConfirm": "Separate",
       "separatedToast": "Medications separated"

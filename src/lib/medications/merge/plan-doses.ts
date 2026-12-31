@@ -8,7 +8,8 @@
  * (`UNSCHEDULED_SAME_DOSE_MS`), a take is bound to its slot the way a synced
  * one is (`bindTake`), a slot held by another dose keeps it and this one is
  * recorded beside it (`extra-dose.ts`), and what a second record does to the
- * row on a slot is `decideDose` (`dose-rule.ts`).
+ * row on a slot is `decideDose` (`dose-rule.ts`). Two records that name
+ * different amounts or injection sites are two doses.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { decideDose } from "@/lib/medications/scheduling/dose-rule";
@@ -20,6 +21,8 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+
+import { detailsConflict } from "./strength";
 
 export type DoseRow = MedicationIntakeEvent;
 
@@ -50,7 +53,24 @@ export type DosePlan =
       onto: DoseRow;
       /** Whether the Apple Health id joins the row that has the dose. */
       attach: boolean;
+      /** What only this record knows about the take, for that row. */
+      fill: Pick<DoseRow, "doseTaken" | "injectionSite">;
     };
+
+/**
+ * The scheduled time a record names, if it does. The app sends an unscheduled
+ * dose with its own time as the scheduled one; that names no slot, unless it
+ * is the slot to the millisecond.
+ */
+export function namedTime(
+  takenAt: Date,
+  scheduledFor: Date | null,
+  slot: Date,
+): Date | null {
+  if (scheduledFor === null) return null;
+  const own = scheduledFor.getTime() === takenAt.getTime();
+  return own && scheduledFor.getTime() !== slot.getTime() ? null : scheduledFor;
+}
 
 /** A take or skip somebody recorded, or a take recorded automatically. */
 export function isRecordedDose(row: DoseRow): boolean {
@@ -90,13 +110,14 @@ class Held {
   }
 
   /** The nearest take recorded in HealthLog that is this dose. */
-  sameTake(takenAt: Date): DoseRow | null {
+  sameTake(takenAt: Date, row: DoseRow): DoseRow | null {
     let best: DoseRow | null = null;
     let bestGap = UNSCHEDULED_SAME_DOSE_MS;
     for (const take of this.takes) {
       const gap = Math.abs(take.takenAt!.getTime() - takenAt.getTime());
       if (gap > bestGap || this.matched.has(take.id)) continue;
       if (best && gap === bestGap) continue;
+      if (detailsConflict(take, row)) continue;
       best = take;
       bestGap = gap;
     }
@@ -145,14 +166,19 @@ function ontoSlot(
 }
 
 function join(row: DoseRow, onto: DoseRow, held: Held): DosePlan {
-  const attach =
-    row.externalId !== null &&
-    onto.externalId === null &&
-    row.takenAt !== null &&
-    holdsTake(onto) &&
-    !held.isMatched(onto);
+  const same = holdsTake(row) && holdsTake(onto) && !held.isMatched(onto);
   held.match(onto);
-  return { kind: "joined", row, onto, attach };
+  return {
+    kind: "joined",
+    row,
+    onto,
+    attach: same && row.externalId !== null && onto.externalId === null,
+    fill: {
+      doseTaken: same && onto.doseTaken === null ? row.doseTaken : null,
+      injectionSite:
+        same && onto.injectionSite === null ? row.injectionSite : null,
+    },
+  };
 }
 
 function planTake(
@@ -162,7 +188,7 @@ function planTake(
   held: Held,
   userTz: string,
 ): DosePlan {
-  const same = held.sameTake(takenAt);
+  const same = held.sameTake(takenAt, row);
   if (same) return join(row, same, held);
 
   const { slot, attributionSource } = binder.bindTake(
@@ -187,11 +213,13 @@ function planTake(
     canonicalSlot: slot,
     takenAt,
     externalId: row.externalId ?? row.id,
-    scheduledFor: row.scheduledFor,
+    scheduledFor: namedTime(takenAt, row.scheduledFor, slot),
     userTz,
   });
   if (holdsTake(there)) {
-    return another(there) ? standalone(row, held) : join(row, there, held);
+    return another(there) || detailsConflict(there, row)
+      ? standalone(row, held)
+      : join(row, there, held);
   }
   return decideDose(there, { outcome: "taken", fromAppleHealth: true }) ===
     "apply"

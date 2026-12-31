@@ -129,7 +129,13 @@ describe("planDoses", () => {
     });
     const skip = row({ skipped: true, scheduledFor: at("08:00") });
     expect(plan([skip], [taken])).toEqual([
-      { kind: "joined", row: skip, onto: taken, attach: false },
+      {
+        kind: "joined",
+        row: skip,
+        onto: taken,
+        attach: false,
+        fill: { doseTaken: null, injectionSite: null },
+      },
     ]);
   });
 

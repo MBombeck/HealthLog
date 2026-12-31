@@ -71,6 +71,10 @@ const MAY_MEET_HIDDEN: Record<string, { reads: number; reason: string }> = {
     reads: 1,
     reason: "after a dose write, whose medication the caller has resolved",
   },
+  "lib/medications/merge/carry-doses.ts": {
+    reads: 1,
+    reason: "the strengths of the two medications being merged",
+  },
   "lib/medications/scheduling/slot-upsert.ts": {
     reads: 1,
     reason: "a dose write, whose medication the caller has resolved",

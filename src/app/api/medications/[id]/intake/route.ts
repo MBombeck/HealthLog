@@ -87,7 +87,8 @@ async function postIntake(request: NextRequest, { params }: RouteParams) {
   const intakeSource = authMethod === "bearer" ? "API" : "WEB";
 
   // A phone may still hold the id of a merged Apple Health medication (#2247).
-  const id = await resolveMergeTarget(user.id, (await params).id);
+  const target = await resolveMergeTarget(user.id, (await params).id);
+  const id = target.medicationId;
   // Privacy gate through the shared helper. This is a dose write, so the
   // guard also refuses a record-only medication with
   // `medication.intake.notTracked` (iOS #116, item 15): its history stays,
@@ -146,7 +147,10 @@ async function postIntake(request: NextRequest, { params }: RouteParams) {
       ipAddress: getClientIp(request),
       originDeviceToken: request.headers.get("x-device-id"),
     },
-    parsed.data,
+    {
+      ...parsed.data,
+      doseTaken: parsed.data.doseTaken ?? target.impliedDose ?? undefined,
+    },
   );
   // `slotInstant` tells the device that recorded the dose which slot it
   // landed on. The silent intake sync is not sent back to that device: it

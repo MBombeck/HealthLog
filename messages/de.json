@@ -2394,7 +2394,7 @@
           "button": "Löschen",
           "dialogTitle": "{name} löschen?",
           "dialogBody": "Medikament, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
-          "dialogBodyMerged": "Medikament, {count, plural, one {das zusammengeführte Medikament} other {# zusammengeführte Medikamente}} aus Apple Health, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
+          "dialogBodyMerged": "Medikament, das zusammengeführte {name} aus Apple Health, Zeitpläne, Verlauf, Nebenwirkungen, API-Tokens, Phasen-Konfiguration und Erinnerungen werden unwiderruflich gelöscht.",
           "toast": "Medikament gelöscht"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "Ist eins, das ich schon erfasse",
       "placeholder": "Medikament wählen",
+      "differs": "Stärke oder Form ist nicht gleich. Führe sie nur zusammen, wenn du sicher bist.",
       "confirm": "Zusammenführen",
       "keeps": "{name} bleibt, mit Plan, Bestand und Erinnerungen. Neue Einnahmen aus Apple Health landen dort.",
       "moved": "{count, plural, one {# Einnahme zieht um} other {# Einnahmen ziehen um}}",
@@ -2979,7 +2980,6 @@
       "separate": "Von Apple Health trennen",
       "separateTitle": "{name} trennen?",
       "separateBody": "{name} bekommt Plan und Bestand zurück, mit {count, plural, one {# Einnahme} other {# Einnahmen}}.",
-      "separateStaying": "{count, plural, one {# neuere Einnahme aus Apple Health bleibt} other {# neuere Einnahmen aus Apple Health bleiben}} bei {name}.",
       "separateUntil": "Möglich bis {date}.",
       "separateConfirm": "Trennen",
       "separatedToast": "Medikamente getrennt"

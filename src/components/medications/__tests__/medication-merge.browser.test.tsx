@@ -12,17 +12,17 @@ import type { MergeView } from "@/lib/medications/merge/view";
 
 const PATH = "/api/medications/apple/merge";
 const EMPTY: MergeView = {
+  dose: "5 mg",
   candidates: [],
   suggestedId: null,
-  merged: [],
-  mergedCount: 0,
+  merged: null,
   preview: null,
 };
 const CANDIDATES: MergeView = {
   ...EMPTY,
   candidates: [
-    { id: "own", name: "Ramipril", dose: "5 mg" },
-    { id: "other", name: "Ibuprofen", dose: "400 mg" },
+    { id: "own", name: "Ramipril", dose: "5 mg", differs: false },
+    { id: "other", name: "Ibuprofen", dose: "400 mg", differs: true },
   ],
   suggestedId: "own",
 };
@@ -67,20 +67,17 @@ it("says what stays, moves and is kept once, and sends those counts", async () =
     .toEqual([{ into: "own", expected: { moved: 12, joined: 1 } }]);
 });
 
-it("separates after a confirmation that names what goes back and what stays", async () => {
+it("separates after a confirmation that names what goes back", async () => {
   const api = stubFetch()
     .on("GET", "/api/medications/own/merge", {
       data: {
         ...EMPTY,
-        merged: [
-          {
-            medicationId: "apple",
-            name: "Ramipril Apple",
-            separableUntil: "2027-01-30T12:00:00.000Z",
-            returning: 12,
-            staying: 2,
-          },
-        ],
+        merged: {
+          medicationId: "apple",
+          name: "Ramipril Apple",
+          separableUntil: "2027-01-30T12:00:00.000Z",
+          returning: 12,
+        },
       },
     })
     .on("DELETE", PATH, { data: { medicationId: "apple" } });
@@ -93,14 +90,51 @@ it("separates after a confirmation that names what goes back and what stays", as
   await expect
     .element(screen.getByText(/gets its plan and supply back, with 12 intakes/))
     .toBeVisible();
-  await expect
-    .element(
-      screen.getByText(/2 newer intakes from Apple Health will stay with/),
-    )
-    .toBeVisible();
   expect(api.calls("DELETE", PATH)).toHaveLength(0);
   await screen.getByRole("button", { name: "Separate", exact: true }).click();
   await expect.poll(() => api.calls("DELETE", PATH).length).toBe(1);
+});
+
+it("names both medications and says when they are not alike", async () => {
+  stubFetch().on("GET", PATH, {
+    data: { ...CANDIDATES, suggestedId: "own" },
+  });
+  const { screen } = await renderWithApp(
+    <MedicationMergeRows medication={{ id: "apple", name: "Ramipril 10" }} />,
+  );
+  await screen
+    .getByRole("button", { name: "Same as one I already track" })
+    .click();
+  await expect.element(screen.getByText("Ramipril 10, 5 mg")).toBeVisible();
+  expect(
+    document.querySelector("[data-slot=medication-merge-differs]"),
+  ).toBeNull();
+  await screen.getByRole("combobox").click();
+  await screen.getByRole("option", { name: /Ibuprofen/ }).click();
+  await expect
+    .element(screen.getByText(/The strength or form is not the same/))
+    .toBeVisible();
+});
+
+it("offers no separating once it is over", async () => {
+  const api = stubFetch().on("GET", "/api/medications/own/merge", {
+    data: {
+      ...EMPTY,
+      merged: {
+        medicationId: "apple",
+        name: "Ramipril Apple",
+        separableUntil: null,
+        returning: 0,
+      },
+    },
+  });
+  const { screen } = await renderWithApp(
+    <MedicationMergeRows medication={{ id: "own", name: "Ramipril" }} />,
+  );
+  await expect
+    .poll(() => api.calls("GET", "/api/medications/own/merge").length)
+    .toBe(1);
+  expect(screen.getByRole("button").elements()).toHaveLength(0);
 });
 
 it("shows nothing on a medication without either", async () => {
@@ -112,13 +146,20 @@ it("shows nothing on a medication without either", async () => {
   expect(screen.getByRole("button").elements()).toHaveLength(0);
 });
 
+const MERGED = {
+  medicationId: "apple",
+  name: "Ramipril Apple",
+  separableUntil: null,
+  returning: 0,
+};
 it.each([
-  [0, /^The medication, its schedules, /],
-  [1, /^The medication, the one merged into it from Apple Health, its /],
-])("says before deleting what goes with it (%i merged)", async (n, body) => {
-  const api = stubFetch().on("GET", PATH, {
-    data: { ...EMPTY, mergedCount: n },
-  });
+  [null, /^The medication, its schedules, /],
+  [
+    MERGED,
+    /^The medication, Ramipril Apple merged into it from Apple Health, its /,
+  ],
+])("says before deleting what goes with it (%#)", async (merged, body) => {
+  const api = stubFetch().on("GET", PATH, { data: { ...EMPTY, merged } });
   const { screen } = await renderWithApp(
     <DangerZoneBody
       medicationId="apple"

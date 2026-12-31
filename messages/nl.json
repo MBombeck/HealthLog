@@ -2394,7 +2394,7 @@
           "button": "Verwijderen",
           "dialogTitle": "{name} verwijderen?",
           "dialogBody": "Het medicijn, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
-          "dialogBodyMerged": "Het medicijn, {count, plural, one {het samengevoegde medicijn} other {de # samengevoegde medicijnen}} uit Apple Health, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
+          "dialogBodyMerged": "Het medicijn, het samengevoegde {name} uit Apple Health, de schema's, de innamegeschiedenis, bijwerkingen, API-tokens, faseninstellingen en herinneringen worden definitief verwijderd.",
           "toast": "Medicijn verwijderd"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "Is er een die ik al bijhoud",
       "placeholder": "Kies een medicijn",
+      "differs": "De sterkte of vorm is niet gelijk. Voeg ze alleen samen als je het zeker weet.",
       "confirm": "Samenvoegen",
       "keeps": "{name} blijft, met plan, voorraad en herinneringen. Nieuwe innames uit Apple Health komen daar terecht.",
       "moved": "{count, plural, one {# inname verhuist} other {# innames verhuizen}}",
@@ -2979,7 +2980,6 @@
       "separate": "Scheiden van Apple Health",
       "separateTitle": "{name} scheiden?",
       "separateBody": "{name} krijgt plan en voorraad terug, met {count, plural, one {# inname} other {# innames}}.",
-      "separateStaying": "{count, plural, one {# nieuwere inname uit Apple Health blijft} other {# nieuwere innames uit Apple Health blijven}} bij {name}.",
       "separateUntil": "Mogelijk tot {date}.",
       "separateConfirm": "Scheiden",
       "separatedToast": "Medicijnen gescheiden"

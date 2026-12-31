@@ -76,6 +76,12 @@ export function MedicationMergeSheet({
   });
   const preview = data?.preview;
 
+  /** Name and dose; the app sends "—" for a dose Apple Health lacks. */
+  const described = (name: string, dose: string) =>
+    [name, /[\p{L}\p{N}]/u.test(dose) && formatDose(dose, t, locale)]
+      .filter(Boolean)
+      .join(", ");
+
   async function merge() {
     if (!preview) return;
     setBusy(true);
@@ -118,6 +124,12 @@ export function MedicationMergeSheet({
       }
     >
       <div className="space-y-4" data-slot="medication-merge-sheet">
+        <div className="space-y-2 text-sm">
+          <p className="font-medium">{t("medications.sourceAppleHealth")}</p>
+          <p data-slot="medication-merge-from">
+            {described(medication.name, view.dose)}
+          </p>
+        </div>
         <FieldGroup
           label={t("medications.detail.settingsTab.rows.medication")}
           htmlFor="medication-merge-into"
@@ -132,9 +144,7 @@ export function MedicationMergeSheet({
             <SelectContent>
               {view.candidates.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
-                  {[c.name, formatDose(c.dose, t, locale)]
-                    .filter(Boolean)
-                    .join(", ")}
+                  {described(c.name, c.dose)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -146,28 +156,39 @@ export function MedicationMergeSheet({
             {refusalText(error, t) ?? t("common.loadFailed")}
           </p>
         )}
-        {preview && kept && (
-          <ul
-            className="list-disc space-y-1 ps-5 text-sm"
-            data-slot="medication-merge-preview"
-          >
-            <li>{t("medications.merge.keeps", { name: kept.name })}</li>
-            <li>{t("medications.merge.moved", { count: preview.moved })}</li>
-            {preview.joined > 0 && (
+        {/* Read out once picked: what "Merge" would do. */}
+        <div role="status" className="space-y-4">
+          {kept?.differs && (
+            <p
+              className="text-warning text-sm"
+              data-slot="medication-merge-differs"
+            >
+              {t("medications.merge.differs")}
+            </p>
+          )}
+          {preview && kept && (
+            <ul
+              className="list-disc space-y-1 ps-5 text-sm"
+              data-slot="medication-merge-preview"
+            >
+              <li>{t("medications.merge.keeps", { name: kept.name })}</li>
+              <li>{t("medications.merge.moved", { count: preview.moved })}</li>
+              {preview.joined > 0 && (
+                <li>
+                  {t("medications.merge.joined", { count: preview.joined })}
+                </li>
+              )}
+              {preview.setsAside && (
+                <li>
+                  {t("medications.merge.setsAside", { name: medication.name })}
+                </li>
+              )}
               <li>
-                {t("medications.merge.joined", { count: preview.joined })}
+                {t("medications.merge.undo", { days: preview.separableDays })}
               </li>
-            )}
-            {preview.setsAside && (
-              <li>
-                {t("medications.merge.setsAside", { name: medication.name })}
-              </li>
-            )}
-            <li>
-              {t("medications.merge.undo", { days: preview.separableDays })}
-            </li>
-          </ul>
-        )}
+            </ul>
+          )}
+        </div>
       </div>
     </ResponsiveSheet>
   );

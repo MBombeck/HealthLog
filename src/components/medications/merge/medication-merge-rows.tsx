@@ -24,7 +24,7 @@ import { invalidateMedicationReads, queryKeys } from "@/lib/query-keys";
 
 import { MedicationMergeSheet } from "./medication-merge-sheet";
 
-type Merged = MergeView["merged"][number];
+type Merged = NonNullable<MergeView["merged"]> & { separableUntil: string };
 
 /** One read for the rows and for the delete dialog beside them. */
 export function useMedicationMerge(medicationId: string) {
@@ -43,9 +43,10 @@ export function MedicationMergeRows({
 }) {
   const { t } = useTranslations();
   const [open, setOpen] = useState(false);
-  const [separating, setSeparating] = useState<Merged | null>(null);
+  const [separating, setSeparating] = useState(false);
   const { data } = useMedicationMerge(medication.id);
   if (!data) return null;
+  const { merged } = data;
 
   return (
     <>
@@ -57,16 +58,15 @@ export function MedicationMergeRows({
           onSelect={() => setOpen(true)}
         />
       )}
-      {data.merged.map((merged) => (
+      {merged?.separableUntil && (
         <ListItem
-          key={merged.medicationId}
           className={className}
           data-slot="medication-separate-row"
           title={t("medications.merge.separate")}
           meta={merged.name}
-          onSelect={() => setSeparating(merged)}
+          onSelect={() => setSeparating(true)}
         />
-      ))}
+      )}
       {open && (
         <MedicationMergeSheet
           medication={medication}
@@ -74,11 +74,10 @@ export function MedicationMergeRows({
           onClose={() => setOpen(false)}
         />
       )}
-      {separating && (
+      {separating && merged?.separableUntil && (
         <SeparateDialog
-          merged={separating}
-          keptName={medication.name}
-          onClose={() => setSeparating(null)}
+          merged={{ ...merged, separableUntil: merged.separableUntil }}
+          onClose={() => setSeparating(false)}
         />
       )}
     </>
@@ -87,11 +86,9 @@ export function MedicationMergeRows({
 
 function SeparateDialog({
   merged,
-  keptName,
   onClose,
 }: {
   merged: Merged;
-  keptName: string;
   onClose: () => void;
 }) {
   const { t } = useTranslations();
@@ -119,14 +116,6 @@ function SeparateDialog({
       name: merged.name,
       count: merged.returning,
     }),
-    ...(merged.staying > 0
-      ? [
-          t("medications.merge.separateStaying", {
-            name: keptName,
-            count: merged.staying,
-          }),
-        ]
-      : []),
     t("medications.merge.separateUntil", {
       date: fmt.date(new Date(merged.separableUntil)),
     }),

@@ -3,10 +3,11 @@ import type { MergeCandidate, MergePreview } from "./merge";
 import type { MergedMedication } from "./separate";
 
 export interface MergeView {
+  /** The medication's own dose, to read beside the one picked. */
+  dose: string;
   candidates: MergeCandidate[];
   suggestedId: string | null;
-  merged: MergedMedication[];
-  /** All of them, also past separating: deleting this one deletes them. */
-  mergedCount: number;
+  /** Deleting this medication deletes it too, separable or not. */
+  merged: MergedMedication | null;
   preview: MergePreview | null;
 }

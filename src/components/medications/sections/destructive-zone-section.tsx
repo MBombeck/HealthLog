@@ -300,7 +300,7 @@ export function DangerZoneBody({
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const mergedCount = useMedicationMerge(medicationId).data?.mergedCount ?? 0;
+  const merged = useMedicationMerge(medicationId).data?.merged;
 
   const [purgeDialogOpen, setPurgeDialogOpen] = useState(false);
   const [tier3aBusy, setTier3aBusy] = useState(false);
@@ -446,9 +446,9 @@ export function DangerZoneBody({
           name: medicationName,
         })}
         body={
-          mergedCount > 0
+          merged
             ? t("medications.detail.zone.delete.dialogBodyMerged", {
-                count: mergedCount,
+                name: merged.name,
               })
             : t("medications.detail.zone.delete.dialogBody")
         }

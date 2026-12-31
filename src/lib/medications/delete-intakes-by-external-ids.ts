@@ -32,6 +32,7 @@ import { restoreForIntake } from "@/lib/medications/inventory/consumption";
 import { reconcileOneShotState } from "@/lib/medications/lifecycle";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
+import { noteHealthDeletions } from "@/lib/medications/merge/sent-doses";
 import { outlivesHealth } from "@/lib/medications/scheduling/dose-rule";
 import {
   slotLockKey,
@@ -46,6 +47,7 @@ export async function deleteAppleHealthIntakes(
   originDeviceToken: string | null,
 ): Promise<number> {
   if (externalIds.length === 0) return 0;
+  await noteHealthDeletions(user.id, externalIds);
   const events = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId: user.id,

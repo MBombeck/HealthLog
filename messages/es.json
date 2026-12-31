@@ -2394,7 +2394,7 @@
           "button": "Eliminar",
           "dialogTitle": "¿Eliminar {name}?",
           "dialogBody": "El medicamento, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
-          "dialogBodyMerged": "El medicamento, {count, plural, one {el combinado} other {los # combinados}} de Apple Health, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
+          "dialogBodyMerged": "El medicamento, {name} combinado desde Apple Health, sus horarios, el historial de tomas, los efectos secundarios, los tokens de API, la configuración de fases y los recordatorios se eliminarán de forma permanente.",
           "toast": "Medicamento eliminado"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "Es uno que ya registro",
       "placeholder": "Elige un medicamento",
+      "differs": "La dosis o la forma no coincide. Combínalos solo si no tienes dudas.",
       "confirm": "Combinar",
       "keeps": "{name} se mantiene, con su plan, sus existencias y sus recordatorios. Las nuevas tomas de Apple Health se guardan ahí.",
       "moved": "{count, plural, one {# toma se traslada} other {# tomas se trasladan}}",
@@ -2979,7 +2980,6 @@
       "separate": "Separar de Apple Health",
       "separateTitle": "¿Separar {name}?",
       "separateBody": "{name} recupera su plan y sus existencias, con {count, plural, one {# toma} other {# tomas}}.",
-      "separateStaying": "{count, plural, one {# toma más reciente de Apple Health se queda} other {# tomas más recientes de Apple Health se quedan}} en {name}.",
       "separateUntil": "Posible hasta el {date}.",
       "separateConfirm": "Separar",
       "separatedToast": "Medicamentos separados"

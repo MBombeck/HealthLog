@@ -2394,7 +2394,7 @@
           "button": "删除",
           "dialogTitle": "删除 {name}？",
           "dialogBody": "该药物、其计划、服药历史、副作用、API 令牌、阶段配置和提醒都将被永久移除。",
-          "dialogBodyMerged": "该药物、已合并的{count, plural, other {# 种}} Apple Health 药物、其计划、服药历史、副作用、API 令牌、阶段配置和提醒都将被永久移除。",
+          "dialogBodyMerged": "该药物、已合并的 Apple Health 药物{name}、其计划、服药历史、副作用、API 令牌、阶段配置和提醒都将被永久移除。",
           "toast": "药物已删除"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "这是我已在记录的药物",
       "placeholder": "选择药物",
+      "differs": "规格或剂型不同。请确认无误后再合并。",
       "confirm": "合并",
       "keeps": "保留{name}及其方案、库存和提醒。Apple Health 的新服药记录会存到这里。",
       "moved": "{count, plural, other {#条服药记录}}将移入",
@@ -2979,7 +2980,6 @@
       "separate": "与 Apple Health 分开",
       "separateTitle": "分开{name}？",
       "separateBody": "{name}将恢复其方案和库存，以及{count, plural, other {#条服药记录}}。",
-      "separateStaying": "来自 Apple Health 的{count, plural, other {#条较新的服药记录}}会留在{name}。",
       "separateUntil": "{date}前可操作。",
       "separateConfirm": "分开",
       "separatedToast": "药物已分开"

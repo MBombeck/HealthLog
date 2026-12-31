@@ -36,7 +36,7 @@ import {
   previewMerge,
 } from "@/lib/medications/merge/merge";
 import {
-  mergesInto,
+  mergedInto,
   separateMedication,
 } from "@/lib/medications/merge/separate";
 import {
@@ -79,11 +79,10 @@ export const GET = apiHandler(
     if (!query.success) return returnAllZodIssues(query.error, 422);
     const { into } = query.data;
     try {
-      const { candidates, suggestedId } = await mergeCandidates(user.id, id);
+      const picker = await mergeCandidates(user.id, id);
       return apiSuccess({
-        candidates,
-        suggestedId,
-        ...(await mergesInto(user.id, id)),
+        ...picker,
+        merged: await mergedInto(user.id, id),
         preview: into
           ? await previewMerge({ user, fromId: id, intoId: into })
           : null,

@@ -141,10 +141,13 @@ async function answer<T = Record<string, unknown>>(res: Response) {
 }
 
 interface View {
-  candidates: { id: string }[];
+  candidates: { id: string; differs: boolean }[];
   suggestedId: string | null;
-  merged: { medicationId: string; returning: number; staying: number }[];
-  mergedCount: number;
+  merged: {
+    medicationId: string;
+    separableUntil: string | null;
+    returning: number;
+  } | null;
   preview: { moved: number; joined: number; setsAside: boolean } | null;
 }
 async function view(id: string, into?: string) {
@@ -628,13 +631,10 @@ describe("separating", () => {
     });
     const before = await state();
     await merge(apple, own);
-    expect((await view(own)).data.merged).toEqual([
-      expect.objectContaining({
-        medicationId: apple,
-        returning: 2,
-        staying: 0,
-      }),
-    ]);
+    expect((await view(own)).data.merged).toMatchObject({
+      medicationId: apple,
+      returning: 2,
+    });
     expect((await separate(apple)).status).toBe(200);
     expect(await state()).toEqual(before);
     expect((await separate(apple)).status).toBe(404);
@@ -657,6 +657,8 @@ describe("separating", () => {
     expect(await takes(own)).toEqual([[ago(2, "08:00").toISOString(), null]]);
     expect((await takes(apple)).map(([, id]) => id)).toEqual(["d-2", "d-1"]);
     expect(await stock(own)).toBe(STOCK - 1);
+    // The Apple Health one draws them from its own pack.
+    expect(await stock(apple)).toBe(STOCK - 2);
   });
 
   it("carries a correction back and leaves a deleted dose deleted", async () => {
@@ -728,9 +730,264 @@ describe("separating", () => {
     await prisma().medicationMerge.updateMany({
       data: { mergedAt: new Date(Date.now() - 31 * DAY_MS) },
     });
-    expect((await view(own)).data.merged).toEqual([]);
+    expect((await view(own)).data.merged).toMatchObject({
+      medicationId: apple,
+      separableUntil: null,
+    });
     expect((await separate(apple)).status).toBe(404);
     expect(await listed()).toEqual([own]);
+  });
+});
+
+/** As the app sends it: an unscheduled dose names its own time. */
+const sent = (
+  medicationId: string,
+  externalId: string,
+  at: Date,
+  over: Record<string, unknown> = {},
+) => ({
+  ...hk(medicationId, externalId, at),
+  scheduledFor: at.toISOString(),
+  ...over,
+});
+const skip = { takenAt: undefined, skipped: true };
+const details = async (id: string) =>
+  (await live(id)).map((r) => [r.externalId, r.doseTaken, r.injectionSite]);
+
+/** Every column of the live doses and the packs, but the sync counters. */
+async function rows(...ids: string[]) {
+  const where = { medicationId: { in: ids } };
+  const plain = (list: object[]) =>
+    list.map((row) => ({ ...row, updatedAt: null, syncVersion: null }));
+  return {
+    doses: plain(
+      await prisma().medicationIntakeEvent.findMany({
+        where: { ...where, deletedAt: null },
+        orderBy: { id: "asc" },
+      }),
+    ),
+    packs: plain(
+      await prisma().medicationInventoryItem.findMany({
+        where,
+        orderBy: { id: "asc" },
+      }),
+    ),
+  };
+}
+
+describe("the amount of a dose", () => {
+  it("stays what it was under a medication of another strength", async () => {
+    const { own, apple } = await pair();
+    await prisma().medication.update({
+      where: { id: own },
+      data: { dose: "10 mg" },
+    });
+    const token = await endpointToken(apple);
+    await sync([sent(apple, "d-3", ago(3, "08:10"))]);
+    const before = await rows(own, apple);
+    expect((await view(apple)).data).toMatchObject({
+      suggestedId: null,
+      candidates: [{ id: own, differs: true }],
+    });
+    await merge(apple, own);
+    await sync([sent(own, "d-2", ago(2, "08:10"))]);
+    expect(await details(own)).toEqual([
+      ["d-3", "5 mg", null],
+      ["d-2", "5 mg", null],
+    ]);
+    await deleteInHealth(["d-2"]);
+    await separate(apple);
+    expect(await rows(own, apple)).toEqual(before);
+
+    await merge(apple, own);
+    await take(apple, ago(1, "08:00"));
+    expect((await details(own)).at(-1)).toEqual([null, "5 mg", null]);
+    const pressed = await ingest(token, "Ramipril 5 mg", "key-strength");
+    expect(pressed.status, JSON.stringify(pressed)).toBe(201);
+    expect((await details(own)).at(-1)).toEqual([null, "5 mg", null]);
+  });
+
+  it("known to one side only is kept, and taken out again", async () => {
+    const { own, apple } = await pair();
+    await take(own, ago(5, "08:00"));
+    await sync([
+      sent(apple, "d-5", ago(5, "08:04"), { doseTaken: "2 mg" }),
+      sent(apple, "d-4", ago(4, "08:04"), { doseTaken: "3 mg" }),
+    ]);
+    await prisma().medicationIntakeEvent.updateMany({
+      where: { externalId: { in: ["d-5", "d-4"] } },
+      data: { injectionSite: "ABDOMEN_LEFT" },
+    });
+    const before = await rows(own, apple);
+    expect(await merge(apple, own)).toEqual({ moved: 1, joined: 1 });
+    expect(await details(own)).toEqual([
+      ["d-5", "2 mg", "ABDOMEN_LEFT"],
+      ["d-4", "3 mg", "ABDOMEN_LEFT"],
+    ]);
+    await separate(apple);
+    expect(await rows(own, apple)).toEqual(before);
+  });
+
+  it("known to the phone only is kept for a dose sent later", async () => {
+    const { own, apple } = await pair();
+    await merge(apple, own);
+    await take(own, ago(2, "08:01"));
+    await sync([
+      sent(own, "d-2", ago(2, "08:00"), { doseTaken: "2 tablets" }),
+      sent(own, "d-1", ago(1, "08:00"), { doseTaken: "3 tablets" }),
+    ]);
+    await take(own, ago(1, "08:01"));
+    expect(await details(own)).toEqual([
+      ["d-2", "2 tablets", null],
+      ["d-1", "3 tablets", null],
+    ]);
+    await separate(apple);
+    expect(await details(apple)).toEqual([
+      ["d-2", "2 tablets", null],
+      ["d-1", "3 tablets", null],
+    ]);
+    expect((await details(own))[0]).toEqual([null, null, null]);
+  });
+
+  it.each([false, true])(
+    "that differs makes two doses (after the merge: %s)",
+    async (after) => {
+      const { own, apple } = await pair({ asNeeded: true });
+      if (after) await merge(apple, own);
+      await take(own, ago(2, "08:00"));
+      await prisma().medicationIntakeEvent.updateMany({
+        where: { medicationId: own },
+        data: { doseTaken: "1 tablet" },
+      });
+      await sync([
+        sent(apple, "d-2", ago(2, "08:03"), { doseTaken: "2 tablets" }),
+      ]);
+      if (!after) {
+        expect(await merge(apple, own)).toEqual({ moved: 1, joined: 0 });
+      }
+      expect(await details(own)).toEqual([
+        [null, "1 tablet", null],
+        ["d-2", "2 tablets", null],
+      ]);
+    },
+  );
+});
+
+describe("two records of Apple Health", () => {
+  it("minutes apart stay two, before and after the merge", async () => {
+    const { own, apple } = await pair();
+    const both = [ago(2, "07:52"), ago(2, "08:01")] as const;
+    await merge(apple, own);
+    await sync([sent(own, "a", both[0])]);
+    await sync([sent(own, "b", both[1])]);
+    expect((await takes(own)).map(([, id]) => id)).toEqual(["a", "b"]);
+    await separate(apple);
+    expect(await takes(apple)).toEqual([
+      [both[0].toISOString(), "a"],
+      [both[1].toISOString(), "b"],
+    ]);
+    expect(await merge(apple, own)).toEqual({ moved: 2, joined: 0 });
+  });
+
+  it("for one scheduled time are one dose, edited", async () => {
+    const { own, apple } = await pair();
+    await merge(apple, own);
+    const at8 = { scheduledFor: ago(2, "08:00").toISOString() };
+    await sync([sent(own, "a", ago(2, "08:10"), at8)]);
+    await sync([sent(own, "b", ago(2, "08:20"), at8)]);
+    expect(await takes(own)).toEqual([[ago(2, "08:20").toISOString(), "b"]]);
+    await deleteInHealth(["a"]);
+    await separate(apple);
+    expect(await takes(apple)).toEqual([[ago(2, "08:20").toISOString(), "b"]]);
+    expect(await stock(own)).toBe(STOCK);
+    expect(await stock(apple)).toBe(STOCK - 1);
+  });
+
+  it("of two medications never meet: the second has to choose another", async () => {
+    const { own, apple } = await pair();
+    const second = await addMedication(USER, {
+      name: "Ramipril",
+      apple: "hk-2",
+    });
+    await merge(apple, own);
+    expect((await view(second)).data).toMatchObject({
+      candidates: [],
+      suggestedId: null,
+    });
+    expect(await postMerge(second, own, { moved: 0, joined: 0 })).toMatchObject(
+      { status: 422, code: "medications.merge.target" },
+    );
+    await separate(apple);
+    await merge(second, own);
+  });
+});
+
+describe("what separating settles", () => {
+  it("gives the stock of a dose back that was deleted or skipped meanwhile", async () => {
+    const { own, apple } = await pair();
+    await sync([
+      sent(apple, "d-3", ago(3, "08:04")),
+      sent(apple, "d-2", ago(2, "08:04")),
+      sent(apple, "d-1", ago(1, "08:04")),
+    ]);
+    expect(await stock(apple)).toBe(STOCK - 3);
+    await merge(apple, own);
+    const route =
+      await import("@/app/api/medications/[id]/intake/[eventId]/route");
+    const [first, , last] = await live(own);
+    for (const [row, method, body] of [
+      [first!, "DELETE", undefined],
+      [last!, "PUT", { skipped: true, takenAt: null }],
+    ] as const) {
+      const res = await route[method](
+        request(method, `/api/medications/${own}/intake/${row.id}`, body),
+        { params: Promise.resolve({ id: own, eventId: row.id }) },
+      );
+      expect(res.status, await res.clone().text()).toBe(200);
+    }
+    await deleteInHealth(["d-2"]);
+    await separate(apple);
+    expect((await live(apple)).map((r) => [r.externalId, r.skipped])).toEqual([
+      ["d-1", true],
+    ]);
+    expect(await stock(apple)).toBe(STOCK);
+    expect(await stock(own)).toBe(STOCK);
+  });
+
+  it("leaves a joined skip deleted that was deleted in Health", async () => {
+    const { own, apple } = await pair();
+    await take(own, ago(2, "08:15"));
+    const at8 = { ...skip, scheduledFor: ago(2, "08:00").toISOString() };
+    await sync([sent(apple, "s-2", ago(2, "08:00"), at8)]);
+    await merge(apple, own);
+    await deleteInHealth(["s-2"]);
+    await separate(apple);
+    expect(await live(apple)).toEqual([]);
+    expect(await takes(own)).toEqual([[ago(2, "08:15").toISOString(), null]]);
+  });
+
+  it("gives back what the medication that stays did not store", async () => {
+    const { own, apple } = await pair();
+    await merge(apple, own);
+    await take(own, ago(2, "08:05"));
+    const at8 = { ...skip, scheduledFor: ago(2, "08:00").toISOString() };
+    expect(await sync([sent(own, "s-2", ago(2, "08:00"), at8)])).toEqual([
+      "duplicate",
+    ]);
+    await prisma().medication.update({
+      where: { id: own },
+      data: { trackIntake: false },
+    });
+    expect(await sync([sent(own, "d-1", ago(1, "08:00"))])).toEqual([
+      "intake_not_tracked",
+    ]);
+    await separate(apple);
+    expect(
+      (await live(apple)).map((r) => [r.externalId, r.skipped]).sort(),
+    ).toEqual([
+      ["d-1", false],
+      ["s-2", true],
+    ]);
   });
 });
 
@@ -738,16 +995,16 @@ describe("the medication that stays is deleted", () => {
   it("takes the merged one with it, also when it can no longer be separated", async () => {
     const { own, apple } = await pair();
     const token = await endpointToken(apple);
-    expect((await view(own)).data.mergedCount).toBe(0);
+    expect((await view(own)).data.merged).toBeNull();
     await merge(apple, own);
     await prisma().medicationMerge.update({
       where: { medicationId: apple },
       data: { mergedAt: ago(40, "08:00") },
     });
     // What the delete dialog says goes with it.
-    expect((await view(own)).data).toMatchObject({
-      merged: [],
-      mergedCount: 1,
+    expect((await view(own)).data.merged).toMatchObject({
+      name: "Ramipril 5 mg",
+      separableUntil: null,
     });
     const { DELETE } = await import("@/app/api/medications/[id]/route");
     const res = await DELETE(

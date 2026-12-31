@@ -40,9 +40,9 @@ import {
 import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import {
   loadMergeTargets,
-  settleMergedBatch,
   type MergeTargets,
 } from "@/lib/medications/merge/targets";
+import { settleMergedBatch } from "@/lib/medications/merge/sent-doses";
 import {
   deletedInHealthLog,
   type TombstoneOrigin,
@@ -373,6 +373,7 @@ export async function ingestBulkIntake(
   const entries = input.entries.map((entry) => ({
     ...entry,
     medicationId: targets.resolve(entry.medicationId),
+    impliedDose: targets.impliedDose(entry),
   }));
 
   // Up-front ownership check — the user can only POST intake events
@@ -426,8 +427,8 @@ export async function ingestBulkIntake(
   let failure: { cause: unknown } | null = null;
   for (let i = 0; i < entries.length && !failure; i++) {
     try {
-      const { medicationId } = entries[i]!;
-      const entry = { ...withReplayKey(input, i), medicationId };
+      const { medicationId, impliedDose } = entries[i]!;
+      const entry = { ...withReplayKey(input, i), medicationId, impliedDose };
       await ingestEntry(ctx, state, entry, i);
     } catch (cause: unknown) {
       failure = { cause };

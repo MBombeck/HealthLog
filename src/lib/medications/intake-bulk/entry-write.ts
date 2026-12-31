@@ -14,6 +14,7 @@ import {
   applyCanonicalSlotWrite,
   mayConvergeOntoSuppliedSlot,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { anotherMergedDose } from "@/lib/medications/merge/sent-doses";
 import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
 import type { BatchState, BulkIntakeEntry } from "./batch-state";
 import type { EntryAttribution } from "./entry-attribution";
@@ -32,6 +33,10 @@ export interface EntryWrite {
   mergeTarget: boolean;
 }
 
+/** The amount a taken entry documents. */
+const takenAmount = (entry: BulkIntakeEntry): string | null =>
+  (!entry.skipped && (entry.doseTaken || entry.impliedDose)) || null;
+
 /**
  * Converge onto the one slot row through the shared upsert: H1
  * deterministic selection, C2 no-downgrade guard, and a C1 race-safe create
@@ -44,6 +49,7 @@ async function writeOntoSlot(
   canonicalSlot: Date,
 ): Promise<Date> {
   const { user, entry, index: i, isExplicitTaken, isExplicitSkip } = write;
+  const { externalId } = entry;
   const applied = await applyCanonicalSlotWrite({
     client: prisma,
     userId: user.id,
@@ -60,19 +66,29 @@ async function writeOntoSlot(
     injectionSite: write.resolvedInjectionSite,
     attributionSource: write.attribution.attributionSource,
     // Dose override only documents a consumed dose.
-    doseTaken: (!entry.skipped && entry.doseTaken) || null,
+    doseTaken: takenAmount(entry),
     // External dose-event UUID rides onto the landed row.
     externalId: entry.externalId ?? null,
     takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
     // A take of another writer may have landed since the slot was chosen.
-    ...(entry.externalId !== undefined &&
-      isExplicitTaken && {
+    ...(externalId !== undefined &&
+      isExplicitTaken &&
+      !write.mergeTarget && {
         isAnotherDose: anotherDoseThan({
           canonicalSlot,
           takenAt: entry.takenAt as Date,
-          externalId: entry.externalId,
+          externalId,
           scheduledFor: entry.scheduledFor ?? null,
           userTz: user.timezone,
+        }),
+      }),
+    ...(externalId !== undefined &&
+      write.mergeTarget && {
+        isAnotherDose: await anotherMergedDose({
+          userId: user.id,
+          userTz: user.timezone,
+          slot: canonicalSlot,
+          entry: { ...entry, externalId },
         }),
       }),
   });
@@ -168,7 +184,7 @@ async function insertStandalone(
       injectionSite: resolvedInjectionSite,
     }),
     // Dose override only on a taken entry carrying one.
-    ...(!entry.skipped && entry.doseTaken && { doseTaken: entry.doseTaken }),
+    doseTaken: takenAmount(entry),
   });
   state.inserted += 1;
   // On no slot: the row is anchored on its own instant.
@@ -240,6 +256,8 @@ export async function writeEntry(
       medicationId: entry.medicationId,
       takenAt: entry.takenAt as Date,
       externalId: entry.externalId,
+      doseTaken: entry.doseTaken,
+      injectionSite: entry.injectionSite,
     });
     if (same) {
       state.updated += 1;

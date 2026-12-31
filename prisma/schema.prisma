@@ -3757,7 +3757,8 @@ model MedicationMerge {
   user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   doses      MedicationMergeDose[]
 
-  @@index([intoId])
+  /// One at a time, so a dose sent for `into` says which medication it was for.
+  @@unique([intoId])
   @@index([userId])
   @@map("medication_merges")
 }
@@ -3774,15 +3775,24 @@ model MedicationMergeDose {
   kind         String
   /// The row under the hidden medication; null for `arrived`.
   originalId   String?   @map("original_id")
-  /// The row that carries the dose now.
-  doseId       String    @map("dose_id")
+  /// The row that carries the dose now; null for one the other medication
+  /// refused, being kept for its history only.
+  doseId       String?   @map("dose_id")
   /// An open, missed, skipped or automatic row the dose took the place of.
   replacedId   String?   @map("replaced_id")
   externalId   String?   @map("external_id")
   /// What the phone sent, for `arrived`.
-  takenAt      DateTime? @map("taken_at")
-  scheduledFor DateTime? @map("scheduled_for")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  takenAt       DateTime?      @map("taken_at")
+  scheduledFor  DateTime?      @map("scheduled_for")
+  doseTaken     String?        @map("dose_taken")
+  injectionSite InjectionSite? @map("injection_site")
+  /// What the merge wrote into an empty field of the row in `doseId`; taken
+  /// out again when the merge is.
+  filledDose    String?        @map("filled_dose")
+  filledSite    InjectionSite? @map("filled_site")
+  /// The phone reported the record deleted in Apple Health.
+  healthDeletedAt DateTime? @map("health_deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
 
   merge MedicationMerge @relation(fields: [medicationId], references: [medicationId], onDelete: Cascade)
 

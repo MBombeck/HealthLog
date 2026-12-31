@@ -35,7 +35,7 @@ BEGIN
             FOREIGN KEY ("user_id") REFERENCES "users"("id")
             ON DELETE CASCADE ON UPDATE CASCADE
     );
-    CREATE INDEX IF NOT EXISTS "medication_merges_into_id_idx"
+    CREATE UNIQUE INDEX IF NOT EXISTS "medication_merges_into_id_key"
         ON "medication_merges"("into_id");
     CREATE INDEX IF NOT EXISTS "medication_merges_user_id_idx"
         ON "medication_merges"("user_id");
@@ -45,11 +45,16 @@ BEGIN
         "medication_id" TEXT NOT NULL,
         "kind" TEXT NOT NULL,
         "original_id" TEXT,
-        "dose_id" TEXT NOT NULL,
+        "dose_id" TEXT,
         "replaced_id" TEXT,
         "external_id" TEXT,
         "taken_at" TIMESTAMP(3),
         "scheduled_for" TIMESTAMP(3),
+        "dose_taken" TEXT,
+        "injection_site" "injection_site",
+        "filled_dose" TEXT,
+        "filled_site" "injection_site",
+        "health_deleted_at" TIMESTAMP(3),
         "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
         CONSTRAINT "medication_merge_doses_pkey" PRIMARY KEY ("id"),

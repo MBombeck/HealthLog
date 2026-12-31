@@ -21,6 +21,11 @@ export interface BulkIntakeEntry {
   injectionSite?: InjectionSiteValue;
   forceSlotInstant?: Date;
   doseTaken?: string;
+  /**
+   * What a dose without an amount was, when its medication is merged into one
+   * of another strength (#2247). Set by the server, never by the client.
+   */
+  impliedDose?: string;
   source?: "APPLE_HEALTH";
   externalId?: string;
 }

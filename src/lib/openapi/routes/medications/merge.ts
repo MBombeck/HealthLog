@@ -36,35 +36,40 @@ const mergePreview = z
   .meta({ id: "MedicationMergePreview" });
 
 const mergeView = z.object({
+  dose: z.string().describe("The medication's own dose."),
   candidates: z
-    .array(z.object({ id: z.string(), name: z.string(), dose: z.string() }))
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        dose: z.string(),
+        differs: z
+          .boolean()
+          .describe("Its strength or form is known to be another one."),
+      }),
+    )
     .describe(
-      "What this Apple Health medication can be merged into: the person's own active medications with tracked intake. Empty for any other medication.",
+      "What this Apple Health medication can be merged into: the person's own active medications with tracked intake that no other one is merged into. Empty for any other medication.",
     ),
   suggestedId: z
     .string()
     .nullable()
     .describe(
-      "The one candidate that shares a drug code or the name, to open the choice on. Never merged without the person.",
+      "The one candidate with the same drug code or the same whole name, and no other code, strength or form, to open the choice on. Never merged without the person.",
     ),
   merged: z
-    .array(
-      z.object({
-        medicationId: z.string(),
-        name: z.string(),
-        separableUntil: isoDateTime(),
-        returning: count().describe("Doses it gets back when separated."),
-        staying: count().describe(
-          "Newer Apple Health doses that stay, because several medications were merged into this one and the dose does not say which it was for.",
-        ),
-      }),
-    )
+    .object({
+      medicationId: z.string(),
+      name: z.string(),
+      separableUntil: isoDateTime()
+        .nullable()
+        .describe("Null once the two can no longer be separated."),
+      returning: count().describe("Doses it gets back when separated."),
+    })
+    .nullable()
     .describe(
-      "Apple Health medications merged into this one, while separable.",
+      "The Apple Health medication merged into this one. Deleting this medication deletes it too.",
     ),
-  mergedCount: count().describe(
-    "All Apple Health medications merged into this one, also those that can no longer be separated. Deleting this medication deletes them too.",
-  ),
   preview: mergePreview
     .nullable()
     .describe("What confirming would do. Only with `?into=`."),

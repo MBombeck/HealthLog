@@ -2394,7 +2394,7 @@
           "button": "Elimina",
           "dialogTitle": "Eliminare {name}?",
           "dialogBody": "Il farmaco, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
-          "dialogBodyMerged": "Il farmaco, {count, plural, one {quello unito} other {i # uniti}} da Apple Health, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
+          "dialogBodyMerged": "Il farmaco, {name} unito da Apple Health, i suoi programmi, lo storico delle assunzioni, gli effetti collaterali, i token API, la configurazione delle fasi e i promemoria verranno rimossi definitivamente.",
           "toast": "Farmaco eliminato"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "È uno che registro già",
       "placeholder": "Scegli un farmaco",
+      "differs": "Il dosaggio o la forma non coincide. Uniscili solo in caso di certezza.",
       "confirm": "Unisci",
       "keeps": "{name} resta, con piano, scorta e promemoria. Le nuove assunzioni da Apple Health finiscono lì.",
       "moved": "{count, plural, one {# assunzione viene spostata} other {# assunzioni vengono spostate}}",
@@ -2979,7 +2980,6 @@
       "separate": "Separa da Apple Health",
       "separateTitle": "Separare {name}?",
       "separateBody": "{name} riottiene piano e scorta, con {count, plural, one {# assunzione} other {# assunzioni}}.",
-      "separateStaying": "{count, plural, one {# assunzione più recente da Apple Health resta} other {# assunzioni più recenti da Apple Health restano}} in {name}.",
       "separateUntil": "Possibile fino al {date}.",
       "separateConfirm": "Separa",
       "separatedToast": "Farmaci separati"

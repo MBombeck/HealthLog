@@ -2394,7 +2394,7 @@
           "button": "Supprimer",
           "dialogTitle": "Supprimer {name} ?",
           "dialogBody": "Le médicament, ses horaires, l’historique des prises, les effets secondaires, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
-          "dialogBodyMerged": "Le médicament, {count, plural, one {celui fusionné} other {les # fusionnés}} depuis Apple Health, ses horaires, l’historique des prises, les effets secondaires, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
+          "dialogBodyMerged": "Le médicament, {name} fusionné depuis Apple Health, ses horaires, l’historique des prises, les effets secondaires, les jetons API, la configuration des phases et les rappels seront supprimés définitivement.",
           "toast": "Médicament supprimé"
         }
       },
@@ -2966,6 +2966,7 @@
     "merge": {
       "action": "Identique à un médicament déjà suivi",
       "placeholder": "Choisir un médicament",
+      "differs": "Le dosage ou la forme n’est pas identique. Ne les fusionnez que si vous en avez la certitude.",
       "confirm": "Fusionner",
       "keeps": "{name} reste, avec son plan, son stock et ses rappels. Les nouvelles prises d’Apple Health y sont ajoutées.",
       "moved": "{count, plural, one {# prise est transférée} other {# prises sont transférées}}",
@@ -2979,7 +2980,6 @@
       "separate": "Séparer d’Apple Health",
       "separateTitle": "Séparer {name} ?",
       "separateBody": "{name} retrouve son plan et son stock, avec {count, plural, one {# prise} other {# prises}}.",
-      "separateStaying": "{count, plural, one {# prise plus récente d’Apple Health reste} other {# prises plus récentes d’Apple Health restent}} dans {name}.",
       "separateUntil": "Possible jusqu’au {date}.",
       "separateConfirm": "Séparer",
       "separatedToast": "Médicaments séparés"

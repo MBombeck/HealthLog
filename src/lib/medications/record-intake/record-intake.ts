@@ -294,7 +294,7 @@ async function answerKnownKey(
   if (!row) return null;
   if (
     row.medicationId !== ctx.medicationId &&
-    (await resolveMergeTarget(ctx.user.id, row.medicationId)) !==
+    (await resolveMergeTarget(ctx.user.id, row.medicationId)).medicationId !==
       ctx.medicationId
   ) {
     return { kind: "refused", ...KEY_REUSED };

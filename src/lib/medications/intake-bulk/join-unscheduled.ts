@@ -2,11 +2,14 @@
  * A dose Apple Health sends for a medication the person also logs here
  * (#2247), taken on no slot: an as-needed dose, or an extra one. When it was
  * logged in HealthLog as well, within the five minutes that make two records
- * one dose (`extra-dose.ts`), its Apple Health id joins that dose. On a slot
- * the slot write decides the same (`dose-rule.ts`).
+ * one dose (`extra-dose.ts`), its Apple Health id joins that dose, unless the
+ * two name different amounts or injection sites. On a slot the slot write
+ * decides the same (`dose-rule.ts`).
  */
+import type { InjectionSite } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { slotOfStoredRow } from "@/lib/medications/ad-hoc-intake";
+import { detailsConflict } from "@/lib/medications/merge/strength";
 import { takenInHealthLog } from "@/lib/medications/scheduling/dose-rule";
 import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dose";
 
@@ -15,6 +18,8 @@ export async function joinUnscheduledTake(input: {
   medicationId: string;
   takenAt: Date;
   externalId: string;
+  doseTaken?: string;
+  injectionSite?: InjectionSite;
 }): Promise<{ id: string; scheduledFor: Date } | null> {
   const { userId, medicationId, externalId } = input;
   const at = input.takenAt.getTime();
@@ -35,7 +40,12 @@ export async function joinUnscheduledTake(input: {
   const gap = (row: { takenAt: Date | null }) =>
     Math.abs(row.takenAt!.getTime() - at);
   const [same] = near
-    .filter((row) => takenInHealthLog(row) && slotOfStoredRow(row) === null)
+    .filter(
+      (row) =>
+        takenInHealthLog(row) &&
+        slotOfStoredRow(row) === null &&
+        !detailsConflict(row, input),
+    )
     .sort((a, b) => gap(a) - gap(b));
   if (!same) return null;
   const { count } = await prisma.medicationIntakeEvent.updateMany({

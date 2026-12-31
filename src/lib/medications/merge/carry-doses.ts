@@ -11,6 +11,9 @@
  * No stock is touched on either side. What a moved dose drew came off the
  * hidden medication's own packs and stays noted on its original row. A dose
  * that takes the place of an automatic record takes over what that one drew.
+ *
+ * A dose without an amount means one of its medication. Where the two are not
+ * of the same strength, the amount is written out on the row that moves.
  */
 import { Prisma } from "@/generated/prisma/client";
 import { toJson } from "@/lib/db";
@@ -27,6 +30,7 @@ import {
   type DoseRow,
   type SlotBinder,
 } from "./plan-doses";
+import { impliedDose } from "./strength";
 
 export type MergeTx = Prisma.TransactionClient;
 
@@ -124,11 +128,17 @@ async function slotBinder(
 export async function planCarry(
   client: MergeTx,
   input: CarryInput,
-): Promise<{ plan: DosePlan[]; from: DoseRow[] }> {
+): Promise<{ plan: DosePlan[]; from: DoseRow[]; implied: string | null }> {
   const from = await liveRows(client, input.userId, input.fromId);
   const onto = await liveRows(client, input.userId, input.intoId);
+  const pair = await client.medication.findMany({
+    where: { id: { in: [input.fromId, input.intoId] }, userId: input.userId },
+    select: { id: true, name: true, dose: true },
+  });
+  const named = (id: string) => pair.find((m) => m.id === id)!;
   return {
     from,
+    implied: impliedDose(named(input.fromId), named(input.intoId)),
     plan: planDoses({
       from,
       onto,
@@ -152,9 +162,18 @@ async function tombstone(tx: MergeTx, rows: readonly DoseRow[], at: Date) {
   }
 }
 
+type Moved = Extract<DosePlan, { kind: "moved" }>;
+
+/** The amount to write out on a dose that has none of its own. */
+const filledDose = ({ row }: Moved, implied: string | null) =>
+  row.takenAt !== null && !row.skipped && row.doseTaken === null
+    ? implied
+    : null;
+
 function movedRow(
   input: CarryInput,
-  plan: Extract<DosePlan, { kind: "moved" }>,
+  plan: Moved,
+  implied: string | null,
 ): Prisma.MedicationIntakeEventCreateManyInput {
   const { row, replaces } = plan;
   // Only an automatic take has drawn from the packs the dose belongs to now.
@@ -170,7 +189,7 @@ function movedRow(
     takenVia: row.takenVia,
     source: row.source,
     injectionSite: row.injectionSite,
-    doseTaken: row.doseTaken,
+    doseTaken: row.doseTaken ?? filledDose(plan, implied),
     externalId: row.externalId,
     ...(drawn !== null &&
       !row.skipped && { inventoryConsumption: toJson(drawn) }),
@@ -188,7 +207,7 @@ export async function carryDoses(
   input: CarryInput,
   now: Date,
 ): Promise<{ moved: number; joined: number }> {
-  const { plan, from } = await planCarry(tx, input);
+  const { plan, from, implied } = await planCarry(tx, input);
   const moved = plan.filter((p) => p.kind === "moved");
   const joined = plan.filter((p) => p.kind === "joined");
 
@@ -203,7 +222,7 @@ export async function carryDoses(
 
   for (const chunk of chunks(moved)) {
     const written = await tx.medicationIntakeEvent.createManyAndReturn({
-      data: chunk.map((p) => movedRow(input, p)),
+      data: chunk.map((p) => movedRow(input, p, implied)),
       select: { id: true, scheduledFor: true },
     });
     const idAt = new Map(written.map((r) => [r.scheduledFor.getTime(), r.id]));
@@ -215,26 +234,38 @@ export async function carryDoses(
         doseId: idAt.get(p.scheduledFor.getTime())!,
         replacedId: p.replaces?.id ?? null,
         externalId: p.row.externalId,
+        takenAt: p.row.takenAt,
+        scheduledFor: p.row.scheduledFor,
+        filledDose: filledDose(p, implied),
         createdAt: now,
       })),
     });
   }
 
-  const attached = joined.filter((p) => p.attach);
-  for (const chunk of chunks(attached)) {
+  const touched = joined.filter(
+    (p) =>
+      p.attach || p.fill.doseTaken !== null || p.fill.injectionSite !== null,
+  );
+  for (const chunk of chunks(touched)) {
     const updated = await tx.$executeRaw`
       UPDATE "medication_intake_events" AS e
-      SET "external_id" = seen."external_id",
+      SET "external_id" = COALESCE(seen."external_id", e."external_id"),
+          "dose_taken" = COALESCE(e."dose_taken", seen."dose_taken"),
+          "injection_site" = COALESCE(
+            e."injection_site", seen."injection_site"::"injection_site"
+          ),
           "updated_at" = ${now},
           "sync_version" = e."sync_version" + 1
       FROM unnest(
         ${chunk.map((p) => p.onto.id)}::text[],
         ${chunk.map((p) => p.onto.syncVersion)}::int[],
-        ${chunk.map((p) => p.row.externalId!)}::text[]
-      ) AS seen("id", "version", "external_id")
+        ${chunk.map((p) => (p.attach ? p.row.externalId : null))}::text[],
+        ${chunk.map((p) => p.fill.doseTaken)}::text[],
+        ${chunk.map((p) => p.fill.injectionSite)}::text[]
+      ) AS seen("id", "version", "external_id", "dose_taken", "injection_site")
       WHERE e."id" = seen."id"
         AND e."sync_version" = seen."version"
-        AND e."external_id" IS NULL
+        AND (seen."external_id" IS NULL OR e."external_id" IS NULL)
         AND e."deleted_at" IS NULL
     `;
     if (updated !== chunk.length) throw new MergeRace();
@@ -246,7 +277,11 @@ export async function carryDoses(
         kind: "joined",
         originalId: p.row.id,
         doseId: p.onto.id,
-        externalId: p.attach ? p.row.externalId : null,
+        externalId: p.row.externalId,
+        takenAt: p.row.takenAt,
+        scheduledFor: p.row.scheduledFor,
+        filledDose: p.fill.doseTaken,
+        filledSite: p.fill.injectionSite,
         createdAt: now,
       })),
     });

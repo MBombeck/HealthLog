@@ -60131,8 +60131,9 @@ components:
                                 - string
                                 - "null"
                             doseId:
-                              type: string
-                              minLength: 1
+                              type:
+                                - string
+                                - "null"
                             replacedId:
                               type:
                                 - string
@@ -60151,12 +60152,50 @@ components:
                                 - type: string
                                   minLength: 1
                                 - type: "null"
+                            doseTaken:
+                              type:
+                                - string
+                                - "null"
+                            injectionSite:
+                              anyOf:
+                                - type: string
+                                  enum:
+                                    - ABDOMEN_LEFT
+                                    - ABDOMEN_RIGHT
+                                    - ABDOMEN_UPPER_LEFT
+                                    - ABDOMEN_UPPER_RIGHT
+                                    - THIGH_LEFT
+                                    - THIGH_RIGHT
+                                    - UPPER_ARM_LEFT
+                                    - UPPER_ARM_RIGHT
+                                - type: "null"
+                            filledDose:
+                              type:
+                                - string
+                                - "null"
+                            filledSite:
+                              anyOf:
+                                - type: string
+                                  enum:
+                                    - ABDOMEN_LEFT
+                                    - ABDOMEN_RIGHT
+                                    - ABDOMEN_UPPER_LEFT
+                                    - ABDOMEN_UPPER_RIGHT
+                                    - THIGH_LEFT
+                                    - THIGH_RIGHT
+                                    - UPPER_ARM_LEFT
+                                    - UPPER_ARM_RIGHT
+                                - type: "null"
+                            healthDeletedAt:
+                              anyOf:
+                                - type: string
+                                  minLength: 1
+                                - type: "null"
                             createdAt:
                               type: string
                               minLength: 1
                           required:
                             - kind
-                            - doseId
                           additionalProperties: {}
                     required:
                       - intoId
@@ -127131,6 +127170,9 @@ components:
         data:
           type: object
           properties:
+            dose:
+              type: string
+              description: The medication's own dose.
             candidates:
               type: array
               items:
@@ -127142,67 +127184,61 @@ components:
                     type: string
                   dose:
                     type: string
+                  differs:
+                    type: boolean
+                    description: Its strength or form is known to be another one.
                 required:
                   - id
                   - name
                   - dose
+                  - differs
                 additionalProperties: false
               description: "What this Apple Health medication can be merged into: the person's own active medications with tracked
-                intake. Empty for any other medication."
+                intake that no other one is merged into. Empty for any other medication."
             suggestedId:
-              description: The one candidate that shares a drug code or the name, to open the choice on. Never merged without the
-                person.
+              description: The one candidate with the same drug code or the same whole name, and no other code, strength or form, to
+                open the choice on. Never merged without the person.
               type:
                 - string
                 - "null"
             merged:
-              type: array
-              items:
-                type: object
-                properties:
-                  medicationId:
-                    type: string
-                  name:
-                    type: string
-                  separableUntil:
-                    type: string
-                    format: date-time
-                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
-                  returning:
-                    type: integer
-                    minimum: 0
-                    maximum: 9007199254740991
-                    description: Doses it gets back when separated.
-                  staying:
-                    type: integer
-                    minimum: 0
-                    maximum: 9007199254740991
-                    description: Newer Apple Health doses that stay, because several medications were merged into this one and the dose does
-                      not say which it was for.
-                required:
-                  - medicationId
-                  - name
-                  - separableUntil
-                  - returning
-                  - staying
-                additionalProperties: false
-              description: Apple Health medications merged into this one, while separable.
-            mergedCount:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: All Apple Health medications merged into this one, also those that can no longer be separated. Deleting
-                this medication deletes them too.
+              anyOf:
+                - type: object
+                  properties:
+                    medicationId:
+                      type: string
+                    name:
+                      type: string
+                    separableUntil:
+                      anyOf:
+                        - type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                        - type: "null"
+                      description: Null once the two can no longer be separated.
+                    returning:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                      description: Doses it gets back when separated.
+                  required:
+                    - medicationId
+                    - name
+                    - separableUntil
+                    - returning
+                  additionalProperties: false
+                - type: "null"
+              description: The Apple Health medication merged into this one. Deleting this medication deletes it too.
             preview:
               anyOf:
                 - $ref: "#/components/schemas/MedicationMergePreview"
                 - type: "null"
               description: What confirming would do. Only with `?into=`.
           required:
+            - dose
             - candidates
             - suggestedId
             - merged
-            - mergedCount
             - preview
           additionalProperties: false
         error:

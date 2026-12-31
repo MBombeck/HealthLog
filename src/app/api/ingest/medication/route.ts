@@ -37,6 +37,7 @@ import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { ingestAnswer, type IngestCall } from "@/lib/medications/ingest-answer";
 import { ingestScope } from "@/lib/medications/ingest-scope";
+import { impliedDose } from "@/lib/medications/merge/strength";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
@@ -141,7 +142,7 @@ async function findIngestMedication(
         merges: {
           select: {
             medicationId: true,
-            medication: { select: { name: true } },
+            medication: { select: { name: true, dose: true } },
           },
         },
       },
@@ -152,11 +153,18 @@ async function findIngestMedication(
       isMedicationActiveAt(m, at, timeZone),
   );
   const named = (name: string) => foldMedicationName(name) === wanted;
-  return (
+  const found =
     candidates.find((m) => named(m.name)) ??
-    candidates.find((m) => m.merges.some((x) => named(x.medication.name))) ??
-    null
+    candidates.find((m) => m.merges.some((x) => named(x.medication.name)));
+  if (!found) return null;
+  // Sent for the merged one, a dose is of that one's strength.
+  const merged = found.merges.find(
+    (x) => !inScope(found.id) || !named(found.name),
   );
+  return {
+    ...found,
+    dosePerTake: merged ? impliedDose(merged.medication, found) : null,
+  };
 }
 
 /**
@@ -273,6 +281,7 @@ async function createAdHocIngest(input: {
   userId: string;
   medicationId: string;
   takenAt: Date;
+  doseTaken: string | null;
   idempotencyKey: string;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
   const recent = await prisma.medicationIntakeEvent.findFirst({
@@ -296,6 +305,7 @@ async function createAdHocIngest(input: {
       scheduledFor: input.takenAt,
       takenAt: input.takenAt,
       skipped: false,
+      doseTaken: input.doseTaken,
       source: "API",
       takenVia: "INTEGRATION",
       idempotencyKey: input.idempotencyKey,
@@ -455,8 +465,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
     takenVia: "INTEGRATION",
   });
   if (resolution.kind === "alreadyTaken") {
-    const { row } = resolution;
-    return alreadyTakenAnswer(row, call, row.scheduledFor);
+    return alreadyTakenAnswer(
+      resolution.row,
+      call,
+      resolution.row.scheduledFor,
+    );
   }
 
   let event;
@@ -475,6 +488,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       isExplicitSkip: false,
       idempotencyKey,
       createSource: "API",
+      doseTaken: medication.dosePerTake,
       attributionSource: resolution.attributionSource,
       takenVia: "INTEGRATION",
     });
@@ -489,6 +503,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       userId: apiToken.userId,
       medicationId: medication.id,
       takenAt: effectiveTakenAt,
+      doseTaken: medication.dosePerTake,
       idempotencyKey,
     });
     if (adHoc.kind === "existing") {

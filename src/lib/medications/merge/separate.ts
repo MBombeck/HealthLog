@@ -4,25 +4,25 @@
  *
  * - A dose that moved goes back to its original row. A correction made since
  *   goes with it, and a dose deleted since stays deleted.
- * - A dose both sides had is on both again.
+ * - A dose both sides had is on both again, each with what it said.
  * - A dose the phone sent since the merge goes to the Apple Health
- *   medication. With several of them merged into one the phone's entry does
- *   not say which it was for; such a dose stays where it is, and the preview
- *   counts it (`staying`).
+ *   medication, as it was sent.
  * - A dose recorded by the person since stays where they recorded it.
+ *
+ * Stock follows: what a returning dose drew stays drawn, what one that is
+ * gone or was skipped had drawn goes back, and a dose that is new on the
+ * Apple Health medication draws from its packs.
  */
 import { Prisma } from "@/generated/prisma/client";
 import { prisma, toJson } from "@/lib/db";
-import { restoreForIntake } from "@/lib/medications/inventory/consumption";
+import {
+  consumeForIntake,
+  restoreForIntake,
+} from "@/lib/medications/inventory/consumption";
 import {
   outlivesHealth,
   takenInHealthLog,
 } from "@/lib/medications/scheduling/dose-rule";
-import {
-  appleHealthDeletion,
-  deletedInHealthLog,
-} from "@/lib/sync/tombstone-repost";
-
 import type { MergeTx } from "./carry-doses";
 import { handBack, parseHandedOver } from "./hand-over";
 import {
@@ -106,7 +106,7 @@ async function loadSeparation(
 
 /** The live row on the medication that stays which carries the dose now. */
 function carrierOf(s: Separation, dose: MergeDose): DoseRow | null {
-  const row = s.rows.get(dose.doseId);
+  const row = s.rows.get(dose.doseId ?? "");
   if (row && row.deletedAt === null && row.medicationId === s.intoId) {
     return row;
   }
@@ -114,84 +114,105 @@ function carrierOf(s: Separation, dose: MergeDose): DoseRow | null {
 }
 
 type Step =
-  /** The original comes back; `carrier` leaves, or stays without the id. */
+  /**
+   * The original comes back. `carrier` is the row that has the dose now, and
+   * leaves unless `stays`; null when that row records another dose by now.
+   */
   | {
       kind: "return";
       dose: MergeDose;
       original: DoseRow;
-      carrier: DoseRow;
-      carrierStays: boolean;
+      carrier: DoseRow | null;
+      stays: boolean;
     }
   /** Deleted since; the original stays deleted. */
-  | { kind: "gone"; dose: MergeDose; original: DoseRow; byHealth: boolean }
+  | {
+      kind: "gone";
+      dose: MergeDose;
+      original: DoseRow;
+      carrier: DoseRow | null;
+    }
   /** Sent since the merge: a new row, `carrier` as above. */
   | {
       kind: "arrival";
       dose: MergeDose;
-      carrier: DoseRow;
-      carrierStays: boolean;
+      carrier: DoseRow | null;
+      stays: boolean;
     };
 
 /** What happens to each dose; counted for the preview, then carried out. */
 function planSeparation(s: Separation): Step[] {
   const steps: Step[] = [];
-  const used = new Set<string>();
+  /** Apple Health ids that go back on an original. */
+  const returned = new Set<string | null>();
   for (const dose of s.doses) {
     const carrier = carrierOf(s, dose);
-    if (dose.kind === "arrived") {
-      if (!carrier || used.has(carrier.id)) continue;
-      const own = outlivesHealth(carrier);
-      // The person's own dose without the id: deleted in Apple Health since.
-      if (own && carrier.externalId !== dose.externalId) continue;
-      used.add(carrier.id);
-      steps.push({ kind: "arrival", dose, carrier, carrierStays: own });
-      continue;
-    }
+    // A dose without an id may have been given one by the phone since.
+    const mine =
+      carrier !== null &&
+      (dose.externalId === null || carrier.externalId === dose.externalId);
     const original = s.rows.get(dose.originalId ?? "");
-    if (!original) continue;
-    const idTaken =
-      dose.kind === "joined" &&
-      dose.externalId !== null &&
-      carrier?.externalId !== dose.externalId;
-    if (!carrier || used.has(carrier.id) || idTaken) {
-      const last = s.rows.get(dose.doseId);
-      const byHealth =
-        idTaken && carrier !== null
-          ? true
-          : last?.deletedAt != null && !deletedInHealthLog(last);
-      steps.push({ kind: "gone", dose, original, byHealth });
-      continue;
-    }
-    if (dose.kind === "joined") {
+    if (dose.kind === "arrived") {
+      // Deleted on the phone, or here: the dose is gone on both.
+      if (dose.healthDeletedAt !== null) continue;
+      if (carrier === null && dose.doseId !== null) continue;
+      if (returned.has(dose.externalId)) continue;
       steps.push({
-        kind: "return",
+        kind: "arrival",
         dose,
-        original,
-        carrier,
-        carrierStays: true,
+        carrier: mine ? carrier : null,
+        stays: carrier !== null && outlivesHealth(carrier),
       });
       continue;
     }
-    used.add(carrier.id);
+    if (!original) continue;
+    if (dose.healthDeletedAt !== null || carrier === null) {
+      const own = carrier && outlivesHealth(carrier) ? carrier : null;
+      steps.push({ kind: "gone", dose, original, carrier: own });
+      continue;
+    }
+    if (dose.kind === "moved" && mine) returned.add(carrier.externalId);
     steps.push({
       kind: "return",
       dose,
       original,
-      carrier,
-      // Recorded here as well since the merge, so it is on both.
-      carrierStays:
-        takenInHealthLog(carrier) && carrier.takenVia !== original.takenVia,
+      carrier: mine || dose.kind === "joined" ? carrier : null,
+      stays:
+        dose.kind === "joined" ||
+        // Recorded here as well since the merge, so it is on both.
+        (takenInHealthLog(carrier) && carrier.takenVia !== original.takenVia),
     });
   }
   return steps;
 }
 
+/** What the dose says without what the merge had filled in. */
+function ownDetails(
+  carrier: DoseRow,
+  dose: MergeDose,
+  before: Pick<DoseRow, "doseTaken" | "injectionSite">,
+): Pick<DoseRow, "doseTaken" | "injectionSite"> {
+  const kept = <T>(now: T, filled: T | null, was: T) =>
+    filled !== null && now === filled ? was : now;
+  return {
+    doseTaken: kept(carrier.doseTaken, dose.filledDose, before.doseTaken),
+    injectionSite: kept(
+      carrier.injectionSite,
+      dose.filledSite,
+      before.injectionSite,
+    ),
+  };
+}
+
+const NO_DETAILS = { doseTaken: null, injectionSite: null };
+
 /** The original as it was, with a correction made since. */
 function returnedOutcome(
   original: DoseRow,
   carrier: DoseRow,
+  dose: MergeDose,
   free: FreeInstants,
-): Prisma.MedicationIntakeEventUpdateInput {
+) {
   // A shift by milliseconds is the merge's own, off a held instant.
   const sameTime =
     original.takenAt !== null &&
@@ -202,26 +223,19 @@ function returnedOutcome(
   return {
     takenAt,
     skipped: carrier.skipped,
-    doseTaken: carrier.doseTaken,
-    injectionSite: carrier.injectionSite,
+    ...ownDetails(carrier, dose, original),
     takenVia: carrier.takenVia,
     autoRecorded: carrier.autoRecorded,
-    externalId: carrier.externalId,
+    externalId: original.externalId ?? carrier.externalId,
     ...(adHoc &&
       takenAt !== null &&
       !sameTime && { scheduledFor: free.take(takenAt) }),
   };
 }
 
-const outcomeKey = (row: {
-  takenAt?: unknown;
-  skipped?: unknown;
-  doseTaken?: unknown;
-  injectionSite?: unknown;
-  takenVia?: unknown;
-  autoRecorded?: unknown;
-  externalId?: unknown;
-}) =>
+const outcomeKey = (
+  row: Omit<ReturnType<typeof returnedOutcome>, "scheduledFor">,
+) =>
   JSON.stringify([
     row.takenAt,
     row.skipped,
@@ -237,11 +251,13 @@ async function dropCarrier(
   tx: MergeTx,
   s: Separation,
   carrier: DoseRow,
-  { replacedId, kind }: Pick<MergeDose, "replacedId" | "kind">,
+  kind: string,
   now: Date,
 ): Promise<void> {
   const arrived = kind === "arrived";
-  const replaced = replacedId ? s.rows.get(replacedId) : undefined;
+  // The dose that made the row may be another one than it records now.
+  const made = s.doses.find((d) => d.doseId === carrier.id && d.replacedId);
+  const replaced = s.rows.get(made?.replacedId ?? "");
   const tookOver = replaced?.takenAt != null;
   if (!tookOver && carrier.inventoryConsumption !== null) {
     await restoreForIntake({
@@ -290,73 +306,100 @@ async function dropCarrier(
   });
 }
 
-async function releaseId(tx: MergeTx, carrier: DoseRow): Promise<void> {
-  if (carrier.externalId === null) return;
+/** The person's own dose stays, without what the phone's record gave it. */
+async function release(
+  tx: MergeTx,
+  carrier: DoseRow,
+  dose: MergeDose,
+): Promise<void> {
+  const own = ownDetails(carrier, dose, NO_DETAILS);
+  const joined =
+    dose.externalId !== null && carrier.externalId === dose.externalId;
+  if (
+    !joined &&
+    own.doseTaken === carrier.doseTaken &&
+    own.injectionSite === carrier.injectionSite
+  ) {
+    return;
+  }
   await tx.medicationIntakeEvent.update({
     where: { id: carrier.id },
-    data: { externalId: null, syncVersion: { increment: 1 } },
+    data: {
+      ...own,
+      ...(joined && { externalId: null }),
+      syncVersion: { increment: 1 },
+    },
   });
+}
+
+/** The row a dose sent since the merge gets on the Apple Health medication. */
+function arrivedRow(
+  s: Separation,
+  { dose, carrier, stays }: Extract<Step, { kind: "arrival" }>,
+  free: FreeInstants,
+  now: Date,
+): Prisma.MedicationIntakeEventCreateManyInput {
+  // Corrected here since, or as the phone sent it.
+  const from = carrier && !stays ? carrier : null;
+  const takenAt = from ? from.takenAt : dose.takenAt;
+  const slot = dose.scheduledFor ?? takenAt ?? now;
+  // An unscheduled take is marked by both columns being one instant.
+  const adHoc = slot.getTime() === (dose.takenAt ?? slot).getTime();
+  const at = free.take(adHoc ? (takenAt ?? slot) : slot);
+  return {
+    userId: s.userId,
+    medicationId: s.fromId,
+    scheduledFor: at,
+    takenAt: takenAt && adHoc ? at : takenAt,
+    skipped: takenAt === null,
+    source: "APPLE_HEALTH",
+    takenVia: takenAt && "APPLE_HEALTH",
+    externalId: dose.externalId,
+    ...(from
+      ? ownDetails(from, dose, dose)
+      : {
+          doseTaken: dose.doseTaken,
+          injectionSite: dose.injectionSite,
+        }),
+  };
 }
 
 async function carryOut(tx: MergeTx, s: Separation, steps: Step[]) {
   const now = new Date();
+  const { userId, fromId } = s;
   const asTheyWere: string[] = [];
   const corrected: {
-    id: string;
-    outcome: Prisma.MedicationIntakeEventUpdateInput;
+    original: DoseRow;
+    outcome: ReturnType<typeof returnedOutcome>;
   }[] = [];
   const arrivals: Prisma.MedicationIntakeEventCreateManyInput[] = [];
+  const refunds: string[] = [];
   const free = new FreeInstants(
-    [...s.rows.values()].filter((row) => row.medicationId === s.fromId),
+    [...s.rows.values()].filter((row) => row.medicationId === fromId),
   );
   // First everything leaves the medication that stays: an Apple Health id is
   // on one live row at a time.
   for (const step of steps) {
-    if (step.kind === "gone") {
-      if (step.byHealth) {
-        await tx.medicationIntakeEvent.update({
-          where: { id: step.original.id },
-          data: { ...appleHealthDeletion(now), syncVersion: { increment: 1 } },
-        });
-      }
-      continue;
-    }
     const { dose, carrier } = step;
-    if (!step.carrierStays) {
-      await dropCarrier(tx, s, carrier, dose, now);
-    } else if (carrier.externalId === dose.externalId) {
-      await releaseId(tx, carrier);
-    }
-    if (step.kind === "arrival") {
-      const source = step.carrierStays
-        ? { takenAt: dose.takenAt, scheduledFor: dose.scheduledFor ?? now }
-        : { takenAt: carrier.takenAt, scheduledFor: carrier.scheduledFor };
-      const at = free.take(source.takenAt ?? source.scheduledFor);
-      arrivals.push({
-        userId: s.userId,
-        medicationId: s.fromId,
-        scheduledFor: at,
-        takenAt: source.takenAt === null ? null : at,
-        skipped: source.takenAt === null,
-        source: "APPLE_HEALTH",
-        takenVia: source.takenAt === null ? null : "APPLE_HEALTH",
-        externalId: dose.externalId,
-        ...(!step.carrierStays && {
-          doseTaken: carrier.doseTaken,
-          injectionSite: carrier.injectionSite,
-          externalId: carrier.externalId,
-        }),
-      });
+    if (step.kind === "gone") {
+      refunds.push(step.original.id);
+      if (carrier) await release(tx, carrier, dose);
       continue;
     }
-    const outcome = returnedOutcome(step.original, carrier, free);
-    if (
-      step.carrierStays ||
-      outcomeKey(outcome) === outcomeKey(step.original)
-    ) {
+    if (carrier && step.stays) await release(tx, carrier, dose);
+    else if (carrier) await dropCarrier(tx, s, carrier, dose.kind, now);
+    if (step.kind === "arrival") {
+      arrivals.push(arrivedRow(s, step, free, now));
+      continue;
+    }
+    const outcome =
+      carrier && !step.stays
+        ? returnedOutcome(step.original, carrier, dose, free)
+        : null;
+    if (!outcome || outcomeKey(outcome) === outcomeKey(step.original)) {
       asTheyWere.push(step.original.id);
     } else {
-      corrected.push({ id: step.original.id, outcome });
+      corrected.push({ original: step.original, outcome });
     }
   }
 
@@ -364,7 +407,7 @@ async function carryOut(tx: MergeTx, s: Separation, steps: Step[]) {
   const named = new Set(s.doses.map((dose) => dose.originalId));
   for (const row of s.rows.values()) {
     if (
-      row.medicationId === s.fromId &&
+      row.medicationId === fromId &&
       row.deletedAt?.getTime() === s.mergedAt.getTime() &&
       !named.has(row.id)
     ) {
@@ -372,70 +415,81 @@ async function carryOut(tx: MergeTx, s: Separation, steps: Step[]) {
     }
   }
   await tx.medicationIntakeEvent.updateMany({
-    where: { id: { in: asTheyWere }, userId: s.userId },
+    where: { id: { in: asTheyWere }, userId },
     data: REVIVE,
   });
-  for (const { id, outcome } of corrected) {
+  const taken: { id: string; takenAt: Date | null }[] = [];
+  for (const { original, outcome } of corrected) {
     await tx.medicationIntakeEvent.update({
-      where: { id },
+      where: { id: original.id },
       data: { ...REVIVE, ...outcome },
     });
+    if (outcome.takenAt === null) refunds.push(original.id);
+    else if (original.takenAt === null) {
+      taken.push({ id: original.id, takenAt: outcome.takenAt });
+    }
   }
   if (arrivals.length > 0) {
-    await tx.medicationIntakeEvent.createMany({ data: arrivals });
+    taken.push(
+      ...(await tx.medicationIntakeEvent.createManyAndReturn({
+        data: arrivals,
+        select: { id: true, takenAt: true },
+      })),
+    );
   }
-}
-
-/** Doses from Apple Health on the medication that no merge can place. */
-function countStaying(s: Separation): number {
-  const known = new Set(s.doses.map((dose) => dose.doseId));
-  let staying = 0;
-  for (const row of s.byExternalId.values()) {
-    if (!known.has(row.id) && row.createdAt > s.mergedAt) staying += 1;
+  for (const eventId of refunds) {
+    await restoreForIntake({ client: tx, userId, eventId });
   }
-  return staying;
+  for (const { id, takenAt } of taken) {
+    if (takenAt === null) continue;
+    await consumeForIntake({
+      client: tx,
+      userId,
+      medicationId: fromId,
+      eventId: id,
+      intakeAt: takenAt,
+    });
+  }
 }
 
 export interface MergedMedication {
   medicationId: string;
   name: string;
-  separableUntil: string;
+  /** Null once the two can no longer be separated. */
+  separableUntil: string | null;
   /** Doses the Apple Health medication gets back. */
   returning: number;
-  /** Doses from Apple Health that stay, because it is unclear whose they are. */
-  staying: number;
 }
 
-/** The merges into one medication: how many, and those still separable. */
-export async function mergesInto(
+/** The Apple Health medication merged into this one, if there is one. */
+export async function mergedInto(
   userId: string,
   intoId: string,
-): Promise<{ merged: MergedMedication[]; mergedCount: number }> {
-  const merges = await prisma.medicationMerge.findMany({
+): Promise<MergedMedication | null> {
+  const merge = await prisma.medicationMerge.findFirst({
     where: { userId, intoId },
     select: {
       medicationId: true,
       mergedAt: true,
       medication: { select: { name: true } },
     },
-    orderBy: [{ mergedAt: "asc" }, { medicationId: "asc" }],
   });
-  const now = new Date();
-  const merged: MergedMedication[] = [];
-  for (const merge of merges) {
-    const until = separableUntil(merge.mergedAt);
-    if (until <= now) continue;
-    const s = await loadSeparation(prisma, userId, merge.medicationId);
-    merged.push({
-      medicationId: merge.medicationId,
-      name: merge.medication.name,
-      separableUntil: until.toISOString(),
-      returning: planSeparation(s).filter((step) => step.kind !== "gone")
-        .length,
-      staying: merges.length > 1 ? countStaying(s) : 0,
-    });
+  if (!merge) return null;
+  const { medicationId } = merge;
+  const { name } = merge.medication;
+  const until = separableUntil(merge.mergedAt);
+  if (until <= new Date()) {
+    return { medicationId, name, separableUntil: null, returning: 0 };
   }
-  return { merged, mergedCount: merges.length };
+  const steps = planSeparation(
+    await loadSeparation(prisma, userId, medicationId),
+  );
+  return {
+    medicationId,
+    name,
+    separableUntil: until.toISOString(),
+    returning: steps.filter((step) => step.kind !== "gone").length,
+  };
 }
 
 /** Take the merge back. Answers the medication the doses came from. */
