@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "수면 평가"
   },
   "metricCatalog": {
-    "title": "HealthLog가 기록할 수 있는 것",
     "description": "아직 데이터가 없더라도, HealthLog가 지원하는 모든 지표 영역과 그 데이터를 채워줄 방법이에요.",
     "statusModuleOff": "꺼짐",
     "loadError": "기록 상태를 불러오지 못했어요.",
@@ -3767,7 +3766,7 @@
     "navSleep": "수면",
     "navHrv": "심박변이도",
     "navRestingHr": "안정 시 심박수",
-    "navOxygenSaturation": "산소",
+    "navOxygenSaturation": "산소포화도",
     "navBodyTemperature": "체온",
     "navSteps": "걸음 수",
     "navActiveEnergy": "활동 에너지",
@@ -3776,32 +3775,25 @@
     "pillScrollRight": "탭 오른쪽으로 스크롤",
     "tabStrip": {
       "vitalsParent": {
-        "label": "바이탈",
-        "header": "활력 징후"
+        "label": "활력징후"
       },
       "bodyParent": {
-        "label": "신체",
-        "header": "체성분"
+        "label": "신체"
       },
       "activityParent": {
-        "label": "활동",
-        "header": "활동과 이동성"
+        "label": "활동"
       },
       "heartParent": {
-        "label": "심장",
-        "header": "심장 건강"
+        "label": "심장"
       },
       "hearingParent": {
-        "label": "청력",
-        "header": "청력과 소음 노출"
+        "label": "청력"
       },
       "environmentParent": {
-        "label": "환경",
-        "header": "환경"
+        "label": "환경"
       },
       "metabolicParent": {
-        "label": "대사",
-        "header": "대사"
+        "label": "대사"
       }
     },
     "hrv": {
@@ -4327,7 +4319,7 @@
       }
     },
     "navBloodGlucose": "혈당",
-    "navBloodKetones": "케톤",
+    "navBloodKetones": "혈중 케톤",
     "bloodKetones": {
       "title": "혈중 케톤",
       "description": "베타하이드록시부티르산 수치({unit})예요.",
@@ -4375,7 +4367,7 @@
         "title": "아직 신경 반응 점수 데이터가 없어요"
       }
     },
-    "navTotalBodyWater": "체수분",
+    "navTotalBodyWater": "총 체수분",
     "navExtracellularWater": "세포외 수분",
     "navIntracellularWater": "세포내 수분",
     "navNerveResponseScore": "신경 반응 점수",
@@ -4396,7 +4388,7 @@
         "title": "아직 층수 데이터가 없어요"
       }
     },
-    "navFlightsClimbed": "층수",
+    "navFlightsClimbed": "오른 층수",
     "walkingRunningDistance": {
       "title": "걷기 + 달리기 거리",
       "description": "날마다 걷고 달린 거리예요({unit}).",
@@ -4405,7 +4397,7 @@
         "title": "아직 거리 데이터가 없어요"
       }
     },
-    "navWalkingRunningDistance": "거리",
+    "navWalkingRunningDistance": "걷기 + 달리기 거리",
     "fatFreeMass": {
       "title": "무지방량",
       "description": "시간에 따른 무지방량이에요({unit}).",
@@ -4505,7 +4497,7 @@
         "title": "아직 햇빛 데이터가 없어요"
       }
     },
-    "navTimeInDaylight": "햇빛",
+    "navTimeInDaylight": "햇빛 시간",
     "walkingSteadiness": {
       "title": "보행 안정성",
       "description": "시간에 따른 보행 안정성이에요(%).",
@@ -4523,7 +4515,7 @@
         "title": "아직 큰 소음 이벤트 데이터가 없어요"
       }
     },
-    "navAudioExposureEvent": "큰 소음",
+    "navAudioExposureEvent": "큰 소음 이벤트",
     "respiratoryRate": {
       "title": "호흡수",
       "description": "시간에 따른 호흡수예요(분당 호흡 횟수).",
@@ -4568,7 +4560,7 @@
         "title": "아직 이중 지지 데이터가 없어요"
       }
     },
-    "navWalkingDoubleSupport": "이중 지지",
+    "navWalkingDoubleSupport": "이중 지지 시간",
     "walkingStepLength": {
       "title": "보행 보폭",
       "description": "시간에 따른 평균 보행 보폭이에요({unit}).",
@@ -4577,7 +4569,7 @@
         "title": "아직 보폭 데이터가 없어요"
       }
     },
-    "navWalkingStepLength": "보폭",
+    "navWalkingStepLength": "보행 보폭",
     "walkingSpeed": {
       "title": "보행 속도",
       "description": "시간에 따른 평균 보행 속도예요({unit}).",
@@ -4987,7 +4979,7 @@
         "title": "아직 계단 오르기 속도 데이터가 없어요"
       }
     },
-    "navStairAscentSpeed": "계단 오르기",
+    "navStairAscentSpeed": "계단 오르기 속도",
     "stairDescentSpeed": {
       "title": "계단 내려가기 속도",
       "description": "iPhone이나 Watch가 측정한 계단 내려가는 속도예요.",
@@ -4996,7 +4988,7 @@
         "title": "아직 계단 내려가기 속도 데이터가 없어요"
       }
     },
-    "navStairDescentSpeed": "계단 내려가기",
+    "navStairDescentSpeed": "계단 내려가기 속도",
     "breathingDisturbances": {
       "title": "수면 중 호흡 장애",
       "description": "자는 동안 호흡이 얼마나 자주 흐트러졌는지 보여줘요.",
@@ -5005,7 +4997,7 @@
         "title": "아직 호흡 장애 데이터가 없어요"
       }
     },
-    "navBreathingDisturbances": "호흡",
+    "navBreathingDisturbances": "수면 중 호흡 장애",
     "rhythmEvents": {
       "sectionTitle": "기기 건강 알림",
       "loadError": "기기 알림을 불러오지 못했어요.",
@@ -5134,7 +5126,7 @@
       "dismiss": "다음 검사까지 숨기기"
     },
     "navGripStrength": "악력",
-    "navPainNrs": "통증",
+    "navPainNrs": "통증 (0-10)",
     "navWaistCircumference": "허리둘레",
     "navWaistToHeight": "허리-키 비율",
     "gripStrength": {
@@ -5174,7 +5166,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "심전도 기록",
       "loadError": "심전도 기록을 불러오지 못했어요.",
       "backToList": "기록 목록으로",
       "clinicianNote": "결과가 걱정된다면 이 기록을 임상의와 상의해 보세요.",
@@ -5208,7 +5199,8 @@
         "cta": "기록 보기"
       },
       "emptyTitle": "아직 심전도 기록이 없어요",
-      "emptyCta": "기기 연결"
+      "emptyCta": "기기 연결",
+      "recordTitle": "심전도 기록"
     },
     "intradayPulse": {
       "title": "하루 동안의 맥박",
@@ -5791,7 +5783,7 @@
         "title": "API와 토큰"
       },
       "advanced": {
-        "title": "고급"
+        "title": "삭제 또는 초기화"
       },
       "export": {
         "title": "내보내기와 불러오기",
@@ -7494,15 +7486,6 @@
         "openAdvanced": "삭제 또는 초기화",
         "immediateNotice": "삭제하면 데이터는 즉시 지워져요. 이 서버가 암호화된 외부 백업을 보관한다면 그 저장소에 있는 데이터 사본도 곧바로 삭제되고, 저장소에 연결할 수 없으면 다음 야간 실행 때 삭제돼요. 전체 데이터베이스 백업에 남은 사본은 보관 기간이 지나면 사라져요.",
         "graceNotice": "계정을 삭제하면 바로 잠기고 {days, plural, other {#일}} 뒤에 이 계정의 백업, 서버 밖에 암호화해 둔 백업까지 함께 완전히 지워져요. 그때까지는 이 서버의 관리자가 삭제를 취소할 수 있어요. 모든 데이터 삭제도 같은 방식이에요. 기록의 사본이 {days, plural, other {#일}} 동안 보관되어 관리자가 복원할 수 있어요. 전체 데이터베이스 백업에 남은 사본은 보관 기간이 지나면 사라져요."
-      },
-      "posture": {
-        "title": "개인정보 보호 수준",
-        "description": "AI 기능에 데이터를 어디까지 공유할지 정해요.",
-        "openAi": "AI 개인정보 모드"
-      },
-      "sessions": {
-        "title": "세션 및 기기",
-        "description": "로그인된 위치, 2단계 인증을 건너뛰는 기기, 계정의 보안 활동을 확인해요."
       },
       "whoHasAccess": {
         "title": "내 기록에 접근할 수 있는 사람",
@@ -12899,7 +12882,6 @@
       "silicon": "규소"
     },
     "page": {
-      "title": "영양소 섭취",
       "description": "건강 앱이나 트래커에서 받은 하루 합계예요.",
       "moduleOffDescription": "영양소 모듈을 켜면 수분, 에너지, 다량영양소, 비타민/미네랄 섭취량을 여기서 볼 수 있어요. 동기화된 섭취량은 코치가 읽는 기록에 포함돼요.",
       "moduleOffCta": "영양소 켜기",
@@ -14808,7 +14790,9 @@
       "careCalendar": "캘린더, ICS, 구독, 예약, 검진, 예방접종",
       "whoHasAccess": "접근, 누가 보는지, 공유, 링크, 토큰, 세션",
       "adminPush": "푸시, 릴레이, Web Push, VAPID, APNs, 전송",
-      "adminSystemStatus": "마이그레이션, 버전, 업데이트, 채널, edge, 데이터베이스"
+      "adminSystemStatus": "마이그레이션, 버전, 업데이트, 채널, edge, 데이터베이스",
+      "deleteOrReset": "고급",
+      "briefingHistory": "AI 개인정보 모드"
     }
   },
   "shortcuts": {
@@ -16142,7 +16126,6 @@
     "goals": "목표",
     "goalsSet": "{count, plural, other {#개 설정됨}}",
     "sources": "소스",
-    "import": "가져오기",
     "export": "내보내기"
   },
   "list": {

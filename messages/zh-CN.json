@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "睡眠自评"
   },
   "metricCatalog": {
-    "title": "HealthLog 可以追踪什么",
     "description": "HealthLog 支持的每个指标领域（无论你是否已有数据），以及什么会提供它。",
     "statusModuleOff": "已关闭",
     "loadError": "无法加载你的追踪状态。",
@@ -3767,7 +3766,7 @@
     "navSleep": "睡眠",
     "navHrv": "心率变异性",
     "navRestingHr": "静息心率",
-    "navOxygenSaturation": "血氧",
+    "navOxygenSaturation": "血氧饱和度",
     "navBodyTemperature": "体温",
     "navSteps": "步数",
     "navActiveEnergy": "活动能量",
@@ -3776,32 +3775,25 @@
     "pillScrollRight": "向右滚动标签",
     "tabStrip": {
       "vitalsParent": {
-        "label": "生命体征",
-        "header": "生命体征"
+        "label": "生命体征"
       },
       "bodyParent": {
-        "label": "身体",
-        "header": "身体成分"
+        "label": "身体"
       },
       "activityParent": {
-        "label": "活动",
-        "header": "活动与活动能力"
+        "label": "活动"
       },
       "heartParent": {
-        "label": "心脏",
-        "header": "心脏健康"
+        "label": "心脏"
       },
       "hearingParent": {
-        "label": "听觉",
-        "header": "听觉与音频暴露"
+        "label": "听觉"
       },
       "environmentParent": {
-        "label": "环境",
-        "header": "环境"
+        "label": "环境"
       },
       "metabolicParent": {
-        "label": "代谢",
-        "header": "代谢"
+        "label": "代谢"
       }
     },
     "hrv": {
@@ -4327,7 +4319,7 @@
       }
     },
     "navBloodGlucose": "血糖",
-    "navBloodKetones": "酮体",
+    "navBloodKetones": "血酮",
     "bloodKetones": {
       "title": "血酮",
       "description": "你的 β-羟基丁酸读数，单位为 {unit}。",
@@ -4396,7 +4388,7 @@
         "title": "还没有爬楼数据"
       }
     },
-    "navFlightsClimbed": "爬楼",
+    "navFlightsClimbed": "爬楼层数",
     "walkingRunningDistance": {
       "title": "步行与跑步距离",
       "description": "你每天走过的步行与跑步距离，单位为 {unit}。",
@@ -4405,7 +4397,7 @@
         "title": "还没有距离数据"
       }
     },
-    "navWalkingRunningDistance": "距离",
+    "navWalkingRunningDistance": "步行与跑步距离",
     "fatFreeMass": {
       "title": "去脂体重",
       "description": "你的去脂体重随时间的变化，单位为 {unit}。",
@@ -4505,7 +4497,7 @@
         "title": "还没有日照数据"
       }
     },
-    "navTimeInDaylight": "日照",
+    "navTimeInDaylight": "日照时长",
     "walkingSteadiness": {
       "title": "步行稳定性",
       "description": "你的步行稳定性随时间的变化，以百分比表示。",
@@ -4978,7 +4970,7 @@
         "title": "还没有六分钟步行数据"
       }
     },
-    "navSixMinuteWalk": "6分钟步行",
+    "navSixMinuteWalk": "六分钟步行",
     "stairAscentSpeed": {
       "title": "上楼速度",
       "description": "你爬楼梯的快慢，由 iPhone 或 Watch 测量。",
@@ -5005,7 +4997,7 @@
         "title": "还没有呼吸紊乱数据"
       }
     },
-    "navBreathingDisturbances": "呼吸",
+    "navBreathingDisturbances": "睡眠呼吸紊乱",
     "rhythmEvents": {
       "sectionTitle": "设备健康提醒",
       "loadError": "无法加载你的设备提醒。",
@@ -5134,7 +5126,7 @@
       "dismiss": "隐藏到下次组合化验"
     },
     "navGripStrength": "握力",
-    "navPainNrs": "疼痛",
+    "navPainNrs": "疼痛（0-10）",
     "navWaistCircumference": "腰围",
     "navWaistToHeight": "腰高比",
     "gripStrength": {
@@ -5174,7 +5166,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "心电图记录",
       "loadError": "无法加载你的心电图记录。",
       "backToList": "返回记录列表",
       "clinicianNote": "如果这个结果让你担心，请带着这条记录咨询临床医生。",
@@ -5208,7 +5199,8 @@
         "cta": "查看记录"
       },
       "emptyTitle": "还没有心电图记录",
-      "emptyCta": "连接设备"
+      "emptyCta": "连接设备",
+      "recordTitle": "心电图记录"
     },
     "intradayPulse": {
       "title": "一天中的脉搏",
@@ -5791,7 +5783,7 @@
         "title": "API 与令牌"
       },
       "advanced": {
-        "title": "高级"
+        "title": "删除或重置"
       },
       "export": {
         "title": "导出与导入",
@@ -7494,15 +7486,6 @@
         "openAdvanced": "删除或重置",
         "immediateNotice": "删除会立即移除你的数据。若本服务器保留加密的异地备份，你数据的副本会紧接着从该存储中删除；若该存储无法访问，则在下次夜间运行时删除。整个数据库备份中的副本会在保留期过后过期。",
         "graceNotice": "当你删除账户时，它会立即锁定，并在 {days, plural, other {#天}}后连同此账户的备份（包括加密的异地备份）一起被抹除。在此期间，本服务器的管理员可以撤销该删除。删除全部数据的机制相同：记录会保留一份副本 {days, plural, other {#天}}，以便管理员恢复。整个数据库备份中的副本会在保留期过后过期。"
-      },
-      "posture": {
-        "title": "隐私姿态",
-        "description": "控制有多少数据会共享给 AI 功能。",
-        "openAi": "AI 隐私模式"
-      },
-      "sessions": {
-        "title": "会话与设备",
-        "description": "你登录在哪里、哪些设备跳过第二因素，以及账户的安全活动。"
       },
       "whoHasAccess": {
         "title": "谁可以访问你的记录",
@@ -12899,7 +12882,6 @@
       "silicon": "硅"
     },
     "page": {
-      "title": "营养素摄入",
       "description": "来自健康应用或记录工具的每日合计。",
       "moduleOffDescription": "开启营养素模块后，即可在此查看水合、能量、宏量营养素与维生素/矿物质摄入。同步的摄入数据会成为教练可读取的记录的一部分。",
       "moduleOffCta": "开启营养素",
@@ -14808,7 +14790,9 @@
       "careCalendar": "日历、ICS、订阅、预约、体检、疫苗接种",
       "whoHasAccess": "访问、谁能看到、共享、链接、令牌、会话",
       "adminPush": "推送、中继、Web Push、VAPID、APNs、投递",
-      "adminSystemStatus": "迁移、版本、更新、镜像线、edge、数据库"
+      "adminSystemStatus": "迁移、版本、更新、镜像线、edge、数据库",
+      "deleteOrReset": "高级",
+      "briefingHistory": "AI 隐私模式"
     }
   },
   "shortcuts": {
@@ -16142,7 +16126,6 @@
     "goals": "目标",
     "goalsSet": "{count, plural, other {已设 #项}}",
     "sources": "来源",
-    "import": "导入",
     "export": "导出"
   },
   "list": {

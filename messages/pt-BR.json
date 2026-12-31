@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "Avaliação do sono"
   },
   "metricCatalog": {
-    "title": "O que o HealthLog pode acompanhar",
     "description": "Cada domínio de métrica que o HealthLog suporta, tenha você dados para ele ou não, e o que os forneceria.",
     "statusModuleOff": "Desligado",
     "loadError": "Não foi possível carregar seu status de acompanhamento.",
@@ -3761,14 +3760,14 @@
     "navWeight": "Peso",
     "navPulse": "Pulso",
     "navMood": "Humor",
-    "navMedication": "Medicação",
+    "navMedication": "Medicamentos",
     "navNutrients": "Nutrientes",
     "navBmi": "IMC",
     "navSleep": "Sono",
     "navHrv": "VFC",
-    "navRestingHr": "FC em repouso",
-    "navOxygenSaturation": "Oxigenação",
-    "navBodyTemperature": "Temperatura",
+    "navRestingHr": "Frequência cardíaca em repouso",
+    "navOxygenSaturation": "Saturação de oxigênio",
+    "navBodyTemperature": "Temperatura corporal",
     "navSteps": "Passos",
     "navActiveEnergy": "Energia ativa",
     "navAriaLabel": "Pular para a seção",
@@ -3776,32 +3775,25 @@
     "pillScrollRight": "Rolar abas para a direita",
     "tabStrip": {
       "vitalsParent": {
-        "label": "Sinais vitais",
-        "header": "Sinais vitais"
+        "label": "Sinais vitais"
       },
       "bodyParent": {
-        "label": "Corpo",
-        "header": "Composição corporal"
+        "label": "Corpo"
       },
       "activityParent": {
-        "label": "Atividade",
-        "header": "Atividade e mobilidade"
+        "label": "Atividade"
       },
       "heartParent": {
-        "label": "Coração",
-        "header": "Saúde do coração"
+        "label": "Coração"
       },
       "hearingParent": {
-        "label": "Audição",
-        "header": "Audição e exposição sonora"
+        "label": "Audição"
       },
       "environmentParent": {
-        "label": "Ambiente",
-        "header": "Ambiente"
+        "label": "Ambiente"
       },
       "metabolicParent": {
-        "label": "Metabólico",
-        "header": "Metabólico"
+        "label": "Metabólico"
       }
     },
     "hrv": {
@@ -4326,8 +4318,8 @@
         }
       }
     },
-    "navBloodGlucose": "Glicose",
-    "navBloodKetones": "Cetonas",
+    "navBloodGlucose": "Glicemia",
+    "navBloodKetones": "Cetonas no sangue",
     "bloodKetones": {
       "title": "Cetonas no sangue",
       "description": "Seus valores de beta-hidroxibutirato, em {unit}.",
@@ -4375,7 +4367,7 @@
         "title": "Ainda não há dados de resposta nervosa"
       }
     },
-    "navTotalBodyWater": "Água corporal",
+    "navTotalBodyWater": "Água corporal total",
     "navExtracellularWater": "Água extracelular",
     "navIntracellularWater": "Água intracelular",
     "navNerveResponseScore": "Pontuação de resposta nervosa",
@@ -4396,7 +4388,7 @@
         "title": "Ainda não há dados de andares"
       }
     },
-    "navFlightsClimbed": "Andares",
+    "navFlightsClimbed": "Andares subidos",
     "walkingRunningDistance": {
       "title": "Distância caminhada + corrida",
       "description": "Distância caminhada e corrida que você cobriu por dia, em {unit}.",
@@ -4405,7 +4397,7 @@
         "title": "Ainda não há dados de distância"
       }
     },
-    "navWalkingRunningDistance": "Distância",
+    "navWalkingRunningDistance": "Distância caminhada + corrida",
     "fatFreeMass": {
       "title": "Massa livre de gordura",
       "description": "Sua massa livre de gordura ao longo do tempo, em {unit}.",
@@ -4451,7 +4443,7 @@
         "title": "Ainda não há dados de temperatura da pele"
       }
     },
-    "navSkinTemperature": "Temp. da pele",
+    "navSkinTemperature": "Temperatura da pele",
     "pulseWaveVelocity": {
       "title": "Velocidade de onda de pulso",
       "description": "Sua velocidade de onda de pulso arterial ao longo do tempo, em m/s. Valores mais altos sugerem artérias mais rígidas.",
@@ -4505,7 +4497,7 @@
         "title": "Ainda não há dados de luz do dia"
       }
     },
-    "navTimeInDaylight": "Luz do dia",
+    "navTimeInDaylight": "Tempo sob luz do dia",
     "walkingSteadiness": {
       "title": "Estabilidade ao caminhar",
       "description": "Sua estabilidade ao caminhar ao longo do tempo, como uma porcentagem.",
@@ -4523,7 +4515,7 @@
         "title": "Ainda não há dados de eventos barulhentos"
       }
     },
-    "navAudioExposureEvent": "Eventos barulhentos",
+    "navAudioExposureEvent": "Eventos de som alto",
     "respiratoryRate": {
       "title": "Frequência respiratória",
       "description": "Sua frequência respiratória ao longo do tempo, em respirações por minuto.",
@@ -4550,7 +4542,7 @@
         "title": "Ainda não há dados de frequência cardíaca ao caminhar"
       }
     },
-    "navWalkingHeartRateAverage": "FC ao caminhar",
+    "navWalkingHeartRateAverage": "Frequência cardíaca ao caminhar",
     "walkingAsymmetry": {
       "title": "Assimetria ao caminhar",
       "description": "Sua assimetria ao caminhar ao longo do tempo, como uma porcentagem.",
@@ -4568,7 +4560,7 @@
         "title": "Ainda não há dados de duplo apoio"
       }
     },
-    "navWalkingDoubleSupport": "Duplo apoio",
+    "navWalkingDoubleSupport": "Tempo de duplo apoio",
     "walkingStepLength": {
       "title": "Comprimento do passo ao caminhar",
       "description": "Seu comprimento médio de passo ao caminhar ao longo do tempo, em {unit}.",
@@ -4577,7 +4569,7 @@
         "title": "Ainda não há dados de comprimento do passo"
       }
     },
-    "navWalkingStepLength": "Comprimento do passo",
+    "navWalkingStepLength": "Comprimento do passo ao caminhar",
     "walkingSpeed": {
       "title": "Velocidade ao caminhar",
       "description": "Sua velocidade média ao caminhar ao longo do tempo, em {unit}.",
@@ -4960,7 +4952,7 @@
         "title": "Ainda não há dados de temperatura do pulso"
       }
     },
-    "navWristTemperature": "Temp. do pulso",
+    "navWristTemperature": "Temperatura do pulso",
     "falls": {
       "title": "Quedas",
       "description": "Quedas fortes que seu Apple Watch detectou, contadas por dia.",
@@ -4978,7 +4970,7 @@
         "title": "Ainda não há dados de caminhada de seis minutos"
       }
     },
-    "navSixMinuteWalk": "Caminhada de 6 min",
+    "navSixMinuteWalk": "Caminhada de seis minutos",
     "stairAscentSpeed": {
       "title": "Velocidade de subida de escada",
       "description": "Quão rápido você sobe escadas, medido pelo seu iPhone ou Watch.",
@@ -4987,7 +4979,7 @@
         "title": "Ainda não há dados de velocidade de subida de escada"
       }
     },
-    "navStairAscentSpeed": "Subida de escada",
+    "navStairAscentSpeed": "Velocidade de subida de escada",
     "stairDescentSpeed": {
       "title": "Velocidade de descida de escada",
       "description": "Quão rápido você desce escadas, medido pelo seu iPhone ou Watch.",
@@ -4996,7 +4988,7 @@
         "title": "Ainda não há dados de velocidade de descida de escada"
       }
     },
-    "navStairDescentSpeed": "Descida de escada",
+    "navStairDescentSpeed": "Velocidade de descida de escada",
     "breathingDisturbances": {
       "title": "Perturbações respiratórias",
       "description": "Com que frequência sua respiração foi perturbada durante o sono.",
@@ -5005,7 +4997,7 @@
         "title": "Ainda não há dados de perturbações respiratórias"
       }
     },
-    "navBreathingDisturbances": "Respiração",
+    "navBreathingDisturbances": "Perturbações respiratórias",
     "rhythmEvents": {
       "sectionTitle": "Notificações de saúde do dispositivo",
       "loadError": "Não foi possível carregar suas notificações do dispositivo.",
@@ -5134,9 +5126,9 @@
       "dismiss": "Ocultar até o próximo exame"
     },
     "navGripStrength": "Força de preensão",
-    "navPainNrs": "Dor",
-    "navWaistCircumference": "Cintura",
-    "navWaistToHeight": "Cintura-altura",
+    "navPainNrs": "Dor (0-10)",
+    "navWaistCircumference": "Circunferência da cintura",
+    "navWaistToHeight": "Relação cintura-altura",
     "gripStrength": {
       "title": "Força de preensão",
       "description": "Força máxima de preensão, um indicador da força do corpo todo.",
@@ -5174,7 +5166,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "Registros de ECG",
       "loadError": "Não foi possível carregar seus registros de ECG.",
       "backToList": "Voltar aos registros",
       "clinicianNote": "Se este resultado lhe preocupa, discuta este registro com um clínico.",
@@ -5208,7 +5199,8 @@
         "cta": "Ver registros"
       },
       "emptyTitle": "Ainda não há registros de ECG",
-      "emptyCta": "Conectar um dispositivo"
+      "emptyCta": "Conectar um dispositivo",
+      "recordTitle": "Registro de ECG"
     },
     "intradayPulse": {
       "title": "Pulso do dia",
@@ -5791,7 +5783,7 @@
         "title": "API e tokens"
       },
       "advanced": {
-        "title": "Avançado"
+        "title": "Excluir ou redefinir"
       },
       "export": {
         "title": "Exportar e importar",
@@ -7494,15 +7486,6 @@
         "openAdvanced": "Excluir ou redefinir",
         "immediateNotice": "A exclusão remove seus dados imediatamente. Se este servidor mantiver backups criptografados fora do host, as cópias dos seus dados são excluídas desse armazenamento logo depois, ou na próxima execução noturna se o armazenamento estiver inacessível. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
         "graceNotice": "Quando você exclui sua conta, ela é bloqueada na hora e apagada depois de {days, plural, one {# dia} other {# dias}}, junto com os backups desta conta, inclusive os criptografados fora do servidor. Até lá, um administrador deste servidor pode desfazer a exclusão. Excluir todos os dados funciona do mesmo jeito: uma cópia do registro é mantida {days, plural, one {por # dia} other {por # dias}}, para que um administrador possa restaurá-la. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção."
-      },
-      "posture": {
-        "title": "Postura de privacidade",
-        "description": "Controle quanto dos seus dados é compartilhado com recursos de IA.",
-        "openAi": "Modo de privacidade da IA"
-      },
-      "sessions": {
-        "title": "Sessões e dispositivos",
-        "description": "Onde você está conectado, os dispositivos que dispensam o segundo fator e a atividade de segurança da sua conta."
       },
       "whoHasAccess": {
         "title": "Quem pode acessar o seu registro",
@@ -12899,7 +12882,6 @@
       "silicon": "Silício"
     },
     "page": {
-      "title": "Ingestão de nutrientes",
       "description": "Totais diários do seu app de saúde ou de um rastreador.",
       "moduleOffDescription": "Ative o módulo de nutrientes para ver hidratação, energia, macronutrientes e ingestão de vitaminas/minerais aqui. A ingestão sincronizada passa a fazer parte do registro que o Coach pode ler.",
       "moduleOffCta": "Ativar nutrientes",
@@ -14808,7 +14790,9 @@
       "careCalendar": "calendário, ICS, assinatura, consultas, exames, vacinas",
       "whoHasAccess": "acesso, quem vê, compartilhamento, links, tokens, sessões",
       "adminPush": "push, relay, Web Push, VAPID, APNs, entrega",
-      "adminSystemStatus": "migrações, versão, atualização, canal, edge, banco de dados"
+      "adminSystemStatus": "migrações, versão, atualização, canal, edge, banco de dados",
+      "deleteOrReset": "Avançado",
+      "briefingHistory": "Modo de privacidade da IA"
     }
   },
   "shortcuts": {
@@ -16142,7 +16126,6 @@
     "goals": "Metas",
     "goalsSet": "{count, plural, one {# definida} other {# definidas}}",
     "sources": "Fontes",
-    "import": "Importar",
     "export": "Exportar"
   },
   "list": {

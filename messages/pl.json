@@ -1315,7 +1315,6 @@
     "shortTypeSleepQualitySelf": "Ocena snu"
   },
   "metricCatalog": {
-    "title": "Co HealthLog potrafi śledzić",
     "description": "Wszystkie obszary metryk obsługiwane przez HealthLog (również te, dla których nie masz jeszcze danych) oraz co je dostarcza.",
     "statusModuleOff": "Wyłączone",
     "loadError": "Nie udało się załadować statusu śledzenia.",
@@ -3761,14 +3760,14 @@
     "navWeight": "Waga",
     "navPulse": "Tętno",
     "navMood": "Nastrój",
-    "navMedication": "Lek",
+    "navMedication": "Leki",
     "navNutrients": "Składniki odżywcze",
     "navBmi": "BMI",
     "navSleep": "Sen",
     "navHrv": "HRV",
     "navRestingHr": "Tętno spoczynkowe",
-    "navOxygenSaturation": "Tlen",
-    "navBodyTemperature": "Temperatura",
+    "navOxygenSaturation": "Saturacja tlenem",
+    "navBodyTemperature": "Temperatura ciała",
     "navSteps": "Kroki",
     "navActiveEnergy": "Energia czynna",
     "navAriaLabel": "Przejdź do sekcji",
@@ -3776,32 +3775,25 @@
     "pillScrollRight": "Przewiń karty w prawo",
     "tabStrip": {
       "vitalsParent": {
-        "label": "Witalne",
-        "header": "Parametry witalne"
+        "label": "Parametry życiowe"
       },
       "bodyParent": {
-        "label": "Ciało",
-        "header": "Skład ciała"
+        "label": "Ciało"
       },
       "activityParent": {
-        "label": "Aktywność",
-        "header": "Aktywność i mobilność"
+        "label": "Aktywność"
       },
       "heartParent": {
-        "label": "Serce",
-        "header": "Zdrowie serca"
+        "label": "Serce"
       },
       "hearingParent": {
-        "label": "Słuch",
-        "header": "Słuch i ekspozycja na dźwięk"
+        "label": "Słuch"
       },
       "environmentParent": {
-        "label": "Środowisko",
-        "header": "Środowisko"
+        "label": "Środowisko"
       },
       "metabolicParent": {
-        "label": "Metaboliczne",
-        "header": "Metaboliczne"
+        "label": "Metaboliczne"
       }
     },
     "hrv": {
@@ -4326,8 +4318,8 @@
         }
       }
     },
-    "navBloodGlucose": "Glukoza",
-    "navBloodKetones": "Ketony",
+    "navBloodGlucose": "Glikemia",
+    "navBloodKetones": "Ketony we krwi",
     "bloodKetones": {
       "title": "Ketony we krwi",
       "description": "Twoje wartości beta-hydroksymaślanu w {unit}.",
@@ -4375,7 +4367,7 @@
         "title": "Brak danych"
       }
     },
-    "navTotalBodyWater": "Woda w organizmie",
+    "navTotalBodyWater": "Całkowita woda w organizmie",
     "navExtracellularWater": "Woda zewnątrzkomórkowa",
     "navIntracellularWater": "Woda wewnątrzkomórkowa",
     "navNerveResponseScore": "Ocena reakcji nerwowej",
@@ -4396,7 +4388,7 @@
         "title": "Brak danych o piętrach"
       }
     },
-    "navFlightsClimbed": "Piętra",
+    "navFlightsClimbed": "Pokonane piętra",
     "walkingRunningDistance": {
       "title": "Dystans marsz + bieg",
       "description": "Dystans marszu i biegu pokonany każdego dnia, w {unit}.",
@@ -4405,7 +4397,7 @@
         "title": "Brak danych o dystansie"
       }
     },
-    "navWalkingRunningDistance": "Dystans",
+    "navWalkingRunningDistance": "Dystans marsz + bieg",
     "fatFreeMass": {
       "title": "Masa beztłuszczowa",
       "description": "Twoja masa beztłuszczowa w czasie, w {unit}.",
@@ -4451,7 +4443,7 @@
         "title": "Brak danych"
       }
     },
-    "navSkinTemperature": "Temp. skóry",
+    "navSkinTemperature": "Temperatura skóry",
     "pulseWaveVelocity": {
       "title": "Prędkość fali tętna",
       "description": "Prędkość fali tętna tętniczego w czasie, w m/s. Wyższe wartości sugerują sztywniejsze tętnice.",
@@ -4505,7 +4497,7 @@
         "title": "Brak danych"
       }
     },
-    "navTimeInDaylight": "Światło dzienne",
+    "navTimeInDaylight": "Czas w świetle dziennym",
     "walkingSteadiness": {
       "title": "Stabilność chodu",
       "description": "Twoja stabilność chodu w czasie, w procentach.",
@@ -4523,7 +4515,7 @@
         "title": "Brak danych"
       }
     },
-    "navAudioExposureEvent": "Zdarzenia hałasu",
+    "navAudioExposureEvent": "Głośne zdarzenia dźwiękowe",
     "respiratoryRate": {
       "title": "Częstość oddechów",
       "description": "Twoja częstość oddechów w czasie, w oddechach na minutę.",
@@ -4568,7 +4560,7 @@
         "title": "Brak danych"
       }
     },
-    "navWalkingDoubleSupport": "Podwójne podparcie",
+    "navWalkingDoubleSupport": "Czas podwójnego podparcia",
     "walkingStepLength": {
       "title": "Długość kroku",
       "description": "Twoja średnia długość kroku w czasie, w {unit}.",
@@ -4960,7 +4952,7 @@
         "title": "Brak danych o temperaturze nadgarstka"
       }
     },
-    "navWristTemperature": "Temp. nadgarstka",
+    "navWristTemperature": "Temperatura nadgarstka",
     "falls": {
       "title": "Upadki",
       "description": "Poważne upadki wykryte przez Apple Watch, liczone na dzień.",
@@ -4978,7 +4970,7 @@
         "title": "Brak danych o marszu 6-minutowym"
       }
     },
-    "navSixMinuteWalk": "Marsz 6 min",
+    "navSixMinuteWalk": "Marsz 6-minutowy",
     "stairAscentSpeed": {
       "title": "Prędkość wchodzenia po schodach",
       "description": "Jak szybko wchodzisz po schodach, mierzone przez iPhone'a lub Watch.",
@@ -4987,7 +4979,7 @@
         "title": "Brak danych o wchodzeniu po schodach"
       }
     },
-    "navStairAscentSpeed": "Wchodzenie",
+    "navStairAscentSpeed": "Prędkość wchodzenia po schodach",
     "stairDescentSpeed": {
       "title": "Prędkość schodzenia po schodach",
       "description": "Jak szybko schodzisz po schodach, mierzone przez iPhone'a lub Watch.",
@@ -4996,7 +4988,7 @@
         "title": "Brak danych o schodzeniu po schodach"
       }
     },
-    "navStairDescentSpeed": "Schodzenie",
+    "navStairDescentSpeed": "Prędkość schodzenia po schodach",
     "breathingDisturbances": {
       "title": "Zaburzenia oddychania",
       "description": "Jak często Twój oddech był zakłócany podczas snu.",
@@ -5005,7 +4997,7 @@
         "title": "Brak danych o zaburzeniach oddychania"
       }
     },
-    "navBreathingDisturbances": "Oddychanie",
+    "navBreathingDisturbances": "Zaburzenia oddychania",
     "rhythmEvents": {
       "sectionTitle": "Powiadomienia zdrowotne urządzenia",
       "loadError": "Nie udało się wczytać powiadomień urządzenia.",
@@ -5134,9 +5126,9 @@
       "dismiss": "Ukryj do następnego badania"
     },
     "navGripStrength": "Siła chwytu",
-    "navPainNrs": "Ból",
-    "navWaistCircumference": "Talia",
-    "navWaistToHeight": "Talia/wzrost",
+    "navPainNrs": "Ból (0-10)",
+    "navWaistCircumference": "Obwód talii",
+    "navWaistToHeight": "Stosunek talii do wzrostu",
     "gripStrength": {
       "title": "Siła chwytu",
       "description": "Maksymalna siła chwytu, wskaźnik siły całego ciała.",
@@ -5174,7 +5166,6 @@
       }
     },
     "ecg": {
-      "sectionTitle": "Zapisy EKG",
       "loadError": "Nie udało się wczytać Twoich zapisów EKG.",
       "backToList": "Powrót do zapisów",
       "clinicianNote": "Jeśli ten wynik Cię niepokoi, omów ten zapis z lekarzem.",
@@ -5208,7 +5199,8 @@
         "cta": "Zobacz zapisy"
       },
       "emptyTitle": "Brak zapisów EKG",
-      "emptyCta": "Połącz urządzenie"
+      "emptyCta": "Połącz urządzenie",
+      "recordTitle": "Zapis EKG"
     },
     "intradayPulse": {
       "title": "Tętno z dnia",
@@ -5791,7 +5783,7 @@
         "title": "API i tokeny"
       },
       "advanced": {
-        "title": "Zaawansowane"
+        "title": "Usuń lub zresetuj"
       },
       "export": {
         "title": "Eksport i import",
@@ -7494,15 +7486,6 @@
         "openAdvanced": "Usuń lub zresetuj",
         "immediateNotice": "Usunięcie natychmiast usuwa Twoje dane. Jeśli ten serwer przechowuje zaszyfrowane kopie zapasowe poza serwerem, kopie Twoich danych są usuwane z tego magazynu zaraz potem, a jeśli jest niedostępny, przy następnym nocnym przebiegu. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
         "graceNotice": "Gdy usuwasz konto, zostaje ono od razu zablokowane i usunięte po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}, razem z kopiami zapasowymi tego konta, także zaszyfrowanymi poza serwerem. Do tego czasu administrator tego serwera może cofnąć usunięcie. Usunięcie wszystkich danych działa tak samo: kopia dokumentacji jest przechowywana przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}, więc administrator może ją przywrócić. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania."
-      },
-      "posture": {
-        "title": "Ustawienia prywatności",
-        "description": "Kontroluj, ile Twoich danych jest udostępnianych funkcjom AI.",
-        "openAi": "Tryb prywatności AI"
-      },
-      "sessions": {
-        "title": "Sesje i urządzenia",
-        "description": "Gdzie jesteś zalogowany, które urządzenia pomijają drugi składnik i aktywność zabezpieczeń Twojego konta."
       },
       "whoHasAccess": {
         "title": "Kto ma dostęp do Twojej dokumentacji",
@@ -12899,7 +12882,6 @@
       "silicon": "Krzem"
     },
     "page": {
-      "title": "Spożycie składników odżywczych",
       "description": "Dzienne sumy z aplikacji zdrowotnej lub trackera.",
       "moduleOffDescription": "Włącz moduł składników odżywczych, aby zobaczyć tu nawodnienie, energię, makroskładniki i spożycie witamin/minerałów. Zsynchronizowane dane staną się częścią zapisu, który może odczytać Coach.",
       "moduleOffCta": "Włącz składniki odżywcze",
@@ -14808,7 +14790,9 @@
       "careCalendar": "kalendarz, ICS, subskrypcja, wizyty, badania, szczepienia",
       "whoHasAccess": "dostęp, kto widzi, udostępnianie, linki, tokeny, sesje",
       "adminPush": "push, przekaźnik, Web Push, VAPID, APNs, dostarczanie",
-      "adminSystemStatus": "migracje, wersja, aktualizacja, kanał, edge, baza danych"
+      "adminSystemStatus": "migracje, wersja, aktualizacja, kanał, edge, baza danych",
+      "deleteOrReset": "Zaawansowane",
+      "briefingHistory": "Tryb prywatności AI"
     }
   },
   "shortcuts": {
@@ -16142,7 +16126,6 @@
     "goals": "Cele",
     "goalsSet": "{count, plural, one {# ustawiony} few {# ustawione} many {# ustawionych} other {# ustawione}}",
     "sources": "Źródła",
-    "import": "Importuj",
     "export": "Eksportuj"
   },
   "list": {

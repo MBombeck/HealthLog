@@ -41,7 +41,10 @@ import {
   hasMetricData,
   type InsightInputs,
 } from "@/lib/insights/metric-availability";
-import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
+import {
+  MANAGER_GROUP_LABEL_KEYS,
+  SUB_PAGE_TABS,
+} from "@/lib/insights/sub-page-tabs";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { hasRecoveryData } from "@/lib/insights/recovery-empty";
@@ -173,10 +176,8 @@ type TabEntry =
       kind: "group";
       /** Group key (e.g. `"vitals"`). Used for keys + a11y wiring. */
       group: SubPageGroup;
-      /** Translation key for the parent-pill label. */
+      /** Translation key for the parent pill, also the name of its menu. */
       labelKey: string;
-      /** Translation key for the popover header. */
-      headerKey: string;
       /**
        * Visible sub-pages inside the group (post-availability gating). `slug`
        * is optional because non-metric children (the ECG entry on the Heart
@@ -218,50 +219,6 @@ function isSlugModuleEnabled(
 ): boolean {
   return isSurfaceVisible(`insights-page:${slug}`, modules);
 }
-
-/**
- * v1.4.34 — group metadata (label + popover header) keyed by
- * `SubPageGroup`. The strip renders one parent pill per group. v1.7.0
- * adds the body / activity / hearing / environment / metabolic clusters
- * as the previously-orphan metrics each get a sub-page; collapsing them
- * behind a parent pill keeps the strip scannable. The 2026-07-17 UX/IA
- * audit replaced the old "Cardiovascular" group — which only ever
- * held three rare Withings markers — with a unified "Heart" group that
- * also carries pulse, resting HR, HRV and cardio recovery.
- */
-const SUB_PAGE_GROUP_META: Record<
-  SubPageGroup,
-  { labelKey: string; headerKey: string }
-> = {
-  vitals: {
-    labelKey: "insights.tabStrip.vitalsParent.label",
-    headerKey: "insights.tabStrip.vitalsParent.header",
-  },
-  body: {
-    labelKey: "insights.tabStrip.bodyParent.label",
-    headerKey: "insights.tabStrip.bodyParent.header",
-  },
-  activity: {
-    labelKey: "insights.tabStrip.activityParent.label",
-    headerKey: "insights.tabStrip.activityParent.header",
-  },
-  heart: {
-    labelKey: "insights.tabStrip.heartParent.label",
-    headerKey: "insights.tabStrip.heartParent.header",
-  },
-  hearing: {
-    labelKey: "insights.tabStrip.hearingParent.label",
-    headerKey: "insights.tabStrip.hearingParent.header",
-  },
-  environment: {
-    labelKey: "insights.tabStrip.environmentParent.label",
-    headerKey: "insights.tabStrip.environmentParent.header",
-  },
-  metabolic: {
-    labelKey: "insights.tabStrip.metabolicParent.label",
-    headerKey: "insights.tabStrip.metabolicParent.header",
-  },
-};
 
 function buildTabs(
   availability: InsightInputs | undefined,
@@ -387,8 +344,7 @@ function buildTabs(
       entries.push({
         kind: "group",
         group,
-        labelKey: SUB_PAGE_GROUP_META[group].labelKey,
-        headerKey: SUB_PAGE_GROUP_META[group].headerKey,
+        labelKey: MANAGER_GROUP_LABEL_KEYS[group],
         children,
       });
       continue;
@@ -411,8 +367,7 @@ function buildTabs(
     entries.push({
       kind: "group",
       group: "heart",
-      labelKey: SUB_PAGE_GROUP_META.heart.labelKey,
-      headerKey: SUB_PAGE_GROUP_META.heart.headerKey,
+      labelKey: MANAGER_GROUP_LABEL_KEYS.heart,
       children: [{ ...ECG_TAB_CHILD }],
     });
   }
@@ -698,11 +653,9 @@ function InsightsTabStripImpl({
                 <PopoverContent
                   align="start"
                   data-slot="insights-tab-strip-group-popover"
+                  aria-label={t(tab.labelKey)}
                   className="w-56 p-2 text-sm"
                 >
-                  <p className="text-muted-foreground px-2 py-1 text-xs font-semibold">
-                    {t(tab.headerKey)}
-                  </p>
                   <ul className="space-y-1" role="list">
                     {tab.children.map((child) => {
                       const isChildActive =
