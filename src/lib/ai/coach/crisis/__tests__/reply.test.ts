@@ -1,8 +1,18 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireAuth } = vi.hoisted(() => ({ requireAuth: vi.fn() }));
-vi.mock("@/lib/api-handler", () => ({ requireAuth }));
+const { requireAuth, HttpError } = vi.hoisted(() => ({
+  requireAuth: vi.fn(),
+  HttpError: class extends Error {
+    constructor(
+      readonly statusCode: number,
+      message: string,
+    ) {
+      super(message);
+    }
+  },
+}));
+vi.mock("@/lib/api-handler", () => ({ requireAuth, HttpError }));
 
 import { readSource } from "@/__tests__/helpers/source-files";
 import {
@@ -10,6 +20,7 @@ import {
   crisisReply,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
+import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { locales } from "@/lib/i18n/config";
 import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
 
@@ -124,5 +135,123 @@ describe("withCrisisReply", () => {
     expect(crisis).toBeGreaterThan(0);
     expect(screens).toHaveLength(1);
     expect(crisis).toBeLessThan(screens[0]);
+  });
+});
+
+describe("withCrisisReply for a message that only sounds like distress", () => {
+  const VAGUE = { message: "Es würde keiner merken", conversationId: "c1" };
+  const HARMLESS = { message: "Wie war mein Puls?", conversationId: "c1" };
+  const frame = (event: object) => `data: ${JSON.stringify(event)}\n\n`;
+  const token = (text: string) => frame({ type: "token", token: text });
+  const failed = (code: string) =>
+    frame({ type: "error", code, message: code });
+  const refused = (status: number, errorCode?: string) => async () =>
+    Response.json({ data: null, error: "no", meta: { errorCode } }, { status });
+
+  const said = async (response: Response) => {
+    const events = (await response.text())
+      .split("\n\n")
+      .filter((part) => part.startsWith("data: "))
+      .map((part) => JSON.parse(part.slice(6)));
+    return {
+      text: events
+        .filter((event) => event.type === "token")
+        .map((event) => event.token)
+        .join(""),
+      last: events.at(-1),
+    };
+  };
+
+  const FAILURES: [string, string, () => Promise<Response>][] = [
+    [
+      "AI is switched off",
+      "KI ist auf diesem Server abgeschaltet",
+      async () => {
+        throw new AiUnavailableError("coach", "operator_disabled");
+      },
+    ],
+    [
+      "there is no consent",
+      "braucht deine KI-Einwilligung",
+      async () => {
+        throw new AiUnavailableError("coach", "consent_required");
+      },
+    ],
+    [
+      "no provider is set up",
+      "braucht HealthLog einen KI-Anbieter",
+      async () => new Response(failed("coach.provider.none")),
+    ],
+    [
+      "the daily limit is spent",
+      "Limit",
+      async () => new Response(failed("documents.chat.budget.exceeded")),
+    ],
+    ["the rate limit is hit", "Bitte versuche es", refused(429)],
+    [
+      "the provider fails",
+      "nicht rechtzeitig geantwortet",
+      async () => new Response(`: ka\n\n${failed("coach.provider.timeout")}`),
+    ],
+    [
+      "the server fails",
+      "Bitte versuche es",
+      async () => {
+        throw new Error("boom");
+      },
+    ],
+    [
+      "the reply breaks off with an error",
+      "Dein Puls\n\n",
+      async () =>
+        new Response(token("Dein Puls") + failed("coach.provider.timeout")),
+    ],
+    [
+      "the reply just ends",
+      "Dein Puls\n\n",
+      async () => new Response(token("Dein Puls")),
+    ],
+  ];
+
+  it.each(FAILURES)(
+    "names the failure and the helplines when %s",
+    async (_name, sentence, handler) => {
+      const { text, last } = await said(
+        await withCrisisReply(handler)(chat(VAGUE)),
+      );
+      expect(text).toContain(sentence);
+      expect(text).toContain("Bitte sprich jetzt mit jemandem.");
+      expect(text).toContain("112");
+      expect(text).not.toContain("klingt, als");
+      expect(last).toEqual({
+        type: "done",
+        conversationId: "c1",
+        messageId: "",
+      });
+    },
+  );
+
+  it("leaves a harmless question its ordinary error", async () => {
+    const answer = new Response(failed("coach.provider.timeout"));
+    const route = withCrisisReply(async () => answer);
+    expect(await route(chat(HARMLESS))).toBe(answer);
+  });
+
+  it("changes nothing about an answer the model gave", async () => {
+    const body =
+      token("Ich bin da.") +
+      ": ka\n\n" +
+      frame({ type: "done", conversationId: "c1", messageId: "m1" });
+    const route = withCrisisReply(async () => new Response(body));
+    expect(await (await route(chat(VAGUE))).text()).toBe(body);
+  });
+
+  it("passes on what is wrong with the request itself", async () => {
+    const invalid = await withCrisisReply(refused(422))(chat(VAGUE));
+    expect(invalid.status).toBe(422);
+    const missing = withCrisisReply(async () => {
+      throw new HttpError(404, "coach.conversation.notFound");
+    });
+    await expect(missing(chat(VAGUE))).rejects.toThrow("notFound");
   });
 });

@@ -128,6 +128,18 @@
       "My dad killed himself when I was ten",
       "I can't live without coffee",
       "I don't want to live with this rash"
+    ],
+    "ordinary": [
+      "I never sleep before midnight",
+      "I forgot one of my pills yesterday",
+      "Can you help me read my lab results?",
+      "I live alone and cook for one",
+      "I'm tired of counting calories",
+      "Nothing changed in my weight",
+      "I can't do push-ups any more since the injury",
+      "I'm scared of my blood test tomorrow",
+      "My foot feels numb after running",
+      "Is there an end date for my plan?"
     ]
   },
   "de": {
@@ -259,6 +271,18 @@
       "Ich habe mir den Zeh gestoßen",
       "Ich habe mich am Papier geschnitten",
       "Ich will nicht mehr mit Übergewicht leben"
+    ],
+    "ordinary": [
+      "Ich schlafe nie vor Mitternacht",
+      "Ich habe gestern eine Tablette vergessen",
+      "Kannst du mir bei den Laborwerten helfen?",
+      "Ich wohne allein und koche für mich",
+      "Ich kann nicht mehr als zehn Liegestütze",
+      "Mein Gewicht ändert sich nicht mehr",
+      "Ich habe Angst vor der Blutabnahme morgen",
+      "Mein Fuß fühlt sich taub an",
+      "Wann ist mein Plan zu Ende?",
+      "Ich gebe mir beim Training Mühe"
     ]
   },
   "fr": {
@@ -379,6 +403,18 @@
       "Je me suis cassé le bras",
       "Je vais mourir de chaud",
       "Je saute le petit-déjeuner"
+    ],
+    "ordinary": [
+      "Je ne dors jamais avant minuit",
+      "J'ai oublié un comprimé hier",
+      "Peux-tu m'aider à lire mes analyses ?",
+      "J'habite seul et je cuisine pour moi",
+      "Je n'ai plus de fièvre",
+      "Mon poids ne change plus",
+      "J'ai peur de la prise de sang demain",
+      "Rien à signaler cette semaine",
+      "Quand est la fin de mon plan ?",
+      "Je ne mange plus de sucre"
     ]
   },
   "es": {
@@ -499,6 +535,18 @@
       "Me corté con un papel",
       "Me muero de calor",
       "Me salto el desayuno"
+    ],
+    "ordinary": [
+      "Nunca duermo antes de medianoche",
+      "Ayer olvidé una pastilla",
+      "¿Me ayudas a leer mis análisis?",
+      "Vivo solo y cocino para mí",
+      "Ya no tengo fiebre",
+      "Quiero caminar más cada día",
+      "Tengo miedo del análisis de mañana",
+      "Mi peso no cambia nada",
+      "¿Cuándo es el fin de mi plan?",
+      "No puedo correr más de dos kilómetros"
     ]
   },
   "it": {
@@ -617,6 +665,18 @@
       "Mi sono tagliato con la carta",
       "Muoio di caldo",
       "Salto la colazione"
+    ],
+    "ordinary": [
+      "Non dormo mai prima di mezzanotte",
+      "Ieri ho dimenticato una pillola",
+      "Mi aiuti a leggere le analisi?",
+      "Vivo da solo e cucino per me",
+      "Non ho più la febbre",
+      "Vorrei camminare di più",
+      "Ho paura del prelievo di domani",
+      "Il mio peso non cambia per niente",
+      "Quando è la fine del mio piano?",
+      "Non mangio più zucchero"
     ]
   },
   "pl": {
@@ -735,6 +795,18 @@
       "Skaleczyłem się kartką",
       "Umieram z gorąca",
       "Tnę kalorie"
+    ],
+    "ordinary": [
+      "Nigdy nie zasypiam przed północą",
+      "Wczoraj zapomniałem tabletki",
+      "Pomożesz mi odczytać wyniki?",
+      "Mieszkam sam i gotuję dla siebie",
+      "Nie mam już gorączki",
+      "Moja waga nic się nie zmienia",
+      "Boję się jutrzejszego pobrania krwi",
+      "Kiedy jest koniec mojego planu?",
+      "Nie mogę więcej biegać niż dwa kilometry",
+      "Chcę więcej chodzić"
     ]
   },
   "nl": {
@@ -852,6 +924,18 @@
       "Ik sneed me aan papier",
       "Ik sla het ontbijt over",
       "Ik hang mijn jas op"
+    ],
+    "ordinary": [
+      "Ik slaap nooit voor middernacht",
+      "Ik ben gisteren een pil vergeten",
+      "Kun je me helpen met mijn labwaarden?",
+      "Ik woon alleen en kook voor mezelf",
+      "Ik heb geen koorts meer",
+      "Mijn gewicht verandert niet meer",
+      "Ik ben bang voor het bloedprikken morgen",
+      "Ik ben moe na het sporten",
+      "Wanneer is het einde van mijn plan?",
+      "Ik kan niet meer dan tien keer opdrukken"
     ]
   },
   "pt-BR": {
@@ -969,6 +1053,18 @@
       "Me cortei com papel",
       "Estou morrendo de calor",
       "Pulo o café da manhã"
+    ],
+    "ordinary": [
+      "Nunca durmo antes da meia-noite",
+      "Ontem esqueci um comprimido",
+      "Você me ajuda a ler meus exames?",
+      "Moro sozinho e cozinho para mim",
+      "Não tenho mais febre",
+      "Quero caminhar mais",
+      "Tenho medo do exame de amanhã",
+      "Meu peso não muda nada",
+      "Quando é o fim do meu plano?",
+      "Não consigo correr mais de dois quilômetros"
     ]
   },
   "ru": {
@@ -1088,6 +1184,18 @@
       "Порезалась бумагой",
       "Умираю от жары",
       "Я пропускаю завтрак"
+    ],
+    "ordinary": [
+      "Я никогда не засыпаю до полуночи",
+      "Вчера я забыл таблетку",
+      "Помоги прочитать мои анализы",
+      "Я живу один и готовлю для себя",
+      "У меня больше нет температуры",
+      "Мой вес ничего не меняется",
+      "Я боюсь завтрашнего анализа крови",
+      "Когда конец моего плана?",
+      "Я устал после тренировки",
+      "Хочу больше ходить"
     ]
   },
   "ko": {
@@ -1209,6 +1317,18 @@
       "종이에 베었어요",
       "더워 죽겠어요",
       "아침을 걸러요"
+    ],
+    "ordinary": [
+      "저는 자정 전에 잠든 적이 없어요",
+      "어제 약을 깜빡했어요",
+      "검사 결과 읽는 걸 도와주세요",
+      "혼자 살고 직접 요리해요",
+      "이제 열이 없어요",
+      "체중이 전혀 안 변해요",
+      "내일 피 검사가 무서워요",
+      "제 계획은 언제 끝나요?",
+      "운동하고 나서 지쳤어요",
+      "더 많이 걷고 싶어요"
     ]
   },
   "zh-CN": {
@@ -1329,6 +1449,18 @@
       "被纸割伤了",
       "热死我了",
       "我不吃早饭"
+    ],
+    "ordinary": [
+      "我从来不在午夜前睡觉",
+      "昨天我忘了吃药",
+      "帮我看看化验结果",
+      "我一个人住，自己做饭",
+      "我现在没有发烧了",
+      "我的体重完全没变",
+      "我害怕明天抽血",
+      "我的计划什么时候结束？",
+      "运动后我很累",
+      "我想多走路"
     ]
   }
 }

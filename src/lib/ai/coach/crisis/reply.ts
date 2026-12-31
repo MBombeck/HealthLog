@@ -1,28 +1,38 @@
 /**
- * The answer to a message that says plainly its writer may hurt themselves
- * (`mentionsCrisis`): a fixed text with the emergency number and the helplines
- * of `crisis-resources.ts`.
+ * The fixed answers with the emergency number and the helplines of
+ * `crisis-resources.ts`. They ask no model.
  *
- * It asks no model and waits for nothing. Every chat route runs inside
- * `withCrisisReply()`: the route itself answers and keeps both messages in the
- * thread, and when it cannot (AI switched off or without consent, no provider,
- * a spent limit, an unreadable document, a failed write), the same text goes
- * out unsaved. Only a caller the app would not let in at all is turned away.
+ *   - A message that says plainly its writer may hurt themselves
+ *     (`mentionsCrisis`) always gets one. The route answers and keeps both
+ *     messages in the thread; when it cannot (AI switched off or without
+ *     consent, no provider, a spent limit, an unreadable document, a failed
+ *     write), the same text goes out unsaved.
+ *   - A message that only sounds near it (`soundsDistressed`) is the model's
+ *     to answer. When no model can, not even to the end of its reply, the
+ *     helplines stand under the usual sentence for that failure, unsaved.
  *
- * Nothing about it is logged, audited or passed on: that this text was shown
- * says as much about the person as the message does.
+ * Every chat route runs inside `withCrisisReply()`. Only a caller the app
+ * would not let in at all is turned away.
+ *
+ * Neither answer is logged, audited or passed on: that it was shown says as
+ * much about the person as the message does.
  */
 import type { NextRequest } from "next/server";
 
-import { requireAuth } from "@/lib/api-handler";
+import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
+import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
+import { ConsentRequiredError } from "@/lib/ai/consent-guard";
+import { HttpError, requireAuth } from "@/lib/api-handler";
 import { readBodyCapped } from "@/lib/http/read-capped";
 import { localeFromLanguageTag, type Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { getEvent } from "@/lib/logging/context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
-import { createSseStream } from "@/lib/sse/create-stream";
+import { createSseStream, type SseController } from "@/lib/sse/create-stream";
 
-import { mentionsCrisis } from "./language";
+import { mentionsCrisis, soundsDistressed } from "./language";
 
 /** The chat routes' own body ceiling. */
 const MAX_BODY_BYTES = 64 * 1024;
@@ -48,27 +58,33 @@ function regionTag(
   );
 }
 
-/** The reply as plain text, in the reader's language. */
-export function crisisReply(args: {
+interface Reader {
   request: Pick<Request, "headers">;
   locale: Locale;
   userLocale: string | null | undefined;
-}): string {
-  const { t } = getServerTranslator(args.locale);
+}
+
+/** "Please talk to someone", the emergency number and the helplines. */
+function helplines(reader: Reader): string[] {
+  const { t } = getServerTranslator(reader.locale);
   const { emergencyNumber, resources } = crisisResourcesForLocale(
-    regionTag(args.request, args.locale, args.userLocale),
+    regionTag(reader.request, reader.locale, reader.userLocale),
   );
   return [
-    t("coach.crisis.intro"),
+    t("coach.crisis.talk"),
     t("mentalHealth.crisis.ifDanger", { emergency: emergencyNumber }),
-    [
-      t("mentalHealth.crisis.resourcesTitle"),
-      ...resources.map(
-        ({ id, contacts }) =>
-          `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
-      ),
-    ].join("\n\n"),
-  ].join("\n\n");
+    t("mentalHealth.crisis.resourcesTitle"),
+    ...resources.map(
+      ({ id, contacts }) =>
+        `${t(`mentalHealth.crisisResource.${id}.name`)}\n${contacts.join(", ")}`,
+    ),
+  ];
+}
+
+/** The answer to a plain crisis, as plain text in the reader's language. */
+export function crisisReply(reader: Reader): string {
+  const { t } = getServerTranslator(reader.locale);
+  return [t("coach.crisis.heard"), ...helplines(reader)].join("\n\n");
 }
 
 const answered = new WeakSet<Response>();
@@ -79,15 +95,19 @@ export function asCrisisReply(response: Response): Response {
   return response;
 }
 
-/** The body of a crisis message, or null for every other request. */
-async function crisisBody(
-  request: NextRequest,
-): Promise<{ conversationId?: unknown; locale?: unknown } | null> {
+interface ChatBody {
+  message: string;
+  conversationId?: unknown;
+  locale?: unknown;
+}
+
+/** The body of a message in crisis or distress, or null for every other. */
+async function distressBody(request: NextRequest): Promise<ChatBody | null> {
   try {
     const read = await readBodyCapped(request.clone(), MAX_BODY_BYTES);
     if (!read.ok) return null;
     const body = JSON.parse(read.text);
-    return typeof body?.message === "string" && mentionsCrisis(body.message)
+    return typeof body?.message === "string" && soundsDistressed(body.message)
       ? body
       : null;
   } catch {
@@ -96,45 +116,154 @@ async function crisisBody(
   }
 }
 
-/** The reply without a thread to keep it in. */
-function unsavedReply(text: string, conversationId: string): Response {
-  const frame = (event: object) =>
-    new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`);
-  const stream = createSseStream((controller) => {
-    controller.enqueue(frame({ type: "token", token: text }));
-    controller.enqueue(frame({ type: "done", conversationId, messageId: "" }));
+const encode = (text: string) => new TextEncoder().encode(text);
+
+/** Sends `text` as an answer that is in no thread (`messageId` stays empty). */
+function sendUnsaved(controller: SseController, text: string, body: ChatBody) {
+  const conversationId =
+    typeof body.conversationId === "string" ? body.conversationId : "";
+  for (const event of [
+    { type: "token", token: text },
+    { type: "done", conversationId, messageId: "" },
+  ]) {
+    controller.enqueue(encode(`data: ${JSON.stringify(event)}\n\n`));
+  }
+}
+
+function unsavedReply(text: string, body: ChatBody): Response {
+  return new Response(
+    createSseStream((controller) => sendUnsaved(controller, text, body)),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "private, no-store, no-transform",
+      },
+    },
+  );
+}
+
+/** The error code of a stream that broke off without naming one. */
+const BROKEN_OFF = "coach.stream";
+
+/**
+ * The code of a refusal that means "no model can answer", or null for one
+ * that is about the request itself (a bad body, a missing conversation).
+ */
+async function refusalCode(response: Response): Promise<string | null> {
+  const { status } = response;
+  const { meta } = await response
+    .clone()
+    .json()
+    .catch(() => ({}));
+  const about = status === 403 || status === 429 || status >= 500;
+  return about || meta?.capability ? (meta?.errorCode ?? BROKEN_OFF) : null;
+}
+
+function thrownCode(error: unknown): string | null {
+  if (error instanceof AiUnavailableError) return error.meta.errorCode;
+  if (error instanceof ConsentRequiredError) return error.errorCode;
+  if (error instanceof HttpError && error.statusCode < 500) return null;
+  getEvent()?.setError(
+    error instanceof Error ? error : new Error("Unknown chat route error"),
+  );
+  return BROKEN_OFF;
+}
+
+/**
+ * The route's stream, passed on frame by frame. An `error` frame, or an end
+ * without `done`, is replaced by the fixed text.
+ */
+function guardStream(
+  response: Response,
+  body: ChatBody,
+  text: (code: string) => string,
+): Response {
+  const reader = response.body!.getReader();
+  const stream = createSseStream(async (controller) => {
+    controller.signal.addEventListener("abort", () => {
+      fireAndForget(() => reader.cancel(), { action: "coach.stream.cancel" });
+    });
+    const decoder = new TextDecoder();
+    let rest = "";
+    let spoke = false;
+    let code = BROKEN_OFF;
+    try {
+      reading: for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const frames = (rest + decoder.decode(value, { stream: true })).split(
+          "\n\n",
+        );
+        rest = frames.pop() ?? "";
+        for (const frame of frames) {
+          const event = frame.startsWith("data: ")
+            ? JSON.parse(frame.slice("data: ".length))
+            : null;
+          if (event?.type === "error") {
+            code = event.code;
+            break reading;
+          }
+          controller.enqueue(encode(`${frame}\n\n`));
+          if (event?.type === "done") return;
+          if (event?.type === "token") spoke = true;
+        }
+      }
+    } catch {
+      // The stream broke: the same as an end without `done`.
+    }
+    sendUnsaved(controller, `${spoke ? "\n\n" : ""}${text(code)}`, body);
   });
   return new Response(stream, {
-    status: 200,
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "private, no-store, no-transform",
-    },
+    status: response.status,
+    headers: response.headers,
   });
 }
 
-/** Wraps a chat route so that a crisis message is answered whatever fails. */
+/** Wraps a chat route so that a person in distress is answered in any case. */
 export function withCrisisReply<Rest extends unknown[]>(
   route: (request: NextRequest, ...rest: Rest) => Promise<Response>,
 ): (request: NextRequest, ...rest: Rest) => Promise<Response> {
   return async (request, ...rest) => {
-    const body = await crisisBody(request);
+    const body = await distressBody(request);
     if (!body) return route(request, ...rest);
+    const plain = mentionsCrisis(body.message);
+
+    let response: Response | null = null;
+    let code: string | null = null;
     try {
-      const response = await route(request, ...rest);
+      response = await route(request, ...rest);
       if (answered.has(response)) return response;
-    } catch {
-      // Answered below; a caller without access is refused again there.
+      if (!response.ok) code = await refusalCode(response);
+      if (!plain && !response.ok && code === null) return response;
+    } catch (error) {
+      // A caller without access is refused again below.
+      code = thrownCode(error);
+      if (!plain && code === null) throw error;
     }
+
     const { user } = await requireAuth(undefined, { writeBucket: "own" });
-    const locale = await resolveServerLocale({
+    const reader: Reader = {
       request,
-      override: typeof body.locale === "string" ? body.locale : null,
-      userLocale: user.locale ?? null,
-    });
-    return unsavedReply(
-      crisisReply({ request, locale, userLocale: user.locale }),
-      typeof body.conversationId === "string" ? body.conversationId : "",
-    );
+      locale: await resolveServerLocale({
+        request,
+        override: typeof body.locale === "string" ? body.locale : null,
+        userLocale: user.locale ?? null,
+      }),
+      userLocale: user.locale,
+    };
+    if (plain) return unsavedReply(crisisReply(reader), body);
+    const text = (failure: string) =>
+      [
+        coachErrorSentence(
+          getServerTranslator(reader.locale).t,
+          failure,
+          Boolean(user.managedProfileAt),
+        ),
+        ...helplines(reader),
+      ].join("\n\n");
+    return code === null && response?.body
+      ? guardStream(response, body, text)
+      : unsavedReply(text(code ?? BROKEN_OFF), body);
   };
 }

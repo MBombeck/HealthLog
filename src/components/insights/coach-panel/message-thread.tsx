@@ -50,7 +50,6 @@ import { translateOrNull } from "@/lib/i18n/translate-code";
 // external call sites are unchanged.
 export { TypingDots } from "./chat-bubble";
 export { selectCoachChartTokens } from "./coach-chart-tokens";
-export { errorCodeToI18nKey } from "./coach-error-key";
 
 /**
  * v1.4.20 — message-thread renderer.

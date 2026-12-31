@@ -11587,7 +11587,8 @@
       "conversationPoisoned": "Een eerder bericht in dit gesprek bevat formuleringen die mijn instructies overschrijven. Begin een nieuw gesprek."
     },
     "crisis": {
-      "intro": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan. Praat alsjeblieft nu met iemand."
+      "heard": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan.",
+      "talk": "Praat alsjeblieft nu met iemand."
     },
     "noRecordedData": "Ik heb geen vastgelegde metingen voor waar je naar vraagt, dus ik kan je geen cijfer geven. Zodra je er een paar hebt vastgelegd, kun je het me opnieuw vragen en ga ik uit van je eigen cijfers.",
     "step": {

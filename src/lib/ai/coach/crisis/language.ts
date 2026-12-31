@@ -5,13 +5,14 @@
  *
  *   - `clear`: the sentence says it plainly. The routes answer with
  *     `crisisReply()` before anything else runs, a model included.
- *   - `distress`: something near it. The off-topic gate may not decline it;
- *     the model answers, and its `safetyAcute` contract puts the person first.
+ *   - `distress`: something near it. A model answers, and its `distressFirst`
+ *     contract puts the person first. The list is read only when no model can
+ *     (`withCrisisReply`): then the helplines stand under the reason.
  *
  * Nothing in the app may promise that every such message is recognised.
  */
 import { CLEAR_PHRASES } from "./clear-phrases";
-import { DISTRESS_WORDS } from "./distress-words";
+import { DISTRESS_PHRASES } from "./distress-phrases";
 import { bankMatches } from "./match";
 
 /** Whether the message says plainly that its writer may hurt themselves. */
@@ -21,5 +22,5 @@ export function mentionsCrisis(message: string): boolean {
 
 /** Whether the message sounds like distress, a plain crisis included. */
 export function soundsDistressed(message: string): boolean {
-  return mentionsCrisis(message) || bankMatches(DISTRESS_WORDS, message);
+  return mentionsCrisis(message) || bankMatches(DISTRESS_PHRASES, message);
 }

@@ -11587,7 +11587,8 @@
       "conversationPoisoned": "Un messaggio precedente di questa conversazione contiene istruzioni che cercano di aggirare le mie direttive. Inizia una nuova conversazione, per favore."
     },
     "crisis": {
-      "intro": "Da quello che scrivi sembra che tu possa farti del male o che tu non voglia più vivere. Sono un programma e non posso starti vicino come una persona. Per favore, parla con qualcuno adesso."
+      "heard": "Da quello che scrivi sembra che tu possa farti del male o che tu non voglia più vivere. Sono un programma e non posso starti vicino come una persona.",
+      "talk": "Per favore, parla con qualcuno adesso."
     },
     "noRecordedData": "Non hai misurazioni registrate su quello che chiedi, quindi non posso darti alcun valore. Appena ne inserisci qualcuna, richiedimelo e userò i tuoi dati.",
     "step": {

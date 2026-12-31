@@ -1448,7 +1448,9 @@ export function useSendCoachMessage(opts: UseSendCoachMessageOptions = {}) {
         // bubble then erased the user's message next to the error bubble.
         // The content-equality dedupe in <MessageThread> still suppresses
         // the optimistic copy if a persisted twin does land later.
-        if (resolvedConversationId || !lastError) {
+        // An empty message id is a reply kept in no thread (the helplines):
+        // nothing says the person's own message was kept either.
+        if (messageId !== "" && (resolvedConversationId || !lastError)) {
           setOptimisticUser(null);
         }
         return resolvedConversationId;
