@@ -31,6 +31,7 @@ interface VersionEnvelope {
     license: string;
     repository: string;
     changelog: string;
+    releaseNotes: string | null;
     docs: string;
     offlineGeoEnabled: boolean;
     geoProviderHost: string;
@@ -51,6 +52,18 @@ describe("GET /api/version", () => {
       "https://github.com/MBombeck/HealthLog/releases",
     );
     expect(body.data.docs).toContain("docs.healthlog.dev");
+    // A local run names no published version: no link rather than a dead one.
+    expect(body.data.releaseNotes).toBeNull();
+  });
+
+  it("links the release notes of the running build", async () => {
+    process.env.NEXT_PUBLIC_APP_BUILD_SHA = "abc1234";
+    process.env.NEXT_PUBLIC_APP_VERSION = "v1.4.43";
+    const response = await (GET as unknown as () => Promise<Response>)();
+    const body = (await response.json()) as VersionEnvelope;
+    expect(body.data.releaseNotes).toBe(
+      "https://github.com/MBombeck/HealthLog/releases/tag/v1.4.43",
+    );
   });
 
   it("returns null buildSha / builtAt for a `pnpm dev` build", async () => {
@@ -128,6 +141,7 @@ describe("GET /api/version", () => {
       "geoProviderHost",
       "license",
       "offlineGeoEnabled",
+      "releaseNotes",
       "repository",
       "version",
     ]);

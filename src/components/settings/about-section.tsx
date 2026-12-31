@@ -8,7 +8,6 @@ import {
   GitBranch,
   Info,
   Loader2,
-  Sparkles,
 } from "lucide-react";
 
 import { QueryErrorRow } from "@/components/ui/query-error-row";
@@ -28,7 +27,8 @@ interface VersionPayload {
   builtAt: string | null;
   license: string;
   repository: string;
-  changelog: string;
+  /** The running build's own notes; null when it has none to show. */
+  releaseNotes?: string | null;
   docs: string;
 }
 
@@ -216,26 +216,7 @@ export function AboutSection() {
           </div>
         ) : (
           <SettingRows>
-            <SettingRow
-              label={t("settings.about.version")}
-              trailing={
-                <>
-                  {/* The upward arrow appears only when the 24 h auto-check
-                      reports a newer release; its title and accessible name
-                      carry the latest tag. */}
-                  {updateResult?.status === "newer_available" && (
-                    <UpdateBadge
-                      latestTag={updateResult.latest_tag}
-                      htmlUrl={updateResult.html_url}
-                      ariaLabel={t("settings.about.newerAvailable", {
-                        tag: updateResult.latest_tag,
-                      })}
-                    />
-                  )}
-                  <RowValue className="font-mono">v{version.version}</RowValue>
-                </>
-              }
-            />
+            <VersionRow version={version} update={updateResult} />
             <SettingRow
               label={t("settings.about.license")}
               trailing={
@@ -289,6 +270,48 @@ export function AboutSection() {
   );
 }
 
+/** The version, leading to the notes of the build that runs. */
+function VersionRow({
+  version,
+  update,
+}: {
+  version: VersionPayload;
+  update: CheckUpdatesResult | null;
+}) {
+  const { t } = useTranslations();
+  const label = t("settings.about.version");
+  // The upward arrow appears only when the 24 h auto-check reports a newer
+  // release; its title and accessible name carry the latest tag. It stands
+  // above the row's own link, which leads to the running version.
+  const badge =
+    update?.status === "newer_available" ? (
+      <span className="relative z-10 flex">
+        <UpdateBadge
+          latestTag={update.latest_tag}
+          htmlUrl={update.html_url}
+          ariaLabel={t("settings.about.newerAvailable", {
+            tag: update.latest_tag,
+          })}
+        />
+      </span>
+    ) : null;
+  const value = (
+    <span className="flex items-center font-mono">
+      {badge}v{version.version.replace(/^v/, "")}
+    </span>
+  );
+  return version.releaseNotes ? (
+    <SettingLinkRow
+      href={version.releaseNotes}
+      label={label}
+      value={value}
+      data-slot="settings-about-version-link"
+    />
+  ) : (
+    <SettingRow label={label} trailing={<RowValue>{value}</RowValue>} />
+  );
+}
+
 function AboutLinksCard({ version }: { version: VersionPayload }) {
   const { t } = useTranslations();
   return (
@@ -303,11 +326,6 @@ function AboutLinksCard({ version }: { version: VersionPayload }) {
           href={version.repository}
           icon={GitBranch}
           label={t("settings.about.repository")}
-        />
-        <SettingLinkRow
-          href={version.changelog}
-          icon={Sparkles}
-          label={t("settings.about.changelog")}
         />
         <SettingLinkRow
           href={version.docs}

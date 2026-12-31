@@ -3,6 +3,7 @@ import { apiSuccess } from "@/lib/api-response";
 import { offlineGeoReady, resolveGeoProviderHost } from "@/lib/geo";
 import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 import { resolveUpdateChannel } from "@/lib/admin/update-channel";
+import { REPOSITORY_URL, releaseNotesUrl } from "@/lib/release-notes-url";
 import { SERVER_FEATURES } from "@/lib/server-features";
 
 // v1.4.27 — `offlineGeoEnabled` reads from the same source the geo
@@ -62,8 +63,9 @@ export const GET = apiHandler(async () => {
     builtAt,
     channel,
     license: "PolyForm-Noncommercial-1.0.0",
-    repository: "https://github.com/MBombeck/HealthLog",
-    changelog: "https://github.com/MBombeck/HealthLog/releases",
+    repository: REPOSITORY_URL,
+    changelog: `${REPOSITORY_URL}/releases`,
+    releaseNotes: releaseNotesUrl(version, buildSha, channel),
     docs: "https://docs.healthlog.dev",
     offlineGeoEnabled,
     geoProviderHost,

@@ -251,7 +251,14 @@ const versionResponse = z
       ),
     license: z.string(),
     repository: z.url(),
-    changelog: z.url(),
+    changelog: z.url().describe("The list of all releases."),
+    releaseNotes: z
+      .url()
+      .nullable()
+      .optional()
+      .describe(
+        "What the running build brought: the release's own page, or for an `edge` or `nightly` build the unreleased part of the changelog at its commit. Null when the build names no published version, such as a local run; show the version without a link then. Absent on servers before 1.51.",
+      ),
     docs: z.url(),
     offlineGeoEnabled: z
       .boolean()
