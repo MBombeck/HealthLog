@@ -12132,6 +12132,9 @@
       "organDonor": "Don d'organes",
       "advanceDirective": "Directives anticipées",
       "contacts": "Contacts d'urgence",
+      "contactRelation": "Relation",
+      "contactAdd": "Ajouter un contact",
+      "contactRemove": "Retirer le contact",
       "implants": "Implants et dispositifs",
       "note": "Notes complémentaires",
       "notRecorded": "Non renseigné",
@@ -12156,7 +12159,6 @@
         "NONE": "Aucune",
         "UNKNOWN": "Non précisé"
       },
-      "contactsPlaceholder": "Nom et numéro de téléphone à appeler",
       "implantsPlaceholder": "ex. stimulateur cardiaque, pompe à insuline, implant métallique",
       "notePlaceholder": "Tout ce qu'un soignant devrait savoir en urgence",
       "save": "Enregistrer",

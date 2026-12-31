@@ -12132,6 +12132,9 @@
       "organDonor": "Organ donor",
       "advanceDirective": "Advance directive",
       "contacts": "Emergency contacts",
+      "contactRelation": "Relation",
+      "contactAdd": "Add contact",
+      "contactRemove": "Remove contact",
       "implants": "Implants and devices",
       "note": "Additional notes",
       "notRecorded": "Not recorded",
@@ -12156,7 +12159,6 @@
         "NONE": "None",
         "UNKNOWN": "Not stated"
       },
-      "contactsPlaceholder": "Name and phone number of who to call",
       "implantsPlaceholder": "E.g. pacemaker, insulin pump, metal implant",
       "notePlaceholder": "Anything a clinician should know in an emergency",
       "save": "Save",

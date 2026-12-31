@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EmergencyContactsField } from "./emergency-contacts-field";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { apiGet, apiPatch } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
@@ -25,7 +26,6 @@ import { queryKeys } from "@/lib/query-keys";
 import {
   ADVANCE_DIRECTIVE_STATUS_VALUES,
   EMERGENCY_BLOOD_TYPE_VALUES,
-  EMERGENCY_CONTACTS_MAX,
   EMERGENCY_IMPLANTS_MAX,
   EMERGENCY_NOTE_MAX,
   ORGAN_DONOR_STATUS_VALUES,
@@ -170,11 +170,7 @@ export function EmergencyProfileManager() {
     </div>
   );
 
-  const textField = (
-    key: "contacts" | "implants" | "note",
-    max: number,
-    rows: number,
-  ) => (
+  const textField = (key: "implants" | "note", max: number, rows: number) => (
     <div className="space-y-2">
       <Label htmlFor={`emergency-${key}`}>
         {t(`records.emergency.${key}`)}
@@ -205,7 +201,11 @@ export function EmergencyProfileManager() {
         )}
       </div>
 
-      {textField("contacts", EMERGENCY_CONTACTS_MAX, 3)}
+      <EmergencyContactsField
+        value={current?.contacts ?? ""}
+        disabled={disabled}
+        onChange={(contacts) => set({ contacts })}
+      />
       {textField("implants", EMERGENCY_IMPLANTS_MAX, 2)}
       {textField("note", EMERGENCY_NOTE_MAX, 3)}
 

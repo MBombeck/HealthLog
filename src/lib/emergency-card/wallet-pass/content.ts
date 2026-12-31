@@ -33,6 +33,7 @@ import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { locales, type Locale } from "@/lib/i18n/config";
 
 import type { EmergencyCardView } from "../card-data";
+import { firstPhoneNumber, phoneNumbersIn } from "../phone-numbers";
 import { emergencyCardRows, type Translate } from "../rows";
 
 import {
@@ -162,14 +163,8 @@ export function contactValue(contacts: string, max: number): string | null {
     .find(Boolean);
   if (!line) return null;
   if (chars(line) <= max) return line;
-  for (const m of line.matchAll(/[+0][\d \t\-/()]*/g)) {
-    const number = m[0].trim();
-    const digits = number.replace(/[ \t\-/()]/g, "");
-    if (/^(?:\+|0)\d{6,15}$/.test(digits) && chars(number) <= max) {
-      return number;
-    }
-  }
-  return cut(line, max);
+  const number = phoneNumbersIn(line).find((n) => chars(n.text) <= max);
+  return number ? number.text : cut(line, max);
 }
 
 /** A date field: Wallet formats it in the phone's language. */
@@ -181,17 +176,6 @@ function dateField(key: string, label: string, day: string): PassField {
     dateStyle: "PKDateStyleMedium",
     ignoresTimeZone: true,
   };
-}
-
-/** The first phone number in the contacts, for the call button. */
-export function firstPhoneNumber(contacts: string | null): string | null {
-  if (!contacts) return null;
-  // One line at a time: a number never runs on into the next line.
-  for (const m of contacts.matchAll(/[+0][\d \t\-/()]*/g)) {
-    const digits = m[0].replace(/[ \t\-/()]/g, "");
-    if (/^(?:\+|0)\d{6,15}$/.test(digits)) return digits;
-  }
-  return null;
 }
 
 function has(

@@ -12132,6 +12132,9 @@
       "organDonor": "Orgaandonor",
       "advanceDirective": "Wilsverklaring",
       "contacts": "Contactpersonen voor noodgevallen",
+      "contactRelation": "Relatie",
+      "contactAdd": "Contact toevoegen",
+      "contactRemove": "Contact verwijderen",
       "implants": "Implantaten en hulpmiddelen",
       "note": "Aanvullende opmerkingen",
       "notRecorded": "Niet vastgelegd",
@@ -12156,7 +12159,6 @@
         "NONE": "Geen",
         "UNKNOWN": "Niet opgegeven"
       },
-      "contactsPlaceholder": "Naam en telefoonnummer van wie er gebeld moet worden",
       "implantsPlaceholder": "Bijv. pacemaker, insulinepomp, metalen implantaat",
       "notePlaceholder": "Alles wat een zorgverlener in een noodgeval moet weten",
       "save": "Opslaan",

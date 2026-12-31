@@ -12132,6 +12132,9 @@
       "organDonor": "Doador de órgãos",
       "advanceDirective": "Diretiva antecipada",
       "contacts": "Contatos de emergência",
+      "contactRelation": "Relação",
+      "contactAdd": "Adicionar contato",
+      "contactRemove": "Remover contato",
       "implants": "Implantes e dispositivos",
       "note": "Notas adicionais",
       "notRecorded": "Não registrado",
@@ -12156,7 +12159,6 @@
         "NONE": "Nenhuma",
         "UNKNOWN": "Não informado"
       },
-      "contactsPlaceholder": "Nome e telefone de quem chamar",
       "implantsPlaceholder": "Ex.: marca-passo, bomba de insulina, implante metálico",
       "notePlaceholder": "Qualquer coisa que um clínico deva saber em uma emergência",
       "save": "Salvar",

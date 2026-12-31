@@ -12132,6 +12132,9 @@
       "organDonor": "Donatore di organi",
       "advanceDirective": "Disposizioni anticipate di trattamento",
       "contacts": "Contatti di emergenza",
+      "contactRelation": "Relazione",
+      "contactAdd": "Aggiungi contatto",
+      "contactRemove": "Rimuovi contatto",
       "implants": "Impianti e dispositivi",
       "note": "Note aggiuntive",
       "notRecorded": "Non registrato",
@@ -12156,7 +12159,6 @@
         "NONE": "Nessuna",
         "UNKNOWN": "Non indicato"
       },
-      "contactsPlaceholder": "Nome e numero di telefono di chi chiamare",
       "implantsPlaceholder": "es. pacemaker, microinfusore, impianto metallico",
       "notePlaceholder": "Qualsiasi cosa un medico dovrebbe sapere in emergenza",
       "save": "Salva",

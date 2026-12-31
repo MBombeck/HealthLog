@@ -12132,6 +12132,9 @@
       "organDonor": "장기 기증",
       "advanceDirective": "사전의향서",
       "contacts": "비상 연락처",
+      "contactRelation": "관계",
+      "contactAdd": "연락처 추가",
+      "contactRemove": "연락처 삭제",
       "implants": "삽입물 및 의료기기",
       "note": "추가 메모",
       "notRecorded": "기록 없음",
@@ -12156,7 +12159,6 @@
         "NONE": "없음",
         "UNKNOWN": "밝히지 않음"
       },
-      "contactsPlaceholder": "연락할 사람의 이름과 전화번호",
       "implantsPlaceholder": "예: 심박조율기, 인슐린 펌프, 금속 삽입물",
       "notePlaceholder": "응급 상황에서 임상의가 알아야 할 내용",
       "save": "저장",

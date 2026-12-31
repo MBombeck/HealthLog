@@ -12132,6 +12132,9 @@
       "organDonor": "Dawca narządów",
       "advanceDirective": "Oświadczenie woli pacjenta",
       "contacts": "Kontakty w nagłych wypadkach",
+      "contactRelation": "Relacja",
+      "contactAdd": "Dodaj kontakt",
+      "contactRemove": "Usuń kontakt",
       "implants": "Implanty i urządzenia",
       "note": "Dodatkowe uwagi",
       "notRecorded": "Nie podano",
@@ -12156,7 +12159,6 @@
         "NONE": "Brak",
         "UNKNOWN": "Nie podano"
       },
-      "contactsPlaceholder": "Imię i numer telefonu osoby do kontaktu",
       "implantsPlaceholder": "np. rozrusznik serca, pompa insulinowa, implant metalowy",
       "notePlaceholder": "Wszystko, co lekarz powinien wiedzieć w nagłym wypadku",
       "save": "Zapisz",

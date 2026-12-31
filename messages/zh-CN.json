@@ -12132,6 +12132,9 @@
       "organDonor": "器官捐献",
       "advanceDirective": "预先指示",
       "contacts": "紧急联系人",
+      "contactRelation": "关系",
+      "contactAdd": "添加联系人",
+      "contactRemove": "移除联系人",
       "implants": "植入物与器械",
       "note": "补充说明",
       "notRecorded": "未记录",
@@ -12156,7 +12159,6 @@
         "NONE": "无",
         "UNKNOWN": "未说明"
       },
-      "contactsPlaceholder": "该联系谁：姓名与电话",
       "implantsPlaceholder": "例如：心脏起搏器、胰岛素泵、金属植入物",
       "notePlaceholder": "急救时临床医生应当知道的任何信息",
       "save": "保存",

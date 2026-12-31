@@ -12132,6 +12132,9 @@
       "organDonor": "Organspender",
       "advanceDirective": "Patientenverfügung",
       "contacts": "Notfallkontakte",
+      "contactRelation": "Beziehung",
+      "contactAdd": "Kontakt hinzufügen",
+      "contactRemove": "Kontakt entfernen",
       "implants": "Implantate und Geräte",
       "note": "Weitere Hinweise",
       "notRecorded": "Nicht erfasst",
@@ -12156,7 +12159,6 @@
         "NONE": "Keine",
         "UNKNOWN": "Keine Angabe"
       },
-      "contactsPlaceholder": "Name und Telefonnummer für den Notfall",
       "implantsPlaceholder": "z. B. Herzschrittmacher, Insulinpumpe, Metallimplantat",
       "notePlaceholder": "Alles, was im Notfall wichtig sein könnte",
       "save": "Speichern",
