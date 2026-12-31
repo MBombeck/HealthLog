@@ -63,6 +63,10 @@ import {
 } from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
+  putBackKeptRows,
+  setAsideKeptRows,
+} from "@/lib/export/restore-set-aside";
+import {
   auditRefusal,
   checkBackupBeforeRestore,
   copyFailedRefusal,
@@ -106,6 +110,7 @@ import {
   type BackupSummary,
 } from "@/lib/validations/backup-summary";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { restoredCounts } from "./restore-counts";
 
 export { RESTORE_SECTION_STEPS } from "@/lib/export/restore-context";
 export {
@@ -353,8 +358,17 @@ async function replaceAccount(
           tracker.report("measurements");
         },
       };
+      // Routes, sample series and the like: in no copy, and gone with their
+      // parents' delete unless they are set aside first.
+      await setAsideKeptRows(tx, ownerId);
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
+      await putBackKeptRows(
+        tx,
+        ownerId,
+        ctx.links.medicationIdBySourceId,
+        skips,
+      );
 
       const cleared = orderedCleared(ctx.cleared);
       assertNoNewForeignReferences(
@@ -517,43 +531,6 @@ async function bestEffort(
       },
     });
   }
-}
-
-/** The counts the audit row lists under `restored`, in its order. */
-function restoredCounts(summary: BackupSummary) {
-  return {
-    measurements: summary.measurements,
-    medications: summary.medications,
-    intakeEvents: summary.intakeEvents,
-    moodEntries: summary.moodEntries,
-    cycles: summary.cycles,
-    cycleDayLogs: summary.cycleDayLogs,
-    labResults: summary.labResults,
-    biomarkers: summary.biomarkers,
-    nutrientDays: summary.nutrientDays,
-    illnessEpisodes: summary.illnessEpisodes,
-    illnessDayLogs: summary.illnessDayLogs,
-    allergies: summary.allergies,
-    familyHistory: summary.familyHistory,
-    workouts: summary.workouts,
-    workoutTombstones: summary.workoutTombstones,
-    documents: summary.documents,
-    healthProfile: summary.healthProfile,
-    healthProfileFactRevisions: summary.healthProfileFactRevisions,
-    customMetrics: summary.customMetrics,
-    customMetricEntries: summary.customMetricEntries,
-    correlationPatterns: summary.correlationPatterns,
-    practitioners: summary.practitioners,
-    treatmentSeries: summary.treatmentSeries,
-    encounters: summary.encounters,
-    encounterLinks: summary.encounterLinks,
-    vaccinations: summary.vaccinations,
-    vaccinationLinks: summary.vaccinationLinks,
-    relationLinks: summary.relationLinks,
-    customVaccines: summary.customVaccines,
-    measurementReminders: summary.measurementReminders,
-    measurementReminderEvents: summary.measurementReminderEvents,
-  };
 }
 
 /**

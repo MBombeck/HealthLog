@@ -83,6 +83,23 @@ describe("RestoreSkipReport", () => {
     expect(html).not.toContain("1 link");
   });
 
+  it("counts what was lost with the live account, without a database name", () => {
+    const report: RestoreSkipSummary = {
+      links: 5,
+      catalogueKeys: [
+        { catalogue: "workoutRoute", key: "workoutRoute", links: 3 },
+        { catalogue: "sharedDocument", key: "sharedDocument", links: 2 },
+      ],
+    };
+    const html = render(report);
+    expect(html).toContain("GPS routes without a matching workout: 3");
+    expect(html).toContain("that are not in the copy: 2");
+    expect(html).not.toContain("workoutRoute");
+    expect(render(report, "de")).toContain(
+      "GPS-Routen ohne passendes Training: 3",
+    );
+  });
+
   it("renders nothing when the restore dropped nothing", () => {
     expect(render({ links: 0, catalogueKeys: [] })).toBe("");
   });
