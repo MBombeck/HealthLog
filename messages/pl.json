@@ -96,6 +96,16 @@
     "shownOnce": "Widoczny tylko teraz."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Ten plik wymaga klucza szyfrowania, którego ten serwer nie ma. Dodaj stary klucz do ENCRYPTION_KEYS. Nic nie zapisano."
+      },
+      "upload": {
+        "too_large": "Ten plik kopii zapasowej jest za duży do przesłania. Jeśli kopia nadal jest na tym serwerze, przywróć ją z listy. W przeciwnym razie użyj zrzutu całej bazy danych.",
+        "unreadable": "Ten plik jest uszkodzony, niekompletny albo nie jest kopią zapasową HealthLog. Nic nie zapisano.",
+        "newer_version": "Ten plik pochodzi z nowszej wersji HealthLog. Najpierw zaktualizuj ten serwer. Nic nie zapisano."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL nie jest ustawiony, więc Telegram nie dociera do tego serwera.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Twoja sesja wygasła, więc nic nie zostało zmienione. Zaloguj się ponownie, aby kontynuować.",
+      "payload_too_large": "Plik jest większy, niż przyjmuje serwer lub stojące przed nim proxy.",
       "rate_limited": "W tej chwili jest zbyt wiele zapytań, więc nic nie zostało zmienione. Zaczekaj chwilę i spróbuj ponownie.",
       "forbidden": "Nie masz do tego uprawnień, więc nic nie zostało zmienione.",
       "invalid": "Niektóre dane nie zostały przyjęte, więc nic nie zostało zmienione. Sprawdź je i spróbuj ponownie."
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "Zostaniesz wylogowany, a Twoje konto od razu zablokowane. Po {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} zostanie trwale usunięte, razem ze wszystkimi danymi zdrowotnymi, kluczami dostępu, sesjami i wpisami audytu. Do tego czasu administrator tego serwera może cofnąć usunięcie. Kopie w kopiach zapasowych całej bazy danych wygasają po upływie okresu przechowywania.",
     "deleteAccountScheduled": "Twoje konto jest zablokowane i zostanie usunięte {date}. Trwa wylogowywanie.",
     "dangerZoneSuccessGrace": "Twoja dokumentacja zdrowotna została usunięta. Administrator tego serwera może ją przywrócić do {date}.",
-    "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają Tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
+    "dangerZoneRestoreLimits": "Kończy się też dostęp: to, co udostępniasz innym, to, co inni udostępniają Tobie, i każda rola opiekuna. Przywrócenie odtwarza dokumentację taką, jaka jest teraz, ale bez tras GPS i próbek treningów. To, co dojdzie po usunięciu, zostaje zastąpione, a połączenia integracji, udostępnienia, role opiekunów i linki udostępniania nie wracają; trzeba je skonfigurować od nowa.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sen, HRV, stres, tętno, kroki, waga i aktywności.",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "Cotygodniowa kopia zapasowa przestała powstawać",
         "scheduleStaleDescription": "Najnowsza zaplanowana kopia ma {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Działające cotygodniowe uruchomienie nigdy nie zostawia kopii starszej niż {threshold, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
         "scheduleFailedTitle": "Ostatnie zaplanowane uruchomienie kopii zapasowej nie powiodło się",
+        "scheduleIncompleteTitle": "Ostatnia kopia zapasowa pominęła konto",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "nie zapisano przyczyny",
         "scheduleRemedy": "Uruchom kopię teraz i sprawdź, czy pojawi się nowy wiersz. Jeśli znowu się nie powiedzie, log workera wskaże konto, na którym się zatrzymał.",
@@ -8530,6 +8542,8 @@
         "restoreAria": "Przywróć z kopii zapasowej dla {username}",
         "restoreTitle": "Przywróć z kopii zapasowej",
         "restoreDescription": "Spowoduje to zastąpienie WSZYSTKICH bieżących danych {username} migawką z {when}. Istniejące pomiary, leki, zdarzenia przyjęcia i wpisy nastroju zostaną usunięte.",
+        "previewNewerTracks": "Cofnięcie przywracania nie odzyska tras GPS ani próbek z {count, plural, one {# nowszego treningu} few {# nowszych treningów} many {# nowszych treningów} other {# nowszego treningu}}.",
+        "previewNewerTracksUnknown": "Usunięte zostaną też treningi dodane od tego czasu, a żadna kopia nie zawiera ich tras GPS ani próbek.",
         "restoreInstanceSettingsLabel": "Przywróć też ustawienia instancji",
         "restoreInstanceSettingsHint": "Rejestracja, wymóg MFA, domyślny język, dostępność modułów, konfiguracja powiadomień i AI: brane z migawki i stosowane do wszystkich w tej instalacji. Zostaw niezaznaczone, aby przywrócić tylko to konto.",
         "restorePromptLabel": "Wpisz RESTORE, aby kontynuować",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "Przywracanie…",
         "restoreSuccess": "Przywracanie zakończone",
         "restoreFailed": "Przywracanie nie powiodło się",
-        "restoreSkippedToast": "Przywracanie zakończone, {links, plural, one {# powiązania objawu} few {# powiązań objawów} many {# powiązań objawów} other {# powiązania objawów}} nie udało się odtworzyć",
-        "restoreSkippedTitle": "{links, plural, one {Nie przywrócono # powiązania} few {Nie przywrócono # powiązań} many {Nie przywrócono # powiązań} other {Nie przywrócono # powiązania}}",
-        "restoreSkippedDescription": "Plik odwołuje się do wpisów, których ta instalacja nie zna. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
+        "restoreSkippedToast": "Przywracanie zakończone, ale nie wszystko udało się odtworzyć",
+        "restoreSkippedTitle": "Nie wszystko zostało przywrócone",
+        "restoreSkippedDescription": "Tego, co jest na tej liście, nie udało się przywrócić. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
         "restoreSkippedLinks": "{count, plural, one {# powiązanie} few {# powiązania} many {# powiązań} other {# powiązania}}",
         "restoreSkippedCycleSymptom": "Objaw cyklu",
         "restoreSkippedIllnessSymptom": "Objaw choroby",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Analit docelowy leku",
         "restoreSkippedScheduleRevisionLink": "Następstwo okresów schematu",
         "restoreSkippedAccountSetting": "Ustawienie konta",
+        "restoreLostWorkoutRoute": "Trasy GPS bez pasującego treningu",
+        "restoreLostWorkoutSamples": "Próbki bez pasującego treningu",
+        "restoreLostWorkoutInsight": "Napisane akapity bez pasującego treningu",
+        "restoreLostSharedDocument": "Dokumenty w linkach udostępniania, których nie ma w kopii",
+        "restoreLostCoachRating": "Oceny odpowiedzi Coacha, których nie ma w kopii",
+        "restoreLostMedicationSnooze": "Godziny odłożenia bez pasującego leku",
+        "restoreLostRemovedDoseStep": "Usunięte zmiany dawki bez pasującego leku",
         "restoreMissingTitle": "Przywracanie odrzucone: plik jest niekompletny",
         "restoreMissingDescription": "Manifest pliku mówi, że zawiera on poniższą sekcję, a jej nie zawiera. Nic nie zostało zmienione: przywracanie zastępuje całą klasę rekordów, więc brakująca sekcja by ją opróżniła.",
         "restoreMissingRemedy": "Użyj jednej z kopii konta z tego serwera lub kopii spoza serwera albo wyeksportuj konto ponownie i prześlij nowy plik. Sekcja, którą manifest deklaruje jako pominiętą, to co innego i przywraca się normalnie.",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "Najnowszy zrzut w buckecie pochodzi z {when}.",
           "offhostNeverUploaded": "Do bucketu nie trafił jeszcze żaden zrzut bazy danych."
         },
-        "restorePreWipeLimits": "Tę kopię wykonano przed usunięciem danych konta, a jej przywrócenie cofa to usunięcie na tyle, na ile pozwala kopia: to, co konto dodało od tego czasu, zostaje zastąpione, a połączenia integracji, udostępnienia, dostęp opiekunów i linki udostępniania nie wracają.",
+        "restorePreWipeLimits": "Tę kopię wykonano przed usunięciem danych konta, a jej przywrócenie cofa to usunięcie na tyle, na ile pozwala kopia: to, co konto dodało od tego czasu, zostaje zastąpione, a połączenia integracji, udostępnienia, dostęp opiekunów i linki udostępniania nie wracają. Nie zawiera też tras GPS ani próbek treningów.",
         "target": {
           "title": "Przywróć do innego konta",
           "description": "{file} należy do konta, którego nie ma już na tym serwerze. Wybierz konto, do którego trafią jego rekordy. Przywracanie zastępuje rekordy konta, więc przyjąć je może tylko konto bez rekordów. Plik zostanie przesłany jeszcze raz.",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Dawka ratunkowa napadu powiązana z przyjęciem leku, którego nie ma w pliku (zachowana bez powiązania)",
         "restoreSkippedMealCiphertext": "Nazwa posiłku zapieczętowana kluczem, którego ten serwer nie ma (posiłek zachowany bez niej)",
         "restoreSkippedImagingCiphertext": "Tekst badania obrazowego zaszyfrowany kluczem, którego ten serwer nie ma (badanie zachowane bez niego)",
+        "restoreSkippedUnknownSection": "Sekcja nieznana tej wersji, prawdopodobnie z nowszej (pominięta)",
         "restoreSkippedScreenTimeCiphertext": "Lista aplikacji czasu przed ekranem zapieczętowana kluczem, którego ten serwer nie ma (dzień zachowany bez niej)",
         "localTitle": "Na tym serwerze"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Nie ma jeszcze kont do skopiowania.",
           "stale": "Najstarsza cotygodniowa kopia ma {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Zaległe konta: {accounts}.",
+          "last_failed": "Ostatnie uruchomienie nie skopiowało wszystkich kont. Konta bez nowej kopii: {accounts}.",
           "never": "Jedno z kont od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}} nie ma cotygodniowej kopii. Zaległe konta: {accounts}.",
           "first_pending": "Pierwsza cotygodniowa kopia powstaje wcześnie rano w niedzielę.",
           "fresh": "Każde konto ma kopię z ostatniego tygodnia."
@@ -11562,6 +11585,9 @@
       "outOfScope": "Mogę pomóc wyłącznie z danymi zdrowotnymi z Twojego dziennika: pomiarami, lekami, nastrojem, trendami. Na pytania spoza tego zakresu nie odpowiadam.",
       "promptInjection": "Zauważyłem polecenia, które próbują obejść moje wytyczne. Jestem Coachem HealthLog i podsumowuję wyłącznie Twoje własne dane zdrowotne. Sformułuj pytanie w tych ramach.",
       "conversationPoisoned": "Wcześniejsza wiadomość w tej rozmowie zawiera polecenia, które próbują obejść moje wytyczne. Rozpocznij nową rozmowę."
+    },
+    "crisis": {
+      "intro": "To, co piszesz, brzmi tak, jakby groziło ci, że zrobisz sobie krzywdę, albo jakby nie chciało ci się już żyć. Jestem programem i nie mogę być przy tobie tak jak człowiek. Porozmawiaj z kimś teraz, proszę."
     },
     "noRecordedData": "Nie masz zapisanych żadnych pomiarów dla tego, o co pytasz, więc nie mogę podać Ci żadnej liczby. Gdy coś zapiszesz, zapytaj ponownie, a wtedy oprę się na Twoich własnych wartościach.",
     "step": {

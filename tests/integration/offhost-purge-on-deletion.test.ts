@@ -32,6 +32,7 @@ vi.mock("@/lib/jobs/offhost-backup", async (importOriginal) => {
       putObject: vi.fn(),
       putStream: vi.fn(),
       getObject: vi.fn(),
+      getObjectStream: vi.fn(),
       headObject: vi.fn(),
       listObjects: vi.fn(async (prefix: string) =>
         [...bucket].filter((k) => k.startsWith(prefix)).map((key) => ({ key })),

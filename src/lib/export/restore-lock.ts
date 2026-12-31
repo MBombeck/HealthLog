@@ -57,6 +57,23 @@ export async function takeRestoreLock(
 }
 
 /**
+ * Whether a restore transaction of the account is open right now. The
+ * database answers, not a clock: the lock lives exactly as long as the
+ * transaction that took it, so a restore whose worker or connection is gone
+ * does not hold it, and one that is merely slow to report still does. Asked
+ * in shared mode and outside a transaction, so the question holds nothing.
+ */
+export async function isRestoreTransactionOpen(
+  db: LockClient,
+  userId: string,
+): Promise<boolean> {
+  const [row] = await db.$queryRaw<Array<{ free: boolean }>>`
+    SELECT pg_try_advisory_xact_lock_shared(hashtext(${restoreLockKey(userId)})) AS free
+  `;
+  return !row?.free;
+}
+
+/**
  * The per-account advisory lock every cooperative measurement writer takes
  * first: the reconciler, the batch route's set-based insert around its
  * `INSERT … ON CONFLICT DO NOTHING`, so it serialises with the reconciler

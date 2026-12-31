@@ -96,6 +96,16 @@
     "shownOnce": "Mostrado só agora."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Este arquivo precisa de uma chave de criptografia que este servidor não tem. Adicione a chave antiga a ENCRYPTION_KEYS. Nada foi salvo."
+      },
+      "upload": {
+        "too_large": "Este arquivo de backup é grande demais para envio. Se a cópia ainda estiver neste servidor, restaure-a pela lista. Caso contrário, use um dump de todo o banco de dados.",
+        "unreadable": "Este arquivo está danificado, incompleto ou não é um backup do HealthLog. Nada foi salvo.",
+        "newer_version": "Este arquivo vem de uma versão mais nova do HealthLog. Atualize primeiro este servidor. Nada foi salvo."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL não está definida, então o Telegram não alcança este servidor.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Sua sessão terminou, então nada foi alterado. Entre novamente para continuar.",
+      "payload_too_large": "O arquivo é maior do que o servidor ou o proxy na frente dele aceita.",
       "rate_limited": "Há solicitações demais neste momento, então nada foi alterado. Aguarde um pouco e tente de novo.",
       "forbidden": "Você não tem permissão para isso, então nada foi alterado.",
       "invalid": "Alguns dados não foram aceitos, então nada foi alterado. Confira e tente de novo."
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "Você sai da sessão e sua conta é bloqueada na hora. Depois de {days, plural, one {# dia} other {# dias}}, ela é apagada de vez, com todos os dados de saúde, chaves de acesso, sessões e registros de auditoria. Até lá, um administrador deste servidor pode desfazer a exclusão. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
     "deleteAccountScheduled": "Sua conta está bloqueada e será apagada em {date}. Saindo da sessão.",
     "dangerZoneSuccessGrace": "Seu registro de saúde foi excluído. Um administrador deste servidor pode restaurá-lo até {date}.",
-    "dangerZoneRestoreLimits": "O acesso também termina: o que você compartilha com outras pessoas, o que elas compartilham com você e qualquer papel de responsável. Uma restauração traz o registro de volta como está agora. O que for adicionado depois da exclusão é substituído, e conexões de integração, compartilhamentos, papéis de responsável e links de compartilhamento não voltam; precisam ser configurados de novo.",
+    "dangerZoneRestoreLimits": "O acesso também termina: o que você compartilha com outras pessoas, o que elas compartilham com você e qualquer papel de responsável. Uma restauração traz o registro de volta como está agora, mas sem as rotas de GPS e as amostras dos treinos. O que for adicionado depois da exclusão é substituído, e conexões de integração, compartilhamentos, papéis de responsável e links de compartilhamento não voltam; precisam ser configurados de novo.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sono, VFC, estresse, frequência cardíaca, passos, peso e atividades.",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "O backup semanal parou",
         "scheduleStaleDescription": "A cópia agendada mais recente tem {days, plural, one {# dia} other {# dias}}. Uma execução semanal funcional nunca deixa uma com mais de {threshold, plural, one {# dia} other {# dias}}.",
         "scheduleFailedTitle": "A última execução agendada de backup falhou",
+        "scheduleIncompleteTitle": "O último backup deixou uma conta de fora",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "nenhum motivo registrado",
         "scheduleRemedy": "Execute um backup agora e verifique se uma linha nova aparece. Se falhar novamente, o log do worker indica a conta em que parou.",
@@ -8530,6 +8542,8 @@
         "restoreAria": "Restaurar do backup para {username}",
         "restoreTitle": "Restaurar do backup",
         "restoreDescription": "Isso substituirá TODOS os dados atuais de {username} pelo instantâneo de {when}. Medições, medicamentos, eventos de tomada e registros de humor serão excluídos.",
+        "previewNewerTracks": "Desfazer a restauração não traz de volta as rotas de GPS e as amostras de {count, plural, one {# treino mais recente} other {# treinos mais recentes}}.",
+        "previewNewerTracksUnknown": "Os treinos adicionados desde então também são excluídos, e nenhuma cópia contém as rotas de GPS e as amostras deles.",
         "restoreInstanceSettingsLabel": "Restaurar também as configurações da instância",
         "restoreInstanceSettingsHint": "Registro, exigência de MFA, idioma padrão, disponibilidade de módulos e configuração de notificações e IA, extraídos do instantâneo e aplicados a todos nesta instalação. Deixe em branco para restaurar apenas esta conta.",
         "restorePromptLabel": "Digite RESTORE para continuar",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "Restaurando…",
         "restoreSuccess": "Restauração concluída",
         "restoreFailed": "Falha na restauração",
-        "restoreSkippedToast": "Restauração concluída, {links, plural, one {# link de sintoma não pôde ser recuperado} other {# links de sintomas não puderam ser recuperados}}",
-        "restoreSkippedTitle": "{links, plural, one {# link não foi restaurado} other {# links não foram restaurados}}",
-        "restoreSkippedDescription": "O arquivo referencia entradas que esta instalação não conhece. Todo o resto foi restaurado. A mesma lista está no log de auditoria.",
+        "restoreSkippedToast": "Restauração concluída, mas nem tudo pôde ser recuperado",
+        "restoreSkippedTitle": "Nem tudo foi restaurado",
+        "restoreSkippedDescription": "O que está listado aqui não pôde ser restaurado. Todo o resto foi restaurado. A mesma lista está no log de auditoria.",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Sintoma do ciclo",
         "restoreSkippedIllnessSymptom": "Sintoma de doença",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Analito-alvo do medicamento",
         "restoreSkippedScheduleRevisionLink": "Sucessão de eras de cronograma",
         "restoreSkippedAccountSetting": "Configuração da conta",
+        "restoreLostWorkoutRoute": "Rotas de GPS sem um treino correspondente",
+        "restoreLostWorkoutSamples": "Amostras sem um treino correspondente",
+        "restoreLostWorkoutInsight": "Parágrafos escritos sem um treino correspondente",
+        "restoreLostSharedDocument": "Documentos em links de compartilhamento que não estão na cópia",
+        "restoreLostCoachRating": "Avaliações de respostas do Coach que não estão na cópia",
+        "restoreLostMedicationSnooze": "Horários de adiamento sem um medicamento correspondente",
+        "restoreLostRemovedDoseStep": "Etapas de dose removidas sem um medicamento correspondente",
         "restoreMissingTitle": "Restauração recusada: o arquivo está incompleto",
         "restoreMissingDescription": "O próprio manifesto do arquivo diz que ele carrega a seção abaixo, e não carrega. Nada foi alterado: uma restauração substitui uma classe inteira de registros, então recolocar uma seção que não está no arquivo a teria esvaziado.",
         "restoreMissingRemedy": "Use uma das cópias de conta deste servidor ou uma cópia fora do servidor, ou exporte a conta de novo e envie o arquivo novo. Uma seção que o manifesto declara como omitida é outra coisa e é restaurada normalmente.",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "O dump mais recente no bucket é de {when}.",
           "offhostNeverUploaded": "Nenhum dump do banco de dados chegou ao bucket ainda."
         },
-        "restorePreWipeLimits": "Esta cópia foi feita antes de os dados da conta serem excluídos, e restaurá-la desfaz essa exclusão até onde uma cópia consegue: o que a conta adicionou desde então é substituído, e conexões de integração, compartilhamentos, acesso de responsáveis e links de compartilhamento não voltam.",
+        "restorePreWipeLimits": "Esta cópia foi feita antes de os dados da conta serem excluídos, e restaurá-la desfaz essa exclusão até onde uma cópia consegue: o que a conta adicionou desde então é substituído, e conexões de integração, compartilhamentos, acesso de responsáveis e links de compartilhamento não voltam. Ela também não contém as rotas de GPS e as amostras dos treinos.",
         "target": {
           "title": "Restaurar em outra conta",
           "description": "{file} pertence a uma conta que não está mais neste servidor. Escolha a conta para onde vão os registros. Uma restauração substitui os registros de uma conta, então só uma conta sem registros pode recebê-los. O arquivo é enviado mais uma vez.",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Dose de resgate de uma crise vinculada a uma tomada que não está no arquivo (mantida sem o vínculo)",
         "restoreSkippedMealCiphertext": "Nome da refeição selado com uma chave que este servidor não tem (refeição mantida sem ele)",
         "restoreSkippedImagingCiphertext": "Texto de exame de imagem selado com uma chave que este servidor não tem (exame mantido sem ele)",
+        "restoreSkippedUnknownSection": "Seção que esta versão não conhece, provavelmente de uma mais recente (deixada de fora)",
         "restoreSkippedScreenTimeCiphertext": "Lista de apps do tempo de tela selada com uma chave que este servidor não tem (dia mantido sem ela)",
         "localTitle": "Neste servidor"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Ainda não há contas para copiar.",
           "stale": "A cópia semanal mais antiga tem {days, plural, one {# dia} other {# dias}}. Contas atrasadas: {accounts}.",
+          "last_failed": "A última execução não conseguiu copiar todas as contas. Contas sem uma cópia nova: {accounts}.",
           "never": "Uma conta está sem cópia semanal há {days, plural, one {# dia} other {# dias}}. Contas atrasadas: {accounts}.",
           "first_pending": "A primeira cópia semanal é feita na madrugada de domingo.",
           "fresh": "Todas as contas têm uma cópia da última semana."
@@ -11562,6 +11585,9 @@
       "outOfScope": "Posso ajudar apenas com as métricas de saúde no seu registro: medições, medicamentos, humor, tendências. Não posso responder perguntas fora desse escopo.",
       "promptInjection": "Percebi uma redação que tenta sobrepor minhas instruções. Sou o Coach do HealthLog e só resumo seus próprios dados de saúde. Reformule sua pergunta nesses termos.",
       "conversationPoisoned": "Uma mensagem anterior nesta conversa contém uma redação que sobrepõe minhas instruções. Inicie uma nova conversa."
+    },
+    "crisis": {
+      "intro": "O que você escreveu soa como se você pudesse se machucar ou não quisesse mais viver. Sou um programa e não posso estar ao seu lado como uma pessoa. Por favor, fale com alguém agora."
     },
     "noRecordedData": "Não tenho leituras registradas sobre o que você perguntou, então não há nada de que eu possa tirar um número. Quando registrar algumas, pergunte novamente e eu trabalharei com seus próprios números.",
     "step": {

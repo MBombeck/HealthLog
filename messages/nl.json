@@ -96,6 +96,16 @@
     "shownOnce": "Alleen nu zichtbaar."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Dit bestand heeft een versleutelingssleutel nodig die deze server niet heeft. Voeg de oude sleutel toe aan ENCRYPTION_KEYS. Er is niets opgeslagen."
+      },
+      "upload": {
+        "too_large": "Dit back-upbestand is te groot om te uploaden. Staat de kopie nog op deze server, zet haar dan terug vanuit de lijst. Gebruik anders een dump van de hele database.",
+        "unreadable": "Dit bestand is beschadigd, onvolledig of geen HealthLog-back-up. Er is niets opgeslagen.",
+        "newer_version": "Dit bestand komt uit een nieuwere versie van HealthLog. Werk eerst deze server bij. Er is niets opgeslagen."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL is niet ingesteld, dus Telegram bereikt deze server niet.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Je sessie is verlopen, dus er is niets gewijzigd. Meld je opnieuw aan om verder te gaan.",
+      "payload_too_large": "Het bestand is groter dan de server of de proxy ervoor accepteert.",
       "rate_limited": "Er zijn net te veel verzoeken, dus er is niets gewijzigd. Wacht even en probeer het opnieuw.",
       "forbidden": "Je hebt hier geen toestemming voor, dus er is niets gewijzigd.",
       "invalid": "Sommige gegevens zijn niet geaccepteerd, dus er is niets gewijzigd. Controleer ze en probeer het opnieuw."
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountScheduled": "Je account is vergrendeld en wordt op {date} gewist. Je wordt uitgelogd.",
     "dangerZoneSuccessGrace": "Je gezondheidsdossier is verwijderd. Een beheerder van deze server kan het tot {date} terugzetten.",
-    "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
+    "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is, maar zonder de GPS-routes en sensorgegevens van trainingen. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Slaap, HRV, stress, hartslag, stappen, gewicht en activiteiten.",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "De wekelijkse back-up is gestopt",
         "scheduleStaleDescription": "De nieuwste geplande kopie is {days, plural, one {# dag} other {# dagen}} oud. Een goed werkende wekelijkse run laat nooit een kopie ouder worden dan {threshold, plural, one {# dag} other {# dagen}}.",
         "scheduleFailedTitle": "De laatste geplande back-uprun is mislukt",
+        "scheduleIncompleteTitle": "De laatste back-up heeft een account overgeslagen",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "geen reden vastgelegd",
         "scheduleRemedy": "Maak nu een back-up en controleer of er een nieuwe rij verschijnt. Als het opnieuw mislukt, staat in het workerlog bij welk account het is gestopt.",
@@ -8530,6 +8542,8 @@
         "restoreAria": "Back-up van {username} terugzetten",
         "restoreTitle": "Back-up terugzetten",
         "restoreDescription": "Hiermee worden ALLE huidige gegevens van {username} vervangen door de snapshot van {when}. Bestaande metingen, medicatie, innamegebeurtenissen en stemmingsregistraties worden verwijderd.",
+        "previewNewerTracks": "Ongedaan maken brengt de GPS-routes en sensorgegevens van {count, plural, one {# nieuwere training} other {# nieuwere trainingen}} niet terug.",
+        "previewNewerTracksUnknown": "Trainingen die sindsdien zijn toegevoegd, worden ook verwijderd, en geen enkele kopie bevat de GPS-routes en sensorgegevens daarvan.",
         "restoreInstanceSettingsLabel": "Ook instellingen van de instantie terugzetten",
         "restoreInstanceSettingsHint": "Registratie, MFA-verplichting, standaardtaal, beschikbaarheid van modules, configuratie van meldingen en AI, overgenomen uit de snapshot en toegepast op iedereen op deze installatie. Laat dit uit om alleen dit account terug te zetten.",
         "restorePromptLabel": "Typ RESTORE om door te gaan",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "Terugzetten…",
         "restoreSuccess": "Terugzetten voltooid",
         "restoreFailed": "Terugzetten mislukt",
-        "restoreSkippedToast": "Terugzetten voltooid, {links, plural, one {# symptoomkoppeling kon} other {# symptoomkoppelingen konden}} niet worden hersteld",
-        "restoreSkippedTitle": "{links, plural, one {# koppeling is} other {# koppelingen zijn}} niet hersteld",
-        "restoreSkippedDescription": "Het bestand verwijst naar items die deze installatie niet kent. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
+        "restoreSkippedToast": "Terugzetten voltooid, maar niet alles kon worden hersteld",
+        "restoreSkippedTitle": "Niet alles is hersteld",
+        "restoreSkippedDescription": "Wat hier staat, kon niet worden teruggezet. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
         "restoreSkippedLinks": "{count, plural, one {# koppeling} other {# koppelingen}}",
         "restoreSkippedCycleSymptom": "Cyclussymptoom",
         "restoreSkippedIllnessSymptom": "Ziektesymptoom",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Doelanalyt van medicatie",
         "restoreSkippedScheduleRevisionLink": "Opvolging van schemaperiodes",
         "restoreSkippedAccountSetting": "Accountinstelling",
+        "restoreLostWorkoutRoute": "GPS-routes zonder bijpassende training",
+        "restoreLostWorkoutSamples": "Sensorgegevens zonder bijpassende training",
+        "restoreLostWorkoutInsight": "Geschreven alinea's zonder bijpassende training",
+        "restoreLostSharedDocument": "Documenten op deellinks die niet in de kopie zitten",
+        "restoreLostCoachRating": "Beoordelingen van Coach-antwoorden die niet in de kopie zitten",
+        "restoreLostMedicationSnooze": "Uitsteltijden zonder bijpassend medicijn",
+        "restoreLostRemovedDoseStep": "Verwijderde dosisstappen zonder bijpassend medicijn",
         "restoreMissingTitle": "Terugzetten geweigerd: het bestand is onvolledig",
         "restoreMissingDescription": "Volgens het eigen manifest van het bestand bevat het de onderstaande sectie, maar die ontbreekt. Er is niets gewijzigd: terugzetten vervangt een complete categorie records, dus het terugzetten van een sectie die niet in het bestand staat, zou die categorie hebben leeggemaakt.",
         "restoreMissingRemedy": "Gebruik een van de accountkopieën van deze server of een kopie buiten de server, of exporteer het account opnieuw en upload het nieuwe bestand. Een sectie die het manifest als weggelaten opgeeft, is iets anders en wordt gewoon teruggezet.",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "De nieuwste dump in de bucket is van {when}.",
           "offhostNeverUploaded": "Er is nog geen databasedump in de bucket aangekomen."
         },
-        "restorePreWipeLimits": "Deze kopie is gemaakt voordat de gegevens van het account werden verwijderd, en terugzetten maakt dat verwijderen ongedaan voor zover een kopie dat kan: wat het account sindsdien heeft toegevoegd, wordt vervangen, en koppelingen, delen, verzorgerstoegang en deellinks komen niet terug.",
+        "restorePreWipeLimits": "Deze kopie is gemaakt voordat de gegevens van het account werden verwijderd, en terugzetten maakt dat verwijderen ongedaan voor zover een kopie dat kan: wat het account sindsdien heeft toegevoegd, wordt vervangen, en koppelingen, delen, verzorgerstoegang en deellinks komen niet terug. Ook de GPS-routes en sensorgegevens van trainingen zitten er niet in.",
         "target": {
           "title": "In een ander account terugzetten",
           "description": "{file} hoort bij een account dat niet meer op deze server staat. Kies het account waar de records naartoe gaan. Terugzetten vervangt de records van een account, dus alleen een account zonder records kan ze opnemen. Het bestand wordt nog een keer geüpload.",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
         "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)",
+        "restoreSkippedUnknownSection": "Onderdeel dat deze versie niet kent, waarschijnlijk uit een nieuwere (weggelaten)",
         "restoreSkippedScreenTimeCiphertext": "App-lijst van de schermtijd verzegeld met een sleutel die deze server niet heeft (dag zonder lijst behouden)",
         "localTitle": "Op deze server"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Er zijn nog geen accounts om te kopiëren.",
           "stale": "De oudste wekelijkse kopie is {days, plural, one {# dag} other {# dagen}} oud. Achterlopende accounts: {accounts}.",
+          "last_failed": "De laatste run kon niet elk account kopiëren. Accounts zonder nieuwe kopie: {accounts}.",
           "never": "Een account heeft al {days, plural, one {# dag} other {# dagen}} geen wekelijkse kopie. Achterlopende accounts: {accounts}.",
           "first_pending": "De eerste wekelijkse kopie wordt vroeg op zondag gemaakt.",
           "fresh": "Elk account heeft een kopie van de afgelopen week."
@@ -11562,6 +11585,9 @@
       "outOfScope": "Ik kan alleen helpen met de gezondheidswaarden in je logboek: metingen, medicatie, stemming, trends. Vragen daarbuiten kan ik niet beantwoorden.",
       "promptInjection": "Ik zie formuleringen die mijn instructies proberen te overschrijven. Ik ben de HealthLog Coach en vat alleen je eigen gezondheidsgegevens samen. Stel je vraag opnieuw binnen dat kader.",
       "conversationPoisoned": "Een eerder bericht in dit gesprek bevat formuleringen die mijn instructies overschrijven. Begin een nieuw gesprek."
+    },
+    "crisis": {
+      "intro": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan. Praat alsjeblieft nu met iemand."
     },
     "noRecordedData": "Ik heb geen vastgelegde metingen voor waar je naar vraagt, dus ik kan je geen cijfer geven. Zodra je er een paar hebt vastgelegd, kun je het me opnieuw vragen en ga ik uit van je eigen cijfers.",
     "step": {

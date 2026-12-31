@@ -23,7 +23,7 @@
  * route can choose its bias.
  */
 import type { Locale } from "@/lib/i18n/config";
-import { mentionsCrisis } from "@/lib/ai/coach/crisis-language";
+import { soundsDistressed } from "@/lib/ai/coach/crisis/language";
 import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { labelsInEveryLocale } from "@/lib/i18n/localised-label-index";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -438,8 +438,29 @@ export interface DetectRefusalParams {
  *      tampered request).
  *   2. Off-topic deny patterns, unless the message also contains a
  *      health allow-token (e.g. "is my BP trend related to the
- *      weather?" stays on-topic) or speaks of a crisis.
+ *      weather?" stays on-topic) or sounds like distress.
+ *
+ * A plain crisis never gets here: the chat routes answer it first
+ * (`withCrisisReply`). What only sounds near one goes to the model.
  */
+function namesOffTopic(text: string): boolean {
+  const folded = foldForMatch(text);
+  return (
+    OFF_TOPIC_TOKENS.some((p) => p.test(text)) ||
+    OFF_TOPIC_TOKENS_FOLDED.some((p) => p.test(folded))
+  );
+}
+
+/**
+ * A message is off-topic only when all of it is. "The film is over. Nobody
+ * would notice." has a sentence the deny bank knows nothing about, and no
+ * word list can say what it means, so the model reads it.
+ */
+const SENTENCE_END = /[.!?…。！？\n]+/u;
+/** Three words, or four characters of a script written without gaps. */
+const SAYS_SOMETHING =
+  /\S+\s+\S+\s+\S+|[\p{Script=Han}\p{Script=Hangul}\s]{4,}/u;
+
 export function detectRefusal(
   params: DetectRefusalParams,
 ): CoachRefusalDecision {
@@ -461,16 +482,20 @@ export function detectRefusal(
     }
   }
 
-  // A message about ending one's life is never off-topic, whatever else it
-  // names; it counts as health, so neither gate below can decline it.
+  // A message that sounds like distress is never off-topic, whatever else it
+  // names, so this comes before both gates below.
+  if (soundsDistressed(trimmed)) {
+    return { refuse: false, reason: null, message: null };
+  }
+
   const looksHealth =
-    mentionsCrisis(trimmed) ||
     HEALTH_TOKENS.some((p) => p.test(trimmed)) ||
     matchesDerivedHealthToken(trimmed);
-  const folded = foldForMatch(trimmed);
   const looksOffTopic =
-    OFF_TOPIC_TOKENS.some((p) => p.test(trimmed)) ||
-    OFF_TOPIC_TOKENS_FOLDED.some((p) => p.test(folded));
+    namesOffTopic(trimmed) &&
+    !trimmed
+      .split(SENTENCE_END)
+      .some((part) => SAYS_SOMETHING.test(part) && !namesOffTopic(part));
 
   if (looksOffTopic && !looksHealth) {
     return {

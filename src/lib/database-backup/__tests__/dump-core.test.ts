@@ -762,6 +762,7 @@ describe("an off-host copy read back by the restore", () => {
       },
       putObject: async () => {},
       getObject: async () => Buffer.alloc(0),
+      getObjectStream: async () => Readable.from([]),
       headObject: async () => false,
       listObjects: async () => [],
       deleteObject: async () => {},

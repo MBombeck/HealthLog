@@ -24,7 +24,11 @@ import {
   offhostBackupConfigured,
   probeOffhostLifecycle,
 } from "@/lib/jobs/offhost-backup";
-import { PASS_COPY_TYPES } from "@/lib/jobs/data-backup-policy";
+import { lastAttemptMadeNoCopy } from "@/lib/jobs/backup-pass-attempts";
+import {
+  DATA_BACKUP_QUEUE,
+  PASS_COPY_TYPES,
+} from "@/lib/jobs/data-backup-policy";
 import {
   readDatabaseBackupHealth,
   type DatabaseBackupHealthProvider,
@@ -46,7 +50,7 @@ export async function readReadinessInputs(
 ): Promise<ReadinessInputs> {
   const now = options.now ?? new Date();
   const dumpHealth = options.dumpHealth ?? readDatabaseBackupHealth;
-  const [firstAdmin, accounts, drill, dumpNotice, dump, kit] =
+  const [firstAdmin, accounts, attempts, drill, dumpNotice, dump, kit] =
     await Promise.all([
       prisma.user.findFirst({
         where: { role: "ADMIN" },
@@ -59,6 +63,7 @@ export async function readReadinessInputs(
       prisma.user.findMany({
         where: ACTIVE_ACCOUNT,
         select: {
+          id: true,
           createdAt: true,
           dataBackups: {
             where: { type: { in: [...PASS_COPY_TYPES] } },
@@ -71,6 +76,10 @@ export async function readReadinessInputs(
           },
         },
       }),
+      prisma.backupPassAttempt.findMany({
+        where: { pass: DATA_BACKUP_QUEUE, user: ACTIVE_ACCOUNT },
+        select: { userId: true, startedAt: true, finishedAt: true },
+      }),
       prisma.restoreDrillOutcome.findUnique({ where: { id: "singleton" } }),
       prisma.recoveryReadinessNotice.findUnique({
         where: { signal: "database_dump" },
@@ -79,6 +88,8 @@ export async function readReadinessInputs(
       dumpHealth(now).catch(() => "unreadable" as const),
       readRecoveryKit(now),
     ]);
+
+  const attemptOf = new Map(attempts.map((row) => [row.userId, row]));
 
   // Evidence beats this process's environment, as on the backups page: a
   // ledger row is proof an upload happened, whichever process reads it.
@@ -99,6 +110,10 @@ export async function readReadinessInputs(
       accounts: accounts.map((account) => ({
         createdAt: account.createdAt,
         lastCopyAt: account.dataBackups[0]?.createdAt ?? null,
+        lastAttemptFailed: lastAttemptMadeNoCopy(
+          attemptOf.get(account.id),
+          account.dataBackups[0]?.createdAt ?? null,
+        ),
       })),
     },
     offhost: {

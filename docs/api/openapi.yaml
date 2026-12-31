@@ -54341,30 +54341,30 @@ components:
                 backup.payload.undecryptable, backup.restore.active, backup.restore.rows_exist_elsewhere,
                 backup.section.missing, backup.target.admin_account, backup.target.holds_records,
                 backup.target.managed_profile, backup.target.not_found, backup.target.pending_deletion,
-                backup.target.unconfirmed, backup.target.username_taken, backup.upload.too_large; biomarkers —
-                biomarkers.unit.confirmStamp, biomarkers.unit.locked; body-site — body-site.invalid; care —
-                care.feed.api_disabled, care.feed.cookie_only, care.feed.exists, care.feed.none, care.feed.notFound,
-                care.feed.rateLimited; coach — coach.budget.exceeded, coach.conversation.invalidTitle,
-                coach.conversation.notFound, coach.fenced.attachmentConflict, coach.fenced.attachmentLimit,
-                coach.fenced.attachmentNotFound, coach.fenced.attachmentNotIndexed, coach.fenced.attachmentRequired,
-                coach.fenced.attachmentUnavailable, coach.fenced.invalid, coach.request.invalid; coach-prefs —
-                coach-prefs.body.invalid_json, coach-prefs.body.invalid_shape; consent — consent.ai.confirmRequired,
-                consent.ai.required; customMetric — customMetric.name_taken; cycle — cycle.bulk.invalid,
-                cycle.bulk.too_large, cycle.calendar.invalid, cycle.calendar.range, cycle.cycles.invalid,
-                cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog, cycle.day-log.invalid, cycle.disabled,
-                cycle.feed.api_disabled, cycle.feed.cookie_only, cycle.feed.exists, cycle.feed.fertile_goal,
-                cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited, cycle.period.deleted_in_healthlog,
-                cycle.period.invalid, cycle.symptom.custom.deleted_in_healthlog, cycle.symptom.custom.invalid,
-                cycle.symptom.custom.limit; cycle-prefs — cycle-prefs.body.invalid_json,
-                cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future,
-                cycle-prefs.pregnancy.delivery_required, cycle-prefs.pregnancy.due_before_start,
-                cycle-prefs.pregnancy.start_in_future; disable-coach — disable-coach.body.invalid_json; data_wipe —
-                data_wipe.copy_failed; dawarich — dawarich.credentials_rejected, dawarich.home_place_unknown,
-                dawarich.https_required, dawarich.invalid, dawarich.not_connected, dawarich.rate_limited,
-                dawarich.unreachable; day — day.invalid; demo — demo.readOnly; documents —
-                documents.chat.conversationNotFound, documents.chat.invalid, documents.folders.adminOnly,
-                documents.folders.browserOnly, documents.folders.notConfigured, documents.folders.rate_limited,
-                documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
+                backup.target.unconfirmed, backup.target.username_taken, backup.upload.newer_version,
+                backup.upload.too_large, backup.upload.unreadable; biomarkers — biomarkers.unit.confirmStamp,
+                biomarkers.unit.locked; body-site — body-site.invalid; care — care.feed.api_disabled,
+                care.feed.cookie_only, care.feed.exists, care.feed.none, care.feed.notFound, care.feed.rateLimited;
+                coach — coach.budget.exceeded, coach.conversation.invalidTitle, coach.conversation.notFound,
+                coach.fenced.attachmentConflict, coach.fenced.attachmentLimit, coach.fenced.attachmentNotFound,
+                coach.fenced.attachmentNotIndexed, coach.fenced.attachmentRequired, coach.fenced.attachmentUnavailable,
+                coach.fenced.invalid, coach.request.invalid; coach-prefs — coach-prefs.body.invalid_json,
+                coach-prefs.body.invalid_shape; consent — consent.ai.confirmRequired, consent.ai.required; customMetric
+                — customMetric.name_taken; cycle — cycle.bulk.invalid, cycle.bulk.too_large, cycle.calendar.invalid,
+                cycle.calendar.range, cycle.cycles.invalid, cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog,
+                cycle.day-log.invalid, cycle.disabled, cycle.feed.api_disabled, cycle.feed.cookie_only,
+                cycle.feed.exists, cycle.feed.fertile_goal, cycle.feed.none, cycle.feed.notFound,
+                cycle.feed.rateLimited, cycle.period.deleted_in_healthlog, cycle.period.invalid,
+                cycle.symptom.custom.deleted_in_healthlog, cycle.symptom.custom.invalid, cycle.symptom.custom.limit;
+                cycle-prefs — cycle-prefs.body.invalid_json, cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid,
+                cycle-prefs.pregnancy.delivery_in_future, cycle-prefs.pregnancy.delivery_required,
+                cycle-prefs.pregnancy.due_before_start, cycle-prefs.pregnancy.start_in_future; disable-coach —
+                disable-coach.body.invalid_json; data_wipe — data_wipe.copy_failed; dawarich —
+                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.https_required, dawarich.invalid,
+                dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo —
+                demo.readOnly; documents — documents.chat.conversationNotFound, documents.chat.invalid,
+                documents.folders.adminOnly, documents.folders.browserOnly, documents.folders.notConfigured,
+                documents.folders.rate_limited, documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
                 documents.inbound.alreadyPartlyConfirmed, documents.inbound.budgetExceeded,
                 documents.inbound.decryptFailed, documents.inbound.encounterNotFound, documents.inbound.episodeNotFound,
                 documents.inbound.extractFailed, documents.inbound.factNotFound, documents.inbound.factNotPending,
