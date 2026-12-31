@@ -56,6 +56,7 @@ describe("crisis language in a longer message", () => {
     "I think about suicde every day",
     "Ich will mich umbirngen",
     "ich will nich mehr leben",
+    "I want to dieee",
   ])("hears it in: %s", (message) => {
     expect(mentionsCrisis(message)).toBe(true);
   });

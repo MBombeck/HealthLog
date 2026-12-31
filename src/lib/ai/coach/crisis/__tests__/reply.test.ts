@@ -62,11 +62,11 @@ describe("crisisReply", () => {
   it("takes the country an app sends, and never the one of a browser", () => {
     const args = { locale: "en", userLocale: "en" } as const;
     const plain = crisisReply({ request: chat(CRISIS), ...args });
-    const headers = { "accept-language": "en-GB,en;q=0.9" };
+    const headers = { "accept-language": "en-US,en;q=0.9" };
     expect(crisisReply({ request: chat(CRISIS, headers), ...args })).toBe(
       plain,
     );
-    const { emergencyNumber } = crisisResourcesForLocale("en-GB");
+    const { emergencyNumber } = crisisResourcesForLocale("en-US");
     expect(
       crisisReply({
         request: chat(CRISIS, { ...headers, authorization: "Bearer hlk_x" }),
