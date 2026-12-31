@@ -10,7 +10,13 @@ import type { ReactNode } from "react";
 import { expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import {
+  AI_CAPABILITY_KEYS,
+  type AiCapabilities,
+  type AiCapabilityState,
+} from "@/lib/ai/capabilities/types";
 import type { ModuleKey } from "@/lib/modules/registry";
+import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
 
 import { stubFetch } from "../../../../tests/browser/fetch-stub";
 import { authUser, renderWithApp } from "../../../../tests/browser/render";
@@ -53,6 +59,23 @@ it.each(PAGES)("%s keeps the focus when switched on", async (key, page) => {
   expect(document.activeElement).toBe(before);
 });
 
+/** What the server answers while the operator has every AI feature off. */
+const OPERATOR_OFF: AiCapabilities = {
+  capabilities: Object.fromEntries(
+    AI_CAPABILITY_KEYS.map((key): [string, AiCapabilityState] => [
+      key,
+      { available: false, reason: "operator_disabled", onDeviceAllowed: false },
+    ]),
+  ) as AiCapabilities["capabilities"],
+  provider: {
+    configured: false,
+    managedBy: null,
+    canConfigure: false,
+    responseTimeoutMs: 60_000,
+  },
+  consent: { status: "not_needed", since: null, recipients: [] },
+};
+
 it("shows the Coach as off, and locked, while the operator has it off", async () => {
   stubFetch();
   // The person's own switch is on; the server's answer for the module is not.
@@ -60,11 +83,7 @@ it("shows the Coach as off, and locked, while the operator has it off", async ()
     user: {
       disableCoach: false,
       modules: { coach: false },
-      ai: {
-        capabilities: {
-          coach: { available: false, reason: "operator_disabled" },
-        },
-      } as never,
+      ai: OPERATOR_OFF,
     },
   });
   const coach = () => document.getElementById("module-toggle-coach");
@@ -92,12 +111,17 @@ it("offers a link with documents only while the doctor report is off", async () 
 
 it("says so in somebody else's record instead of showing a refused form", async () => {
   stubFetch();
-  const active = {
+  const active: AccountAccessEntry = {
     accountId: "other",
-    isOwn: false,
-    recordKind: "managed",
+    username: "other",
+    displayName: null,
+    fullName: null,
+    access: "write",
     level: "manage",
+    recordKind: "managed",
     sections: null,
+    canWrite: true,
+    writableDomains: [],
     manageableDomains: [],
   };
   await renderWithApp(<GesundheitsakteSection />, {
@@ -107,7 +131,7 @@ it("says so in somebody else's record instead of showing a refused form", async 
         accounts: [active],
         active,
         canSwitch: true,
-      } as never,
+      },
     },
   });
   await expect

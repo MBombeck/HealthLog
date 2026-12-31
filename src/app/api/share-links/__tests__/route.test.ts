@@ -151,20 +151,6 @@ describe("POST /api/share-links with the doctor report switched off", () => {
     });
     expect(prisma.clinicianShareLink.create).not.toHaveBeenCalled();
   });
-
-  it("still makes a link that carries documents", async () => {
-    report.on = false;
-    vi.mocked(prisma.inboundDocument.findMany).mockResolvedValue([
-      { id: "doc-a" },
-    ] as never);
-    vi.mocked(prisma.clinicianShareLink.create).mockResolvedValue(
-      storedRow({ _count: { documents: 1 } }) as never,
-    );
-    const res = await POST(
-      postReq(validBody({ documentIds: ["doc-a"], documentOnly: true })),
-    );
-    expect(res.status).toBe(201);
-  });
 });
 
 describe("POST /api/share-links — create", () => {
@@ -321,7 +307,11 @@ describe("POST /api/share-links — create", () => {
     expect(prisma.clinicianShareLink.create).not.toHaveBeenCalled();
   });
 
-  it("allows a documents-only share (empty report sections)", async () => {
+  it.each([
+    ["on", true],
+    ["off", false],
+  ])("allows a documents-only share, the report %s", async (_word, on) => {
+    report.on = on;
     vi.mocked(prisma.inboundDocument.findMany).mockResolvedValue([
       { id: "doc-a" },
     ] as never);
