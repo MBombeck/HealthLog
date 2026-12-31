@@ -273,8 +273,19 @@ export const GET = apiHandler(
       meta: { backupId: id, ownerId: backup.userId, fromStore },
     });
 
+    // The restore deletes these workouts, and the copy it makes for undoing
+    // it holds neither route nor series.
+    const newerTracks = await prisma.workout.count({
+      where: {
+        userId: backup.userId,
+        createdAt: { gt: new Date(summary.exportedAt) },
+        OR: [{ route: { isNot: null } }, { samples: { isNot: null } }],
+      },
+    });
+
     return apiSuccess({
       summary,
+      newerTracks,
       owner: backup.user?.username ?? null,
       createdAt: backup.createdAt.toISOString(),
     });

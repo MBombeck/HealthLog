@@ -117,7 +117,7 @@ export function RestorePreview({
   const preview = useQuery({
     queryKey: queryKeys.adminBackupSummary(backupId),
     queryFn: () =>
-      apiGet<{ summary: Record<string, unknown> }>(
+      apiGet<{ summary: Record<string, unknown>; newerTracks: number }>(
         `/api/admin/backups/${backupId}/summary`,
         { signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS) },
       ),
@@ -204,6 +204,18 @@ export function RestorePreview({
             </li>
           )}
         </ul>
+      )}
+      {preview.isSuccess && preview.data.newerTracks > 0 && (
+        <p className="mt-1.5">
+          {t("admin.section.backups.previewNewerTracks", {
+            count: preview.data.newerTracks,
+          })}
+        </p>
+      )}
+      {preview.isError && previewFailure !== "keyMissing" && (
+        <p className="mt-1.5">
+          {t("admin.section.backups.previewNewerTracksUnknown")}
+        </p>
       )}
     </div>
   );

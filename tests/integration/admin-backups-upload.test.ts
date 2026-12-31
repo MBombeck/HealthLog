@@ -17,6 +17,7 @@ process.env.ENCRYPTION_KEY ??=
 
 import { readStoredBackup } from "./stored-backup-read";
 
+import { makeUser, makeWorkout } from "../kit/factories";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -302,5 +303,54 @@ describe("POST /api/admin/backups/upload", () => {
       where: { action: "admin.backups.upload.denied", userId: admin.id },
     });
     expect(denied).toHaveLength(1);
+  });
+});
+
+describe("GET /api/admin/backups/[id]/summary", () => {
+  it("counts the newer workouts whose route or series no copy holds, and only those", async () => {
+    const prisma = getPrismaClient();
+    await seedAdminSession();
+    const { GET } = await import("@/app/api/admin/backups/[id]/summary/route");
+    const { POST } = await import("@/app/api/admin/backups/upload/route");
+    const user = await makeUser();
+    const upload = await POST(
+      buildMultipart(
+        new File([JSON.stringify(buildPayload(user.id))], "backup.json"),
+      ) as never,
+    );
+    const { id } = (await upload.json()).data;
+    const newerTracks = async () => {
+      const res = await GET(
+        new Request(
+          `http://localhost/api/admin/backups/${id}/summary`,
+        ) as never,
+        { params: Promise.resolve({ id }) },
+      );
+      expect(res.status).toBe(200);
+      return (await res.json()).data.newerTracks;
+    };
+    // The file says when it was made; when it was uploaded does not matter.
+    const made = new Date(buildPayload(user.id).exportedAt).getTime();
+    const tracked = async (userId: string, createdAt: number) => {
+      const workout = await makeWorkout(
+        { id: userId },
+        { createdAt: new Date(createdAt) },
+      );
+      await prisma.workoutSamples.create({
+        data: { workoutId: workout.id, samples: [], sampleCount: 0 },
+      });
+      return workout;
+    };
+
+    await tracked(user.id, made - 1000);
+    await tracked((await makeUser()).id, made + 1000);
+    // Without route and series the undo brings all of it back.
+    await makeWorkout(user, { createdAt: new Date(made + 1000) });
+    expect(await newerTracks()).toBe(0);
+
+    const newer = await tracked(user.id, made + 2000);
+    // Both on one workout count once.
+    await prisma.workoutRoute.create({ data: { workoutId: newer.id } });
+    expect(await newerTracks()).toBe(1);
   });
 });

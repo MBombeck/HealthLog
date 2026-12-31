@@ -35,6 +35,7 @@ vi.mock("@/lib/db", () => ({
       updateMany: (...a: unknown[]) => updateManyMock(...a),
     },
     dataBackupChunk: { count: (...a: unknown[]) => chunkCountMock(...a) },
+    workout: { count: async () => 0 },
   },
 }));
 
