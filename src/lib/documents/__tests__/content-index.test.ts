@@ -128,3 +128,14 @@ describe("tokenizer version", () => {
     expect(CONTENT_TOKENIZER_VERSION).toBe("1");
   });
 });
+
+describe("a Turkish word in capitals", () => {
+  it("is found by the word as a person types it", () => {
+    // The heading was indexed with the plain letter, the body with its own.
+    const heading = new Set(tokeniseAndHash("KIRMIZI KÜRE"));
+    const body = new Set(tokeniseAndHash("kırmızı küre"));
+    const asked = hashQueryTokens("kırmızı");
+    expect(asked.some((hash) => heading.has(hash))).toBe(true);
+    expect(asked.some((hash) => body.has(hash))).toBe(true);
+  });
+});

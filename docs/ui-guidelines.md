@@ -333,10 +333,10 @@ range. Thresholds, counts and times take a number, select or time field.
 ## 7. Internationalization
 
 All user-facing strings come from `messages/en.json` (the default) plus the
-`de`, `es`, `fr`, `it`, `pl`, `ko`, `nl`, `pt-BR` and `ru` bundles beside
-it. Guard tests (`i18n-call-site-coverage`, `i18n-locale-integrity`) enforce
+`de`, `es`, `fr`, `it`, `pl`, `ko`, `nl`, `pt-BR`, `ru`, `zh-CN` and `tr`
+bundles beside it. Guard tests (`i18n-call-site-coverage`, `i18n-locale-integrity`) enforce
 that every `t()` key resolves in English and exists, with the same
-placeholders, in all ten locales. Use `useTranslations()` on the client and
+placeholders, in all twelve locales. Use `useTranslations()` on the client and
 `getServerTranslator()` (`src/lib/i18n/server-translator.ts`) on the
 server. Numbers, dates and units always go through `useFormatters()`; never
 hand-roll `Intl.NumberFormat(...)` with a fixed locale.

@@ -42,6 +42,7 @@ const BARE_WORDS: Readonly<Record<Locale, BareWords>> = {
     help: ["帮助", "帮忙", "求助"],
     greeting: ["你好", "您好", "嗨"],
   },
+  tr: { help: ["yardim"], greeting: ["merhaba", "selam", "gunaydin"] },
 };
 
 /** "Help", in every language the app ships. */

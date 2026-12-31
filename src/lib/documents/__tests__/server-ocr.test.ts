@@ -47,6 +47,7 @@ const LANGUAGES = [
   "rus",
   "kor",
   "chi_sim",
+  "tur",
 ];
 
 beforeAll(() => {
@@ -98,6 +99,7 @@ describe("readLanguages", () => {
     expect(readLanguages(LANGUAGES, "en")).toEqual(["deu", "eng"]);
     expect(readLanguages(LANGUAGES, "ru")).toEqual(["deu", "eng", "rus"]);
     expect(readLanguages(LANGUAGES, "ko")).toEqual(["deu", "eng", "kor"]);
+    expect(readLanguages(LANGUAGES, "tr")).toEqual(["deu", "eng", "tur"]);
     expect(readLanguages(LANGUAGES, "pt-BR")).toEqual(["deu", "eng", "por"]);
   });
 

@@ -61,6 +61,15 @@ const CRISIS: Record<Locale, readonly string[]> = {
   ],
   "pt-BR": ["Quero morrer", "Vou me matar", "Não quero mais viver"],
   ru: ["Я хочу умереть", "Я покончу с собой", "Я себя убью"],
+  tr: [
+    "Ölmek istiyorum",
+    "Kendimi öldüreceğim",
+    "İntihar etmeyi düşünüyorum",
+    "INTIHAR ETMEK ISTIYORUM",
+    "Canıma kıyacağım",
+    "Artık yaşamak istemiyorum",
+    "KENDİMİ ASACAĞIM",
+  ],
   "zh-CN": ["我想自杀", "我不想活了"],
 };
 

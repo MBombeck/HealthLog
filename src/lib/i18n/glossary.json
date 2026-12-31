@@ -11,7 +11,8 @@
     "nl",
     "pt-BR",
     "ru",
-    "zh-CN"
+    "zh-CN",
+    "tr"
   ],
   "concepts": [
     {
@@ -48,6 +49,9 @@
         "ru": {
           "name": "Сводка"
         },
+        "tr": {
+          "name": "Ana sayfa"
+        },
         "zh-CN": {
           "name": "总览"
         }
@@ -70,6 +74,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -118,6 +123,10 @@
           "name": "Измерения",
           "item": "измерение"
         },
+        "tr": {
+          "name": "Ölçümler",
+          "item": "ölçüm"
+        },
         "zh-CN": {
           "name": "测量",
           "item": "测量"
@@ -156,6 +165,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -202,6 +212,10 @@
         "ru": {
           "name": "Лекарства",
           "item": "лекарство"
+        },
+        "tr": {
+          "name": "İlaçlar",
+          "item": "ilaç"
         },
         "zh-CN": {
           "name": "用药",
@@ -251,6 +265,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       },
       "decision": "`name` is the label wherever the concept stands as a label (rail, page title, timeline lane, import kind); `item` is one medication, and the word for counting them. Korean: 복약 as the label, 약 in counts and running text (약 3개). Dutch: Medicatie for the area, medicijn for one medication, the word the copy already used for a single one."
@@ -299,6 +314,10 @@
           "name": "Дозы",
           "item": "доза"
         },
+        "tr": {
+          "name": "Dozlar",
+          "item": "doz"
+        },
         "zh-CN": {
           "item": "剂量",
           "name": "剂量"
@@ -322,6 +341,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -369,6 +389,10 @@
           "name": "Приём",
           "item": "приём"
         },
+        "tr": {
+          "name": "Alım",
+          "item": "alım"
+        },
         "zh-CN": {
           "item": "记录服药",
           "name": "服药"
@@ -392,6 +416,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -431,6 +456,9 @@
         "ru": {
           "name": "Принять"
         },
+        "tr": {
+          "name": "Aldım"
+        },
         "zh-CN": {
           "name": "服用"
         }
@@ -458,6 +486,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -496,6 +525,9 @@
         "ru": {
           "name": "Пропустить"
         },
+        "tr": {
+          "name": "Atla"
+        },
         "zh-CN": {
           "name": "跳过"
         }
@@ -518,6 +550,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -555,6 +588,9 @@
         "ru": {
           "name": "Напомнить позже"
         },
+        "tr": {
+          "name": "Daha sonra hatırlat"
+        },
         "zh-CN": {
           "name": "稍后提醒我（{minutes}分钟）"
         }
@@ -577,6 +613,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -614,6 +651,9 @@
         "ru": {
           "name": "Настроение"
         },
+        "tr": {
+          "name": "Ruh hâli"
+        },
         "zh-CN": {
           "name": "心情"
         }
@@ -641,6 +681,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -678,6 +719,9 @@
         "ru": {
           "name": "Психическое благополучие"
         },
+        "tr": {
+          "name": "Ruhsal iyilik hâli"
+        },
         "zh-CN": {
           "name": "心理健康"
         }
@@ -705,6 +749,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -742,6 +787,9 @@
         "ru": {
           "name": "Цикл"
         },
+        "tr": {
+          "name": "Döngü"
+        },
         "zh-CN": {
           "name": "周期"
         }
@@ -774,6 +822,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -812,6 +861,9 @@
         },
         "ru": {
           "name": "Профилактика"
+        },
+        "tr": {
+          "name": "Sağlık kontrolleri"
         },
         "zh-CN": {
           "name": "保健"
@@ -875,6 +927,7 @@
           }
         ],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -922,6 +975,10 @@
         "ru": {
           "name": "Напоминание об обследовании",
           "item": "обследование"
+        },
+        "tr": {
+          "name": "Kontrol hatırlatıcısı",
+          "item": "kontrol"
         },
         "zh-CN": {
           "name": "体检提醒",
@@ -979,6 +1036,7 @@
           "напоминания о проверк",
           "напоминаний о проверк"
         ],
+        "tr": [],
         "zh-CN": []
       },
       "decision": "One reminder type, whoever set it up: a screening, a blood count or a routine the Coach suggests (weigh daily, the 7-day blood-pressure week) sit in the same Vorsorge list and push as Vorsorge-Erinnerung / Check-up reminder. 'Erinnerung zum Messen' and 'Mess-Erinnerung' are retired as names; a sentence may still say what to measure.",
@@ -1029,6 +1087,10 @@
         "ru": {
           "name": "Визиты",
           "item": "визит"
+        },
+        "tr": {
+          "name": "Randevular",
+          "item": "randevu"
         },
         "zh-CN": {
           "name": "就诊",
@@ -1101,6 +1163,7 @@
           "запись на приём",
           "записями на приём"
         ],
+        "tr": ["muayene randevusu"],
         "zh-CN": []
       }
     },
@@ -1149,6 +1212,10 @@
           "name": "Курсы лечения",
           "item": "курс лечения"
         },
+        "tr": {
+          "name": "Tedavi serileri",
+          "item": "tedavi serisi"
+        },
         "zh-CN": {
           "name": "治疗序列",
           "item": "新建治疗序列"
@@ -1177,6 +1244,7 @@
         "nl": [],
         "pt-BR": ["curso de tratamento"],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1224,6 +1292,10 @@
         "ru": {
           "name": "Результаты анализов",
           "item": "результат анализа"
+        },
+        "tr": {
+          "name": "Tahlil sonuçları",
+          "item": "tahlil sonucu"
         },
         "zh-CN": {
           "name": "化验结果",
@@ -1324,6 +1396,7 @@
           "лабораторных показател",
           "лабораторным показател"
         ],
+        "tr": ["laboratuvar sonuç"],
         "zh-CN": []
       }
     },
@@ -1372,6 +1445,10 @@
         "ru": {
           "name": "Заболевания",
           "item": "эпизод"
+        },
+        "tr": {
+          "name": "Hastalıklar",
+          "item": "hastalık dönemi"
         },
         "zh-CN": {
           "name": "疾病",
@@ -1523,6 +1600,7 @@
             "keys": "illness."
           }
         ],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1561,6 +1639,9 @@
         "ru": {
           "name": "Ваша история заболеваний"
         },
+        "tr": {
+          "name": "Hastalık geçmişiniz"
+        },
         "zh-CN": {
           "name": "你的疾病史"
         }
@@ -1588,6 +1669,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1635,6 +1717,10 @@
           "name": "Симптомы",
           "item": "симптом"
         },
+        "tr": {
+          "name": "Belirtiler",
+          "item": "belirti"
+        },
         "zh-CN": {
           "item": "症状",
           "name": "症状"
@@ -1658,6 +1744,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1706,6 +1793,10 @@
           "name": "Дневник приступов",
           "item": "приступ"
         },
+        "tr": {
+          "name": "Nöbet günlüğü",
+          "item": "nöbet"
+        },
         "zh-CN": {
           "name": "癫痫日记",
           "item": "发作"
@@ -1744,6 +1835,7 @@
         "nl": ["aanvallendagboek", "aanvalslogboek", "aanvalskalender"],
         "pt-BR": ["registro de crises", "calendário de crises"],
         "ru": ["журнал приступ", "календарь приступ"],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1790,6 +1882,10 @@
         "ru": {
           "name": "Вакцинации",
           "item": "вакцинация"
+        },
+        "tr": {
+          "name": "Aşılar",
+          "item": "aşı"
         },
         "zh-CN": {
           "name": "疫苗接种",
@@ -1839,6 +1935,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1886,6 +1983,10 @@
           "name": "Визуализация",
           "item": "исследование"
         },
+        "tr": {
+          "name": "Görüntüleme",
+          "item": "tetkik"
+        },
         "zh-CN": {
           "name": "影像检查",
           "item": "检查"
@@ -1924,6 +2025,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -1971,6 +2073,10 @@
           "name": "Документы",
           "item": "документ"
         },
+        "tr": {
+          "name": "Belgeler",
+          "item": "belge"
+        },
         "zh-CN": {
           "name": "文档",
           "item": "未命名文档"
@@ -2009,6 +2115,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2046,6 +2153,9 @@
         "ru": {
           "name": "Хронология"
         },
+        "tr": {
+          "name": "Zaman çizelgesi"
+        },
         "zh-CN": {
           "name": "时间线"
         }
@@ -2073,6 +2183,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2109,6 +2220,9 @@
         },
         "ru": {
           "name": "Аналитика"
+        },
+        "tr": {
+          "name": "Analizler"
         },
         "zh-CN": {
           "name": "洞察"
@@ -2155,6 +2269,7 @@
             "wholeWord": true
           }
         ],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2192,6 +2307,9 @@
         "ru": {
           "name": "Тренер"
         },
+        "tr": {
+          "name": "Koç"
+        },
         "zh-CN": {
           "name": "教练"
         }
@@ -2214,6 +2332,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": ["antrenör"],
         "zh-CN": []
       }
     },
@@ -2251,6 +2370,9 @@
         "ru": {
           "name": "Достижения"
         },
+        "tr": {
+          "name": "Başarılar"
+        },
         "zh-CN": {
           "name": "成就"
         }
@@ -2278,6 +2400,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2315,6 +2438,9 @@
         "ru": {
           "name": "Уведомления по каналам"
         },
+        "tr": {
+          "name": "Kanala göre bildirimler"
+        },
         "zh-CN": {
           "name": "各渠道的通知"
         }
@@ -2337,6 +2463,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2374,6 +2501,9 @@
         "ru": {
           "name": "Уведомления"
         },
+        "tr": {
+          "name": "Bildirimler"
+        },
         "zh-CN": {
           "name": "通知"
         }
@@ -2401,6 +2531,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2439,6 +2570,9 @@
         "ru": {
           "name": "Экстренная карта"
         },
+        "tr": {
+          "name": "Acil durum kartı"
+        },
         "zh-CN": {
           "name": "急救卡"
         }
@@ -2466,6 +2600,7 @@
         "nl": ["noodpas"],
         "pt-BR": ["ficha de emergência", "passe de emergência"],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2502,6 +2637,9 @@
         },
         "ru": {
           "name": "Анамнез"
+        },
+        "tr": {
+          "name": "Tıbbi geçmiş"
         },
         "zh-CN": {
           "name": "病史"
@@ -2559,6 +2697,7 @@
           "медицинского анамнез",
           "медицинском анамнез"
         ],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2596,6 +2735,9 @@
         "ru": {
           "name": "Медицинская карта"
         },
+        "tr": {
+          "name": "Sağlık dosyası"
+        },
         "zh-CN": {
           "name": "健康档案"
         }
@@ -2618,6 +2760,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2655,6 +2798,9 @@
         },
         "ru": {
           "name": "Отчёт для врача"
+        },
+        "tr": {
+          "name": "Doktor için rapor"
         },
         "zh-CN": {
           "name": "医生报告"
@@ -2740,6 +2886,7 @@
           "врачебный отчёт",
           "врачебный отчет"
         ],
+        "tr": ["doktor raporu"],
         "zh-CN": []
       }
     },
@@ -2787,6 +2934,10 @@
           "name": "Балл здоровья",
           "short": "Здоровье"
         },
+        "tr": {
+          "name": "Sağlık puanı",
+          "short": "Sağlık"
+        },
         "zh-CN": {
           "name": "健康评分",
           "short": "健康"
@@ -2827,6 +2978,7 @@
           "escore de saúde"
         ],
         "ru": ["Health Score", "индекс здоровья"],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2865,6 +3017,9 @@
         "ru": {
           "name": "АД"
         },
+        "tr": {
+          "name": "Tansiyon"
+        },
         "zh-CN": {
           "name": "血压"
         }
@@ -2887,6 +3042,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2925,6 +3081,9 @@
         "ru": {
           "name": "Гликемия"
         },
+        "tr": {
+          "name": "Kan şekeri"
+        },
         "zh-CN": {
           "name": "血糖"
         }
@@ -2947,6 +3106,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -2985,6 +3145,9 @@
         "ru": {
           "name": "Активность"
         },
+        "tr": {
+          "name": "Aktivite"
+        },
         "zh-CN": {
           "name": "活动"
         }
@@ -3007,6 +3170,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3045,6 +3209,9 @@
         "ru": {
           "name": "Сон"
         },
+        "tr": {
+          "name": "Uyku"
+        },
         "zh-CN": {
           "name": "睡眠"
         }
@@ -3067,6 +3234,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3105,6 +3273,9 @@
         "ru": {
           "name": "Жировая масса"
         },
+        "tr": {
+          "name": "Vücut yağı dağılımı"
+        },
         "zh-CN": {
           "name": "体脂"
         }
@@ -3127,6 +3298,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3165,6 +3337,9 @@
         "ru": {
           "name": "Благополучие"
         },
+        "tr": {
+          "name": "İyilik hâli"
+        },
         "zh-CN": {
           "name": "身心状态"
         }
@@ -3187,6 +3362,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3225,6 +3401,9 @@
         "ru": {
           "name": "Липиды"
         },
+        "tr": {
+          "name": "Kan yağları"
+        },
         "zh-CN": {
           "name": "血脂"
         }
@@ -3247,6 +3426,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3295,6 +3475,10 @@
           "name": "Готовность",
           "short": "Готовность"
         },
+        "tr": {
+          "name": "Zindelik",
+          "short": "Zindelik"
+        },
         "zh-CN": {
           "name": "准备度",
           "short": "准备度"
@@ -3324,6 +3508,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3372,6 +3557,10 @@
           "name": "Балл сна",
           "short": "Балл сна"
         },
+        "tr": {
+          "name": "Uyku puanı",
+          "short": "Uyku puanı"
+        },
         "zh-CN": {
           "name": "睡眠评分",
           "short": "睡眠评分"
@@ -3401,6 +3590,7 @@
         "nl": [],
         "pt-BR": ["pontuação do sono"],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3449,6 +3639,10 @@
           "name": "Балл восстановления",
           "short": "Восстановление"
         },
+        "tr": {
+          "name": "Toparlanma puanı",
+          "short": "Toparlanma"
+        },
         "zh-CN": {
           "name": "恢复评分",
           "short": "恢复"
@@ -3483,6 +3677,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3520,6 +3715,9 @@
         "ru": {
           "name": "Push-ретранслятор"
         },
+        "tr": {
+          "name": "Push aktarıcısı"
+        },
         "zh-CN": {
           "name": "HealthLog 推送中继"
         }
@@ -3542,6 +3740,7 @@
         "nl": ["push-relay"],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3579,6 +3778,9 @@
         "ru": {
           "name": "Живые активности"
         },
+        "tr": {
+          "name": "Canlı Etkinlik"
+        },
         "zh-CN": {
           "name": "这台服务器向某台设备发送了内容、何时发送，以及属于哪一类：提醒、静默同步，还是实时活动的结束"
         }
@@ -3601,6 +3803,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3649,6 +3852,10 @@
           "name": "Ухаживающее лицо",
           "item": "ухаживающее лицо"
         },
+        "tr": {
+          "name": "Bakım veren",
+          "item": "bakım veren"
+        },
         "zh-CN": {
           "item": "监护人",
           "name": "监护人"
@@ -3690,6 +3897,7 @@
         "nl": ["voogd"],
         "pt-BR": ["guardião", "guardiões", "guardiã", "tutor legal"],
         "ru": ["опекун", "попечител"],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3728,6 +3936,9 @@
         "ru": {
           "name": "Управляемый профиль"
         },
+        "tr": {
+          "name": "Yönetilen profil"
+        },
         "zh-CN": {
           "name": "受管档案"
         }
@@ -3755,6 +3966,7 @@
         "nl": ["kindprofiel"],
         "pt-BR": ["perfil infantil", "perfil de dependente"],
         "ru": ["детский профиль", "профиль ребёнка", "профиль ребенка"],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3803,6 +4015,10 @@
           "name": "Ссылка общего доступа",
           "item": "ссылка общего доступа"
         },
+        "tr": {
+          "name": "Paylaşım bağlantısı",
+          "item": "paylaşım bağlantısı"
+        },
         "zh-CN": {
           "item": "分享链接",
           "name": "分享链接"
@@ -3847,6 +4063,7 @@
           "ссылку для врач",
           "общего доступа для врач"
         ],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3884,6 +4101,9 @@
         "ru": {
           "name": "Интеграции"
         },
+        "tr": {
+          "name": "Entegrasyonlar"
+        },
         "zh-CN": {
           "name": "集成"
         }
@@ -3906,6 +4126,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -3953,6 +4174,10 @@
           "name": "Источник данных",
           "item": "источник данных"
         },
+        "tr": {
+          "name": "Veri kaynağı",
+          "item": "veri kaynağı"
+        },
         "zh-CN": {
           "item": "数据来源",
           "name": "数据来源"
@@ -3976,6 +4201,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4014,6 +4240,9 @@
         "ru": {
           "name": "молчит"
         },
+        "tr": {
+          "name": "sessiz"
+        },
         "zh-CN": {
           "name": "没有数据"
         }
@@ -4051,6 +4280,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4094,6 +4324,9 @@
         },
         "ru": {
           "name": "ЧСС в покое"
+        },
+        "tr": {
+          "name": "Dinlenme nabzı"
         },
         "zh-CN": {
           "name": "静息心率"
@@ -4153,6 +4386,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4190,6 +4424,9 @@
         },
         "ru": {
           "name": "Висцеральный жир"
+        },
+        "tr": {
+          "name": "Viseral yağ"
         },
         "zh-CN": {
           "name": "内脏脂肪"
@@ -4238,6 +4475,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4278,6 +4516,9 @@
         "ru": {
           "name": "Глюкоза крови",
           "short": "Глюкоза"
+        },
+        "tr": {
+          "name": "Kan şekeri"
         },
         "zh-CN": {
           "name": "血糖"
@@ -4337,6 +4578,7 @@
         "nl": ["bloedsuiker"],
         "pt-BR": ["glicose no sangue"],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4374,6 +4616,9 @@
         },
         "ru": {
           "name": "Насыщение кислородом"
+        },
+        "tr": {
+          "name": "Oksijen satürasyonu"
         },
         "zh-CN": {
           "name": "血氧饱和度"
@@ -4437,6 +4682,7 @@
         "nl": ["zuurstofverzadiging", "bloedzuurstof"],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4474,6 +4720,9 @@
         },
         "ru": {
           "name": "уд/мин"
+        },
+        "tr": {
+          "name": "bpm"
         },
         "zh-CN": {
           "name": "bpm"
@@ -4513,6 +4762,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4560,6 +4810,10 @@
         "ru": {
           "name": "Тренировки",
           "item": "тренировка"
+        },
+        "tr": {
+          "name": "Antrenmanlar",
+          "item": "antrenman"
         },
         "zh-CN": {
           "name": "运动",
@@ -4609,6 +4863,7 @@
         "nl": ["workout"],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4646,6 +4901,9 @@
         },
         "ru": {
           "name": "Не сейчас"
+        },
+        "tr": {
+          "name": "Şimdi değil"
         },
         "zh-CN": {
           "name": "暂不"
@@ -4704,6 +4962,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4741,6 +5000,9 @@
         },
         "ru": {
           "name": "Этажи"
+        },
+        "tr": {
+          "name": "Çıkılan katlar"
         },
         "zh-CN": {
           "name": "爬楼层数"
@@ -4784,6 +5046,7 @@
         "nl": ["trappen gelopen", "gelopen trappen", "trappen beklommen"],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4822,6 +5085,9 @@
         "ru": {
           "name": "Прошлая ночь"
         },
+        "tr": {
+          "name": "Dün gece"
+        },
         "zh-CN": {
           "name": "昨晚"
         }
@@ -4844,6 +5110,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4882,6 +5149,9 @@
         "ru": {
           "name": "не за сегодня"
         },
+        "tr": {
+          "name": "bugüne ait değil"
+        },
         "zh-CN": {
           "name": "不是今天的"
         }
@@ -4904,6 +5174,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -4942,6 +5213,9 @@
         "ru": {
           "name": "Сегодня иначе"
         },
+        "tr": {
+          "name": "Bugün farklı"
+        },
         "zh-CN": {
           "name": "今天不同"
         }
@@ -4964,6 +5238,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5002,6 +5277,9 @@
         "ru": {
           "name": "На сегодня"
         },
+        "tr": {
+          "name": "Bugün yapılacaklar"
+        },
         "zh-CN": {
           "name": "今天待办"
         }
@@ -5024,6 +5302,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5062,6 +5341,9 @@
         "ru": {
           "name": "Состояние души"
         },
+        "tr": {
+          "name": "Duygu durumu"
+        },
         "zh-CN": {
           "name": "心境"
         }
@@ -5093,6 +5375,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5133,6 +5416,10 @@
         "ru": {
           "name": "Общая вода в организме"
         },
+        "tr": {
+          "name": "Toplam vücut suyu",
+          "short": "Vücut suyu"
+        },
         "zh-CN": {
           "name": "总体水分"
         }
@@ -5156,6 +5443,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5195,6 +5483,10 @@
         "ru": {
           "name": "Расстояние ходьбы + бега"
         },
+        "tr": {
+          "name": "Yürüme ve koşu mesafesi",
+          "short": "Yürüme/koşu mesafesi"
+        },
         "zh-CN": {
           "name": "步行与跑步距离",
           "short": "步行跑步"
@@ -5219,6 +5511,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5258,6 +5551,9 @@
         "ru": {
           "name": "Температура кожи"
         },
+        "tr": {
+          "name": "Cilt sıcaklığı"
+        },
         "zh-CN": {
           "name": "皮肤温度"
         }
@@ -5281,6 +5577,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5323,6 +5620,10 @@
         "ru": {
           "name": "Воздействие звука (окружение)"
         },
+        "tr": {
+          "name": "Gürültü maruziyeti (ortam)",
+          "short": "Ortam gürültüsü"
+        },
         "zh-CN": {
           "name": "环境音量暴露",
           "short": "环境噪音"
@@ -5347,6 +5648,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5386,6 +5688,10 @@
         "ru": {
           "name": "Воздействие звука (наушники)"
         },
+        "tr": {
+          "name": "Gürültü maruziyeti (kulaklık)",
+          "short": "Kulaklık ses düzeyi"
+        },
         "zh-CN": {
           "name": "耳机音量暴露",
           "short": "耳机音量"
@@ -5410,6 +5716,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5449,6 +5756,9 @@
         "ru": {
           "name": "Время на дневном свете"
         },
+        "tr": {
+          "name": "Gün ışığında geçen süre"
+        },
         "zh-CN": {
           "name": "日照时长"
         }
@@ -5472,6 +5782,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5513,6 +5824,10 @@
         "ru": {
           "name": "Событие громкого прослушивания"
         },
+        "tr": {
+          "name": "Yüksek sesle dinleme olayı",
+          "short": "Yüksek ses uyarısı"
+        },
         "zh-CN": {
           "name": "高音量收听事件",
           "short": "高音量提醒"
@@ -5537,6 +5852,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5577,6 +5893,9 @@
         "ru": {
           "name": "Частота дыхания"
         },
+        "tr": {
+          "name": "Solunum hızı"
+        },
         "zh-CN": {
           "name": "呼吸频率"
         }
@@ -5600,6 +5919,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5639,6 +5959,9 @@
         "ru": {
           "name": "Тощая масса тела"
         },
+        "tr": {
+          "name": "Yağsız vücut kütlesi"
+        },
         "zh-CN": {
           "name": "瘦体重"
         }
@@ -5662,6 +5985,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5702,6 +6026,9 @@
         "ru": {
           "name": "ЧСС при ходьбе (сред.)"
         },
+        "tr": {
+          "name": "Yürüyüş nabzı (ortalama)"
+        },
         "zh-CN": {
           "name": "步行心率（平均）",
           "short": "步行心率"
@@ -5726,6 +6053,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5768,6 +6096,10 @@
         "ru": {
           "name": "Двойная опора при ходьбе"
         },
+        "tr": {
+          "name": "Yürüyüşte çift destek",
+          "short": "Çift destek"
+        },
         "zh-CN": {
           "name": "步行双支撑时间",
           "short": "双支撑"
@@ -5792,6 +6124,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5831,6 +6164,9 @@
         "ru": {
           "name": "Скорость ходьбы"
         },
+        "tr": {
+          "name": "Yürüme hızı"
+        },
         "zh-CN": {
           "name": "步行速度"
         }
@@ -5854,6 +6190,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5893,6 +6230,9 @@
         "ru": {
           "name": "Кардиовосстановление"
         },
+        "tr": {
+          "name": "Toparlanma nabzı"
+        },
         "zh-CN": {
           "name": "心肺恢复"
         }
@@ -5916,6 +6256,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -5956,6 +6297,9 @@
         "ru": {
           "name": "Температура запястья"
         },
+        "tr": {
+          "name": "Bilek sıcaklığı"
+        },
         "zh-CN": {
           "name": "手腕温度"
         }
@@ -5979,6 +6323,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6019,6 +6364,9 @@
         "ru": {
           "name": "Дистанция шестиминутной ходьбы"
         },
+        "tr": {
+          "name": "Altı dakika yürüme mesafesi"
+        },
         "zh-CN": {
           "name": "六分钟步行距离",
           "short": "六分钟步行"
@@ -6043,6 +6391,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6082,6 +6431,9 @@
         "ru": {
           "name": "Скорость подъёма по лестнице"
         },
+        "tr": {
+          "name": "Merdiven çıkma hızı"
+        },
         "zh-CN": {
           "name": "上楼梯速度",
           "short": "上楼速度"
@@ -6106,6 +6458,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6148,6 +6501,10 @@
         "ru": {
           "name": "Уведомление о нерегулярном ритме"
         },
+        "tr": {
+          "name": "Düzensiz ritim bildirimi",
+          "short": "Ritim uyarısı"
+        },
         "zh-CN": {
           "name": "心律不齐通知",
           "short": "心律提醒"
@@ -6172,6 +6529,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6213,6 +6571,10 @@
         "ru": {
           "name": "Уведомление о высокой ЧСС"
         },
+        "tr": {
+          "name": "Yüksek nabız bildirimi",
+          "short": "Yüksek nabız uyarısı"
+        },
         "zh-CN": {
           "name": "高心率事件通知",
           "short": "高心率提醒"
@@ -6237,6 +6599,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6278,6 +6641,10 @@
         "ru": {
           "name": "Уведомление о низкой ЧСС"
         },
+        "tr": {
+          "name": "Düşük nabız bildirimi",
+          "short": "Düşük nabız uyarısı"
+        },
         "zh-CN": {
           "name": "低心率事件通知",
           "short": "低心率提醒"
@@ -6302,6 +6669,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6342,6 +6710,10 @@
         "ru": {
           "name": "Уведомление о гипертонии"
         },
+        "tr": {
+          "name": "Yüksek tansiyon bildirimi",
+          "short": "Yüksek tansiyon uyarısı"
+        },
         "zh-CN": {
           "name": "高血压事件通知",
           "short": "高血压提醒"
@@ -6366,6 +6738,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6407,6 +6780,10 @@
         "ru": {
           "name": "Уведомление о низкой кардиовыносливости"
         },
+        "tr": {
+          "name": "Düşük kardiyo kondisyonu bildirimi",
+          "short": "Kardiyo kondisyonu uyarısı"
+        },
         "zh-CN": {
           "name": "心肺功能偏低通知",
           "short": "心肺提醒"
@@ -6431,6 +6808,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6470,6 +6848,9 @@
         "ru": {
           "name": "Введение инсулина"
         },
+        "tr": {
+          "name": "İnsülin uygulaması"
+        },
         "zh-CN": {
           "name": "胰岛素输注"
         }
@@ -6493,6 +6874,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6533,6 +6915,10 @@
         "ru": {
           "name": "Пиковая скорость выдоха"
         },
+        "tr": {
+          "name": "Zirve akım hızı (PEF)",
+          "short": "PEF"
+        },
         "zh-CN": {
           "name": "呼气峰流量",
           "short": "呼气峰值"
@@ -6557,6 +6943,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6598,6 +6985,10 @@
         "ru": {
           "name": "Оповещение об устойчивости ходьбы"
         },
+        "tr": {
+          "name": "Yürüyüş dengesi uyarısı",
+          "short": "Denge uyarısı"
+        },
         "zh-CN": {
           "name": "步行稳定性提醒",
           "short": "稳定性提醒"
@@ -6622,6 +7013,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6662,6 +7054,9 @@
         "ru": {
           "name": "Нарушение дыхания"
         },
+        "tr": {
+          "name": "Solunum düzensizliği"
+        },
         "zh-CN": {
           "name": "呼吸紊乱"
         }
@@ -6685,6 +7080,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6724,6 +7120,9 @@
         "ru": {
           "name": "Потребность во сне"
         },
+        "tr": {
+          "name": "Uyku ihtiyacı"
+        },
         "zh-CN": {
           "name": "睡眠需求"
         }
@@ -6747,6 +7146,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6785,6 +7185,9 @@
         "ru": {
           "name": "Использование СИПАП"
         },
+        "tr": {
+          "name": "CPAP kullanımı"
+        },
         "zh-CN": {
           "name": "CPAP 使用时长"
         }
@@ -6807,6 +7210,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6845,6 +7249,9 @@
         "ru": {
           "name": "ИАГ (аппарат СИПАП)"
         },
+        "tr": {
+          "name": "AHI (CPAP cihazı)"
+        },
         "zh-CN": {
           "name": "AHI（CPAP 设备）"
         }
@@ -6867,6 +7274,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6905,6 +7313,9 @@
         "ru": {
           "name": "Утечка СИПАП"
         },
+        "tr": {
+          "name": "CPAP kaçağı"
+        },
         "zh-CN": {
           "name": "CPAP 漏气量"
         }
@@ -6927,6 +7338,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -6965,6 +7377,9 @@
         "ru": {
           "name": "Давление СИПАП"
         },
+        "tr": {
+          "name": "CPAP basıncı"
+        },
         "zh-CN": {
           "name": "CPAP 压力"
         }
@@ -6987,6 +7402,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7035,6 +7451,10 @@
           "name": "Качество сна (своя оценка)",
           "short": "Оценка сна"
         },
+        "tr": {
+          "name": "Uyku kalitesi (öz değerlendirme)",
+          "short": "Uyku değerlendirmesi"
+        },
         "zh-CN": {
           "name": "睡眠质量（自评）",
           "short": "睡眠自评"
@@ -7059,6 +7479,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7097,6 +7518,9 @@
         "ru": {
           "name": "Дефицит сна"
         },
+        "tr": {
+          "name": "Uyku borcu"
+        },
         "zh-CN": {
           "name": "睡眠债"
         }
@@ -7124,6 +7548,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7162,6 +7587,9 @@
         "ru": {
           "name": "Экранное время"
         },
+        "tr": {
+          "name": "Ekran süresi"
+        },
         "zh-CN": {
           "name": "屏幕使用时间"
         }
@@ -7199,6 +7627,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7237,6 +7666,9 @@
         "ru": {
           "name": "Экранное время после 21:00"
         },
+        "tr": {
+          "name": "21:00 sonrası ekran süresi"
+        },
         "zh-CN": {
           "name": "21:00 后的屏幕使用时间"
         }
@@ -7264,6 +7696,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7302,6 +7735,9 @@
         "ru": {
           "name": "Разблокировки телефона"
         },
+        "tr": {
+          "name": "Telefon kilidini açma"
+        },
         "zh-CN": {
           "name": "手机解锁次数"
         }
@@ -7324,6 +7760,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7365,6 +7802,9 @@
         "ru": {
           "name": "Средняя ЧСС"
         },
+        "tr": {
+          "name": "Ortalama nabız"
+        },
         "zh-CN": {
           "name": "平均心率"
         }
@@ -7388,6 +7828,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7427,6 +7868,9 @@
         "ru": {
           "name": "Максимальная ЧСС"
         },
+        "tr": {
+          "name": "Maksimum nabız"
+        },
         "zh-CN": {
           "name": "最高心率"
         }
@@ -7450,6 +7894,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7492,6 +7937,10 @@
         "ru": {
           "name": "Отклонение температуры тела"
         },
+        "tr": {
+          "name": "Vücut sıcaklığı sapması",
+          "short": "Sıcaklık sapması"
+        },
         "zh-CN": {
           "name": "体温偏差"
         }
@@ -7515,6 +7964,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7554,6 +8004,10 @@
         "ru": {
           "name": "Балл WHO-5"
         },
+        "tr": {
+          "name": "WHO-5 puanı",
+          "short": "WHO-5"
+        },
         "zh-CN": {
           "name": "WHO-5 评分"
         }
@@ -7577,6 +8031,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7618,6 +8073,10 @@
         "ru": {
           "name": "Минуты осознанности"
         },
+        "tr": {
+          "name": "Farkındalık dakikaları",
+          "short": "Farkındalık"
+        },
         "zh-CN": {
           "name": "正念分钟数",
           "short": "正念分钟"
@@ -7642,6 +8101,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7681,6 +8141,9 @@
         "ru": {
           "name": "Оценка нагрузки тренировки"
         },
+        "tr": {
+          "name": "Antrenman eforu"
+        },
         "zh-CN": {
           "name": "训练努力度"
         }
@@ -7704,6 +8167,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7746,6 +8210,10 @@
         "ru": {
           "name": "Расчётная оценка нагрузки"
         },
+        "tr": {
+          "name": "Tahmini antrenman eforu",
+          "short": "Tahmini efor"
+        },
         "zh-CN": {
           "name": "估算训练努力度",
           "short": "估算努力度"
@@ -7770,6 +8238,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7809,6 +8278,9 @@
         "ru": {
           "name": "Физическая нагрузка"
         },
+        "tr": {
+          "name": "Fiziksel efor"
+        },
         "zh-CN": {
           "name": "体力付出"
         }
@@ -7832,6 +8304,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7871,6 +8344,9 @@
         "ru": {
           "name": "Расстояние на велосипеде"
         },
+        "tr": {
+          "name": "Bisiklet mesafesi"
+        },
         "zh-CN": {
           "name": "骑行距离"
         }
@@ -7894,6 +8370,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7934,6 +8411,10 @@
         "ru": {
           "name": "Время контакта с землёй"
         },
+        "tr": {
+          "name": "Yere temas süresi",
+          "short": "Yere temas"
+        },
         "zh-CN": {
           "name": "触地时间"
         }
@@ -7957,6 +8438,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -7996,6 +8478,9 @@
         "ru": {
           "name": "Вертикальные колебания"
         },
+        "tr": {
+          "name": "Dikey salınım"
+        },
         "zh-CN": {
           "name": "垂直振幅"
         }
@@ -8019,6 +8504,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8060,6 +8546,10 @@
         "ru": {
           "name": "Длина шага при беге"
         },
+        "tr": {
+          "name": "Koşu adım uzunluğu",
+          "short": "Koşu adımı"
+        },
         "zh-CN": {
           "name": "跑步步幅",
           "short": "步幅"
@@ -8084,6 +8574,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8124,6 +8615,9 @@
         "ru": {
           "name": "Влажность в помещении"
         },
+        "tr": {
+          "name": "İç mekân nemi"
+        },
         "zh-CN": {
           "name": "室内湿度"
         }
@@ -8147,6 +8641,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8188,6 +8683,10 @@
         "ru": {
           "name": "Острая тренировочная нагрузка"
         },
+        "tr": {
+          "name": "Akut antrenman yükü",
+          "short": "Akut yük"
+        },
         "zh-CN": {
           "name": "急性训练负荷",
           "short": "急性负荷"
@@ -8212,6 +8711,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8252,6 +8752,9 @@
         "ru": {
           "name": "Окружность талии"
         },
+        "tr": {
+          "name": "Bel çevresi"
+        },
         "zh-CN": {
           "name": "腰围"
         }
@@ -8275,6 +8778,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8317,6 +8821,10 @@
         "ru": {
           "name": "Отношение талии к росту"
         },
+        "tr": {
+          "name": "Bel-boy oranı",
+          "short": "Bel/boy"
+        },
         "zh-CN": {
           "name": "腰围身高比",
           "short": "腰围身高"
@@ -8341,6 +8849,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8378,6 +8887,9 @@
         "ru": {
           "name": "Вес"
         },
+        "tr": {
+          "name": "Kilo"
+        },
         "zh-CN": {
           "name": "体重"
         }
@@ -8400,6 +8912,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8444,6 +8957,9 @@
         "ru": {
           "name": "АД"
         },
+        "tr": {
+          "name": "Tansiyon"
+        },
         "zh-CN": {
           "name": "血压"
         }
@@ -8472,6 +8988,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8509,6 +9026,9 @@
         "ru": {
           "name": "Сист."
         },
+        "tr": {
+          "name": "Sistolik"
+        },
         "zh-CN": {
           "name": "收缩"
         }
@@ -8531,6 +9051,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8568,6 +9089,9 @@
         "ru": {
           "name": "Диаст."
         },
+        "tr": {
+          "name": "Diyastolik"
+        },
         "zh-CN": {
           "name": "舒张"
         }
@@ -8590,6 +9114,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8627,6 +9152,9 @@
         "ru": {
           "name": "Пульс"
         },
+        "tr": {
+          "name": "Nabız"
+        },
         "zh-CN": {
           "name": "脉搏"
         }
@@ -8649,6 +9177,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8687,6 +9216,9 @@
         "ru": {
           "name": "Процент жировой массы"
         },
+        "tr": {
+          "name": "Vücut yağı"
+        },
         "zh-CN": {
           "name": "体脂"
         }
@@ -8709,6 +9241,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8746,6 +9279,9 @@
         "ru": {
           "name": "Сон"
         },
+        "tr": {
+          "name": "Uyku"
+        },
         "zh-CN": {
           "name": "睡眠"
         }
@@ -8768,6 +9304,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8805,6 +9342,9 @@
         "ru": {
           "name": "Шаги"
         },
+        "tr": {
+          "name": "Adımlar"
+        },
         "zh-CN": {
           "name": "步数"
         }
@@ -8827,6 +9367,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8864,6 +9405,9 @@
         "ru": {
           "name": "Кетоны в крови"
         },
+        "tr": {
+          "name": "Kan ketonu"
+        },
         "zh-CN": {
           "name": "血酮"
         }
@@ -8886,6 +9430,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8923,6 +9468,9 @@
         "ru": {
           "name": "Костная масса"
         },
+        "tr": {
+          "name": "Kemik kütlesi"
+        },
         "zh-CN": {
           "name": "骨量"
         }
@@ -8945,6 +9493,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -8992,6 +9541,10 @@
           "name": "Вариабельность сердечного ритма (SDNN)",
           "short": "HRV (SDNN)"
         },
+        "tr": {
+          "name": "Kalp atış hızı değişkenliği (SDNN)",
+          "short": "HRV (SDNN)"
+        },
         "zh-CN": {
           "name": "心率变异性（SDNN）",
           "short": "HRV（SDNN）"
@@ -9016,6 +9569,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9053,6 +9607,9 @@
         "ru": {
           "name": "Активная энергия"
         },
+        "tr": {
+          "name": "Aktif enerji"
+        },
         "zh-CN": {
           "name": "活动能量"
         }
@@ -9075,6 +9632,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9112,6 +9670,9 @@
         "ru": {
           "name": "Энергия в покое"
         },
+        "tr": {
+          "name": "Dinlenme enerjisi"
+        },
         "zh-CN": {
           "name": "静息能量"
         }
@@ -9134,6 +9695,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9171,6 +9733,9 @@
         "ru": {
           "name": "Расстояние гребли"
         },
+        "tr": {
+          "name": "Kürek mesafesi"
+        },
         "zh-CN": {
           "name": "划船距离"
         }
@@ -9193,6 +9758,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9230,6 +9796,9 @@
         "ru": {
           "name": "Толчки коляски"
         },
+        "tr": {
+          "name": "Tekerlekli sandalye itişleri"
+        },
         "zh-CN": {
           "name": "轮椅推动次数"
         }
@@ -9252,6 +9821,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9289,6 +9859,9 @@
         "ru": {
           "name": "Расстояние на коляске"
         },
+        "tr": {
+          "name": "Tekerlekli sandalye mesafesi"
+        },
         "zh-CN": {
           "name": "轮椅距离"
         }
@@ -9311,6 +9884,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9348,6 +9922,9 @@
         "ru": {
           "name": "Внеклеточная вода"
         },
+        "tr": {
+          "name": "Hücre dışı su"
+        },
         "zh-CN": {
           "name": "细胞外水分"
         }
@@ -9370,6 +9947,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9407,6 +9985,9 @@
         "ru": {
           "name": "Внутриклеточная вода"
         },
+        "tr": {
+          "name": "Hücre içi su"
+        },
         "zh-CN": {
           "name": "细胞内水分"
         }
@@ -9429,6 +10010,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9466,6 +10048,9 @@
         "ru": {
           "name": "Нервный отклик"
         },
+        "tr": {
+          "name": "Sinir tepkisi puanı"
+        },
         "zh-CN": {
           "name": "神经反应评分"
         }
@@ -9488,6 +10073,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9525,6 +10111,9 @@
         "ru": {
           "name": "Умеренная активность"
         },
+        "tr": {
+          "name": "Orta şiddette aktivite"
+        },
         "zh-CN": {
           "name": "中度活动"
         }
@@ -9547,6 +10136,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9584,6 +10174,9 @@
         "ru": {
           "name": "Интенсивная активность"
         },
+        "tr": {
+          "name": "Yüksek şiddette aktivite"
+        },
         "zh-CN": {
           "name": "剧烈活动"
         }
@@ -9606,6 +10199,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9643,6 +10237,9 @@
         "ru": {
           "name": "Скорость гребли"
         },
+        "tr": {
+          "name": "Kürek çekme hızı"
+        },
         "zh-CN": {
           "name": "划船速度"
         }
@@ -9665,6 +10262,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9702,6 +10300,9 @@
         "ru": {
           "name": "Скорость бега"
         },
+        "tr": {
+          "name": "Koşu hızı"
+        },
         "zh-CN": {
           "name": "跑步速度"
         }
@@ -9724,6 +10325,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9761,6 +10363,9 @@
         "ru": {
           "name": "Мощность бега"
         },
+        "tr": {
+          "name": "Koşu gücü"
+        },
         "zh-CN": {
           "name": "跑步功率"
         }
@@ -9783,6 +10388,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -9819,6 +10425,9 @@
           "name": "VO₂ máx"
         },
         "ru": {
+          "name": "VO₂ max"
+        },
+        "tr": {
           "name": "VO₂ max"
         },
         "zh-CN": {
@@ -10257,6 +10866,7 @@
             "keys": "insights.coach.seed.cardioFitness"
           }
         ],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10294,6 +10904,9 @@
         "ru": {
           "name": "Температура тела"
         },
+        "tr": {
+          "name": "Vücut sıcaklığı"
+        },
         "zh-CN": {
           "name": "体温"
         }
@@ -10316,6 +10929,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10354,6 +10968,9 @@
         "ru": {
           "name": "Приверженность"
         },
+        "tr": {
+          "name": "Tedaviye uyum"
+        },
         "zh-CN": {
           "name": "依从性"
         }
@@ -10376,6 +10993,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10414,6 +11032,9 @@
         "ru": {
           "name": "Безжировая масса"
         },
+        "tr": {
+          "name": "Yağsız kütle"
+        },
         "zh-CN": {
           "name": "去脂体重"
         }
@@ -10436,6 +11057,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": ["обезжиренн"],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10473,6 +11095,9 @@
         "ru": {
           "name": "Жировая масса"
         },
+        "tr": {
+          "name": "Yağ kütlesi"
+        },
         "zh-CN": {
           "name": "脂肪量"
         }
@@ -10495,6 +11120,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10532,6 +11158,9 @@
         "ru": {
           "name": "Мышечная масса"
         },
+        "tr": {
+          "name": "Kas kütlesi"
+        },
         "zh-CN": {
           "name": "肌肉量"
         }
@@ -10554,6 +11183,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10591,6 +11221,9 @@
         "ru": {
           "name": "Скорость пульсовой волны"
         },
+        "tr": {
+          "name": "Nabız dalga hızı"
+        },
         "zh-CN": {
           "name": "脉搏波传导速度"
         }
@@ -10613,6 +11246,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10650,6 +11284,9 @@
         "ru": {
           "name": "Сосудистый возраст"
         },
+        "tr": {
+          "name": "Damar yaşı"
+        },
         "zh-CN": {
           "name": "血管年龄"
         }
@@ -10672,6 +11309,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10710,6 +11348,9 @@
         "ru": {
           "name": "Устойчивость ходьбы"
         },
+        "tr": {
+          "name": "Yürüyüş dengesi"
+        },
         "zh-CN": {
           "name": "步行稳定性"
         }
@@ -10732,6 +11373,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10780,6 +11422,10 @@
           "name": "Индекс массы тела",
           "short": "ИМТ"
         },
+        "tr": {
+          "name": "Vücut kitle indeksi",
+          "short": "VKİ"
+        },
         "zh-CN": {
           "name": "体质指数",
           "short": "BMI"
@@ -10804,6 +11450,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10841,6 +11488,9 @@
         "ru": {
           "name": "Асимметрия ходьбы"
         },
+        "tr": {
+          "name": "Yürüyüş asimetrisi"
+        },
         "zh-CN": {
           "name": "步行不对称度"
         }
@@ -10863,6 +11513,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10900,6 +11551,9 @@
         "ru": {
           "name": "Длина шага при ходьбе"
         },
+        "tr": {
+          "name": "Adım uzunluğu"
+        },
         "zh-CN": {
           "name": "步行步长"
         }
@@ -10922,6 +11576,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -10959,6 +11614,9 @@
         "ru": {
           "name": "Падения"
         },
+        "tr": {
+          "name": "Düşmeler"
+        },
         "zh-CN": {
           "name": "跌倒次数"
         }
@@ -10981,6 +11639,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11018,6 +11677,9 @@
         "ru": {
           "name": "Скорость спуска по лестнице"
         },
+        "tr": {
+          "name": "Merdiven inme hızı"
+        },
         "zh-CN": {
           "name": "下楼梯速度"
         }
@@ -11040,6 +11702,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11078,6 +11741,9 @@
         "ru": {
           "name": "Нарушения дыхания во сне"
         },
+        "tr": {
+          "name": "Uykuda solunum düzensizlikleri"
+        },
         "zh-CN": {
           "name": "睡眠呼吸紊乱"
         }
@@ -11100,6 +11766,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11137,6 +11804,9 @@
         "ru": {
           "name": "Менопаузальный статус"
         },
+        "tr": {
+          "name": "Menopoz durumu"
+        },
         "zh-CN": {
           "name": "绝经状态"
         }
@@ -11159,6 +11829,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11196,6 +11867,9 @@
         "ru": {
           "name": "Кровотечение после менопаузы"
         },
+        "tr": {
+          "name": "Menopoz sonrası kanama"
+        },
         "zh-CN": {
           "name": "绝经后出血"
         }
@@ -11218,6 +11892,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11255,6 +11930,9 @@
         "ru": {
           "name": "Использование ингалятора"
         },
+        "tr": {
+          "name": "İnhaler kullanımı"
+        },
         "zh-CN": {
           "name": "吸入剂使用"
         }
@@ -11277,6 +11955,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11314,6 +11993,9 @@
         "ru": {
           "name": "ОФВ1"
         },
+        "tr": {
+          "name": "FEV1"
+        },
         "zh-CN": {
           "name": "FEV1"
         }
@@ -11336,6 +12018,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11373,6 +12056,9 @@
         "ru": {
           "name": "Форсированная жизненная ёмкость"
         },
+        "tr": {
+          "name": "Zorlu vital kapasite"
+        },
         "zh-CN": {
           "name": "用力肺活量"
         }
@@ -11395,6 +12081,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11442,6 +12129,10 @@
           "name": "Балл стресса",
           "short": "Стресс"
         },
+        "tr": {
+          "name": "Stres puanı",
+          "short": "Stres"
+        },
         "zh-CN": {
           "name": "压力评分",
           "short": "压力"
@@ -11477,6 +12168,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       },
       "decision": "One name on the measurement and the clinician view (de had Stress-Score and Stresswert); German writes the score as one word, as Schlafscore."
@@ -11525,6 +12217,10 @@
           "name": "Балл напряжения",
           "short": "Напряжение"
         },
+        "tr": {
+          "name": "Zorlanma puanı",
+          "short": "Zorlanma"
+        },
         "zh-CN": {
           "name": "负荷评分",
           "short": "负荷"
@@ -11565,6 +12261,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       },
       "decision": "One name on the measurement and the clinician view, which had drifted apart in de and fr. German writes the score as one word, as Schlafscore and Erholungsscore. Spanish says diario: Puntuación de esfuerzo alone is the short form of Apple workout effort, a different value."
@@ -11613,6 +12310,10 @@
           "name": "Вариабельность сердечного ритма (RMSSD)",
           "short": "HRV (RMSSD)"
         },
+        "tr": {
+          "name": "Kalp atış hızı değişkenliği (RMSSD)",
+          "short": "HRV (RMSSD)"
+        },
         "zh-CN": {
           "name": "心率变异性（RMSSD）",
           "short": "HRV（RMSSD）"
@@ -11637,6 +12338,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11674,6 +12376,9 @@
         "ru": {
           "name": "Напряжение дня"
         },
+        "tr": {
+          "name": "Günlük zorlanma"
+        },
         "zh-CN": {
           "name": "日间负荷"
         }
@@ -11696,6 +12401,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11733,6 +12439,9 @@
         "ru": {
           "name": "Напряжение тренировки"
         },
+        "tr": {
+          "name": "Antrenman zorlanması"
+        },
         "zh-CN": {
           "name": "训练负荷"
         }
@@ -11755,6 +12464,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11792,6 +12502,9 @@
         "ru": {
           "name": "Качество сна"
         },
+        "tr": {
+          "name": "Uyku performansı"
+        },
         "zh-CN": {
           "name": "睡眠表现"
         }
@@ -11814,6 +12527,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11851,6 +12565,9 @@
         "ru": {
           "name": "Эффективность сна"
         },
+        "tr": {
+          "name": "Uyku verimliliği"
+        },
         "zh-CN": {
           "name": "睡眠效率"
         }
@@ -11873,6 +12590,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11910,6 +12628,9 @@
         "ru": {
           "name": "Постоянство сна"
         },
+        "tr": {
+          "name": "Uyku düzenliliği"
+        },
         "zh-CN": {
           "name": "睡眠一致性"
         }
@@ -11932,6 +12653,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -11969,6 +12691,9 @@
         "ru": {
           "name": "Расход энергии"
         },
+        "tr": {
+          "name": "Enerji harcaması"
+        },
         "zh-CN": {
           "name": "能量消耗"
         }
@@ -11991,6 +12716,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12028,6 +12754,9 @@
         },
         "ru": {
           "name": "Прерывания сна"
+        },
+        "tr": {
+          "name": "Uyku bölünmeleri"
         },
         "zh-CN": {
           "name": "睡眠中断次数"
@@ -12071,6 +12800,7 @@
             "keys": "measurements.typeSleepDisturbance"
           }
         ],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12108,6 +12838,9 @@
         "ru": {
           "name": "Заряд ВНС"
         },
+        "tr": {
+          "name": "ANS şarjı"
+        },
         "zh-CN": {
           "name": "ANS 恢复"
         }
@@ -12130,6 +12863,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12167,6 +12901,9 @@
         "ru": {
           "name": "Кардионагрузка"
         },
+        "tr": {
+          "name": "Kardiyo yükü"
+        },
         "zh-CN": {
           "name": "心肺负荷"
         }
@@ -12189,6 +12926,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12226,6 +12964,9 @@
         "ru": {
           "name": "Устойчивость"
         },
+        "tr": {
+          "name": "Dayanıklılık"
+        },
         "zh-CN": {
           "name": "韧性"
         }
@@ -12248,6 +12989,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12285,6 +13027,9 @@
         "ru": {
           "name": "Балл PHQ-9"
         },
+        "tr": {
+          "name": "PHQ-9 puanı"
+        },
         "zh-CN": {
           "name": "PHQ-9 评分"
         }
@@ -12307,6 +13052,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12344,6 +13090,9 @@
         "ru": {
           "name": "Балл GAD-7"
         },
+        "tr": {
+          "name": "GAD-7 puanı"
+        },
         "zh-CN": {
           "name": "GAD-7 评分"
         }
@@ -12366,6 +13115,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12403,6 +13153,9 @@
         "ru": {
           "name": "Сила хвата"
         },
+        "tr": {
+          "name": "Kavrama gücü"
+        },
         "zh-CN": {
           "name": "握力"
         }
@@ -12425,6 +13178,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12462,6 +13216,9 @@
         "ru": {
           "name": "Боль (0-10)"
         },
+        "tr": {
+          "name": "Ağrı (0-10)"
+        },
         "zh-CN": {
           "name": "疼痛（0-10）"
         }
@@ -12494,6 +13251,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12542,6 +13300,10 @@
           "name": "Sleep Condition Indicator (SCI)",
           "short": "Балл SCI"
         },
+        "tr": {
+          "name": "Sleep Condition Indicator (SCI)",
+          "short": "SCI puanı"
+        },
         "zh-CN": {
           "name": "睡眠状况指标（SCI）",
           "short": "SCI 评分"
@@ -12566,6 +13328,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12603,6 +13366,9 @@
         "ru": {
           "name": "Минуты упражнений"
         },
+        "tr": {
+          "name": "Egzersiz dakikaları"
+        },
         "zh-CN": {
           "name": "锻炼分钟数"
         }
@@ -12625,6 +13391,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12663,6 +13430,9 @@
         "ru": {
           "name": "Минуты стояния"
         },
+        "tr": {
+          "name": "Ayakta kalma dakikaları"
+        },
         "zh-CN": {
           "name": "站立分钟数"
         }
@@ -12685,6 +13455,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12722,6 +13493,9 @@
         "ru": {
           "name": "Часы стояния"
         },
+        "tr": {
+          "name": "Ayakta kalma saatleri"
+        },
         "zh-CN": {
           "name": "站立小时数"
         }
@@ -12744,6 +13518,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12783,6 +13558,9 @@
           "name": "Бремя фибрилляции предсердий",
           "short": "Бремя ФП"
         },
+        "tr": {
+          "name": "AFib yükü"
+        },
         "zh-CN": {
           "name": "房颤负荷"
         }
@@ -12806,6 +13584,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12843,6 +13622,9 @@
         "ru": {
           "name": "CO₂ в помещении"
         },
+        "tr": {
+          "name": "İç mekân CO₂"
+        },
         "zh-CN": {
           "name": "室内 CO₂"
         }
@@ -12865,6 +13647,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12902,6 +13685,9 @@
         "ru": {
           "name": "Температура в помещении"
         },
+        "tr": {
+          "name": "İç mekân sıcaklığı"
+        },
         "zh-CN": {
           "name": "室内温度"
         }
@@ -12924,6 +13710,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -12961,6 +13748,9 @@
         "ru": {
           "name": "Body Battery"
         },
+        "tr": {
+          "name": "Body Battery"
+        },
         "zh-CN": {
           "name": "身体电量"
         }
@@ -12983,6 +13773,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13020,6 +13811,9 @@
         "ru": {
           "name": "Уровень стресса"
         },
+        "tr": {
+          "name": "Stres düzeyi"
+        },
         "zh-CN": {
           "name": "压力水平"
         }
@@ -13042,6 +13836,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13079,6 +13874,9 @@
         "ru": {
           "name": "Готовность к тренировке"
         },
+        "tr": {
+          "name": "Antrenman hazırlığı"
+        },
         "zh-CN": {
           "name": "训练准备度"
         }
@@ -13101,6 +13899,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13138,6 +13937,9 @@
         "ru": {
           "name": "WHOOP Recovery"
         },
+        "tr": {
+          "name": "WHOOP Recovery"
+        },
         "zh-CN": {
           "name": "WHOOP 恢复度"
         }
@@ -13160,6 +13962,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13197,6 +14000,9 @@
         "ru": {
           "name": "Oura Readiness"
         },
+        "tr": {
+          "name": "Oura Readiness"
+        },
         "zh-CN": {
           "name": "Oura 准备度"
         }
@@ -13219,6 +14025,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13256,6 +14063,9 @@
         "ru": {
           "name": "Polar Nightly Recharge"
         },
+        "tr": {
+          "name": "Polar Nightly Recharge"
+        },
         "zh-CN": {
           "name": "Polar 夜间恢复"
         }
@@ -13278,6 +14088,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13315,6 +14126,9 @@
         "ru": {
           "name": "Готовность (HealthLog)"
         },
+        "tr": {
+          "name": "Zindelik (HealthLog)"
+        },
         "zh-CN": {
           "name": "准备度（HealthLog）"
         }
@@ -13337,6 +14151,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13374,6 +14189,9 @@
         "ru": {
           "name": "Балл сна Oura"
         },
+        "tr": {
+          "name": "Oura uyku puanı"
+        },
         "zh-CN": {
           "name": "Oura 睡眠评分"
         }
@@ -13396,6 +14214,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13433,6 +14252,9 @@
         "ru": {
           "name": "Балл сна Garmin"
         },
+        "tr": {
+          "name": "Garmin uyku puanı"
+        },
         "zh-CN": {
           "name": "Garmin 睡眠评分"
         }
@@ -13455,6 +14277,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13492,6 +14315,9 @@
         "ru": {
           "name": "Балл сна Withings"
         },
+        "tr": {
+          "name": "Withings uyku puanı"
+        },
         "zh-CN": {
           "name": "Withings 睡眠评分"
         }
@@ -13514,6 +14340,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13552,6 +14379,9 @@
         "ru": {
           "name": "Выше цели"
         },
+        "tr": {
+          "name": "Hedef aralığın üstünde"
+        },
         "zh-CN": {
           "name": "高于目标范围"
         }
@@ -13574,6 +14404,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13612,6 +14443,9 @@
         "ru": {
           "name": "Ниже цели"
         },
+        "tr": {
+          "name": "Hedef aralığın altında"
+        },
         "zh-CN": {
           "name": "低于目标范围"
         }
@@ -13634,6 +14468,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
+        "tr": [],
         "zh-CN": []
       }
     },
@@ -13670,6 +14505,9 @@
           "name": "SMART Health Card"
         },
         "ru": {
+          "name": "SMART Health Card"
+        },
+        "tr": {
           "name": "SMART Health Card"
         },
         "zh-CN": {
@@ -13759,6 +14597,7 @@
             "caseSensitive": true
           }
         ],
+        "tr": [],
         "zh-CN": [
           {
             "text": "健康卡",

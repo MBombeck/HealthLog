@@ -205,6 +205,19 @@ describe("crisisResourcesForLocale", () => {
     }
   });
 
+  it("answers Türkiye with 112 and the worldwide directory, and no line it cannot vouch for", () => {
+    // 112 answers every emergency there; no official page names a national
+    // line for suicidal crises, so none is listed.
+    for (const locale of ["tr", "tr-TR", "tr_TR", "en-TR"]) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe("112");
+      expect(
+        set.resources.map((r) => r.id),
+        locale,
+      ).toEqual(["findahelpline"]);
+    }
+  });
+
   it("resolves the country from the region subtag whatever the language", () => {
     const cases: Array<[string, string]> = [
       ["en-BE", "zelfmoordlijn1813"],
@@ -301,11 +314,11 @@ describe("crisisResourcesForLocale", () => {
 
   it("promises no more than the operators do, in every language", () => {
     const FREE =
-      /free|kostenlos|gratis|gratuit|kostenfrei|bezpłat|бесплат|무료|免费/i;
+      /free|kostenlos|gratis|gratuit|kostenfrei|bezpłat|бесплат|무료|免费|ücretsiz/i;
     const name = (locale: (typeof locales)[number], id: string) =>
       getServerTranslator(locale).t(`mentalHealth.crisisResource.${id}.name`);
     const phone = /phone|telefon|teléfono|téléphone|전화|телефон|电话/i;
-    const europe = /europ|유럽|Европ|欧洲/i;
+    const europe = /europ|유럽|Европ|欧洲|avrupa/i;
     for (const locale of locales) {
       // The matcher knows the word in every language: this line is free.
       expect(name(locale, "telefonSeelsorge"), locale).toMatch(FREE);

@@ -375,6 +375,15 @@ export const RANGE_PROSE: Record<Locale, RangeProse> = {
       "реф",
     ],
   },
+  // Turkish joins the bounds with "ile" or "ila" ("3,5 ile 5,0 arası") and
+  // states a single one after the number ("5,0'dan küçük"), as Korean does;
+  // these are the forms that stand before it.
+  tr: {
+    twoSided: ["ile", "ila"],
+    upper: ["en fazla", "en cok", "azami", "maks.", "maks"],
+    lower: ["en az", "asgari"],
+    filler: ["referans araligi", "referans degerleri", "referans", "normal"],
+  },
 };
 
 /** Escape a literal for regex use and let any run of whitespace join its words. */
@@ -438,7 +447,7 @@ const LOWER_RE = new RegExp(`^${LOWER_PREFIX}\\s*(${NUM})${UNIT_TAIL}$`, "iu");
 
 /** Leading words that only introduce the window ("von 3,5 bis 5,0"). */
 const LEADING_FILLER_RE = new RegExp(
-  `^(?:${proseAlternation("filler")})\\s+`,
+  `^(?:${proseAlternation("filler")}):?\\s+`,
   "iu",
 );
 

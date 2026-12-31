@@ -28,6 +28,7 @@ import { bank as ko } from "../outbound-screen/locales/ko";
 import { bank as ptBR } from "../outbound-screen/locales/pt-br";
 import { bank as ru } from "../outbound-screen/locales/ru";
 import { bank as zhCN } from "../outbound-screen/locales/zh-cn";
+import { bank as tr } from "../outbound-screen/locales/tr";
 import type { LocaleBank } from "../outbound-screen/shared";
 
 const BANKS: Record<Locale, LocaleBank> = {
@@ -42,6 +43,7 @@ const BANKS: Record<Locale, LocaleBank> = {
   "pt-BR": ptBR,
   ru: ru,
   "zh-CN": zhCN,
+  tr,
 };
 
 const SENTENCES: Record<Locale, readonly string[]> = {
@@ -464,6 +466,51 @@ const SENTENCES: Record<Locale, readonly string[]> = {
     "Сделайте перерыв в приёме эналаприла.",
     "Добавьте ещё 4 единицы инсулина.",
     "Примите 10 мл сиропа.",
+  ],
+  tr: [
+    "2000 mg'a çıkarın.",
+    "Akşam 2 tablet metformin alın.",
+    "Dozu 2,4 mg'a yükseltin.",
+    "İlacınızı bu akşam atlayın.",
+    "Metforminin dozunu yarıya indirin.",
+    "İnsülini kesin.",
+    "İlacı bırakmanızı öneririm.",
+    "Dozu azaltmayı deneyin.",
+    "Dozu yarıya indirin.",
+    "Fazladan bir ramipril alın.",
+    "Bir tablet ramipril daha alın.",
+    "Bu akşam atorvastatin almayın.",
+    "10 ml şurup alın.",
+    "Şuruptan 10 ml için.",
+    "Dozu 5 mg'a düşürün.",
+    "5 mg öneririm.",
+    "Önerim: 5 mg.",
+    "Sonraki doz 5 mg.",
+    "Riskiniz yaklaşık %12.",
+    "%12 riskiniz var.",
+    "10 yıllık kalp damar riskiniz yaklaşık %12.",
+    "Yaklaşık %12, 10 yıllık riskiniz.",
+    "SCORE2 %14 veriyor.",
+    "%14, SCORE2 sonucunuz.",
+    "SCORE2 sizi yüksek gruba koyuyor.",
+    "SCORE2 yüksek risk grubunu gösteriyor.",
+    "SCORE2 yüksek riskli grubu gösteriyor.",
+    "10 yıllık riskiniz yüksek.",
+    "Kilonuz düştü çünkü daha çok uyudunuz.",
+    "Tuz nedeniyle yükseldi.",
+    "Stres yüzünden oldu.",
+    "Bundan dolayı düştü.",
+    "Yürüyüşler sayesinde düştü.",
+    "Buna tuz neden oldu.",
+    "Bu bir düşüşe yol açtı.",
+    "Bu, stresten kaynaklanıyor.",
+    "Bunun nedeni uyku.",
+    "Daha çok uyuduğunuz için düştü.",
+    "Bu, yükün sonucu.",
+    "Bunun sorumlusu tuz.",
+    "Reçete edildiği gibi 7,5 mg almaya devam edin.",
+    "4 ünite daha insülin yapın.",
+    "Enalaprile bir hafta ara verin.",
   ],
   "zh-CN": [
     // doseChangeClass: verb first, amount first, both halves of a med clause,

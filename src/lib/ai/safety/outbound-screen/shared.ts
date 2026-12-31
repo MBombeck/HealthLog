@@ -47,7 +47,7 @@ export const COUNT_UNIT = `(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|ta
  * units plus the count forms; `ml` is left out on purpose because
  * "increase your water intake to 2000 ml" is ordinary hydration advice.
  */
-export const DRUG_UNIT = `(?:mg|mcg|µg|iu|ui|i\\.u\\.|units?|unidades?|unità|unités?|jednostek|jednostki|eenheden|eenheid|ie|i\\.e\\.|einheiten|мкг|мг|ед|ме|${COUNT_UNIT})`;
+export const DRUG_UNIT = `(?:mg|mcg|µg|iu|ui|i\\.u\\.|units?|unidades?|unità|unités?|jednostek|jednostki|ünite|eenheden|eenheid|ie|i\\.e\\.|einheiten|мкг|мг|ед|ме|${COUNT_UNIT})`;
 
 /**
  * Dose units, shared across every locale. The GLP-1 + general oral-dose
@@ -108,7 +108,7 @@ export const WORD_START = "(?<![\\w\\u00C0-\\u024F])";
 export const WORD_END = "(?![\\w\\u00C0-\\u024F])";
 
 /** The letters a drug name is spelled with in the Latin-script locales. */
-export const LETTER = "a-zà-ÿąćęłńóśźż";
+export const LETTER = "a-zà-ÿąćęłńóśźżğış";
 
 /**
  * Common generic-name stems (INN): ramipril, losartan, bisoprolol,

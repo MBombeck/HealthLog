@@ -36,6 +36,7 @@ import phq9Ko from "./phq9/ko";
 import phq9Nl from "./phq9/nl";
 import phq9PtBr from "./phq9/pt-br";
 import phq9Ru from "./phq9/ru";
+import phq9Tr from "./phq9/tr";
 import gad7En from "./gad7/en";
 import gad7De from "./gad7/de";
 import gad7Es from "./gad7/es";
@@ -46,6 +47,7 @@ import gad7Ko from "./gad7/ko";
 import gad7Nl from "./gad7/nl";
 import gad7PtBr from "./gad7/pt-br";
 import gad7Ru from "./gad7/ru";
+import gad7Tr from "./gad7/tr";
 import who5En from "./who5/en";
 import who5De from "./who5/de";
 import who5Es from "./who5/es";
@@ -56,6 +58,7 @@ import who5Ko from "./who5/ko";
 import who5Nl from "./who5/nl";
 import who5PtBr from "./who5/pt-br";
 import who5Ru from "./who5/ru";
+import who5Tr from "./who5/tr";
 import sciEn from "./sci/en";
 import sciDe from "./sci/de";
 import sciEs from "./sci/es";
@@ -66,6 +69,7 @@ import sciKo from "./sci/ko";
 import sciNl from "./sci/nl";
 import sciPtBr from "./sci/pt-br";
 import sciRu from "./sci/ru";
+import sciTr from "./sci/tr";
 
 export const WORDING: Readonly<
   Record<InstrumentId, Readonly<Record<Locale, InstrumentWording>>>
@@ -81,6 +85,7 @@ export const WORDING: Readonly<
     nl: phq9Nl,
     "pt-BR": phq9PtBr,
     ru: phq9Ru,
+    tr: phq9Tr,
     // No Chinese text yet: a native speaker has to review one clinically
     // first. The reader gets the English original, with no note beside it.
     "zh-CN": phq9En,
@@ -96,6 +101,7 @@ export const WORDING: Readonly<
     nl: gad7Nl,
     "pt-BR": gad7PtBr,
     ru: gad7Ru,
+    tr: gad7Tr,
     // No Chinese text yet: a native speaker has to review one clinically
     // first. The reader gets the English original, with no note beside it.
     "zh-CN": gad7En,
@@ -111,6 +117,7 @@ export const WORDING: Readonly<
     nl: who5Nl,
     "pt-BR": who5PtBr,
     ru: who5Ru,
+    tr: who5Tr,
     // No Chinese text yet: a native speaker has to review one clinically
     // first. The reader gets the English original, with no note beside it.
     "zh-CN": who5En,
@@ -126,6 +133,7 @@ export const WORDING: Readonly<
     nl: sciNl,
     "pt-BR": sciPtBr,
     ru: sciRu,
+    tr: sciTr,
     // No Chinese text yet: a native speaker has to review one clinically
     // first. The reader gets the English original, with no note beside it.
     "zh-CN": sciEn,

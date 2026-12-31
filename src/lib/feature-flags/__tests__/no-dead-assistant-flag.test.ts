@@ -59,6 +59,7 @@ const LOCALES = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ] as const;
 
 interface RetiredSwitch {

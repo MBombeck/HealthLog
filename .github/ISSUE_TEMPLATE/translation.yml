@@ -25,6 +25,7 @@ body:
         - Brazilian Portuguese (pt-BR)
         - Russian (ru)
         - Simplified Chinese (zh-CN)
+        - Turkish (tr)
         - Other (specify under "Surface")
     validations:
       required: true

@@ -388,6 +388,7 @@ describe("host names under every app language's country codes", () => {
     nl: ["nl", "be"],
     "pt-BR": ["br", "pt", "ao", "mz"],
     ru: ["ru", "by", "kz", "ua"],
+    tr: ["tr"],
   };
 
   it("covers every shipped locale", () => {

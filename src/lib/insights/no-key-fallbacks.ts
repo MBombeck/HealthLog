@@ -1,6 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { formatDecimal } from "@/lib/format-locale";
 import type { MetricSignal } from "@/lib/insights/metric-signal";
+import { capitalise } from "@/lib/i18n/capitalise";
 
 /**
  * v1.4.25 v1.31.0 — these no-key fallbacks now carry a written body for
@@ -82,10 +83,6 @@ function fmtValue(
   return copy.unit ? `${text}${copy.unit}` : text;
 }
 
-function capitalise(s: string): string {
-  return s.length === 0 ? s : s[0].toUpperCase() + s.slice(1);
-}
-
 /**
  * v1.28.40 — the verdict-first opener for the deterministic floor. A tiny
  * CLOSED vocabulary keyed by (direction, outsideNormalSwing) so the line leads
@@ -105,6 +102,7 @@ const VERDICT_STEADY: Localized<string> = {
   nl: "Stabiel en zoals gewoonlijk",
   ru: "Стабильно, как обычно",
   "pt-BR": "Estável e como de costume",
+  tr: "Dengeli, her zamanki gibi",
 };
 
 const VERDICT_FAVOURABLE: Localized<string> = {
@@ -117,6 +115,7 @@ const VERDICT_FAVOURABLE: Localized<string> = {
   nl: "Dit gaat de goede kant op",
   ru: "Это движется в хорошую сторону",
   "pt-BR": "Isso está indo numa boa direção",
+  tr: "İyi bir yönde ilerliyor",
 };
 
 const VERDICT_OFF_USUAL: Localized<string> = {
@@ -129,6 +128,7 @@ const VERDICT_OFF_USUAL: Localized<string> = {
   nl: "De laatste tijd iets buiten je gebruikelijke bereik",
   ru: "В последнее время немного выходит за ваши обычные рамки",
   "pt-BR": "Ultimamente um pouco fora do seu padrão habitual",
+  tr: "Son zamanlarda her zamanki aralığınızın biraz dışında",
 };
 
 function verdictLead(
@@ -206,6 +206,8 @@ const VALUE_VS_BASELINE: Localized<
     `${l} сейчас ${c} — ${higher ? "выше" : "ниже"} вашей обычной средней ${b}.`,
   "pt-BR": (l, c, b, higher) =>
     `${l} está em ${c} agora, ${higher ? "acima" : "abaixo"} da sua média habitual de ${b}.`,
+  tr: (l, c, b, higher) =>
+    `${l} şu anda ${c}. Bu, her zamanki ortalamanızın ${higher ? "üstünde" : "altında"} (${b}).`,
 };
 
 const VALUE_AT_BASELINE: Localized<(label: string, current: string) => string> =
@@ -222,6 +224,7 @@ const VALUE_AT_BASELINE: Localized<(label: string, current: string) => string> =
       `${l} staat op ${c}, ongeveer op je gebruikelijke gemiddelde.`,
     ru: (l, c) => `${l} сейчас ${c}, примерно на уровне вашей обычной средней.`,
     "pt-BR": (l, c) => `${l} está em ${c}, bem perto da sua média habitual.`,
+    tr: (l, c) => `${l} şu anda ${c}, her zamanki ortalamanıza yakın.`,
   };
 
 const VALUE_ALONE: Localized<(label: string, current: string) => string> = {
@@ -234,6 +237,7 @@ const VALUE_ALONE: Localized<(label: string, current: string) => string> = {
   nl: (l, c) => `${l} staat nu op ${c}.`,
   ru: (l, c) => `${l} сейчас ${c}.`,
   "pt-BR": (l, c) => `${l} está em ${c} agora.`,
+  tr: (l, c) => `${l} şu anda ${c}.`,
 };
 
 const CLOSER_IN_RANGE: Localized<string> = {
@@ -247,6 +251,7 @@ const CLOSER_IN_RANGE: Localized<string> = {
   ru: "Это в ваших обычных пределах — сейчас ничего предпринимать не нужно.",
   "pt-BR":
     "Isso está dentro da sua faixa habitual, nada que peça uma ação agora.",
+  tr: "Bu her zamanki aralığınızda. Şu anda yapmanız gereken bir şey yok.",
 };
 
 const CLOSER_UNKNOWN_SWING: Localized<string> = {
@@ -260,6 +265,7 @@ const CLOSER_UNKNOWN_SWING: Localized<string> = {
   ru: "Ещё несколько измерений сделают тенденцию надёжной — последите за ней в ближайшие дни.",
   "pt-BR":
     "Mais algumas medições vão tornar a tendência confiável. Acompanhe nos próximos dias.",
+  tr: "Birkaç ölçüm daha gidişatı güvenilir kılar. Önümüzdeki günlerde takip edin.",
 };
 
 /**
@@ -277,7 +283,7 @@ function composeGroundedFallback(
 ): string | null {
   if (!signal || !Number.isFinite(signal.current)) return null;
 
-  const label = capitalise(pick(locale, copy.label));
+  const label = capitalise(pick(locale, copy.label), locale);
   const current = fmtValue(signal.current, copy, locale);
 
   const sentences: string[] = [];
@@ -336,6 +342,7 @@ const BLOOD_PRESSURE_COPY: FallbackCopy = {
     nl: "je bloeddruk",
     ru: "ваше давление",
     "pt-BR": "sua pressão arterial",
+    tr: "tansiyonunuz",
   },
   unit: "",
   digits: 0,
@@ -350,6 +357,7 @@ const BLOOD_PRESSURE_COPY: FallbackCopy = {
     ru: "Несколько спокойных измерений в одинаковых условиях покажут, это тенденция или разовый выброс.",
     "pt-BR":
       "Algumas medições tranquilas nas mesmas condições vão mostrar se isso é a tendência ou um valor isolado.",
+    tr: "Aynı koşullarda, dinlenmişken yapılan birkaç ölçüm bunun gidişat mı yoksa tek bir sapma mı olduğunu gösterir.",
   },
 };
 
@@ -364,6 +372,7 @@ const WEIGHT_COPY: FallbackCopy = {
     nl: "je gewicht",
     ru: "ваш вес",
     "pt-BR": "seu peso",
+    tr: "kilonuz",
   },
   unit: "",
   digits: 1,
@@ -378,6 +387,7 @@ const WEIGHT_COPY: FallbackCopy = {
     ru: "Взвешивайтесь несколько дней в одно и то же время — обычные суточные колебания сгладятся сами.",
     "pt-BR":
       "Pese-se no mesmo horário por alguns dias, e a oscilação normal do dia a dia se acerta sozinha.",
+    tr: "Birkaç gün aynı saatte tartılın, günlük olağan oynamalar kendiliğinden dengelenir.",
   },
 };
 
@@ -392,6 +402,7 @@ const PULSE_COPY: FallbackCopy = {
     nl: "je rusthartslag",
     ru: "ваш пульс в покое",
     "pt-BR": "seu pulso em repouso",
+    tr: "dinlenme nabzınız",
   },
   unit: " bpm",
   digits: 0,
@@ -406,6 +417,7 @@ const PULSE_COPY: FallbackCopy = {
     ru: "Измеряйте его спокойно и в одно и то же время дня, чтобы понять, держится ли направление.",
     "pt-BR":
       "Meça com calma e no mesmo horário do dia para ver se a direção se mantém.",
+    tr: "Yönün sürüp sürmediğini görmek için dinlenmişken ve günün aynı saatinde ölçün.",
   },
 };
 
@@ -420,6 +432,7 @@ const BMI_COPY: FallbackCopy = {
     nl: "je BMI",
     ru: "ваш ИМТ",
     "pt-BR": "seu IMC",
+    tr: "vücut kitle indeksiniz",
   },
   unit: "",
   digits: 1,
@@ -434,6 +447,7 @@ const BMI_COPY: FallbackCopy = {
     ru: "Смотрите на него вместе с динамикой веса и процентом жира за несколько недель, а не день ко дню.",
     "pt-BR":
       "Leia junto com a tendência do seu peso e o percentual de gordura ao longo de algumas semanas, não dia a dia.",
+    tr: "Onu gün gün değil, birkaç hafta boyunca kilo gidişatınız ve vücut yağınızla birlikte değerlendirin.",
   },
 };
 
@@ -448,6 +462,7 @@ const MOOD_COPY: FallbackCopy = {
     nl: "je stemming",
     ru: "ваше настроение",
     "pt-BR": "seu humor",
+    tr: "ruh hâliniz",
   },
   unit: "",
   digits: 1,
@@ -462,6 +477,7 @@ const MOOD_COPY: FallbackCopy = {
     ru: "Записывайте его несколько дней — повторяющаяся картина говорит больше, чем один отдельный день.",
     "pt-BR":
       "Registre por alguns dias. Um padrão que se repete diz mais do que um dia isolado.",
+    tr: "Birkaç gün kaydedin. Yinelenen bir örüntü tek bir günden daha çok şey anlatır.",
   },
 };
 
@@ -476,6 +492,7 @@ const ADHERENCE_COPY: FallbackCopy = {
     nl: "je medicijntrouw",
     ru: "ваша приверженность лечению",
     "pt-BR": "sua adesão à medicação",
+    tr: "ilaç tedavinize uyumunuz",
   },
   unit: "%",
   digits: 0,
@@ -490,6 +507,7 @@ const ADHERENCE_COPY: FallbackCopy = {
     ru: "Фиксированное время или короткое напоминание лучше всего ловят повторяющиеся пропуски.",
     "pt-BR":
       "Um horário fixo ou um lembrete rápido é a forma mais confiável de evitar as tomadas esquecidas que se repetem.",
+    tr: "Sabit bir saat ya da kısa bir hatırlatma, yinelenen atlamaları en iyi önleyen yoldur.",
   },
 };
 
@@ -505,6 +523,7 @@ const GENERIC_METRIC_POINTER: Localized<string> = {
   ru: "Несколько последовательных измерений покажут, это направление или один отдельный день.",
   "pt-BR":
     "Algumas medições consistentes vão mostrar se essa é a direção ou só um dia isolado.",
+  tr: "Düzenli yapılan birkaç ölçüm bunun gidişat mı yoksa tek bir gün mü olduğunu gösterir.",
 };
 
 // ── public fallbacks ────────────────────────────────────────────────────────
@@ -568,6 +587,7 @@ const NO_READ_LEAD: Localized<string> = {
   ko: "지금은 이 카드에 대한 평가가 없어요.",
   ru: "Сейчас по этой карточке оценки нет.",
   "pt-BR": "Não há avaliação disponível para este cartão no momento.",
+  tr: "Bu kart için şu anda bir değerlendirme yok.",
 };
 
 function noReadLead(locale: InsightLocale): string {
@@ -592,6 +612,7 @@ export function getNoKeyGeneralStatusText(locale: InsightLocale): string {
     ru: "Эти цифры становятся понятными на дистанции нескольких недель, а не по отдельным дням, и только если снимать их в одно и то же время, чтобы они оставались сопоставимыми. Значимый сигнал — это несколько показателей, которые одновременно уходят в одну и ту же неблагоприятную сторону, а не одно значение за один день.",
     "pt-BR":
       "Estes números ficam legíveis ao longo de várias semanas, não em dias isolados, e medidos em horários consistentes para continuarem comparáveis. O sinal que conta são várias métricas se movendo ao mesmo tempo na mesma direção desfavorável, não um valor em um único dia.",
+    tr: "Bu sayılar tek tek günlerde değil, birkaç hafta boyunca ve hep benzer saatlerde ölçüldüğünde anlam kazanır; böylece karşılaştırılabilir kalırlar. Önemli olan işaret, bir gündeki tek bir değer değil, birkaç ölçütün aynı anda aynı olumsuz yöne kaymasıdır.",
   });
 }
 
@@ -617,6 +638,7 @@ const BIOMARKER_NAMED_LEAD: Localized<(named: string) => string> = {
   ko: (n) => `지금은${n} 평가가 없어요.`,
   ru: (n) => `Сейчас нет оценки${n}.`,
   "pt-BR": (n) => `Não há avaliação${n} no momento.`,
+  tr: (n) => `Şu anda${n} bir değerlendirme yok.`,
 };
 
 const BIOMARKER_NAMED_CLAUSE: Localized<(marker: string) => string> = {
@@ -630,6 +652,7 @@ const BIOMARKER_NAMED_CLAUSE: Localized<(marker: string) => string> = {
   ko: (m) => ` '${m}'에 대한`,
   ru: (m) => ` по показателю «${m}»`,
   "pt-BR": (m) => ` para "${m}"`,
+  tr: (m) => ` “${m}” için`,
 };
 
 export function getNoKeyBiomarkerStatusText(
@@ -651,6 +674,7 @@ export function getNoKeyBiomarkerStatusText(
     ru: "Лабораторный показатель читается прежде всего относительно ваших собственных прошлых сдач: референсный интервал — грубый ориентир, а не приговор. Значение, которое почти не меняется от сдачи к сдаче, рассказывает не то же самое, что значение, которое только что скакнуло. Следующий приём у врача — правильное место, чтобы это истолковать.",
     "pt-BR":
       "Um valor de exame se lê primeiro em relação às suas coletas anteriores. Uma faixa de referência é um ponto de apoio aproximado, não um veredito. Um valor que mal se moveu ao longo de várias coletas conta uma história diferente de um que acabou de dar um salto. Sua próxima consulta é o lugar certo para colocá-lo em contexto.",
+    tr: "Bir tahlil değeri önce kendi önceki sonuçlarınızla karşılaştırılarak okunur. Referans aralığı kaba bir dayanaktır, hüküm değildir. Birkaç tahlil boyunca neredeyse hiç değişmeyen bir değer, yeni sıçrama yapmış bir değerden başka bir şey anlatır. Onu yorumlamak için doğru yer bir sonraki doktor kontrolünüzdür.",
   })}`;
 }
 
@@ -671,6 +695,7 @@ export function getNoKeyBloodPressureStatusText(
       ru: "Давление становится понятным по серии спокойных измерений в сопоставимых условиях: направление за несколько дней говорит гораздо больше, чем один выброс, а систолическое с диастолическим читают вместе, а не по отдельности.",
       "pt-BR":
         "A pressão arterial fica legível ao longo de uma série de medições tranquilas em condições parecidas. A direção ao longo de vários dias diz muito mais do que um valor fora da curva, e a sistólica e a diastólica são lidas juntas, não separadamente.",
+      tr: "Tansiyon, benzer koşullarda ve dinlenmişken yapılan bir dizi ölçümle anlam kazanır. Birkaç günlük yön, tek bir sapmadan çok daha fazlasını söyler; büyük ve küçük tansiyon da ayrı ayrı değil, birlikte okunur.",
     })
   );
 }
@@ -692,6 +717,7 @@ export function getNoKeyWeightStatusText(
       ru: "Вес читается как тенденция, а не как цифра за день: если взвешиваться в одинаковых условиях, обычные суточные колебания сглаживаются сами. Значимо направление за недели — вместе с давлением и ИМТ.",
       "pt-BR":
         "O peso se lê como tendência, não como número do dia. Pesando-se em condições consistentes, a oscilação normal do dia a dia se acerta sozinha. O que conta é a direção ao longo das semanas, lida junto com a pressão arterial e o IMC.",
+      tr: "Kilo günlük bir sayı olarak değil, bir gidişat olarak okunur. Aynı koşullarda tartıldığınızda günlük olağan oynamalar kendiliğinden dengelenir. Asıl önemli olan, tansiyon ve vücut kitle indeksiyle birlikte okunan haftalar içindeki yöndür.",
     })
   );
 }
@@ -713,6 +739,7 @@ export function getNoKeyPulseStatusText(
       ru: "Пульс в покое лучше читать, если мерить его спокойно и в одно и то же время дня. Короткие всплески обычны; внимание привлекает картина, которая держится несколько дней, или повторяющийся уход от вашего обычного диапазона.",
       "pt-BR":
         "O pulso em repouso se lê melhor quando medido com calma e no mesmo horário do dia. Picos curtos são normais; o que chama atenção é um padrão que se mantém por vários dias, ou um afastamento repetido da sua faixa habitual.",
+      tr: "Dinlenme nabzı en iyi, dinlenmişken ve günün aynı saatinde ölçüldüğünde okunur. Kısa süreli yükselmeler olağandır. Dikkat çeken, birkaç gün süren bir örüntü ya da her zamanki aralığınızdan yinelenen uzaklaşmalardır.",
     })
   );
 }
@@ -734,6 +761,7 @@ export function getNoKeyBmiStatusText(
       ru: "ИМТ — грубый ориентир, а не приговор, и больше всего говорит вместе с динамикой веса и составом тела. Устойчивое движение за недели значит то, чего не значит одно отдельное значение.",
       "pt-BR":
         "O IMC é uma orientação aproximada, não um veredito, e diz mais quando lido junto com a tendência do seu peso e a sua composição corporal. Um movimento sustentado ao longo de semanas diz algo que um valor isolado não diz.",
+      tr: "Vücut kitle indeksi bir hüküm değil, kaba bir yol göstericidir ve en çok kilo gidişatınız ve vücut bileşiminizle birlikte okunduğunda anlam taşır. Haftalar boyunca süren bir değişim, tek bir değerin söylemediğini söyler.",
     })
   );
 }
@@ -755,6 +783,7 @@ export function getNoKeyMedicationComplianceStatusText(
       ru: "Приверженность лечению читается как постоянство за недели, а не как череда идеальных дней — по каждому препарату и в целом. Повторяющиеся пропуски в одно и то же время суток и есть та картина, которая важна, и лучше всего её ловит заведённый распорядок.",
       "pt-BR":
         "A adesão se lê como regularidade ao longo de semanas, não como uma sequência de dias perfeitos, por medicamento e no conjunto. Esquecimentos repetidos no mesmo horário do dia são o padrão que conta, e uma rotina fixa costuma resolvê-los.",
+      tr: "Tedaviye uyum, kusursuz günler dizisi olarak değil, haftalar boyunca süren düzen olarak okunur: hem her ilaç için hem de genel tabloda. Günün aynı saatinde yinelenen atlamalar önemli olan örüntüdür; onları çoğunlukla sabit bir düzen önler.",
     })
   );
 }
@@ -776,6 +805,7 @@ export function getNoKeyMoodStatusText(
       ru: "Настроение читается на дистанции недель, а не отдельных дней: значимы повторяющиеся картины и то, как они совпадают с другими вашими показателями. Внимания заслуживает затянувшийся период сниженного настроения.",
       "pt-BR":
         "O humor se lê ao longo de semanas, não em dias isolados. O que conta são os padrões que se repetem e como eles se relacionam com as suas outras métricas. Um período prolongado de humor baixo é o que merece atenção.",
+      tr: "Ruh hâli tek tek günlerde değil, haftalar boyunca okunur. Önemli olan, yinelenen örüntüler ve bunların diğer değerlerinizle nasıl örtüştüğüdür. İlgiyi hak eden, uzun süren düşük bir dönemdir.",
     })
   );
 }

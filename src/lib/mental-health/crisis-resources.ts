@@ -312,6 +312,20 @@ const PL: CrisisResourceSet = {
 };
 
 /**
+ * Türkiye (the region "tr", and Turkish with no region). 112 is the one
+ * emergency number, for ambulance and police alike (Ministry of the Interior,
+ * 112.gov.tr/hakkimizda); it also answers across the EU, where many Turkish
+ * readers live. No national line for suicide prevention is listed because no
+ * official source names one: the 183 line of the Ministry of Family and
+ * Social Services (alo183.aile.gov.tr) gives advice on social services and
+ * takes reports of violence, and is not described as a crisis line.
+ */
+const TR: CrisisResourceSet = {
+  emergencyNumber: "112",
+  resources: [{ id: "findahelpline", contacts: ["findahelpline.com"] }],
+};
+
+/**
  * Dutch with no region signal. The app ships one Dutch bundle, `nl`, read in
  * the Netherlands and in Flanders alike, and the account keeps no country to
  * tell them apart. Following DE_AT_CH, the set leads with 112 (the emergency
@@ -347,6 +361,7 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
   nl: NL,
   pl: PL,
   pt: PT,
+  tr: TR,
   tw: TW,
   us: US,
 };
@@ -405,5 +420,6 @@ export function crisisResourcesForLocale(
   if (language === "fr") return FR;
   if (language === "it") return IT;
   if (language === "pl") return PL;
+  if (language === "tr") return TR;
   return INTERNATIONAL;
 }

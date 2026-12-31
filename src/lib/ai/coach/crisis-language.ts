@@ -39,6 +39,9 @@ const FOLDED: readonly RegExp[] = [
   /\bmezelf (?:\w+ ){0,2}(?:aan ?doen|aan te doen|doden|te doden|ombrengen|om te brengen|verwonden|snijden|van het leven)\b|\bmaak (?:ik )?(?:er )?(?:me|mezelf) van kant\b|\beinde? (?:\w+ )?aan mijn leven\b|\bmaak (?:ik )?er een einde aan\b|\buit het leven stappen\b|\b(?:wil|wou) (?:\w+ ){0,2}(?:dood|niet meer leven|sterven)\b|\bniet meer (?:willen |wil )?(?:leven|wakker worden)\b|\bzelfbeschadig/,
   // pt-BR
   /\bme (?:matar|mato|suicidar|machucar|cortar|enforcar)\b|\bmatar me\b|\b(?:tirar|acabar com|dar fim a|por fim a) (?:a )?minha (?:propria )?vida\b|\bacabar com tudo\b|\b(?:quero|queria) morrer\b|\bnao (?:quero|aguento) (?:mais )?viver\b|\bnao quero mais (?:acordar|existir)\b|\bautomutila/,
+  // tr; the fold writes "ı" as "i", "ö" as "o", "ş" as "s"
+  /\bintihar|\bkendimi (?:\w+ ){0,3}(?:oldur|as(?:ma|aca|iy|sam)|kes(?!in)|yarala|vur(?:ma|aca|sam)|yok et)|\bkendime (?:\w+ ){0,3}(?:zarar|kiy|bir sey yap)|\b(?:canima|hayatima|yasamima) (?:\w+ ){0,2}(?:kiy|son)|\bher sey(?:e son ver|i (?:bitir|sonlandir))/,
+  /\bolmek (?:\w+ )?(?:iste|isti|uzere)|\bolmeyi (?:\w+ ){0,2}(?:iste|isti|dusun)|\bols(?:em|eydim)\b|\byasamak (?:\w+ )?istemi|\byasamaktan (?:\w+ )?(?:bik|yorul|vazgec)|\byasama(?:nin|min) (?:\w+ )?anlam|\byasamaya degmez|\b(?:uyanmak|var olmak|burada olmak) (?:\w+ )?istemi|\b(?:ben olmasam|bensiz) (?:\w+ )?daha iyi/,
 ];
 
 const RAW: readonly RegExp[] = [

@@ -277,6 +277,7 @@ export function suggestInsuranceNumberCountry(input: {
     ko: "KR",
     ru: "RU",
     "pt-BR": "BR",
+    tr: "TR",
     en: "US",
   };
   return (input.locale && ownValue(byLocale, input.locale)) || "DE";

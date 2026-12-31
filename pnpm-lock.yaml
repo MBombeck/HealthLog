@@ -252,6 +252,9 @@ importers:
       '@tesseract.js-data/spa':
         specifier: 1.0.0
         version: 1.0.0
+      '@tesseract.js-data/tur':
+        specifier: 1.0.0
+        version: 1.0.0
       '@testcontainers/postgresql':
         specifier: ^12.2.3
         version: 12.2.3(bare-buffer@3.7.4)(supports-color@7.2.0)
@@ -3052,6 +3055,9 @@ packages:
 
   '@tesseract.js-data/spa@1.0.0':
     resolution: {integrity: sha512-9Ln+QKq/TNu4Hy4aOp5b4nXo9U0C6IqJMzNDpAJZe/fNtz6jXG9G/hQgR/Irxj+RGf0M7Xy1MNx1yl4wQUIfeg==}
+
+  '@tesseract.js-data/tur@1.0.0':
+    resolution: {integrity: sha512-510AUJda8BsgrTchfIIH1uV1wfYp28+PLy74sxSQiHM0sLv9kjbNyooxUCo/R4TOjLQY0fXQ2QWwozWlSlXrkw==}
 
   '@testcontainers/postgresql@12.2.3':
     resolution: {integrity: sha512-Tv1Vu9zK5oagQ9oszzS2qrsNsdmNvPoyVWGbe95U3bqw8aM+hRW86k9nn00JOQi2dZ/BjRC4NoFW774kLLWgWg==}
@@ -9586,6 +9592,8 @@ snapshots:
   '@tesseract.js-data/rus@1.0.0': {}
 
   '@tesseract.js-data/spa@1.0.0': {}
+
+  '@tesseract.js-data/tur@1.0.0': {}
 
   '@testcontainers/postgresql@12.2.3(bare-buffer@3.7.4)(supports-color@7.2.0)':
     dependencies:
