@@ -43,22 +43,22 @@ const plan = (time: string, rollingIntervalDays: number | null) => ({
   rollingIntervalDays,
 });
 
-/** Every 3 days at 09:00 beside `other`; the doses of the 1st are taken. */
-async function world(other: ReturnType<typeof plan>) {
+/** `own` (every 3 days at 09:00) beside `other`, the doses of the 1st taken. */
+async function world(other: ReturnType<typeof plan>, own = plan("09:00", 3)) {
   vi.setSystemTime(at(1, "00:00"));
   const user = await makeUser({ timezone: TZ });
   const auth = await makeSession(user);
   const { id } = await makeMedication(
     user,
     { startsOn: at(1, "02:00"), createdAt: at(1, "00:00") },
-    [plan("09:00", 3), other],
+    [own, other],
   );
   const row = () =>
     getPrismaClient().medicationIntakeEvent.findFirstOrThrow({
       where: { medicationId: id, deletedAt: null, takenAt: { not: null } },
       orderBy: { updatedAt: "desc" },
     });
-  const take = async (now: Date, scheduledFor?: Date) => {
+  const take = async (now: Date, scheduledFor?: Date, over = {}) => {
     vi.setSystemTime(now);
     const { status } = await callRoute(intakePOST, {
       method: "POST",
@@ -69,12 +69,13 @@ async function world(other: ReturnType<typeof plan>) {
         takenAt: now.toISOString(),
         skipped: false,
         scheduledFor: scheduledFor?.toISOString(),
+        ...over,
       },
     });
     expect(status).toBe(201);
   };
   /** Changes the take recorded last, `now` minutes after everything. */
-  const correct = async (now: Date, takenAt: Date) => {
+  const correct = async (now: Date, takenAt: Date, isMoved = false) => {
     const { id: eventId } = await row();
     vi.setSystemTime(now);
     const { status } = await callRoute(eventPUT, {
@@ -86,13 +87,17 @@ async function world(other: ReturnType<typeof plan>) {
     });
     expect(status).toBe(200);
     const after = await row();
-    expect(after).toMatchObject({ id: eventId, takenAt });
+    expect(after).toMatchObject({
+      takenAt,
+      // A row put on another instant is a new one there.
+      ...(!isMoved && { id: eventId }),
+    });
   };
   const next = async () => {
     const list = await buildMedicationsList(user.id, TZ);
     return new Date(list[0]!.nextDueAt as string);
   };
-  for (const [time] of [["09:00"], other.timesOfDay]) {
+  for (const [time] of [own.timesOfDay, other.timesOfDay]) {
     await take(at(1, time!), at(1, time!));
   }
   return { id, auth, take, correct, next, row };
@@ -206,4 +211,89 @@ it("lets the person give the take to the other dose", async () => {
   });
   expect(moved.status).toBe(200);
   expect(await w.next()).toEqual(DUE);
+});
+
+describe("a dose on fixed days beside a plan counted from the last one", () => {
+  const weeklyAt9 = plan("09:00", 7);
+  const daily = (time: string) => plan(time, null);
+
+  it.each([
+    ["towards the weekly dose", "13:00", "13:05", "10:05"],
+    ["out of its window", "08:00", "08:05", "05:05"],
+    ["by minutes", "13:00", "13:05", "13:01"],
+  ])("%s", async (_how, planned, taken, corrected) => {
+    for (const named of [at(8, planned), undefined]) {
+      await truncateAllTables(getPrismaClient());
+      const w = await world(daily(planned), weeklyAt9);
+      for (let day = 2; day < 8; day++) {
+        await w.take(at(day, planned), at(day, planned));
+      }
+      await w.take(at(8, taken), named);
+      await w.correct(at(8, "14:05"), at(8, corrected));
+      expect((await w.row()).scheduledFor).toEqual(at(8, planned));
+      // The weekly dose is still asked for.
+      expect(await w.next()).toEqual(at(8, "09:00"));
+    }
+  });
+
+  it("leaves an extra dose an extra one", async () => {
+    const w = await world(plan("09:00", 7), plan("13:00", 3));
+    // The dose of the 4th is owed; a tablet in the night is none of it.
+    await w.take(at(5, "03:17"), undefined, { extraDose: true });
+    expect(await w.next()).toEqual(at(4, "13:00"));
+    await w.correct(at(5, "03:30"), at(5, "03:20"), true);
+    expect(await w.next()).toEqual(at(4, "13:00"));
+  });
+
+  it("goes to the dose of the day it is put on", async () => {
+    const w = await world(daily("13:00"), weeklyAt9);
+    await w.take(at(3, "13:00"), at(3, "13:00"));
+    await w.correct(at(3, "13:10"), at(2, "13:05"), true);
+    expect((await w.row()).scheduledFor).toEqual(at(2, "13:00"));
+  });
+});
+
+it("keeps an extra dose an extra one on a single plan", async () => {
+  vi.setSystemTime(at(1, "00:00"));
+  const user = await makeUser({ timezone: TZ });
+  const auth = await makeSession(user);
+  const { id } = await makeMedication(
+    user,
+    { startsOn: at(1, "02:00"), createdAt: at(1, "00:00") },
+    [plan("21:00", null)],
+  );
+  const taken = at(1, "20:10");
+  vi.setSystemTime(taken);
+  await callRoute(intakePOST, {
+    method: "POST",
+    route: "/api/medications/{id}/intake",
+    params: { id },
+    auth,
+    body: { takenAt: taken.toISOString(), skipped: false, extraDose: true },
+  });
+  const row = () =>
+    getPrismaClient().medicationIntakeEvent.findFirstOrThrow({
+      where: { medicationId: id, deletedAt: null, takenAt: { not: null } },
+    });
+  const edit = async (body: object) => {
+    const { id: eventId } = await row();
+    const { status } = await callRoute(eventPUT, {
+      method: "PUT",
+      route: "/api/medications/{id}/intake/{eventId}",
+      params: { id, eventId },
+      auth,
+      body,
+    });
+    expect(status).toBe(200);
+    const [medication] = await buildMedicationsList(user.id, TZ);
+    return new Date(medication!.nextDueAt as string);
+  };
+  vi.setSystemTime(at(1, "21:40"));
+  expect(await edit({ takenAt: at(1, "20:25").toISOString() })).toEqual(
+    at(1, "21:00"),
+  );
+  // The person says it was the evening dose after all.
+  expect(
+    await edit({ forceSlotInstant: at(1, "21:00").toISOString() }),
+  ).toEqual(at(2, "21:00"));
 });

@@ -299,6 +299,7 @@ async function resolveEditAttribution(
           userTz: user.timezone,
           rowScheduledFor: ctx.event.scheduledFor,
           rowTakenAt: ctx.event.skipped ? null : ctx.event.takenAt,
+          rowAttribution: ctx.event.attributionSource,
           takenAt: nextTakenAt,
         });
         resolvedScheduledFor = bound.slotInstant;

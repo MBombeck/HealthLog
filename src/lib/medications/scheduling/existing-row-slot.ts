@@ -30,7 +30,14 @@
  * A dose counted from the last one, beside another plan, is no slot once it is
  * taken, and the band gives a corrected time to whatever dose is near: 09:05
  * put right to 09:02 went to the other plan, and the dose just taken was asked
- * for again. Such a take keeps the dose it answered (`rollingDoseOfTake`).
+ * for again. Such a take keeps the dose it answered (`doseOfTake`). So does one
+ * of the plan on fixed days there: 13:05 put right to 10:05 went to the weekly
+ * dose of 9 o'clock, which was not asked for any more. Put on another day it is
+ * that day's dose.
+ *
+ * A take the person recorded as an extra dose stays one, on every plan: put
+ * right by minutes it silenced a dose nobody had taken. Only the person assigns
+ * it to a dose.
  */
 import { prisma } from "@/lib/db";
 import { namesOpenRollingDose } from "@/lib/medications/scheduling/named-slot";
@@ -43,6 +50,7 @@ import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { userDayKey } from "@/lib/tz/format";
 
 export interface ExistingRowTakeSlot {
   slotInstant: Date;
@@ -56,11 +64,26 @@ export async function resolveTakeSlotForExistingRow(input: {
   rowScheduledFor: Date;
   /** When the row was taken before this write, or null. */
   rowTakenAt: Date | null;
+  /** `USER_PIN` on the take's own time: recorded as an extra dose. */
+  rowAttribution?: string | null;
   takenAt: Date;
 }): Promise<ExistingRowTakeSlot> {
   const { userId, medicationId, userTz, rowScheduledFor, takenAt } = input;
+  if (
+    input.rowAttribution === "USER_PIN" &&
+    input.rowTakenAt?.getTime() === rowScheduledFor.getTime() &&
+    !(await resolveForcedSlotForWrite({
+      ...input,
+      slotInstant: rowScheduledFor,
+    }))
+  ) {
+    return { slotInstant: takenAt, attributionSource: "USER_PIN" };
+  }
   if (input.rowTakenAt) {
-    const kept = await rollingDoseOfTake({ ...input, was: input.rowTakenAt });
+    const kept = await doseOfTake({ ...input, was: input.rowTakenAt });
+    if (kept === "extra") {
+      return { slotInstant: takenAt, attributionSource: "USER_PIN" };
+    }
     if (kept) {
       return {
         slotInstant: kept,
@@ -108,18 +131,20 @@ export async function resolveTakeSlotForExistingRow(input: {
 }
 
 /**
- * The dose a take of a plan counted from the last one answered, where that
- * plan stands beside another: the one open before the take. Null for any other
- * take, and when the corrected time lies past another take of the plan.
+ * The dose a take answered, where a plan counted from the last one stands
+ * beside another: for a take of that plan the one open before it, for one of a
+ * plan on fixed days its slot, for one on none of them "extra". Null when the corrected time lies past
+ * another take of the plan or, for a slot, on another day.
  */
-async function rollingDoseOfTake(input: {
+async function doseOfTake(input: {
   userId: string;
   medicationId: string;
   userTz: string;
+  rowScheduledFor: Date;
   was: Date;
   takenAt: Date;
-}): Promise<Date | null> {
-  const { userTz, was, takenAt } = input;
+}): Promise<Date | "extra" | null> {
+  const { userTz, was, takenAt, rowScheduledFor } = input;
   const loaded = await loadAttributeMedication({ ...input, client: prisma });
   const { rollingPlans, planRows = [] } = loaded?.medication ?? {};
   if (!loaded || !rollingPlans) return null;
@@ -127,6 +152,17 @@ async function rollingDoseOfTake(input: {
   const schedules = loaded.medication.schedules.filter(({ id }) =>
     takesOf(id).some((take) => take.getTime() === was.getTime()),
   );
+  if (schedules.length === 0) {
+    const slot = await resolveForcedSlotForWrite({
+      ...input,
+      slotInstant: rowScheduledFor,
+    });
+    if (!slot)
+      return rowScheduledFor.getTime() === was.getTime() ? "extra" : null;
+    return userDayKey(was, userTz) === userDayKey(takenAt, userTz)
+      ? slot
+      : null;
+  }
   const [from, to] = was < takenAt ? [was, takenAt] : [takenAt, was];
   const passesAnother = schedules.some(({ id }) =>
     takesOf(id).some(
