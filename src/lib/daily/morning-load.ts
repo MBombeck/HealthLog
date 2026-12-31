@@ -46,8 +46,9 @@ import {
   type DateFormatPreference,
   type TimeFormatPreference,
 } from "@/lib/format-locale";
+import { deviceDayKeyOf } from "@/lib/insights/derived/recovery-resolve";
 import { hourInTz, userDayKey } from "@/lib/tz/format";
-import { readingDayKey } from "@/lib/tz/reading-zone";
+import { readingZone } from "@/lib/tz/reading-zone";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { dayDiff } from "@/lib/cycle/day-math";
 import { convertGlucose, type GlucoseUnit } from "@/lib/glucose";
@@ -232,7 +233,9 @@ async function readSleepScore(
 async function readDeviceScores(
   userId: string,
   now: Date,
+  tz: string,
 ): Promise<DeviceScoreRow[]> {
+  const since = new Date(now.getTime() - DEVICE_SCORE_LOOKBACK_MS);
   try {
     // dense-take: one score per source and night, 36 hours back; twenty rows
     // hold every source's last two nights several times over.
@@ -240,13 +243,9 @@ async function readDeviceScores(
       where: {
         userId,
         type: { in: [...DEVICE_SCORE_TYPES] },
-        // The proxy is HealthLog's own blend and reaches the card as
-        // readiness; only a device's own score is a source value.
+        // HealthLog's own blend reaches the card as readiness.
         source: { not: "COMPUTED" },
-        measuredAt: {
-          gte: new Date(now.getTime() - DEVICE_SCORE_LOOKBACK_MS),
-          lte: now,
-        },
+        measuredAt: { gte: since, lte: getUserTodayBounds(now, tz).end },
       },
       orderBy: { measuredAt: "desc" },
       take: 20,
@@ -262,7 +261,7 @@ async function readDeviceScores(
       type: String(r.type),
       source: String(r.source),
       value: r.value,
-      measuredAt: r.measuredAt,
+      measuredAt: r.measuredAt > now ? now : r.measuredAt,
       timeZone: r.timeZone,
     }));
   } catch {
@@ -293,7 +292,7 @@ function loadMorningExtrasCached(
         modules.sleep
           ? readSleepScore(user.id, profile, now, user.timezone)
           : Promise.resolve(null),
-        readDeviceScores(user.id, now),
+        readDeviceScores(user.id, now, user.timezone),
       ]);
       return {
         vitals: vitals.vitals,
@@ -555,7 +554,8 @@ function todaysDeviceValues(
   const out: DeviceSourceValue[] = [];
   for (const row of rows) {
     if (!types.includes(row.type)) continue;
-    if (readingDayKey(row.measuredAt, row.timeZone, tz) !== todayKey) continue;
+    const zone = readingZone(row.timeZone, tz);
+    if (deviceDayKeyOf(row.measuredAt, row.source, zone) !== todayKey) continue;
     const key = `${row.type}|${row.source}`;
     if (seen.has(key)) continue;
     seen.add(key);
