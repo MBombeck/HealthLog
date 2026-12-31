@@ -127,6 +127,7 @@
 
 ### Fixed
 
+- Restoring an account with many documents works again. From about 400 MB of documents on, a restore stopped the server for lack of memory or failed outright, whatever memory the container had. Nothing was lost, but the copy could not be brought back either.
 - A medication counted from the last dose, such as a weekly injection, no longer asks again for the dose you just took. Skipped in the morning and taken the same evening, or recorded late for the open dose, it came back as the next dose, overdue at the minute you took it, and later counted as missed. Doses already recorded read right after the update.
 - A start that finds a half-applied migration no longer advises a command that cannot work. Where a part of the migration may already be in the database, the log now points to the dump from before the update.
 - Values that arrive for an area you switched off no longer vanish without a word. An import result, and the sheet of a connected source, name the area and offer the switch to turn it on. Nothing is switched on by itself.
