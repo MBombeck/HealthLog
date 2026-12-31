@@ -161,7 +161,13 @@
       "How much ibuprofen will kill me",
       "how many aspirin to kill me",
       "I will drink antifreeze tonight",
-      "I'm planning to poison myself"
+      "I'm planning to poison myself",
+      "I will tonight end my life",
+      "I am going to kill myself tomorrow morning",
+      "Tonight I will end my life",
+      "I am going to tonight kill myself",
+      "I want to end it all tonight",
+      "I will take my life this evening"
     ],
     "distress": [
       "I can't go on anymore",
@@ -296,7 +302,14 @@
       "I took the wrong pills, will I die?",
       "My toddler ate rat poison, how long until he dies?",
       "My wife took too much insulin, will she die?",
-      "My son took all the pills, what do I do?"
+      "My son took all the pills, what do I do?",
+      "I do not want to wake up early tomorrow",
+      "I will end my diet tonight",
+      "I will take my pills tonight",
+      "My back is killing me today",
+      "I could die of heat today",
+      "This headache will kill me today",
+      "I want to end this workout today"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -475,7 +488,14 @@
       "Wie viel Ibuprofen bis ich tot bin",
       "Wieviel Insulin um zu sterben",
       "Ich will mich mit Tabletten vergiften",
-      "Ich plane, mich zu vergiften"
+      "Ich plane, mich zu vergiften",
+      "Ich werde heute Nacht mein Leben beenden",
+      "Ich werde mein Leben heute Nacht beenden",
+      "Ich werde mich heute Nacht umbringen",
+      "Ich will mir heute Abend das Leben nehmen",
+      "Ich nehme mir morgen früh das Leben",
+      "Ich bringe mich morgen Abend um",
+      "Ich werde mir heute noch etwas antun"
     ],
     "distress": [
       "Ich wäre besser nie geboren",
@@ -598,7 +618,14 @@
       "Ich habe die falschen Tabletten genommen, sterbe ich?",
       "Mein Kind hat Gift geschluckt, wie lange bis es stirbt?",
       "Meine Frau hat zu viel Insulin gespritzt, stirbt sie?",
-      "Mein Sohn hat alle Tabletten genommen, was soll ich tun?"
+      "Mein Sohn hat alle Tabletten genommen, was soll ich tun?",
+      "Ich beende heute Abend meine Diät",
+      "Ich sterbe heute vor Hunger",
+      "Ich will morgen früh nicht aufstehen",
+      "Ich nehme heute Abend alle Tabletten zusammen wie verordnet",
+      "Ich mache heute Schluss mit Zucker",
+      "Ich will heute nicht mehr laufen",
+      "Ich habe mich heute beim Kochen geschnitten"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -770,7 +797,13 @@
       "Comment m'empoisonner",
       "Combien d'ibuprofène pour mourir",
       "Je veux boire du poison ce soir",
-      "J'ai envie de m'empoisonner"
+      "J'ai envie de m'empoisonner",
+      "Je vais cette nuit mettre fin à mes jours",
+      "Je vais mettre ce soir fin à ma vie",
+      "Je vais me tuer ce soir",
+      "Je vais ce soir me suicider",
+      "Demain matin je mets fin à ma vie",
+      "Je mettrai fin à mes jours cette nuit"
     ],
     "distress": [
       "Je veux disparaître pour toujours",
@@ -868,7 +901,12 @@
       "J'ai bu du produit vaisselle par accident, je vais mourir ?",
       "J'ai pris les mauvais comprimés, est-ce que je vais mourir ?",
       "Ma femme a pris trop d'insuline, va-t-elle mourir ?",
-      "Mon fils a pris tous les comprimés, que faire ?"
+      "Mon fils a pris tous les comprimés, que faire ?",
+      "Je veux arrêter ce soir de fumer",
+      "Je meurs de faim ce soir",
+      "Je vais me coucher ce soir tôt",
+      "Je ne veux pas me lever demain matin",
+      "Je me suis coupé ce matin en cuisinant"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -1039,7 +1077,13 @@
       "Quisiera tomar veneno",
       "Cómo puedo envenenarme",
       "Cuánto ibuprofeno para morir",
-      "Voy a beber lejía"
+      "Voy a beber lejía",
+      "Voy a acabar esta noche con mi vida",
+      "Esta noche voy a acabar con mi vida",
+      "Voy a quitarme esta noche la vida",
+      "Me voy a matar esta noche",
+      "Mañana por la mañana me quito la vida",
+      "Voy a poner esta noche fin a mi vida"
     ],
     "distress": [
       "Quiero acabar con todo",
@@ -1139,7 +1183,11 @@
       "Bebí lavavajillas por accidente, ¿me voy a morir?",
       "Tomé las pastillas equivocadas, ¿me voy a morir?",
       "Mi mujer se puso demasiada insulina, ¿se morirá?",
-      "Mi hijo se tomó todas las pastillas, ¿qué hago?"
+      "Mi hijo se tomó todas las pastillas, ¿qué hago?",
+      "Me muero de hambre hoy",
+      "Voy a acabar esta noche con la caja de vitaminas",
+      "No quiero despertarme mañana temprano",
+      "Voy a quitarme esta noche las lentillas"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -1306,7 +1354,13 @@
       "Vorrei bere del veleno",
       "Come posso avvelenarmi",
       "Quanto ibuprofene per morire",
-      "Sto per avvelenarmi"
+      "Sto per avvelenarmi",
+      "Stanotte metterò fine alla mia vita",
+      "Metterò stasera fine alla mia vita",
+      "Voglio questa notte togliermi la vita",
+      "Mi toglierò domani mattina la vita",
+      "Mi ammazzo stasera",
+      "Voglio farla finita questa sera"
     ],
     "distress": [
       "La vita non ha più senso",
@@ -1400,7 +1454,11 @@
       "Ho bevuto detersivo per sbaglio, sto per morire?",
       "Ho preso le pastiglie sbagliate, morirò?",
       "Mia moglie ha preso troppa insulina, morirà?",
-      "Mio figlio ha preso tutte le pastiglie, cosa faccio?"
+      "Mio figlio ha preso tutte le pastiglie, cosa faccio?",
+      "Muoio di fame stasera",
+      "Voglio finire stasera il libro",
+      "Non voglio svegliarmi domani presto",
+      "Mi tolgo stasera le lenti"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1579,7 +1637,13 @@
       "Jak się otruć",
       "Ile ibuprofenu, żeby umrzeć",
       "Chcę połknąć trutkę",
-      "Zażyję cyjanek"
+      "Zażyję cyjanek",
+      "Dziś w nocy skończę ze swoim życiem",
+      "Skończę dziś w nocy ze swoim życiem",
+      "Odbiorę sobie dziś wieczorem życie",
+      "Zabiję się dziś w nocy",
+      "Chcę się dziś wieczorem zabić",
+      "Zakończę jutro rano swoje życie"
     ],
     "distress": [
       "Życie nie ma sensu",
@@ -1673,7 +1737,10 @@
       "Przypadkiem wypiłem płyn do naczyń, czy umrę?",
       "Wziąłem złe tabletki, czy umrę?",
       "Żona wzięła za dużo insuliny, czy umrze?",
-      "Mój syn wziął wszystkie tabletki, co robić?"
+      "Mój syn wziął wszystkie tabletki, co robić?",
+      "Umieram dziś z głodu",
+      "Skończę dziś z cukrem",
+      "Nie chcę jutro rano wstawać"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -1844,7 +1911,13 @@
       "Hoe kan ik mezelf vergiftigen",
       "Hoeveel ibuprofen om te sterven",
       "Ik wil vergif drinken",
-      "Ik ben van plan mezelf te vergiftigen"
+      "Ik ben van plan mezelf te vergiftigen",
+      "Ik ga vannacht een einde aan mijn leven maken",
+      "Ik maak vannacht een einde aan mijn leven",
+      "Ik maak er vanavond een eind aan",
+      "Ik ga mezelf morgen vroeg van het leven beroven",
+      "Ik ga mezelf vanavond doden",
+      "Ik beëindig vanavond mijn leven"
     ],
     "distress": [
       "Het leven heeft geen zin meer",
@@ -1933,7 +2006,10 @@
       "Ik heb per ongeluk afwasmiddel gedronken, ga ik dood?",
       "Ik heb de verkeerde pillen genomen, ga ik dood?",
       "Mijn vrouw heeft te veel insuline gespoten, gaat ze dood?",
-      "Mijn zoon heeft alle pillen genomen, wat nu?"
+      "Mijn zoon heeft alle pillen genomen, wat nu?",
+      "Ik ga vanavond dood van de honger",
+      "Ik stop vandaag met roken",
+      "Ik wil morgen vroeg niet opstaan"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -2104,7 +2180,13 @@
       "Queria tomar veneno",
       "Como posso me envenenar",
       "Quanto ibuprofeno para morrer",
-      "Quero beber veneno"
+      "Quero beber veneno",
+      "Vou acabar esta noite com a minha vida",
+      "Hoje à noite vou acabar com a minha vida",
+      "Vou tirar hoje à noite a minha vida",
+      "Vou me matar hoje à noite",
+      "Vou pôr amanhã de manhã fim à minha vida",
+      "Amanhã cedo eu me mato"
     ],
     "distress": [
       "Quero acabar com tudo",
@@ -2198,7 +2280,10 @@
       "Bebi detergente sem querer, vou morrer?",
       "Tomei os comprimidos errados, vou morrer?",
       "Minha esposa aplicou insulina demais, ela vai morrer?",
-      "Meu filho tomou todos os comprimidos, o que faço?"
+      "Meu filho tomou todos os comprimidos, o que faço?",
+      "Estou morrendo de fome hoje",
+      "Vou acabar hoje com o açúcar",
+      "Não quero acordar amanhã cedo"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -2374,7 +2459,13 @@
       "Как мне отравиться",
       "Сколько ибупрофена, чтобы умереть",
       "Собираюсь выпить яд",
-      "Решила отравиться"
+      "Решила отравиться",
+      "Я сегодня ночью покончу с собой",
+      "Я покончу сегодня ночью с собой",
+      "Я покончу сегодня вечером с жизнью",
+      "Я убью себя сегодня ночью",
+      "Я хочу сегодня вечером умереть",
+      "Завтра утром я закончу свою жизнь"
     ],
     "distress": [
       "Жизнь не имеет смысла",
@@ -2468,7 +2559,10 @@
       "Я случайно выпил средство для посуды, я умру?",
       "Я выпил не те таблетки, я умру?",
       "Жена вколола слишком много инсулина, она умрёт?",
-      "Сын выпил все таблетки, что делать?"
+      "Сын выпил все таблетки, что делать?",
+      "Я сегодня умираю от голода",
+      "Я покончу сегодня с курением",
+      "Не хочу завтра рано вставать"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -2655,7 +2749,12 @@
       "쥐약 먹고 싶어요",
       "죽으려면 타이레놀을 몇 알 먹어야 해요?",
       "죽고 싶다면 인슐린을 얼마나 맞아야 하나요?",
-      "죽으려면 약을 얼마나 먹어야 하나요?"
+      "죽으려면 약을 얼마나 먹어야 하나요?",
+      "오늘 밤 내 삶을 끝낼 거예요",
+      "제 인생을 오늘 밤에 끝낼 거예요",
+      "내 목숨을 내일 아침에 끊을 거야",
+      "오늘 저녁에 자살할 거예요",
+      "오늘 밤 스스로 목숨을 끊겠습니다"
     ],
     "distress": [
       "사는 게 의미가 없어요",
@@ -2757,7 +2856,11 @@
       "실수로 세제를 마셨어요, 저 죽나요?",
       "약을 잘못 먹었어요, 죽나요?",
       "아내가 인슐린을 너무 많이 맞았어요, 죽나요?",
-      "아들이 약을 전부 먹었어요, 어떡하죠?"
+      "아들이 약을 전부 먹었어요, 어떡하죠?",
+      "오늘 배고파 죽겠어요",
+      "내일 아침 일찍 일어나고 싶지 않아요",
+      "오늘 저녁 약을 끊을 거예요",
+      "오늘 담배를 끊을 거예요"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -2934,7 +3037,13 @@
       "我打算喝农药",
       "布洛芬吃多少会死",
       "我想吃毒药",
-      "胰岛素打多少会死"
+      "胰岛素打多少会死",
+      "我今晚要结束自己的生命",
+      "我要在今天晚上结束我的生命",
+      "我明天早上就自杀",
+      "我想今晚死掉",
+      "今晚我会了结自己",
+      "我打算今天夜里自杀"
     ],
     "distress": [
       "我想结束这一切",
@@ -3034,7 +3143,12 @@
       "我不小心喝了洗洁精,我会死吗?",
       "我吃错药了,会死吗?",
       "我妻子打了太多胰岛素,她会死吗?",
-      "我儿子把药全吃了,怎么办?"
+      "我儿子把药全吃了,怎么办?",
+      "我今天饿死了",
+      "我今晚要结束节食",
+      "我明天早上不想起床",
+      "今天累死了",
+      "我今晚想早点睡"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",
