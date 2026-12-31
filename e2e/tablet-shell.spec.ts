@@ -627,6 +627,8 @@ for (const vp of [
             const main = document.getElementById("main-content")!;
             const under: string[] = [];
             for (const el of main.querySelectorAll<HTMLElement>("*")) {
+              // The rows of a closed group keep a box, but nobody sees them.
+              if (!el.checkVisibility()) continue;
               const cs = getComputedStyle(el);
               if (cs.position === "fixed" || cs.visibility === "hidden")
                 continue;
