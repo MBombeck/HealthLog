@@ -14633,9 +14633,7 @@
       "since": "sinds {date}",
       "range": "{from} tot {to}",
       "mean": "Ø {values}",
-      "week": "Week van {date}",
-      "hintClick": "Klik op een tijdstip om het hier te zien",
-      "hintTap": "Tik op een tijdstip om het hier te zien"
+      "week": "Week van {date}"
     },
     "chronicle": {
       "months": "Maanden",
@@ -14706,7 +14704,33 @@
       "daysOther": "gemiddelde van {count} dagen"
     },
     "pregnancyWeek": "zwangerschapsweek {week}",
-    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen."
+    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen.",
+    "compare": {
+      "open": "Ervoor en erna",
+      "openFor": "Ervoor en erna: {name}",
+      "close": "Vergelijking sluiten",
+      "from": "vanaf {date}",
+      "span": "Gemiddelde: {before} en {after}",
+      "average": "Gemiddelde",
+      "before": "4 weken ervoor",
+      "after": "4 weken erna",
+      "afterUntil": "erna, tot en met {date}",
+      "same": "ongeveer gelijk",
+      "tooFewAll": "Te weinig meetdagen",
+      "tooFew": "Te weinig meetdagen ({before} ervoor, {after} erna)",
+      "alongside": "In dezelfde weken",
+      "legend": "Gemiddelde ervoor en erna",
+      "daysOf": "{days} van {total, plural, one {# dag} other {# dagen}}",
+      "tooFewUntil": "Te weinig meetdagen ({before} ervoor, {after} erna, tot en met {date})"
+    },
+    "direction": {
+      "up": "gestegen in de getoonde periode",
+      "down": "gedaald in de getoonde periode",
+      "legend": "Duidelijk gestegen of gedaald in de getoonde periode"
+    },
+    "usualRange": "Je gebruikelijke bereik: {lo} tot {hi}",
+    "usualRangeThen": "Je gebruikelijke bereik toen: {lo} tot {hi}",
+    "usualRangeThenOther": "Gebruikelijk bereik toen: {lo} tot {hi}"
   },
   "lifeEvents": {
     "title": "Levensgebeurtenis",

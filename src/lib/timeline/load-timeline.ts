@@ -58,6 +58,8 @@ import {
   loadAvailableSymptoms,
   loadSymptomSeries,
 } from "@/lib/timeline/symptom-series";
+import { loadDirections, withDirections } from "@/lib/timeline/directions";
+import { visibleSeriesKeys } from "@/lib/timeline/visible-series";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import {
   EVENT_MEASUREMENT_TYPES,
@@ -316,14 +318,7 @@ export async function loadTimeline(args: {
     standing.push(...reads[i].standing);
   });
 
-  const seriesKeys = args.seriesKeys.filter((key) =>
-    isTimelineRecordKey(key)
-      ? false
-      : key === MOOD_SERIES_KEY
-        ? access.modules.mood !== false && access.domainVisible("mind")
-        : measurementsVisible &&
-          measurementTypeVisible(key as MeasurementType, access.modules),
-  );
+  const seriesKeys = visibleSeriesKeys(args.seriesKeys, access);
   const priorityJson = measurementsVisible
     ? await loadUserSourcePriority(recordId)
     : null;
@@ -342,6 +337,7 @@ export async function loadTimeline(args: {
     availableSymptoms,
     customMetricSeries,
     availableCustomMetrics,
+    directions,
   ] = await Promise.all([
     loadTimelineSeries({
       userId: recordId,
@@ -387,6 +383,15 @@ export async function loadTimeline(args: {
       access,
     }),
     loadAvailableCustomMetrics({ recordId, access }),
+    loadDirections({
+      recordId,
+      keys: args.seriesKeys,
+      from,
+      to,
+      today,
+      tz,
+      access,
+    }),
   ]);
 
   return {
@@ -398,13 +403,13 @@ export async function loadTimeline(args: {
     // #1809 — the first day of the weeks the series fold into, so a client
     // draws, selects and tabulates the same weeks.
     weekStart: await loadUserWeekStart(recordId),
-    series,
+    series: withDirections(series, directions),
     availableSeries,
     labSeries,
     availableLabs,
-    symptomSeries,
+    symptomSeries: withDirections(symptomSeries, directions),
     availableSymptoms,
-    customMetricSeries,
+    customMetricSeries: withDirections(customMetricSeries, directions),
     availableCustomMetrics,
     // One line per run of extremes, at its peak (`extremeRunPeaks`).
     notable: extremeRunPeaks(notable).map(({ date, kind }) => ({ date, kind })),

@@ -15,8 +15,9 @@
  * person's own entry and that is where it is changed.
  */
 import { useState } from "react";
-import { ChevronDown, Flag, Sparkles } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Flag, Sparkles } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { TimelineResponse } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
@@ -31,6 +32,7 @@ import {
   type ChronicleGrouping,
   type ChronicleRails,
 } from "./chronicle-model";
+import { compareName, isComparable, type CompareTarget } from "./compare-model";
 import { useItemWords } from "./item-words";
 import { ChronicleLabReadings } from "./lab-lines";
 import { TIMELINE_CHRONICLE_NOTABLE_KEY } from "./label-keys";
@@ -166,6 +168,82 @@ function headerMeans(
   );
 }
 
+/** What runs without a start that matters, once above the list. */
+function StandingBlock({ timeline }: { timeline: TimelineResponse }) {
+  const { t, tCount } = useTranslations();
+  const words = useItemWords();
+  const [standingOpen, setStandingOpen] = useState(true);
+  const chips = standingChips(timeline, (item) => words(item).label);
+  if (chips.length === 0) return null;
+  return (
+    <Card density="compact" data-slot="timeline-standing">
+      <button
+        type="button"
+        aria-expanded={standingOpen}
+        aria-controls="timeline-standing-chips"
+        onClick={() => setStandingOpen((v) => !v)}
+        className="focus-visible:ring-ring/50 flex min-h-11 items-center justify-between rounded-md px-4 text-left outline-none focus-visible:ring-2"
+      >
+        <span className="text-muted-foreground text-xs font-medium">
+          {t("timeline.standing")}
+        </span>
+        <ChevronDown
+          className={cn(
+            "text-muted-foreground size-4 motion-safe:transition-transform",
+            standingOpen && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
+      </button>
+      {standingOpen && (
+        <ul
+          id="timeline-standing-chips"
+          className="flex flex-wrap gap-1.5 px-4"
+        >
+          {chips.map((chip) => (
+            <li
+              key={`${chip.lane}-${chip.id}`}
+              className="bg-muted text-foreground text-2xs inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"
+            >
+              <span
+                className="size-1.5 shrink-0 rounded-full"
+                style={laneDotStyle(chip.lane)}
+                aria-hidden="true"
+              />
+              {chip.count > 1
+                ? tCount("timeline.standingAllergies", chip.count)
+                : chip.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Opens the comparison for the entry a row names, at the row's end. */
+function CompareRowButton({
+  name,
+  onClick,
+}: {
+  name: string;
+  onClick: () => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      className="text-muted-foreground shrink-0 justify-end"
+      aria-label={t("timeline.compare.openFor", { name })}
+      onClick={onClick}
+      data-slot="timeline-compare-open"
+    >
+      <ArrowLeftRight className="size-4" aria-hidden="true" />
+    </Button>
+  );
+}
+
 export function TimelineChronicle({
   timeline,
   today,
@@ -176,6 +254,7 @@ export function TimelineChronicle({
   seriesFormat,
   onOpenDay,
   onEditLifeEvent,
+  onCompare,
 }: {
   timeline: TimelineResponse;
   today: string;
@@ -189,12 +268,12 @@ export function TimelineChronicle({
   seriesFormat: SeriesValueFormat;
   onOpenDay: (date: string) => void;
   onEditLifeEvent: ((id: string) => void) | null;
+  /** Opens the comparison before and after an entry. */
+  onCompare: (target: CompareTarget) => void;
 }) {
   const { t, tCount, locale } = useTranslations();
   const words = useItemWords();
   const intl = resolveIntlLocale(locale);
-  const [standingOpen, setStandingOpen] = useState(true);
-  const chips = standingChips(timeline, (item) => words(item).label);
   const rows = buildChronicle(timeline, today, grouping);
   const means = headerMeans(timeline, grouping, rows);
 
@@ -216,50 +295,7 @@ export function TimelineChronicle({
 
   return (
     <div className="space-y-4" data-slot="timeline-chronicle">
-      {chips.length > 0 && (
-        <Card density="compact" data-slot="timeline-standing">
-          <button
-            type="button"
-            aria-expanded={standingOpen}
-            aria-controls="timeline-standing-chips"
-            onClick={() => setStandingOpen((v) => !v)}
-            className="focus-visible:ring-ring/50 flex min-h-11 items-center justify-between rounded-md px-4 text-left outline-none focus-visible:ring-2"
-          >
-            <span className="text-muted-foreground text-xs font-medium">
-              {t("timeline.standing")}
-            </span>
-            <ChevronDown
-              className={cn(
-                "text-muted-foreground size-4 motion-safe:transition-transform",
-                standingOpen && "rotate-180",
-              )}
-              aria-hidden="true"
-            />
-          </button>
-          {standingOpen && (
-            <ul
-              id="timeline-standing-chips"
-              className="flex flex-wrap gap-1.5 px-4"
-            >
-              {chips.map((chip) => (
-                <li
-                  key={`${chip.lane}-${chip.id}`}
-                  className="bg-muted text-foreground text-2xs inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"
-                >
-                  <span
-                    className="size-1.5 shrink-0 rounded-full"
-                    style={laneDotStyle(chip.lane)}
-                    aria-hidden="true"
-                  />
-                  {chip.count > 1
-                    ? tCount("timeline.standingAllergies", chip.count)
-                    : chip.label}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
+      <StandingBlock timeline={timeline} />
 
       <ol className="relative" aria-label={t("timeline.table.caption")}>
         {rows.map((row) => {
@@ -382,6 +418,7 @@ export function TimelineChronicle({
           return (
             <li
               key={key}
+              className="flex items-center"
               data-slot="timeline-chronicle-row"
               data-date={entry.date}
             >
@@ -399,6 +436,14 @@ export function TimelineChronicle({
               ) : (
                 <div className={rowClass}>{body}</div>
               )}
+              {entry.kind === "item" &&
+                entry.role !== "end" &&
+                isComparable(timeline.lanes, entry, today) && (
+                  <CompareRowButton
+                    name={compareName(words(entry.item))}
+                    onClick={() => onCompare(entry)}
+                  />
+                )}
             </li>
           );
         })}

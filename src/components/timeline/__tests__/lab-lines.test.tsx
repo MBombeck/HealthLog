@@ -348,6 +348,7 @@ describe("the lab readings written out", () => {
       <WithFormat
         build={(format) => (
           <TimelineChronicle
+            onCompare={() => {}}
             timeline={timeline}
             today={TODAY}
             grouping="month"

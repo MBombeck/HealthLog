@@ -22,7 +22,8 @@ import { SelectionBar, bucketTitle } from "../selection-bar";
 import { assignSeriesColors } from "../series-colors";
 import type { SeriesValueFormat } from "../series-format";
 import { MeanPartsLine } from "../mean-parts-line";
-import { SeriesLines, SeriesNameLinks, TimelineChart } from "../timeline-chart";
+import { SeriesNameLinks, TimelineChart } from "../timeline-chart";
+import { SeriesLines } from "../series-lines";
 import { SeriesPointTips, releaseCard, tipLeft } from "../series-point-tips";
 import { TimelineChronicle } from "../timeline-chronicle";
 import { layoutTimeline } from "../timeline-geometry";
@@ -163,6 +164,7 @@ describe("chronicle", () => {
       <WithFormat
         build={(format) => (
           <TimelineChronicle
+            onCompare={() => {}}
             timeline={eventsOnly}
             today={TODAY}
             grouping="month"
@@ -190,6 +192,7 @@ describe("chronicle", () => {
       <WithFormat
         build={(format) => (
           <TimelineChronicle
+            onCompare={() => {}}
             timeline={fullTimeline()}
             today={TODAY}
             grouping="month"
@@ -220,6 +223,7 @@ describe("chronicle", () => {
         <WithFormat
           build={(format) => (
             <TimelineChronicle
+              onCompare={() => {}}
               timeline={fullTimeline()}
               today={TODAY}
               grouping="month"
@@ -246,6 +250,7 @@ describe("chronicle", () => {
       <WithFormat
         build={(format) => (
           <TimelineChronicle
+            onCompare={() => {}}
             timeline={fullTimeline()}
             today={TODAY}
             grouping="month"
@@ -269,6 +274,7 @@ describe("chronicle", () => {
       <WithFormat
         build={(format) => (
           <TimelineChronicle
+            onCompare={() => {}}
             timeline={{
               ...fullTimeline(),
               bucket: "month",
@@ -309,6 +315,7 @@ describe("chronicle", () => {
       <WithFormat
         build={(format) => (
           <TimelineChronicle
+            onCompare={() => {}}
             timeline={timeline}
             today={TODAY}
             grouping="month"
@@ -335,14 +342,13 @@ const LABELS: Record<string, string> = {
 const seriesLabel = (key: string) => LABELS[key] ?? key;
 
 /** The selection bar with the real value format. */
-const bar = (selected: string, timeline = fullTimeline(), showHint = false) =>
+const bar = (selected: string, timeline = fullTimeline()) =>
   render(
     <WithFormat
       build={(format) => (
         <SelectionBar
           timeline={timeline}
           selected={selected}
-          showHint={showHint}
           today={TODAY}
           seriesLabel={seriesLabel}
           seriesColor={seriesColor}
@@ -471,16 +477,6 @@ describe("selection bar head and hint", () => {
     expect(text(bar("2026-05-10"))).toContain(
       "Keine Einträge in diesem Zeitraum",
     );
-  });
-
-  it("says how to pick a day only until one is picked", () => {
-    expect(bar("2026-01-03", fullTimeline(), true)).toContain(
-      'data-slot="timeline-selection-hint"',
-    );
-    expect(text(bar("2026-01-03", fullTimeline(), true))).toContain(
-      "Klicke auf einen Zeitpunkt, um ihn hier zu sehen",
-    );
-    expect(bar("2026-01-03")).not.toContain("timeline-selection-hint");
   });
 
   it("reads sleep as a duration, not as minutes", () => {

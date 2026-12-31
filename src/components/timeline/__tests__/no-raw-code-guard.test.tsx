@@ -384,6 +384,7 @@ describe.each<Locale>(["de", "en"])("the timeline in %s", (locale) => {
         <WithFormat
           build={(format) => (
             <TimelineChronicle
+              onCompare={() => {}}
               timeline={everyKind()}
               today={TODAY}
               grouping="month"

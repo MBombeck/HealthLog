@@ -14633,9 +14633,7 @@
       "since": "seit {date}",
       "range": "{from} bis {to}",
       "mean": "Ø {values}",
-      "week": "Woche vom {date}",
-      "hintClick": "Klicke auf einen Zeitpunkt, um ihn hier zu sehen",
-      "hintTap": "Tippe auf einen Zeitpunkt, um ihn hier zu sehen"
+      "week": "Woche vom {date}"
     },
     "chronicle": {
       "months": "Monate",
@@ -14706,7 +14704,33 @@
       "daysOther": "Schnitt aus {count} Tagen"
     },
     "pregnancyWeek": "Schwangerschaftswoche {week}",
-    "metricsFull": "Bis zu {max, plural, one {# Metrik} other {# Metriken}} gleichzeitig. Entferne eine, um eine andere hinzuzufügen."
+    "metricsFull": "Bis zu {max, plural, one {# Metrik} other {# Metriken}} gleichzeitig. Entferne eine, um eine andere hinzuzufügen.",
+    "compare": {
+      "open": "Davor und danach",
+      "openFor": "Davor und danach: {name}",
+      "close": "Vergleich schließen",
+      "from": "ab {date}",
+      "span": "Durchschnitt: {before} und {after}",
+      "average": "Durchschnitt",
+      "before": "4 Wochen davor",
+      "after": "4 Wochen danach",
+      "afterUntil": "danach bis {date}",
+      "same": "etwa gleich",
+      "tooFewAll": "Zu wenige Messtage",
+      "tooFew": "Zu wenige Messtage ({before} davor, {after} danach)",
+      "alongside": "Im selben Zeitraum",
+      "legend": "Durchschnitt davor und danach",
+      "daysOf": "{days} von {total, plural, one {# Tag} other {# Tagen}}",
+      "tooFewUntil": "Zu wenige Messtage ({before} davor, {after} danach bis {date})"
+    },
+    "direction": {
+      "up": "im gezeigten Zeitraum gestiegen",
+      "down": "im gezeigten Zeitraum gefallen",
+      "legend": "Im gezeigten Zeitraum deutlich gestiegen oder gefallen"
+    },
+    "usualRange": "Dein üblicher Bereich: {lo} bis {hi}",
+    "usualRangeThen": "Dein üblicher Bereich damals: {lo} bis {hi}",
+    "usualRangeThenOther": "Damals üblicher Bereich: {lo} bis {hi}"
   },
   "lifeEvents": {
     "title": "Lebensereignis",

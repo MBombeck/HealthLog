@@ -7,9 +7,9 @@ import type { TimelineZoom } from "@/lib/day/contract";
 import { type IsoWeekday, weekStartOfDateKey } from "@/lib/week-start";
 
 import { dayKey, dayNumber, monthsBetween } from "./timeline-dates";
+import { estimateTextWidth } from "./label-text";
 import {
   LineOccupancy,
-  estimateTextWidth,
   type Scale,
   type TimeWindow,
 } from "./timeline-geometry";

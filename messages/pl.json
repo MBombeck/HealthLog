@@ -14633,9 +14633,7 @@
       "since": "od {date}",
       "range": "od {from} do {to}",
       "mean": "Ø {values}",
-      "week": "Tydzień od {date}",
-      "hintClick": "Kliknij punkt w czasie, aby zobaczyć go tutaj",
-      "hintTap": "Dotknij punktu w czasie, aby zobaczyć go tutaj"
+      "week": "Tydzień od {date}"
     },
     "chronicle": {
       "months": "Miesiące",
@@ -14706,7 +14704,33 @@
       "daysOther": "średnia z {count} dni"
     },
     "pregnancyWeek": "tydzień ciąży {week}",
-    "metricsFull": "Naraz można pokazać do {max, plural, one {# metryki} few {# metryk} many {# metryk} other {# metryki}}. Usuń jedną, aby dodać inną."
+    "metricsFull": "Naraz można pokazać do {max, plural, one {# metryki} few {# metryk} many {# metryk} other {# metryki}}. Usuń jedną, aby dodać inną.",
+    "compare": {
+      "open": "Przed i po",
+      "openFor": "Przed i po: {name}",
+      "close": "Zamknij porównanie",
+      "from": "od {date}",
+      "span": "Średnia: {before} i {after}",
+      "average": "Średnia",
+      "before": "4 tygodnie przed",
+      "after": "4 tygodnie po",
+      "afterUntil": "po, do {date}",
+      "same": "podobnie",
+      "tooFewAll": "Za mało dni z pomiarem",
+      "tooFew": "Za mało dni z pomiarem (przed: {before}, po: {after})",
+      "alongside": "W tych samych tygodniach",
+      "legend": "Średnia przed i po",
+      "daysOf": "{days} z {total, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
+      "tooFewUntil": "Za mało dni z pomiarem (przed: {before}, po: {after}, do {date})"
+    },
+    "direction": {
+      "up": "wzrost w pokazanym okresie",
+      "down": "spadek w pokazanym okresie",
+      "legend": "Wyraźny wzrost lub spadek w pokazanym okresie"
+    },
+    "usualRange": "Twój zwykły zakres: od {lo} do {hi}",
+    "usualRangeThen": "Twój ówczesny zwykły zakres: od {lo} do {hi}",
+    "usualRangeThenOther": "Ówczesny zwykły zakres: od {lo} do {hi}"
   },
   "lifeEvents": {
     "title": "Wydarzenie życiowe",

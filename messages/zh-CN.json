@@ -14633,9 +14633,7 @@
       "since": "自 {date} 起",
       "range": "{from} 至 {to}",
       "mean": "Ø {values}",
-      "week": "{date} 所在周",
-      "hintClick": "点击时间上的某一点，即可在此查看",
-      "hintTap": "轻触时间上的某一点，即可在此查看"
+      "week": "{date} 所在周"
     },
     "chronicle": {
       "months": "按月",
@@ -14706,7 +14704,33 @@
       "daysOther": "{count}天的均值"
     },
     "pregnancyWeek": "妊娠第 {week}周",
-    "metricsFull": "一次最多 {max, plural, other {#个指标}}。移除一个才能添加另一个。"
+    "metricsFull": "一次最多 {max, plural, other {#个指标}}。移除一个才能添加另一个。",
+    "compare": {
+      "open": "前后对比",
+      "openFor": "前后对比：{name}",
+      "close": "关闭对比",
+      "from": "{date}起",
+      "span": "平均值：{before}和{after}",
+      "average": "平均值",
+      "before": "之前4周",
+      "after": "之后4周",
+      "afterUntil": "之后，至{date}",
+      "same": "基本相同",
+      "tooFewAll": "测量天数太少",
+      "tooFew": "测量天数太少（之前{before}天，之后{after}天）",
+      "alongside": "同一时期",
+      "legend": "前后平均值",
+      "daysOf": "{total, plural, other {#天}}中有{days}天",
+      "tooFewUntil": "测量天数太少（之前{before}天，之后{after}天，至{date}）"
+    },
+    "direction": {
+      "up": "在所示时间段内上升",
+      "down": "在所示时间段内下降",
+      "legend": "在所示时间段内明显上升或下降"
+    },
+    "usualRange": "你的常规范围：{lo}至{hi}",
+    "usualRangeThen": "你当时的常规范围：{lo}至{hi}",
+    "usualRangeThenOther": "当时的常规范围：{lo}至{hi}"
   },
   "lifeEvents": {
     "title": "生活事件",
