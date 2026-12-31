@@ -216,8 +216,6 @@ export function ManagedProfileRow({
         open={open}
         onOpenChange={setOpen}
         title={title[panel]}
-        // The edit form starts filled and says for itself; the others start
-        // empty, and a handover link nobody copied counts as input.
         dirty={panel === "edit" ? dirty : sheetBodyHasUnsavedInput}
         footer={
           panel === "edit" || panel === "handover" ? (
