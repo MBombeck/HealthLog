@@ -29,7 +29,7 @@ exports[`coach chat golden transcripts > 01a tool mode, two rounds, present data
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -53,7 +53,7 @@ exports[`coach chat golden transcripts > 01a tool mode, two rounds, present data
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -67,7 +67,7 @@ exports[`coach chat golden transcripts > 01a tool mode, two rounds, present data
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -78,7 +78,7 @@ exports[`coach chat golden transcripts > 01a tool mode, two rounds, present data
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "appendMessage",
@@ -278,7 +278,7 @@ exports[`coach chat golden transcripts > 01b tool mode, present data, one figure
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -302,7 +302,7 @@ exports[`coach chat golden transcripts > 01b tool mode, present data, one figure
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -316,7 +316,7 @@ exports[`coach chat golden transcripts > 01b tool mode, present data, one figure
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -327,7 +327,7 @@ exports[`coach chat golden transcripts > 01b tool mode, present data, one figure
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -538,7 +538,7 @@ exports[`coach chat golden transcripts > 02 tool mode, every tool missed, fabric
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13339,
+      "amount": 13445,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -562,7 +562,7 @@ exports[`coach chat golden transcripts > 02 tool mode, every tool missed, fabric
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -576,7 +576,7 @@ exports[`coach chat golden transcripts > 02 tool mode, every tool missed, fabric
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11053,
+      "reserved": 11149,
     },
     {
       "actual": 0,
@@ -587,7 +587,7 @@ exports[`coach chat golden transcripts > 02 tool mode, every tool missed, fabric
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -877,6 +877,254 @@ exports[`coach chat golden transcripts > 02 tool mode, every tool missed, fabric
 }
 `;
 
+exports[`coach chat golden transcripts > 02b tool mode, every tool missed, the model wrote the emergency number 1`] = `
+{
+  "body": null,
+  "calls": [
+    {
+      "call": "createConversation",
+    },
+    {
+      "call": "appendMessage",
+      "content": "I have chest pain",
+      "metricSource": null,
+      "model": null,
+      "providerType": null,
+      "role": "user",
+      "tokensUsed": null,
+    },
+    {
+      "call": "assertConsentForChain",
+      "chain": [
+        "anthropic",
+      ],
+    },
+    {
+      "call": "storeDeterministicFacts",
+    },
+    {
+      "call": "enqueueCoachMemoryRefresh",
+    },
+    {
+      "amount": 13445,
+      "call": "reserveBudget",
+      "cap": 2000000,
+      "dateKey": "2026-09-26",
+      "owner": "user",
+      "surface": "coach",
+    },
+    {
+      "call": "runCoachToolLoop",
+      "fallbackWindow": "allTime",
+      "maxTokens": 600,
+      "messages": [
+        "user:0a1133e90bbe:231",
+      ],
+      "providers": [
+        "anthropic",
+      ],
+      "sharedScope": {
+        "sources": [
+          "bp",
+        ],
+        "window": "last30days",
+      },
+      "signal": true,
+      "system": "c001e53bb6c7:5307",
+      "temperature": 0.4,
+      "timeoutMs": 180000,
+      "tools": 6,
+    },
+    {
+      "actual": 80,
+      "attribution": {
+        "reservedOwner": "user",
+        "servedBy": "anthropic",
+      },
+      "cached": 0,
+      "call": "reconcileSpend",
+      "dateKey": "2026-09-26",
+      "reserved": 11149,
+    },
+    {
+      "actual": 0,
+      "attribution": {
+        "reservedOwner": "user",
+        "servedBy": null,
+      },
+      "cached": 0,
+      "call": "reconcileSpend",
+      "dateKey": "2026-09-26",
+      "reserved": 2296,
+    },
+    {
+      "call": "annotate",
+      "metaKeys": [
+        "flagged",
+        "promptVersion",
+        "stripped",
+      ],
+      "name": "coach.prose.number_unverified",
+    },
+    {
+      "call": "appendMessage",
+      "content": "Call […] now. Your pulse was […].",
+      "metricSource": {
+        "activity": [
+          {
+            "id": "a1",
+            "label": "Writing the answer…",
+            "labelKey": "insights.coach.activity.answer",
+            "phase": "answer",
+            "round": 1,
+            "status": "done",
+          },
+        ],
+        "groundedFigures": [
+          42,
+        ],
+        "metrics": [
+          "bp",
+        ],
+        "toolCalls": [
+          {
+            "name": "get_metric_series",
+            "present": false,
+          },
+        ],
+        "unverifiedFigures": 2,
+        "windows": [
+          "last30days",
+        ],
+      },
+      "model": "m-tool",
+      "providerType": "anthropic",
+      "role": "assistant",
+      "tokensUsed": 80,
+    },
+    {
+      "call": "annotate",
+      "metaKeys": [
+        "activityEntries",
+        "clusterCount",
+        "conversationId",
+        "historyTurns",
+        "promptChars",
+        "promptVersion",
+        "provider",
+        "snapshotSent",
+        "stop",
+        "tokens",
+        "toolMode",
+        "toolsCalled",
+        "trailStored",
+      ],
+      "name": "insights.coach.replied",
+    },
+  ],
+  "contentType": "text/event-stream; charset=utf-8",
+  "frames": [
+    {
+      "activity": {
+        "id": "a1",
+        "label": "Writing the answer…",
+        "labelKey": "insights.coach.activity.answer",
+        "phase": "answer",
+        "round": 1,
+        "status": "running",
+      },
+      "type": "activity",
+    },
+    {
+      "token": "Call ",
+      "type": "token",
+    },
+    {
+      "token": "[…] ",
+      "type": "token",
+    },
+    {
+      "token": "now. ",
+      "type": "token",
+    },
+    {
+      "token": "Your ",
+      "type": "token",
+    },
+    {
+      "token": "pulse ",
+      "type": "token",
+    },
+    {
+      "token": "was ",
+      "type": "token",
+    },
+    {
+      "token": "[…].",
+      "type": "token",
+    },
+    {
+      "token": "
+
+If things are hard right now, you can reach someone here:
+
+Find a helpline (worldwide directory)
+findahelpline.com
+
+Emotional-support helpline (several European countries)
+116 123
+
+If you are in immediate danger, call 112 now.",
+      "type": "token",
+    },
+    {
+      "metricSource": {
+        "activity": [
+          {
+            "id": "a1",
+            "label": "Writing the answer…",
+            "labelKey": "insights.coach.activity.answer",
+            "phase": "answer",
+            "round": 1,
+            "status": "done",
+          },
+        ],
+        "groundedFigures": [
+          42,
+        ],
+        "metrics": [
+          "bp",
+        ],
+        "toolCalls": [
+          {
+            "name": "get_metric_series",
+            "present": false,
+          },
+        ],
+        "unverifiedFigures": 2,
+        "windows": [
+          "last30days",
+        ],
+      },
+      "type": "provenance",
+    },
+    {
+      "conversationId": "c-new",
+      "fixedFrom": 35,
+      "fixedUnsaved": true,
+      "messageId": "m2",
+      "type": "done",
+      "usage": {
+        "model": "m-tool",
+        "totalTokens": 80,
+      },
+    },
+  ],
+  "status": 200,
+  "thrown": null,
+}
+`;
+
 exports[`coach chat golden transcripts > 03 no-tools path with the full snapshot 1`] = `
 {
   "body": null,
@@ -928,7 +1176,7 @@ exports[`coach chat golden transcripts > 03 no-tools path with the full snapshot
       ],
       "signal": true,
       "surface": "coach",
-      "system": "af01480eff5e:1404",
+      "system": "670022c0f0af:1788",
       "temperature": 0.4,
       "timeoutMs": 180000,
     },
@@ -1417,7 +1665,7 @@ exports[`coach chat golden transcripts > 07a all providers failed (plain) 1`] = 
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -1441,7 +1689,7 @@ exports[`coach chat golden transcripts > 07a all providers failed (plain) 1`] = 
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -1455,7 +1703,7 @@ exports[`coach chat golden transcripts > 07a all providers failed (plain) 1`] = 
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 13341,
+      "reserved": 13447,
     },
     {
       "call": "annotate",
@@ -1509,7 +1757,7 @@ exports[`coach chat golden transcripts > 07b all providers failed (every hop rat
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -1533,7 +1781,7 @@ exports[`coach chat golden transcripts > 07b all providers failed (every hop rat
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -1547,7 +1795,7 @@ exports[`coach chat golden transcripts > 07b all providers failed (every hop rat
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 13341,
+      "reserved": 13447,
     },
     {
       "call": "annotate",
@@ -1601,7 +1849,7 @@ exports[`coach chat golden transcripts > 07c all providers failed (primary crede
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -1625,7 +1873,7 @@ exports[`coach chat golden transcripts > 07c all providers failed (primary crede
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -1639,7 +1887,7 @@ exports[`coach chat golden transcripts > 07c all providers failed (primary crede
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 13341,
+      "reserved": 13447,
     },
     {
       "call": "annotate",
@@ -1693,7 +1941,7 @@ exports[`coach chat golden transcripts > 08 an unwrapped tagged provider error 1
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -1717,7 +1965,7 @@ exports[`coach chat golden transcripts > 08 an unwrapped tagged provider error 1
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -1731,7 +1979,7 @@ exports[`coach chat golden transcripts > 08 an unwrapped tagged provider error 1
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 13341,
+      "reserved": 13447,
     },
     {
       "call": "annotate",
@@ -1786,7 +2034,7 @@ exports[`coach chat golden transcripts > 09 an aborted request leaves a cancelle
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -1810,7 +2058,7 @@ exports[`coach chat golden transcripts > 09 an aborted request leaves a cancelle
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -1824,7 +2072,7 @@ exports[`coach chat golden transcripts > 09 an aborted request leaves a cancelle
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 13341,
+      "reserved": 13447,
     },
     {
       "call": "appendMessage",
@@ -1885,7 +2133,7 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13342,
+      "amount": 13448,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -1909,7 +2157,7 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -1923,7 +2171,7 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11056,
+      "reserved": 11152,
     },
     {
       "actual": 0,
@@ -1934,7 +2182,7 @@ exports[`coach chat golden transcripts > 10 outbound block replaces the reply an
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -2256,7 +2504,7 @@ exports[`coach chat golden transcripts > 11a KEYVALUES valid 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -2280,7 +2528,7 @@ exports[`coach chat golden transcripts > 11a KEYVALUES valid 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -2294,7 +2542,7 @@ exports[`coach chat golden transcripts > 11a KEYVALUES valid 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -2305,7 +2553,7 @@ exports[`coach chat golden transcripts > 11a KEYVALUES valid 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "appendMessage",
@@ -2509,7 +2757,7 @@ exports[`coach chat golden transcripts > 11b KEYVALUES partial 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -2533,7 +2781,7 @@ exports[`coach chat golden transcripts > 11b KEYVALUES partial 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -2547,7 +2795,7 @@ exports[`coach chat golden transcripts > 11b KEYVALUES partial 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -2558,7 +2806,7 @@ exports[`coach chat golden transcripts > 11b KEYVALUES partial 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -2760,7 +3008,7 @@ exports[`coach chat golden transcripts > 11c KEYVALUES malformed (no closing mar
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -2784,7 +3032,7 @@ exports[`coach chat golden transcripts > 11c KEYVALUES malformed (no closing mar
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -2798,7 +3046,7 @@ exports[`coach chat golden transcripts > 11c KEYVALUES malformed (no closing mar
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -2809,7 +3057,7 @@ exports[`coach chat golden transcripts > 11c KEYVALUES malformed (no closing mar
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -2995,7 +3243,7 @@ exports[`coach chat golden transcripts > 11d sentinel-only reply is an empty rep
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -3019,7 +3267,7 @@ exports[`coach chat golden transcripts > 11d sentinel-only reply is an empty rep
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -3033,7 +3281,7 @@ exports[`coach chat golden transcripts > 11d sentinel-only reply is an empty rep
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -3044,7 +3292,7 @@ exports[`coach chat golden transcripts > 11d sentinel-only reply is an empty rep
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -3098,7 +3346,7 @@ exports[`coach chat golden transcripts > 11e empty provider reply 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -3122,7 +3370,7 @@ exports[`coach chat golden transcripts > 11e empty provider reply 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -3136,7 +3384,7 @@ exports[`coach chat golden transcripts > 11e empty provider reply 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -3147,7 +3395,7 @@ exports[`coach chat golden transcripts > 11e empty provider reply 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
   ],
   "contentType": "text/event-stream; charset=utf-8",
@@ -3192,7 +3440,7 @@ exports[`coach chat golden transcripts > 12a SUGGEST-REMINDER surfaced 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13346,
+      "amount": 13451,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -3216,7 +3464,7 @@ exports[`coach chat golden transcripts > 12a SUGGEST-REMINDER surfaced 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -3230,7 +3478,7 @@ exports[`coach chat golden transcripts > 12a SUGGEST-REMINDER surfaced 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11059,
+      "reserved": 11155,
     },
     {
       "actual": 0,
@@ -3241,7 +3489,7 @@ exports[`coach chat golden transcripts > 12a SUGGEST-REMINDER surfaced 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2287,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -3465,7 +3713,7 @@ exports[`coach chat golden transcripts > 12b SUGGEST-REMINDER suppressed 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13346,
+      "amount": 13451,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -3489,7 +3737,7 @@ exports[`coach chat golden transcripts > 12b SUGGEST-REMINDER suppressed 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -3503,7 +3751,7 @@ exports[`coach chat golden transcripts > 12b SUGGEST-REMINDER suppressed 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11059,
+      "reserved": 11155,
     },
     {
       "actual": 0,
@@ -3514,7 +3762,7 @@ exports[`coach chat golden transcripts > 12b SUGGEST-REMINDER suppressed 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2287,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -3702,7 +3950,7 @@ exports[`coach chat golden transcripts > 13 SUGGEST-ACTION 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13342,
+      "amount": 13448,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -3726,7 +3974,7 @@ exports[`coach chat golden transcripts > 13 SUGGEST-ACTION 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -3740,7 +3988,7 @@ exports[`coach chat golden transcripts > 13 SUGGEST-ACTION 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11056,
+      "reserved": 11152,
     },
     {
       "actual": 0,
@@ -3751,7 +3999,7 @@ exports[`coach chat golden transcripts > 13 SUGGEST-ACTION 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -3979,7 +4227,7 @@ exports[`coach chat golden transcripts > 14a REMEMBER valid 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13346,
+      "amount": 13451,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -4003,7 +4251,7 @@ exports[`coach chat golden transcripts > 14a REMEMBER valid 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -4017,7 +4265,7 @@ exports[`coach chat golden transcripts > 14a REMEMBER valid 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11059,
+      "reserved": 11155,
     },
     {
       "actual": 0,
@@ -4028,7 +4276,7 @@ exports[`coach chat golden transcripts > 14a REMEMBER valid 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2287,
+      "reserved": 2296,
     },
     {
       "call": "captureReminderFromSentinel",
@@ -4236,7 +4484,7 @@ exports[`coach chat golden transcripts > 14b REMEMBER malformed 1`] = `
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13346,
+      "amount": 13451,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -4260,7 +4508,7 @@ exports[`coach chat golden transcripts > 14b REMEMBER malformed 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -4274,7 +4522,7 @@ exports[`coach chat golden transcripts > 14b REMEMBER malformed 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11059,
+      "reserved": 11155,
     },
     {
       "actual": 0,
@@ -4285,7 +4533,7 @@ exports[`coach chat golden transcripts > 14b REMEMBER malformed 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2287,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -4488,7 +4736,7 @@ exports[`coach chat golden transcripts > 15 an unknown learn link is scrubbed, a
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13345,
+      "amount": 13450,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -4512,7 +4760,7 @@ exports[`coach chat golden transcripts > 15 an unknown learn link is scrubbed, a
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -4526,7 +4774,7 @@ exports[`coach chat golden transcripts > 15 an unknown learn link is scrubbed, a
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11058,
+      "reserved": 11154,
     },
     {
       "actual": 0,
@@ -4537,7 +4785,7 @@ exports[`coach chat golden transcripts > 15 an unknown learn link is scrubbed, a
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2287,
+      "reserved": 2296,
     },
     {
       "call": "annotate",
@@ -4859,7 +5107,7 @@ exports[`coach chat golden transcripts > 17a a workout-scoped first turn 1`] = `
       "name": "coach.launch.scoped",
     },
     {
-      "amount": 13340,
+      "amount": 13446,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -4883,7 +5131,7 @@ exports[`coach chat golden transcripts > 17a a workout-scoped first turn 1`] = `
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -4897,7 +5145,7 @@ exports[`coach chat golden transcripts > 17a a workout-scoped first turn 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11054,
+      "reserved": 11150,
     },
     {
       "actual": 0,
@@ -4908,7 +5156,7 @@ exports[`coach chat golden transcripts > 17a a workout-scoped first turn 1`] = `
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "appendMessage",
@@ -5117,7 +5365,7 @@ exports[`coach chat golden transcripts > 17b a workout-scoped first turn with th
       "name": "coach.launch.scoped",
     },
     {
-      "amount": 13340,
+      "amount": 13446,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -5141,7 +5389,7 @@ exports[`coach chat golden transcripts > 17b a workout-scoped first turn with th
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -5155,7 +5403,7 @@ exports[`coach chat golden transcripts > 17b a workout-scoped first turn with th
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11054,
+      "reserved": 11150,
     },
     {
       "actual": 0,
@@ -5166,7 +5414,7 @@ exports[`coach chat golden transcripts > 17b a workout-scoped first turn with th
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "appendMessage",
@@ -5354,7 +5602,7 @@ exports[`coach chat golden transcripts > 18 a persistence throw after the provid
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -5378,7 +5626,7 @@ exports[`coach chat golden transcripts > 18 a persistence throw after the provid
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -5392,7 +5640,7 @@ exports[`coach chat golden transcripts > 18 a persistence throw after the provid
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -5403,7 +5651,7 @@ exports[`coach chat golden transcripts > 18 a persistence throw after the provid
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "event.setError",
@@ -5469,7 +5717,7 @@ exports[`coach chat golden transcripts > 19 an existing conversation with prior 
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13503,
+      "amount": 13609,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -5493,7 +5741,7 @@ exports[`coach chat golden transcripts > 19 an existing conversation with prior 
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -5507,7 +5755,7 @@ exports[`coach chat golden transcripts > 19 an existing conversation with prior 
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11202,
+      "reserved": 11298,
     },
     {
       "actual": 0,
@@ -5518,7 +5766,7 @@ exports[`coach chat golden transcripts > 19 an existing conversation with prior 
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2301,
+      "reserved": 2311,
     },
     {
       "call": "annotate",
@@ -5729,7 +5977,7 @@ exports[`coach chat golden transcripts > 20 a guided-question turn with a scope 
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13342,
+      "amount": 13448,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -5753,7 +6001,7 @@ exports[`coach chat golden transcripts > 20 a guided-question turn with a scope 
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 30000,
       "tools": 6,
@@ -5767,7 +6015,7 @@ exports[`coach chat golden transcripts > 20 a guided-question turn with a scope 
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11056,
+      "reserved": 11152,
     },
     {
       "actual": 0,
@@ -5778,7 +6026,7 @@ exports[`coach chat golden transcripts > 20 a guided-question turn with a scope 
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "appendMessage",
@@ -5946,7 +6194,7 @@ exports[`coach chat golden transcripts > 21 the German locale with a stored self
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13367,
+      "amount": 13542,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -5970,7 +6218,7 @@ exports[`coach chat golden transcripts > 21 the German locale with a stored self
         "window": "last30days",
       },
       "signal": true,
-      "system": "7c188ee61f98:5016",
+      "system": "d9ee9c9720df:5654",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -5984,7 +6232,7 @@ exports[`coach chat golden transcripts > 21 the German locale with a stored self
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11078,
+      "reserved": 11237,
     },
     {
       "actual": 0,
@@ -5995,7 +6243,7 @@ exports[`coach chat golden transcripts > 21 the German locale with a stored self
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2289,
+      "reserved": 2305,
     },
     {
       "call": "appendMessage",
@@ -6199,7 +6447,7 @@ exports[`coach chat golden transcripts > 22 tool mode with live steps: found, em
       "call": "enqueueCoachMemoryRefresh",
     },
     {
-      "amount": 13341,
+      "amount": 13447,
       "call": "reserveBudget",
       "cap": 2000000,
       "dateKey": "2026-09-26",
@@ -6223,7 +6471,7 @@ exports[`coach chat golden transcripts > 22 tool mode with live steps: found, em
         "window": "last30days",
       },
       "signal": true,
-      "system": "37f58b1a7608:4923",
+      "system": "c001e53bb6c7:5307",
       "temperature": 0.4,
       "timeoutMs": 180000,
       "tools": 6,
@@ -6237,7 +6485,7 @@ exports[`coach chat golden transcripts > 22 tool mode with live steps: found, em
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 11055,
+      "reserved": 11151,
     },
     {
       "actual": 0,
@@ -6248,7 +6496,7 @@ exports[`coach chat golden transcripts > 22 tool mode with live steps: found, em
       "cached": 0,
       "call": "reconcileSpend",
       "dateKey": "2026-09-26",
-      "reserved": 2286,
+      "reserved": 2296,
     },
     {
       "call": "appendMessage",

@@ -7,6 +7,7 @@ import {
   TIMELINE_SYMPTOM_SCALE,
   timelineSymptomDefinitionId,
   type TimelineBucket,
+  type TimelineDirection,
   type TimelineLabPoint,
   type TimelineLabSeries,
   type TimelineSeries,
@@ -56,6 +57,8 @@ export interface SeriesPointLayout {
 export interface SeriesLayout {
   key: string;
   unit: string | null;
+  /** Up or down over the span shown; absent without a real change. */
+  direction?: TimelineDirection;
   top: number;
   height: number;
   /** The row's whole slot: {@link SERIES_HEIGHT}, or less when empty. */
@@ -67,7 +70,21 @@ export interface SeriesLayout {
   /** The most recent mean inside the window, or null. */
   latest: number | null;
   points: SeriesPointLayout[];
+  /** The values at the row's lower and upper edge. */
+  lo: number;
+  hi: number;
 }
+
+/** Where `value` sits in a line's row. */
+export function seriesY(
+  row: Pick<SeriesLayout, "top" | "height" | "lo" | "hi">,
+  value: number,
+): number {
+  return row.top + row.height * (1 - (value - row.lo) / (row.hi - row.lo));
+}
+
+/** A value line, with values its scale must hold besides its points. */
+export type ScaledSeries = TimelineSeries & { holds?: readonly number[] };
 
 /** A bucket mean from fewer readings than this is drawn hollow. */
 export const THIN_BUCKET_COUNT = 3;
@@ -104,7 +121,7 @@ export const MAX_BRIDGED_GAP: Readonly<Record<TimelineBucket, number>> = {
  * between them, a longer one breaks the line.
  */
 export function layoutSeries(
-  series: readonly TimelineSeries[],
+  series: readonly ScaledSeries[],
   top: number,
   window: TimeWindow,
   scale: Scale,
@@ -132,6 +149,8 @@ export function layoutSeries(
         bridges: "",
         latest: null,
         points: [],
+        lo: 0,
+        hi: 1,
       };
     }
     // A symptom line sits on the intensity scale whatever the window
@@ -140,14 +159,15 @@ export function layoutSeries(
       timelineSymptomDefinitionId(s.key) !== null
         ? TIMELINE_SYMPTOM_SCALE
         : null;
-    let lo = fixed ? fixed.min : Math.min(...inside.map((p) => p.mean));
-    let hi = fixed ? fixed.max : Math.max(...inside.map((p) => p.mean));
+    const held = [...inside.map((p) => p.mean), ...(s.holds ?? [])];
+    let lo = fixed ? fixed.min : Math.min(...held);
+    let hi = fixed ? fixed.max : Math.max(...held);
     const pad = fixed
       ? (hi - lo) * 0.05
       : Math.max((hi - lo) * 0.12, Math.abs(hi) * 0.01, 0.5);
     lo -= pad;
     hi += pad;
-    const y = (v: number) => rowTop + height * (1 - (v - lo) / (hi - lo));
+    const row = { top: rowTop, height, lo, hi };
     const points = inside.map((p) => {
       const mid = (dayNumber(p.t) + dayNumber(bucketAfter(p.t, bucket))) / 2;
       const x = Math.min(scale.markX1, Math.max(scale.markX0, scale.x(mid)));
@@ -156,7 +176,7 @@ export function layoutSeries(
         mean: p.mean,
         count: p.count,
         x,
-        y: y(p.mean),
+        y: seriesY(row, p.mean),
         thin: p.count < THIN_BUCKET_COUNT,
       };
     });
@@ -187,7 +207,10 @@ export function layoutSeries(
       path,
       bridges,
       latest: inside[inside.length - 1].mean,
+      direction: s.direction,
       points,
+      lo,
+      hi,
     };
   });
 }

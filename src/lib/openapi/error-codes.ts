@@ -426,6 +426,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ingest: [
       "ingest.idempotencyKey.reused",
       "ingest.medication.notFound",
+      "ingest.openscale.invalid",
+      "ingest.openscale.other_user",
+      "ingest.openscale.token_required",
+      "ingest.openscale.unavailable",
+      "ingest.openscale.unknown_user",
+      "ingest.openscale.user_required",
       "ingest.rate_limited",
     ],
     integrations: [

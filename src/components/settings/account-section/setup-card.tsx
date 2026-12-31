@@ -1,20 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { showErrorToast } from "@/lib/errors/error-toast";
-import { ListChecks, Loader2 } from "lucide-react";
+import { ListChecks, Loader2, ServerCog } from "lucide-react";
 
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 
 import { Button } from "@/components/ui/button";
-import { InlineAction } from "@/components/ui/inline-action";
+import { ListItem } from "@/components/ui/list-row";
+import { RowValue } from "@/components/ui/row-value";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import {
+  isSettled,
   PERSON_TASK_ROWS,
   personTaskHref,
+  SetupTaskList,
   SetupTaskRow,
 } from "@/components/onboarding/setup-task-rows";
 import { useOnboardingRestart } from "@/components/onboarding/use-onboarding-flow";
@@ -31,7 +33,7 @@ import { useTranslations } from "@/lib/i18n/context";
  *
  * The same rows the dashboard's setup card lists, always, whether or not the
  * card is hidden, each leading to where it is done; an admin finds the
- * server's own rows one link away. "Show on the dashboard again" brings back
+ * server's own rows behind the last one. "Show on the dashboard again" brings back
  * a hidden card, and "Set up again" asks the questions once more through the
  * restart route, which keeps the answers as prefill and writes no module
  * state.
@@ -44,6 +46,9 @@ export function SetupCard() {
   const setup = useSetupState();
   const dismissal = useSetupCardDismissal();
   const person = setup.data?.person;
+  const isAdmin = user?.role === "ADMIN";
+  const server = setup.data?.instance?.tasks ?? [];
+  const serverSettled = server.filter(isSettled).length;
 
   async function setUpAgain() {
     if (restart.isPending) return;
@@ -78,12 +83,12 @@ export function SetupCard() {
   return (
     <SettingsCard data-slot="settings-setup-card">
       <SettingsCardHeader icon={ListChecks} title={t("settings.setup.title")} />
-      {person && person.tasks.length > 0 ? (
-        <ul
-          className="border-border divide-border -mx-4 divide-y border-y md:-mx-6"
+      {(person && person.tasks.length > 0) || isAdmin ? (
+        <SetupTaskList
+          className="border-border -mx-4 border-y md:-mx-6"
           data-slot="settings-setup-tasks"
         >
-          {person.tasks.map((task) => {
+          {person?.tasks.map((task) => {
             const row = PERSON_TASK_ROWS[task.id];
             return (
               <SetupTaskRow
@@ -95,14 +100,38 @@ export function SetupCard() {
               />
             );
           })}
-        </ul>
-      ) : null}
-      {user?.role === "ADMIN" ? (
-        <p className="text-sm">
-          <InlineAction asChild size="sm">
-            <Link href="/admin/setup">{t("setup.admin.link")}</Link>
-          </InlineAction>
-        </p>
+          {isAdmin ? (
+            <ListItem
+              data-slot="settings-setup-server"
+              icon={
+                <ServerCog
+                  aria-hidden="true"
+                  className="text-foreground size-5"
+                />
+              }
+              title={t("setup.admin.link")}
+              trailing={
+                server.length > 0 ? (
+                  <RowValue
+                    className={
+                      serverSettled < server.length
+                        ? "text-muted-foreground"
+                        : "text-foreground"
+                    }
+                  >
+                    {serverSettled < server.length
+                      ? t("setup.values.count", {
+                          done: serverSettled,
+                          total: server.length,
+                        })
+                      : t("setup.values.done")}
+                  </RowValue>
+                ) : null
+              }
+              href="/admin/setup"
+            />
+          ) : null}
+        </SetupTaskList>
       ) : null}
       <SettingsCardActions>
         <Button

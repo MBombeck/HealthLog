@@ -476,6 +476,10 @@ test.describe("the day view", () => {
     await expect(open).toBeVisible();
     // A tap alone never opens a sheet.
     await expect(panel(page)).toHaveCount(0);
+    // A tap beside the chart puts the value away, a tap on it brings it back.
+    await page.touchscreen.tap(4, box.y + box.height / 2);
+    await expect(open).toHaveCount(0);
+    await page.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height / 2);
     await open.tap();
     await expect(panel(page)).toBeVisible();
     await expect(panel(page)).toHaveAttribute("data-shell", "bottom");

@@ -473,6 +473,7 @@ const SET_INSERT_FIELDS = new Set<string>([
   "rhythmClassification",
   "deviceType",
   "recordingMethod",
+  "ingestTokenId",
   "timeZone",
   "notesEncrypted",
   "statsComputedAt",

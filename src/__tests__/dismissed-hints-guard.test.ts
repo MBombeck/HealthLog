@@ -92,7 +92,7 @@ describe("dismissed hints live on the account", () => {
   it.each(DISMISSIBLE_HINTS)("hint %s has a reader", (family) => {
     const reader = new RegExp(`(?:isDismissed|hintId)\\(\\s*"${family}"`);
     const readers = FILES.filter(
-      (f) => f.path.startsWith("components/") && reader.test(f.text),
+      (f) => /^(?:components|lib)\//.test(f.path) && reader.test(f.text),
     );
     expect(readers.length > 0).toBe(!APP_ONLY.includes(family));
   });

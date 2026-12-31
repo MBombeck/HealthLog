@@ -77,7 +77,10 @@ export function StatusChip({
       className={cn("gap-1.5", TONE[tone], className)}
       {...props}
     >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      <span
+        aria-hidden="true"
+        className="size-1.5 shrink-0 rounded-full bg-current"
+      />
       {label ?? (tone === "attention" ? null : word[tone])}
     </Badge>
   );

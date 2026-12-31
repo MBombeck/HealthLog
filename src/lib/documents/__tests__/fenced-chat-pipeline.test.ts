@@ -95,6 +95,14 @@ const baseArgs = {
   alsoRequires: [],
 };
 
+const modelSays = (content: string) =>
+  vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
+    result: { content, tokensUsed: 10, model: "m" },
+    workingProvider: { providerType: "anthropic" },
+    fallbackHops: [],
+    tokensSpent: 0,
+  } as never);
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(resolveDocumentTextProvider).mockResolvedValue(PICK as never);
@@ -102,12 +110,7 @@ beforeEach(() => {
   vi.mocked(appendMessage).mockImplementation(
     async (p) => ({ id: p.role === "assistant" ? "a" : "u", ...p }) as never,
   );
-  vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
-    result: { content: "ok", tokensUsed: 10, model: "m" },
-    workingProvider: { providerType: "anthropic" },
-    fallbackHops: [],
-    tokensSpent: 0,
-  } as never);
+  modelSays("ok");
 });
 
 describe("streamFencedReply — the capability at the wire", () => {
@@ -185,18 +188,51 @@ describe("streamFencedReply — single provider, no cascade", () => {
   });
 });
 
+describe("streamFencedReply: the emergency number", () => {
+  const offerUnder = vi.fn();
+  const answerWith = async (content: string) => {
+    modelSays(content);
+    offerUnder.mockResolvedValue({ text: "HELPLINES", kept: true });
+    const events = await drain(
+      await streamFencedReply({
+        ...baseArgs,
+        priorTurns: [{ role: "assistant", content: "Call 112. Pulse 112." }],
+        docs: [doc("a", "level 55 units")],
+        emergency: { number: "112", inWords: "", offerUnder },
+      }),
+    );
+    return {
+      text: events.map((e) => (e.type === "token" ? e.token : "")).join(""),
+      done: events.at(-1),
+      stored: vi
+        .mocked(appendMessage)
+        .mock.calls.find((c) => c[0].role === "assistant")?.[0].content,
+      prompt: JSON.stringify(
+        vi.mocked(runStreamingRawCompletionWithFallback).mock.calls.at(-1),
+      ),
+    };
+  };
+
+  it("puts the number in after the check, and marks it in the history", async () => {
+    const { text, stored, prompt } = await answerWith(
+      "Call SOSNUMBER now. Your pulse was 112.",
+    );
+    expect(text).toBe("Call 112 now. Your pulse was […].");
+    expect(stored).toBe(text);
+    expect(prompt).toContain("Call SOSNUMBER. Pulse 112.");
+    expect(offerUnder).not.toHaveBeenCalled();
+  });
+
+  it("shows the helplines when the model wrote the number itself", async () => {
+    const { text, done } = await answerWith("Call 112 now.");
+    expect(text).toBe("Call […] now.\n\nHELPLINES");
+    expect(done).toMatchObject({ fixedFrom: "Call […] now.\n\n".length });
+  });
+});
+
 describe("streamFencedReply — numeric grounding over the UNION", () => {
   it("retains a number present in one attached doc; strips a number in NONE", async () => {
-    vi.mocked(runStreamingRawCompletionWithFallback).mockResolvedValue({
-      result: {
-        content: "Document B lists 55 and the total is 999.",
-        tokensUsed: 10,
-        model: "m",
-      },
-      workingProvider: { providerType: "anthropic" },
-      fallbackHops: [],
-      tokensSpent: 0,
-    } as never);
+    modelSays("Document B lists 55 and the total is 999.");
     const res = await streamFencedReply({
       ...baseArgs,
       docs: [doc("a", "reading 160 mg/dL"), doc("b", "level 55 units")],

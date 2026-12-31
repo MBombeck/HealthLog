@@ -67,3 +67,12 @@ export async function resolveEffectiveTargets(med: {
   }
   return { tier: "none", cls: null, targets: [] };
 }
+
+/** Whether a medication has an effect view at all (`hasEffectTarget`). */
+export async function hasEffectView(
+  med: Parameters<typeof resolveEffectiveTargets>[0] & { oneShot: boolean },
+): Promise<boolean> {
+  return (
+    !med.oneShot && (await resolveEffectiveTargets(med)).targets.length > 0
+  );
+}

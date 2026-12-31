@@ -62,6 +62,13 @@ vi.mock("@/hooks/use-record-capabilities", async (importOriginal) => ({
   useRecordCapabilities: () => ({ inSharedRecord: false }),
 }));
 vi.mock("../use-timeline", () => ({
+  useUsualRange: () => ({ data: undefined }),
+  useTimelineCompare: () => ({
+    data: undefined,
+    error: null,
+    isError: false,
+    refetch: vi.fn(),
+  }),
   useTimeline: (
     zoom: TimelineZoom,
     from: string | null,

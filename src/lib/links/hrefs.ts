@@ -90,6 +90,8 @@ const RECORDS = {
   medication: (v: string) => `${PAGES.medications}/${id(v)}`,
   /** The medication's dose history, where intakes and dose changes live. */
   medicationHistory: (v: string) => `${PAGES.medications}/${id(v)}?tab=history`,
+  /** The values before and since the medication began. */
+  medicationEffect: (v: string) => `${PAGES.medications}/${id(v)}?tab=effect`,
   illness: (v: string) => `${PAGES.illness}/${id(v)}`,
   symptom: (v: string) => `${PAGES.illness}?symptom=${id(v)}`,
   biomarker: (v: string) => `${PAGES.labs}/${id(v)}`,

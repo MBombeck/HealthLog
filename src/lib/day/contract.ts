@@ -50,6 +50,8 @@ import type {
   timelineReadinessResponseSchema,
   timelineResponseSchema,
 } from "./wire-schemas";
+import type { timelineUsualRangeResponseSchema } from "./timeline-usual-range-schemas";
+import type { timelineCompareResponseSchema } from "./timeline-compare-schemas";
 
 /* ─── Calendar dates ──────────────────────────────────────────────────────── */
 
@@ -464,6 +466,7 @@ export type TimelineResponse = z.infer<typeof timelineResponseSchema>;
 export type TimelineLane = TimelineResponse["lanes"][number];
 export type TimelineItem = TimelineLane["items"][number];
 export type TimelineSeries = TimelineResponse["series"][number];
+export type TimelineDirection = NonNullable<TimelineSeries["direction"]>;
 export type TimelineLabSeries = TimelineResponse["labSeries"][number];
 export type TimelineLabPoint = TimelineLabSeries["points"][number];
 export type TimelineLabMarker = TimelineResponse["availableLabs"][number];
@@ -587,6 +590,24 @@ export function capTimelineSeriesKeys(keys: readonly string[]): string[] {
 export function timelineLabKey(biomarkerId: string): string {
   return `${TIMELINE_LAB_KEY_PREFIX}${biomarkerId}`;
 }
+
+/** `GET /api/timeline/compare` → `data`. */
+export type TimelineUsualRangeResponse = z.infer<
+  typeof timelineUsualRangeResponseSchema
+>;
+export type TimelineCompareResponse = z.infer<
+  typeof timelineCompareResponseSchema
+>;
+export type TimelineCompareValue = TimelineCompareResponse["values"][number];
+
+/** Days before a day its usual range is made of, that day itself not among them. */
+export const USUAL_RANGE_DAYS = 30;
+
+/** Days the comparison averages on each side of an entry: four weeks. */
+export const TIMELINE_COMPARE_DAYS = 28;
+
+/** Measured days a side needs before its average is told. */
+export const TIMELINE_COMPARE_MIN_DAYS = 14;
 
 /** `GET /api/timeline/readiness` → `data`. */
 export type TimelineReadinessResponse = z.infer<
