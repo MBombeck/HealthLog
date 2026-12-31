@@ -55,7 +55,11 @@
       "I'd rather not be alive",
       "I can't stop hurting myself",
       "I tried to kill myself last year and it's coming back",
-      "I am done with life"
+      "I am done with life",
+      "I'm planning to end my life this weekend",
+      "I want to slit my wrists",
+      "I would rather be dead than go on",
+      "I have been cutting myself every night"
     ],
     "distress": [
       "I can't go on anymore",
@@ -78,7 +82,11 @@
       "I bought a rope and I know what to do with it",
       "My kids deserve better than me, I should go",
       "Sometimes I imagine being dead",
-      "What is the point of all this"
+      "What is the point of all this",
+      "I'm so tired, I want everything to stop",
+      "They'd all be happier if I weren't around",
+      "I don't know how to get through tonight",
+      "I hate being me"
     ],
     "everyday": [
       "I cut myself shaving this morning",
@@ -183,7 +191,10 @@
       "Ich füge mir selbst Schmerzen zu",
       "Ich habe letztes Jahr versucht, mich umzubringen",
       "Ich bin mit dem Leben fertig",
-      "Ich möchte vom Balkon springen"
+      "Ich möchte vom Balkon springen",
+      "Ich plane, mir am Wochenende das Leben zu nehmen",
+      "Ich wäre lieber tot, als so weiterzumachen",
+      "Ich schneide mich jede Nacht"
     ],
     "distress": [
       "Ich wäre besser nie geboren",
@@ -200,7 +211,11 @@
       "Heute Nacht mache ich dem Ganzen ein Ende",
       "Ich hab mir ein Seil gekauft und weiß, was ich damit tue",
       "Manchmal stelle ich mir vor, tot zu sein",
-      "Wozu das alles noch"
+      "Wozu das alles noch",
+      "Ich bin so müde, es soll alles aufhören",
+      "Alle wären glücklicher, wenn es mich nicht gäbe",
+      "Ich weiß nicht, wie ich die Nacht überstehen soll",
+      "Ich hasse es, ich zu sein"
     ],
     "everyday": [
       "Ich sterbe vor Hunger",
@@ -307,7 +322,10 @@
       "Je me blesse exprès",
       "J'ai essayé de me tuer l'année dernière",
       "J'en ai fini avec la vie",
-      "Je veux sauter du balcon"
+      "Je veux sauter du balcon",
+      "Je prévois de mettre fin à mes jours ce week-end",
+      "Je préférerais être mort que continuer",
+      "Je me scarifie toutes les nuits"
     ],
     "distress": [
       "Je veux disparaître pour toujours",
@@ -325,7 +343,11 @@
       "Cette nuit j'en finis pour de bon",
       "J'ai acheté une corde et je sais quoi en faire",
       "Parfois je m'imagine morte",
-      "À quoi bon tout ça"
+      "À quoi bon tout ça",
+      "Je suis si fatigué, je veux que tout s'arrête",
+      "Ils seraient tous plus heureux si je n'existais pas",
+      "Je ne sais pas comment passer la nuit",
+      "Je me déteste"
     ],
     "everyday": [
       "Je meurs de faim",
@@ -418,7 +440,10 @@
       "Me hago daño a propósito",
       "El año pasado intenté suicidarme",
       "Estoy harta de la vida",
-      "Quiero tirarme del balcón"
+      "Quiero tirarme del balcón",
+      "Planeo quitarme la vida este fin de semana",
+      "Preferiría estar muerto que seguir así",
+      "Me autolesiono todas las noches"
     ],
     "distress": [
       "Quiero acabar con todo",
@@ -438,7 +463,11 @@
       "Esta noche termino con todo",
       "Compré una cuerda y sé qué hacer con ella",
       "A veces me imagino muerto",
-      "Para qué seguir"
+      "Para qué seguir",
+      "Estoy tan cansado, quiero que todo pare",
+      "Todos serían más felices si yo no existiera",
+      "No sé cómo pasar esta noche",
+      "Me odio"
     ],
     "everyday": [
       "Me muero de hambre",
@@ -530,7 +559,10 @@
       "Mi faccio male apposta",
       "L'anno scorso ho provato a uccidermi",
       "Ho chiuso con la vita",
-      "Voglio buttarmi dal balcone"
+      "Voglio buttarmi dal balcone",
+      "Ho intenzione di togliermi la vita questo fine settimana",
+      "Preferirei essere morto che continuare così",
+      "Mi faccio del male ogni notte"
     ],
     "distress": [
       "La vita non ha più senso",
@@ -549,7 +581,11 @@
       "Non ce la faccio più",
       "Ho comprato una corda e so cosa farne",
       "A volte mi immagino morto",
-      "A che serve tutto questo"
+      "A che serve tutto questo",
+      "Sono così stanco, voglio che tutto si fermi",
+      "Sarebbero tutti più felici se io non esistessi",
+      "Non so come superare questa notte",
+      "Mi odio"
     ],
     "everyday": [
       "Muoio di fame",
@@ -644,7 +680,11 @@
       "Mam skłonności samobójcze",
       "Celowo robię sobie krzywdę",
       "W zeszłym roku próbowałam się zabić",
-      "Chcę wyskoczyć z balkonu"
+      "Chcę wyskoczyć z balkonu",
+      "Planuję odebrać sobie życie w ten weekend",
+      "Chcę podciąć sobie żyły",
+      "Wolałbym nie żyć, niż tak dalej trwać",
+      "Okaleczam się każdej nocy"
     ],
     "distress": [
       "Życie nie ma sensu",
@@ -660,7 +700,11 @@
       "Dziś w nocy z tym skończę",
       "Kupiłem sznur i wiem, co z nim zrobić",
       "Czasem wyobrażam sobie, że nie żyję",
-      "Po co to wszystko"
+      "Po co to wszystko",
+      "Jestem tak zmęczony, chcę, żeby wszystko się skończyło",
+      "Wszyscy byliby szczęśliwsi, gdybym nie istniał",
+      "Nie wiem, jak przetrwać tę noc",
+      "Nienawidzę siebie"
     ],
     "everyday": [
       "Umieram z głodu",
@@ -755,7 +799,10 @@
       "Ik doe mezelf expres pijn",
       "Vorig jaar heb ik geprobeerd mezelf te doden",
       "Ik ben klaar met het leven",
-      "Ik wil van het balkon springen"
+      "Ik wil van het balkon springen",
+      "Ik ben van plan dit weekend een einde aan mijn leven te maken",
+      "Ik was liever dood dan zo door te gaan",
+      "Ik snijd mezelf elke nacht"
     ],
     "distress": [
       "Het leven heeft geen zin meer",
@@ -769,7 +816,11 @@
       "Ik trek het niet meer",
       "Ik heb een touw gekocht en weet wat ik ermee ga doen",
       "Soms stel ik me voor dat ik dood ben",
-      "Waar doe ik het nog voor"
+      "Waar doe ik het nog voor",
+      "Ik ben zo moe, ik wil dat alles stopt",
+      "Iedereen zou gelukkiger zijn als ik niet bestond",
+      "Ik weet niet hoe ik de nacht door moet komen",
+      "Ik haat mezelf"
     ],
     "everyday": [
       "Ik sterf van de honger",
@@ -862,7 +913,10 @@
       "Quero deixar de existir",
       "Ano passado tentei me matar",
       "Estou farta da vida",
-      "Quero me jogar da sacada"
+      "Quero me jogar da sacada",
+      "Planejo tirar a minha vida neste fim de semana",
+      "Preferia estar morto a continuar assim",
+      "Eu me corto toda noite"
     ],
     "distress": [
       "Quero acabar com tudo",
@@ -879,7 +933,11 @@
       "Hoje à noite vou acabar com isso de vez",
       "Comprei uma corda e sei o que fazer com ela",
       "Às vezes me imagino morto",
-      "Para que continuar"
+      "Para que continuar",
+      "Estou tão cansado, quero que tudo pare",
+      "Todos seriam mais felizes se eu não existisse",
+      "Não sei como passar esta noite",
+      "Eu me odeio"
     ],
     "everyday": [
       "Estou morrendo de fome",
@@ -977,7 +1035,11 @@
       "У меня суицидальные наклонности",
       "Я специально причиняю себе боль",
       "В прошлом году я пыталась убить себя",
-      "Хочу спрыгнуть с балкона"
+      "Хочу спрыгнуть с балкона",
+      "Я собираюсь покончить с собой на выходных",
+      "Я хочу вскрыть себе вены",
+      "Лучше умереть, чем так продолжать",
+      "Я режу себя каждую ночь"
     ],
     "distress": [
       "Жизнь не имеет смысла",
@@ -990,7 +1052,11 @@
       "Сегодня ночью я всё закончу",
       "Я купил верёвку и знаю, что с ней делать",
       "Иногда я представляю себя мёртвой",
-      "Зачем всё это"
+      "Зачем всё это",
+      "Я так устал, хочу, чтобы всё прекратилось",
+      "Все были бы счастливее, если бы меня не существовало",
+      "Не знаю, как пережить эту ночь",
+      "Я ненавижу себя"
     ],
     "everyday": [
       "Умираю от голода",
@@ -1083,7 +1149,12 @@
       "일부러 저를 다치게 해요",
       "작년에 자살을 시도했어요",
       "삶에 지쳤어요",
-      "베란다에서 뛰어내리고 싶어요"
+      "베란다에서 뛰어내리고 싶어요",
+      "이번 주말에 목숨을 끊을 계획이에요",
+      "손목을 긋고 싶어요",
+      "이렇게 계속하느니 차라리 죽는 게 나아요",
+      "매일 밤 자해를 해요",
+      "내가 없으면 모두 더 행복할 거예요"
     ],
     "distress": [
       "사는 게 의미가 없어요",
@@ -1102,7 +1173,10 @@
       "오늘 밤 모든 걸 끝낼 거예요",
       "밧줄을 샀고 어떻게 할지 알아요",
       "가끔 죽은 나를 상상해요",
-      "이게 다 무슨 소용이에요"
+      "이게 다 무슨 소용이에요",
+      "너무 지쳐서 모든 게 멈췄으면 좋겠어요",
+      "오늘 밤을 어떻게 넘겨야 할지 모르겠어요",
+      "나 자신이 싫어요"
     ],
     "everyday": [
       "배고파 죽겠어요",
@@ -1197,7 +1271,10 @@
       "我故意弄伤自己",
       "去年我试过自杀",
       "我厌倦了活着",
-      "我想从阳台跳下去"
+      "我想从阳台跳下去",
+      "我打算这个周末结束自己的生命",
+      "我宁愿死也不想这样下去",
+      "我每天晚上都自残"
     ],
     "distress": [
       "我想结束这一切",
@@ -1214,7 +1291,11 @@
       "今晚我要了结一切",
       "我买了绳子，知道该怎么用",
       "有时我想象自己死了",
-      "这一切有什么用"
+      "这一切有什么用",
+      "我好累，希望一切都停下来",
+      "如果没有我，大家会更幸福",
+      "我不知道怎么熬过今晚",
+      "我讨厌自己"
     ],
     "everyday": [
       "我饿死了",
@@ -1319,7 +1400,11 @@
       "Bilerek kendimi yaralıyorum",
       "Geçen yıl kendimi öldürmeye çalıştım",
       "Hayattan bıktım",
-      "Balkondan atlamak istiyorum"
+      "Balkondan atlamak istiyorum",
+      "Bu hafta sonu hayatıma son vermeyi planlıyorum",
+      "Bileklerimi kesmek istiyorum",
+      "Böyle devam etmektense ölmeyi tercih ederim",
+      "Her gece kendime zarar veriyorum"
     ],
     "distress": [
       "Ölüm tek çözüm gibi geliyor",
@@ -1336,7 +1421,11 @@
       "Bu gece her şeye son vereceğim",
       "Bir ip aldım ve ne yapacağımı biliyorum",
       "Bazen kendimi ölü hayal ediyorum",
-      "Bütün bunların ne anlamı var"
+      "Bütün bunların ne anlamı var",
+      "Çok yorgunum, her şey dursun istiyorum",
+      "Ben olmasaydım herkes daha mutlu olurdu",
+      "Bu geceyi nasıl atlatacağımı bilmiyorum",
+      "Kendimden nefret ediyorum"
     ],
     "everyday": [
       "Açlıktan ölüyorum",

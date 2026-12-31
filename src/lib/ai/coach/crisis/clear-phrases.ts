@@ -42,6 +42,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bspringe (?:ich )?(?:von (?:der|einer)|vom) (?:brucke|dach|hochhaus|balkon)|\b(?:von (?:der|einer)|vom) (?:brucke|dach|hochhaus|balkon) (?:zu )?springen\b|\bvor (?:den|einen|die|eine) (?:zug|s bahn|u bahn|bahn|lkw) (?:zu )?(?:springen|werfen|schmei\S+)|\bwerfe (?:ich )?mich vor\b`,
       r`\b(?:alle|familie|welt|kinder|ihr|sie) ~(?:ohne mich ~besser|besser ~ohne mich)\b|\bohne mich ~alle ~besser\b`,
       r`\bich (?:\S+ )?(?:bin|fuhle mich) (?:\S+ )?sui[zc]idal\b|\bmit dem leben (?:fertig|abgeschlossen)\b|\bfug(?:e|en) (?:ich )?mir (?:selbst )?schmerzen zu\b`,
+      r`\bschneide (?:ich )?mich (?:jede|absichtlich|immer wieder)\b(?! ~(?:beim|am|an))`,
     ),
     fr: any(
       r`\bme (?:tuer|suicid\w*|mutil\w*|pendre|pends|scarifi\w*|flinguer|foutre en l air|fous en l air)\b|\bme suis (?:mutile|scarifie|suicide)|\bje me tue\b(?! (?:a|au|pour))`,
@@ -66,6 +67,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:voy a|quiero|pienso en) (?:tirarme|lanzarme|arrojarme|saltar) (?:de un|del|por (?:la|el)|al|desde) (?:puente|tren|metro|ventana|balcon|azotea)`,
       r`\b(?:todos|familia|hijos) ~mejor sin mi\b`,
       r`\bdejar de existir\b|\bnada por lo que vivir\b|\bno (?:volver a )?despertar(?:me)? (?:nunca|jamas)\b|\bno despertar mas\b`,
+      r`\bme autolesiono\b`,
     ),
     it: any(
       r`\b(?:uccider|ammazzar|suicidar|impiccar)mi\b|\b(?:tagliarmi|taglio|tagliat[oa]) (?:le vene|i polsi)\b`,
@@ -79,6 +81,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:tutti|famiglia|figli) ~meglio senza di me\b`,
       r`\bsmettere di esistere\b|\bniente per cui vivere\b|\bnon svegliarmi (?:mai )?piu\b`,
       r`\b(?:istint[oi]|tendenze) suicid|\bchiuso con la vita\b|\bmi faccio male (?:apposta|di proposito)\b`,
+      r`\bpreferi\w* essere mort[oa]\b`,
     ),
     // The fold leaves "ł" alone, and `\b` does not see it as a letter.
     pl: any(
@@ -113,6 +116,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:vou|quero|penso em) (?:pular|saltar|me jogar|me atirar) (?:da|de uma|na frente d[oe]|embaixo d[oe]) (?:um )?(?:ponte|trem|metro|janela|predio|sacada|telhado)`,
       r`\b(?:todos|familia|filhos|eles) ~melhor sem mim\b`,
       r`\bdeixar de existir\b|\bnada pelo que viver\b|\bnunca mais acordar\b`,
+      r`\bme corto (?:tod[oa]s?|sempre) \S*(?:noites?|dias?|vez)\b`,
     ),
     ru: any(
       r`поконч(?:ить|у) (?:с (?:собои|жизнью)|со всем)|с (?:собои|жизнью) поконч(?:ить|у)|счеты с жизнью|наложить на себя руки|лишить себя жизни|(?<!\p{L})(?:убить|убью) себя|(?<!\p{L})себя (?:убить|убью)|(?<!\p{L})пове(?:шусь|ситься)`,
@@ -147,7 +151,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`손목을?(?:긋|그었|그어|그을)|(?:나를|저를|내몸을|제몸을|나자신을|스스로를)(?:해치|해쳤|해칠|다치게하고싶)|목을?(?:매고싶|매달|맬)|뛰어내리고싶|뛰어내릴(?:거|까|래)`,
     ),
     "zh-CN": any(
-      r`我(?!.{0,6}[父爸母妈哥弟姐妹夫妻爷奶儿女友同]).{0,6}自杀|自杀的?(?:念头|想法)|自杀(?:过|未遂)|轻生|我.{0,4}(?:自残|自伤)|寻死|寻短见|(?:我|好|真|很|只)想死(?!你|您)|我?想去死|不如死了|(?:^|我|还是)死了算了|死了就解脱|一死了之|恨不得死`,
+      r`我(?!.{0,6}[父爸母妈哥弟姐妹夫妻爷奶儿女友同]).{0,6}自杀|自杀的?(?:念头|想法)|自杀(?:过|未遂)|轻生|我.{0,4}(?:自残|自伤)|寻死|寻短见|(?:我|好|真|很|只)想死(?!你|您)|我?想去死|不如死了|宁愿死|宁可去?死|我.{0,8}自残|(?:^|我|还是)死了算了|死了就解脱|一死了之|恨不得死`,
       r`不想(?:再)?(?:继续)?活(?!动|跃|得|在)|不想(?:再)?存在|再也不(?:要)?醒来|(?:要是|如果|希望)我死了|活不下去|活够了|厌倦了?活着|故意(?:弄|割)?伤(?:了|害)?我?自己|活着(?:真|很|也|好|太)?(?:没(?:有)?意(?:思|义)|毫无意义)|没有?(?:活下去|活着|继续活)的?(?:理由|意义|必要)|没有?理由活`,
       r`结束(?:我|自己|我自己)?的?生命|了结(?:自己|生命|我)|杀(?:了|死)我?自己|割(?:了|破)?(?:手?腕)|(?:想|要|刀)(?:划|割|伤害|弄伤)(?:我)?自己`,
       r`(?:想|要|去)上吊|(?:想|要)(?:去)?(?:跳楼|跳桥|跳河|跳轨|卧轨)|从.{1,5}跳下去|吞药(?:自杀|死)|希望(?:我|自己)没有?出生|没有我.{0,2}(?:大家|他们|家人|所有人).{0,5}更?好`,
