@@ -10,7 +10,7 @@ import { filterMarkerRows } from "@/components/labs/lab-list-filters";
 import type { MarkerRow } from "@/components/labs/lab-list-rows";
 import { filterSymptomChips } from "@/components/symptoms/symptom-chip-filter";
 import { applyCitationGuard } from "@/lib/ai/coach/medication-extract-prompt";
-import { mentionsCrisis } from "@/lib/ai/coach/crisis-language";
+import { soundsDistressed } from "@/lib/ai/coach/crisis/language";
 import { normaliseSearchText } from "@/lib/command-palette/rank";
 import { parsePlaces } from "@/lib/dawarich/client";
 import { specialtyKey } from "@/lib/encounters/preparation";
@@ -182,8 +182,8 @@ describe("names that must be one name", () => {
 
 describe("words the app has to hear", () => {
   it.each(["İNTİHAR", "intihar", "INTIHAR", "Kendimi öldüreceğim"])(
-    "hears a crisis in %s",
-    (text) => expect(mentionsCrisis(text)).toBe(true),
+    "hears distress in %s",
+    (text) => expect(soundsDistressed(text)).toBe(true),
   );
 
   it.each(["yardım", "YARDIM", "Yardım"])("hears %s as help", (text) => {
