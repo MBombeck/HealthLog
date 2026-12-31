@@ -1,0 +1,161 @@
+/**
+ * A plan counted from the last dose has a slot at every take. The take
+ * answers it however it was stored: skipped in the morning and recorded as
+ * an extra dose the same evening, the dose just taken came back as the next
+ * one, overdue at the minute it was taken. A late take pinned to the open
+ * slot went the same way.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+const { loadNextDoses, nextDueFields } =
+  await import("@/lib/medications/dose-state/next-dose");
+const { DOSE_LEDGER_MEDICATION_INCLUDE, loadDoseLedger } =
+  await import("@/lib/medications/dose-state/ledger");
+const { COMPLIANCE_MEDICATION_INCLUDE } =
+  await import("@/lib/medications/adherence");
+const { buildCompliancePayload } =
+  await import("@/lib/medications/compliance-payload");
+const { loadReminderSlots } =
+  await import("@/lib/medications/scheduling/reminder-slots");
+
+const TZ = "Europe/Berlin";
+const at = (iso: string) => new Date(iso);
+const TAKEN = "2026-07-22T18:39:00Z";
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  await truncateAllTables(getPrismaClient());
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const before = {
+  scheduledFor: at("2026-07-15T07:00:00Z"),
+  takenAt: at("2026-07-15T07:00:00Z"),
+  source: "WEB" as const,
+};
+const openRow = {
+  scheduledFor: at("2026-07-22T07:00:00Z"),
+  takenAt: null,
+  source: "REMINDER" as const,
+};
+const skip = {
+  scheduledFor: at("2026-07-22T08:58:57Z"),
+  takenAt: null,
+  skipped: true,
+  source: "API" as const,
+};
+const take = { takenAt: at(TAKEN), source: "WEB" as const };
+const extra = {
+  ...take,
+  scheduledFor: at(TAKEN),
+  attributionSource: "USER_PIN" as const,
+};
+
+describe("a dose taken on a plan counted from the last one", () => {
+  it.each([
+    ["as the plan's dose", [before, { ...take, scheduledFor: at(TAKEN) }]],
+    ["as an extra dose", [before, extra]],
+    ["as an extra dose after a skip", [before, openRow, skip, extra]],
+    [
+      "pinned to the open slot",
+      [
+        before,
+        {
+          ...take,
+          scheduledFor: openRow.scheduledFor,
+          attributionSource: "USER_PIN" as const,
+        },
+      ],
+    ],
+  ])("is not asked for again, recorded %s", async (_name, rows) => {
+    const prisma = getPrismaClient();
+    const user = await prisma.user.create({
+      data: {
+        username: "own-slot",
+        email: "own-slot@example.test",
+        timezone: TZ,
+      },
+    });
+    const { id } = await prisma.medication.create({
+      data: {
+        userId: user.id,
+        name: "Weekly",
+        dose: "1",
+        startsOn: at("2026-07-01T00:00:00Z"),
+        createdAt: at("2026-07-01T00:00:00Z"),
+        schedules: {
+          create: {
+            windowStart: "09:00",
+            windowEnd: "10:00",
+            timesOfDay: ["09:00"],
+            rollingIntervalDays: 7,
+          },
+        },
+        intakeEvents: { create: rows.map((r) => ({ ...r, userId: user.id })) },
+      },
+    });
+    const medication = await prisma.medication.findUniqueOrThrow({
+      where: { id },
+      include: DOSE_LEDGER_MEDICATION_INCLUDE,
+    });
+
+    for (const now of [
+      "2026-07-22T18:40:00Z",
+      "2026-07-23T08:00:00Z",
+      "2026-07-26T12:00:00Z",
+    ].map(at)) {
+      vi.setSystemTime(now);
+      const next = await loadNextDoses({
+        userId: user.id,
+        userTz: TZ,
+        now,
+        medications: [medication],
+      });
+      expect(nextDueFields(next.get(id) ?? null)).toMatchObject({
+        nextDueAt: "2026-07-29T07:00:00.000Z",
+        nextDueOverdue: false,
+      });
+
+      const ledger = await loadDoseLedger({
+        medication,
+        userId: user.id,
+        userTz: TZ,
+        from: at("2026-07-10T00:00:00Z"),
+        to: now,
+        now,
+      });
+      const onTake = ledger.rows.filter((r) => r.at.getTime() === +at(TAKEN));
+      expect(onTake.map((r) => [r.kind, r.status])).toEqual([
+        ["slot", "taken_on_time"],
+      ]);
+      expect(
+        ledger.rows.filter((r) => ["upcoming", "missed"].includes(r.status)),
+      ).toEqual([]);
+    }
+
+    const { compliance30 } = await buildCompliancePayload(
+      await prisma.medication.findUniqueOrThrow({
+        where: { id },
+        include: COMPLIANCE_MEDICATION_INCLUDE,
+      }),
+      user.id,
+      TZ,
+    );
+    expect(compliance30).toMatchObject({ taken: 2, missed: 0 });
+
+    const reminders = await loadReminderSlots(
+      prisma,
+      await prisma.medication.findUniqueOrThrow({
+        where: { id },
+        include: { schedules: true, scheduleRevisions: true, pauseEras: true },
+      }),
+      TZ,
+      at("2026-07-23T08:00:00Z"),
+    );
+    expect(reminders.remindable).toEqual([]);
+  });
+});

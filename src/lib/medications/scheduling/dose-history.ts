@@ -189,6 +189,13 @@ export function reconstructDoseHistory(
    *     less than 24 hours before the creation, which bounds them.
    */
   expectedFrom: Date | null,
+  /**
+   * The slots a plan counted from the last dose has because a dose was taken
+   * then. That take answers its slot however it was stored: an extra dose or
+   * one pinned to the open slot bound nowhere, and the dose just taken came
+   * back as due at the minute it was taken.
+   */
+  slotsOfTakes: ReadonlySet<SlotBand> = new Set(),
 ): DoseHistoryRow[] {
   const expectedFromMs = expectedFrom?.getTime() ?? -Infinity;
   const beforeExpected = (at: Date): boolean => at.getTime() < expectedFromMs;
@@ -202,6 +209,8 @@ export function reconstructDoseHistory(
   // Per-band claim: the intake attributed to it + the resolved status.
   const claim: SlotClaims = new Map();
   const adHoc: HistoryIntake[] = [];
+  // Takes on the slot of their own that a rolling plan gives them.
+  const ownSlot = new Set<HistoryIntake>();
   // Rows without a take on a slot's second pass: a take goes before them.
   const onSecondPass: Array<{ band: SlotBand; intake: HistoryIntake }> = [];
 
@@ -212,8 +221,18 @@ export function reconstructDoseHistory(
   // skip/miss owns its slot before a stray take could, then pins (a
   // deliberate decision beats band proximity), then band-attributed takes.
   const anchored = intakes.filter((i) => i.takenAt === null);
-  const pinnedTaken = intakes.filter((i) => i.takenAt !== null && i.pinned);
-  const taken = intakes.filter((i) => i.takenAt !== null && !i.pinned);
+  for (const band of slotsOfTakes) {
+    const at = band.at.getTime();
+    const own = intakes.find(
+      (i) => i.takenAt?.getTime() === at && !ownSlot.has(i),
+    );
+    if (!own) continue;
+    ownSlot.add(own);
+    claim.set(band, { intake: own, status: "taken_on_time" });
+  }
+  const open = intakes.filter((i) => i.takenAt !== null && !ownSlot.has(i));
+  const pinnedTaken = open.filter((i) => i.pinned);
+  const taken = open.filter((i) => !i.pinned);
 
   for (const i of anchored) {
     // A pre-creation placeholder records nothing: drop it whether or not

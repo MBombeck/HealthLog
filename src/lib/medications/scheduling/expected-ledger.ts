@@ -121,7 +121,18 @@ export function buildExpectedLedger(
     now,
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
-  const bands = expectedBands(groups);
+  // A plan counted from the last dose has a slot at every take, for that take.
+  const takes = new Set(intakeInstants.map((at) => at.getTime()));
+  const slotsOfTakes = new Set<SlotBand>();
+  const bands = groups.flatMap((g) => {
+    const own = expectedBands([g]);
+    if (g.rolling) {
+      for (const band of own) {
+        if (takes.has(band.at.getTime())) slotsOfTakes.add(band);
+      }
+    }
+    return own;
+  });
   // A rolling plan's slot is the take itself, also when the dose was due
   // before the range: without its row the slot would read as missed.
   const rollingSlots = new Set(
@@ -143,6 +154,7 @@ export function buildExpectedLedger(
     ),
     now,
     plan.createdAt,
+    slotsOfTakes,
   );
 
   return {
