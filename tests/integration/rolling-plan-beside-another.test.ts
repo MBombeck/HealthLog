@@ -316,6 +316,48 @@ describe("two plans counted from the last dose", () => {
   });
 });
 
+describe("two plans of one kind on the same minute", () => {
+  it.each([
+    ["on fixed days", [slot("08:00"), slot("08:00")], at(2, "08:00")],
+    [
+      "counted from the last dose",
+      [slot("08:00", 7), slot("08:00", 7)],
+      at(8, "08:00"),
+    ],
+  ])("%s are answered by one take", async (_, plans, next) => {
+    // Seven minutes past the hour: a slot of its own for a rolling plan.
+    const medication = await medicationWith(plans, [
+      { slot: at(1, "08:00"), taken: at(1, "08:07") },
+    ]);
+    expect(await said(medication, at(1, "08:10"))).toMatchObject({
+      list: next,
+      card: next,
+      reminded: [],
+      unanswered: [],
+      missed: 0,
+    });
+  });
+
+  it("stays open over the windows of both, and is one missed dose", async () => {
+    const window = (start: string, end: string) => ({
+      ...slot("08:00"),
+      doseWindows: [{ timeOfDay: "08:00", start, end }],
+    });
+    const plans = [window("07:00", "08:00"), window("08:30", "09:30")];
+    const medication = await medicationWith(plans, []);
+    expect(await said(medication, at(1, "09:20"))).toMatchObject({
+      list: at(1, "08:00"),
+      state: "due",
+      reminded: [at(1, "08:00")],
+      unanswered: [at(1, "08:00")],
+    });
+    expect(await said(medication, at(2, "00:30"))).toMatchObject({
+      list: at(2, "08:00"),
+      missed: 1,
+    });
+  });
+});
+
 describe("two plans on the same minute with different amounts", () => {
   /** What each reader calls the amount due at `now`. */
   async function amounts(plans: Parameters<typeof medicationWith>[0]) {

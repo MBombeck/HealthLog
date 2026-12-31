@@ -395,7 +395,10 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
     );
   });
 
-  it("keeps same-time band attribution on the owning schedule row", async () => {
+  // A medication stores one row for a minute, so plans due then are one dose.
+  // The second plan was asked for again right after the take, and no take
+  // could ever answer it: an invitation to a double dose.
+  it("asks for nothing more once a dose two plans share is taken", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-28T08:45:00.000Z"));
     const medication = medicationWithSchedule({
@@ -423,12 +426,7 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
 
     await handleReminderCheck([]);
 
-    expect(dispatchNotification).toHaveBeenCalledTimes(1);
-    expect(dispatchNotification).toHaveBeenCalledWith(
-      expect.objectContaining({
-        metadata: expect.objectContaining({ scheduleId: "schedule-1" }),
-      }),
-    );
+    expect(dispatchNotification).not.toHaveBeenCalled();
   });
 
   it("suppresses an open rolling occurrence for a skipped scheduled slot", async () => {
@@ -537,7 +535,7 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
     expect(dispatchNotification).not.toHaveBeenCalled();
   });
 
-  it("lets one sub-minute-drift skip claim only one colliding schedule row", async () => {
+  it("reminds once of a dose two plans share, and not after its skip", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-28T09:15:00.000Z"));
     const medication = medicationWithSchedule({}) as {
@@ -551,6 +549,12 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
       },
     ];
     prismaMock.medication.findMany.mockResolvedValue([medication] as never);
+    setIntakeEvents([]);
+    await handleReminderCheck([]);
+    expect(dispatchNotification).toHaveBeenCalledTimes(1);
+
+    // One skip answers it for both, a sub-minute drift off the slot included.
+    vi.mocked(dispatchNotification).mockClear();
     setIntakeEvents([
       {
         scheduledFor: new Date("2026-07-28T08:00:30.000Z"),
@@ -559,10 +563,8 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
         attributionSource: "AUTO",
       },
     ]);
-
     await handleReminderCheck([]);
-
-    expect(dispatchNotification).toHaveBeenCalledTimes(1);
+    expect(dispatchNotification).not.toHaveBeenCalled();
   });
 
   it("does not let a pre-edit action suppress a current-era slot", async () => {

@@ -167,11 +167,45 @@ type RecordedDose = SlotOutcome & {
 };
 
 /**
+ * Fixed plans due at the same minute are one dose (`expected-ledger.ts`), so
+ * they send one reminder, over the span of their windows.
+ */
+function onePerMinute(slots: readonly ReminderSlot[]): ReminderSlot[] {
+  const kept = new Map<number, ReminderSlot>();
+  const span = (of: typeof Math.min, a: Date, b: Date) =>
+    new Date(of(a.getTime(), b.getTime()));
+  for (const slot of slots) {
+    const at = slot.slotInstant.getTime();
+    const first = kept.get(at);
+    kept.set(
+      at,
+      !first
+        ? slot
+        : {
+            ...first,
+            dueAt: span(Math.min, first.dueAt, slot.dueAt),
+            overdueSince: span(Math.max, first.overdueSince, slot.overdueSince),
+            missedAfter: span(Math.max, first.missedAfter, slot.missedAfter),
+            announceFrom: span(Math.min, first.announceFrom, slot.announceFrom),
+            announceUntil: span(
+              Math.max,
+              first.announceUntil,
+              slot.announceUntil,
+            ),
+            overdueFrom: span(Math.max, first.overdueFrom, slot.overdueFrom),
+            missedFrom: span(Math.max, first.missedFrom, slot.missedFrom),
+          },
+    );
+  }
+  return [...kept.values()];
+}
+
+/**
  * The slots recorded doses answer. A take binds to the slot whose window it
  * falls in; a skip to the slot it is for (`slotOfSkip`); a take the person
  * pinned to the slot they name. A released pin (`scheduledFor` is `takenAt`)
- * answers none. Each binds to one slot of one schedule row, over all rows of
- * the medication at once.
+ * answers none. Each binds to one slot, over all schedule rows of the
+ * medication at once.
  */
 function answeredSlots(
   bands: ReadonlyArray<{ scheduleId: string; band: SlotBand }>,
@@ -179,7 +213,6 @@ function answeredSlots(
   eraStart: number | null,
 ): Set<string> {
   const pool = bands.map((b) => b.band);
-  const owner = new Map(bands.map((b) => [b.band, b.scheduleId]));
   const out = new Set<string>();
   for (const dose of recorded) {
     const pinned = dose.attributionSource === "USER_PIN";
@@ -200,9 +233,11 @@ function answeredSlots(
     ) {
       band = nearestAnchorBand(dose.scheduledFor, pool);
     }
-    const scheduleId = band ? owner.get(band) : undefined;
-    if (band && scheduleId) {
-      out.add(reminderSlotKey({ scheduleId, slotInstant: band.at }));
+    // Every plan due at that minute: one row is all it can hold.
+    for (const { scheduleId, band: due } of bands) {
+      if (due.at.getTime() === band?.at.getTime()) {
+        out.add(reminderSlotKey({ scheduleId, slotInstant: due.at }));
+      }
     }
   }
   return out;
@@ -399,5 +434,13 @@ export async function loadReminderSlots(
   const remindable = slots.filter(
     (s) => ofToday.has(s) || (justOver && putOff.has(s.slotInstant.getTime())),
   );
-  return { remindable, answered, held, putOff, snoozedAt };
+  return {
+    remindable: plans.has(medication.id)
+      ? remindable
+      : onePerMinute(remindable),
+    answered,
+    held,
+    putOff,
+    snoozedAt,
+  };
 }

@@ -88,6 +88,36 @@ export interface ExpectedLedger {
   openRollingBands: () => SlotBand[];
 }
 
+/**
+ * One slot for plans due at the same minute: a medication stores one row
+ * there, so they are one dose. With a slot each, the second could never be
+ * answered and was asked for again right after the take. Where their windows
+ * differ the dose has the span of both; a plan counted from the last dose
+ * (`rolling`) keeps its own, which is days long.
+ */
+function onceAcrossPlans(
+  bands: readonly SlotBand[],
+  rolling: ReadonlySet<string | undefined>,
+): SlotBand[] {
+  const kept = new Map<number, SlotBand>();
+  return bands.filter((band) => {
+    const first = kept.get(band.at.getTime());
+    if (!first) kept.set(band.at.getTime(), band);
+    if (!first || first.scheduleId === band.scheduleId) return true;
+    if (!rolling.has(first.scheduleId) && !rolling.has(band.scheduleId)) {
+      const min = (a: Date, b: Date) => (a < b ? a : b);
+      const max = (a: Date, b: Date) => (a > b ? a : b);
+      Object.assign(first, {
+        earlyStart: min(first.earlyStart, band.earlyStart),
+        onTimeStart: min(first.onTimeStart, band.onTimeStart),
+        onTimeEnd: max(first.onTimeEnd, band.onTimeEnd),
+        overdueEnd: max(first.overdueEnd, band.overdueEnd),
+      });
+    }
+    return false;
+  });
+}
+
 export function buildExpectedLedger(
   input: ExpectedLedgerInput,
 ): ExpectedLedger {
@@ -159,7 +189,7 @@ export function buildExpectedLedger(
   );
   // A plan counted from the last dose has a slot at every take, for that take.
   const slotsOfTakes = new Set<SlotBand>();
-  const bands = groups.flatMap((g) => {
+  const perPlan = groups.flatMap((g) => {
     const own = expectedBands([g]).filter(
       (band) => !g.rolling || !shared.has(band.at.getTime()),
     );
@@ -172,6 +202,10 @@ export function buildExpectedLedger(
     }
     return own;
   });
+  const bands = onceAcrossPlans(
+    perPlan,
+    new Set(groups.filter((g) => g.rolling).map((g) => g.scheduleId)),
+  );
   // A rolling plan's slot is the take itself, also when the dose was due
   // outside the range (taken at 8 for 9 o'clock, read at 8:05): without its
   // row the slot would read as due again or missed.
@@ -263,11 +297,12 @@ export function openRollingDoses(
         ),
       )
     : ledger.bands;
-  return ledger
-    .openRollingBands()
-    .filter(
-      (b) =>
-        nearestAnchorBand(b.at, held) === null &&
-        !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
-    );
+  return onceAcrossPlans(
+    ledger.openRollingBands(),
+    new Set(ledger.openRollingBands().map((b) => b.scheduleId)),
+  ).filter(
+    (b) =>
+      nearestAnchorBand(b.at, held) === null &&
+      !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
+  );
 }

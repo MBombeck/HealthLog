@@ -128,6 +128,7 @@
 ### Fixed
 
 - A medication counted from the last dose, such as a weekly injection, no longer asks again for the dose you just took. Skipped in the morning and taken the same evening, or recorded late for the open dose, it came back as the next dose, overdue at the minute you took it, and later counted as missed. Doses already recorded read right after the update.
+- Two plans of one medication due at the same minute are one dose. HealthLog can store one entry for that minute, so after you took it the second plan was asked for again at once, and nothing you recorded could answer it. One take or skip now answers both, one reminder goes out instead of two, and the adherence rate counts one dose. When the two plans name different amounts, the reminder and the card still say that the amount is unclear and to see the plan.
 - A dose of such a medication that was taken or skipped leaves today's list at once. It stayed there as due until midnight, and the dashboard counted it as not taken.
 - A skipped or missed dose of such a medication says so in the history. The app told it as an extra dose taken. A dose that was taken or skipped no longer shows as missed as well, also in the seizure report and the adherence figures, and doses already recorded read right after the update.
 - The medication card names the next dose at the plan's own time. After an early dose it asked for the next one up to a day too soon, or for the dose just taken until its planned time had passed. The lock screen drops a dose taken early as well.
