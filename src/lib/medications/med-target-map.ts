@@ -238,6 +238,8 @@ const ATC_PREFIX_CLASS: ReadonlyArray<readonly [string, EfficacyMedClass]> = [
   // Antidiabetics: GLP-1 / GIP agonists move glucose AND weight; the rest of
   // A10 (metformin, sulfonylureas, SGLT2, DPP-4, insulin) move glucose.
   ["A10BJ", "glp1"],
+  // Tirzepatide sits outside the GLP-1 leaf.
+  ["A10BX16", "glp1"],
   ["A10", "antidiabetic"],
   // Cardiovascular: antihypertensives (C02 other, C03 diuretics, C07 beta
   // blockers, C08 CCB, C09 ACE/ARB) → blood pressure.

@@ -19,41 +19,12 @@ jobs:
     outputs:
       auto-merge: ${{ steps.enable.outcome == 'success' }}
 
+    # No checkout, no install, no test run in this job. It holds a token that
+    # can write to the repository, and running the suite would run the bumped
+    # package beside it: one line written to $GITHUB_PATH would put its own `gh`
+    # in front of the merge step. The suite runs in security.yml with a
+    # read-only token, and `--auto` waits for it as a required check.
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: "pnpm"
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: pnpm db:generate
-
-      # The hero-geometry check in the unit suite renders the real panel in a
-      # real browser and measures the boxes, and it refuses to skip when CI is
-      # set — a check that skips measures nothing. This job runs the same suite
-      # as the quality job in `security.yml` and needs the same browser: without
-      # it every Dependabot pull request went red on a launch failure that said
-      # nothing about the bump (four of them on 2026-09-06 alone). Headless
-      # shell only, matching that job.
-      - name: Cache Playwright headless shell
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            playwright-shell-${{ runner.os }}-
-
-      - run: pnpm exec playwright install --only-shell chromium
-
-      - run: pnpm test
-
       # Auto-merge is gated on the Dependabot-declared update type:
       # patch and minor bumps merge once required checks pass; major
       # bumps get a comment and wait for the maintainer. A major bump

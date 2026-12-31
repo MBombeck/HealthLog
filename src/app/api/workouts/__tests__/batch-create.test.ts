@@ -131,15 +131,15 @@ function mockInsertReturning(
 
 /**
  * Rows the pre-flight `(source, externalId)` probe finds. The probe is the
- * read with an `OR` of keys; the windowed read of the stored workouts around
+ * read with a list of `externalId`s; the windowed read of the stored workouts around
  * the batch (a `startedAt` range) finds nothing here.
  */
 function mockExistingByKey(
   rows: Array<{ source: string; externalId: string }>,
 ) {
   vi.mocked(prisma.workout.findMany).mockImplementation((async (args: {
-    where?: { OR?: unknown };
-  }) => (args.where?.OR ? rows : [])) as never);
+    where?: { externalId?: unknown };
+  }) => (args.where?.externalId ? rows : [])) as never);
 }
 
 function validWorkout(

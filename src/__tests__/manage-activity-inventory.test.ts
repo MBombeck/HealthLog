@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { revokeBody } from "@/components/settings/access/grants-given-card";
+import { revokeBody } from "@/components/settings/access/revoke-body";
 import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
 
 /**

@@ -12892,7 +12892,9 @@
       "folic_acid": "엽산(합성)",
       "trans_fat": "트랜스 지방",
       "unsaturated_fat": "불포화 지방",
-      "energy_from_fat": "지방 유래 에너지"
+      "energy_from_fat": "지방 유래 에너지",
+      "choline": "콜린",
+      "silicon": "규소"
     },
     "page": {
       "title": "영양소 섭취",
@@ -15931,7 +15933,7 @@
         "ai": "AI"
       },
       "areas": {
-        "body": "원하는 만큼 고르세요. 고른 항목에 따라 켜지는 모듈이 정해집니다."
+        "body": "원하는 만큼 고르세요. 고른 항목에 따라 먼저 보이는 내용이 정해집니다."
       },
       "units": {
         "title": "지역 및 단위",

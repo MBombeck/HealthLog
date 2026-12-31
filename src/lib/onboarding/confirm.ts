@@ -195,16 +195,16 @@ export async function completeNeedsFlow(
     const defaults = deriveOnboardingModuleDefaults({
       recordTarget: state.needs.recordTarget,
       areas: state.needs.areas,
-      // A question that was not asked or was skipped is no answer: the
-      // module keeps its default. Only an explicit "no" switches it off.
+      areasSkipped: steps.some(
+        (step) => step.id === "areas" && step.status === "skipped",
+      ),
+      // Not asked or skipped is no answer; only a "no" switches it off.
       medication: state.needs.medication ?? null,
       visit: state.needs.visit ?? null,
     });
 
-    // Only the modules the answers would switch OFF are worth asking about,
-    // and a record that already holds rows in one of those domains keeps its
-    // surface: the flow orders a record, and it cannot order away content
-    // somebody already has.
+    // A record that already holds rows in a domain the answers would switch
+    // OFF keeps its surface: the flow cannot order away existing content.
     const wouldSwitchOff = OWNED_MODULE_KEYS.filter(
       (key) => defaults.preferences[key] === false,
     );

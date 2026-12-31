@@ -92,12 +92,13 @@ function promptHash(locale: "de" | "en"): string {
  * 1.13.0, before the output-language change. If either moves, the de or en
  * prompt drifted — which this change promised would not happen.
  *
- * Re-captured once since: the shared acute red-flag clause now states its
- * glucose and fever floors in both units.
+ * Re-captured twice since, both for the shared acute red-flag clause: it
+ * states its glucose and fever floors in both units, and it names poisoning,
+ * bleeding, seizures and the other emergencies that carry no reading.
  */
 const FROZEN_PROMPT_HASHES: Record<"de" | "en", string> = {
-  de: "1bb2246e991fcc28f9a009996284529beebf0d469b29b157cbad273b822626c6",
-  en: "d34fa0fcb4a855f805f1a30338d309c19b07d5a54533f75de412cbe107b4f772",
+  de: "f618c24fe5cf7cbe65e2c7c3b6d9cf3bcd27d1186c8269f05249254d3b46f8ea",
+  en: "4da90cf311c29cbc73b9f4668ffe351896ac015053546c4ce419de4c9b916e7d",
 };
 
 describe("period-narrative output language", () => {

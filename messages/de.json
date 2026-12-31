@@ -3887,7 +3887,7 @@
         "muscleMassBody": "Die Muskelmasse ist das geschätzte Gewicht der Muskeln in deinem Körper.",
         "visceralFatBody": "Viszeralfett ist das Fett, das tief im Bauchraum um die Organe liegt.",
         "leanBodyMassBody": "Die Magermasse ist dein Gesamtgewicht abzüglich des Körperfetts.",
-        "flightsClimbedBody": "Die gestiegenen Etagen zählen die Stockwerke, die du täglich hinaufgehst.",
+        "flightsClimbedBody": "Die Stockwerke, die du täglich hinaufgehst.",
         "walkingDistanceBody": "Die Strecke, die du täglich zu Fuß zurücklegst.",
         "walkingSteadinessBody": "Eine Schätzung, wie stabil und ausgewogen dein Gangbild ist.",
         "walkingHeartRateBody": "Die Herzfrequenz beim Gehen ist dein durchschnittlicher Puls bei gleichmäßigem Gehen.",
@@ -3945,7 +3945,7 @@
     },
     "units": {
       "steps": "Schritte",
-      "flights": "Etagen",
+      "flights": "Stockwerke",
       "falls": "Stürze",
       "years": "Jahre",
       "breathingEvents": "Ereignisse",
@@ -12892,7 +12892,9 @@
       "folic_acid": "Folsäure",
       "trans_fat": "Transfette",
       "unsaturated_fat": "Ungesättigte Fette",
-      "energy_from_fat": "Energie aus Fett"
+      "energy_from_fat": "Energie aus Fett",
+      "choline": "Cholin",
+      "silicon": "Silicium"
     },
     "page": {
       "title": "Nährstoffaufnahme",
@@ -15931,7 +15933,7 @@
         "ai": "KI"
       },
       "areas": {
-        "body": "Wähle beliebig viele; sie entscheiden, welche Module eingeschaltet sind."
+        "body": "Wähle beliebig viele; sie entscheiden, was du zuerst siehst."
       },
       "units": {
         "title": "Region und Einheiten",

@@ -32,7 +32,7 @@ export const nutrientCodeEnum = z.enum(NUTRIENT_CODES).meta({
 export const syncableNutrientCodeEnum = z.enum(SYNCABLE_NUTRIENT_CODES).meta({
   id: "SyncableNutrientCode",
   description:
-    "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types, water and caffeine, plus `alcohol` (no HealthKit type; a bridge token posts it). Never `dha` or `epa`.",
+    "A nutrient code the batch accepts: the HealthKit Dietary vitamin, mineral, energy and macronutrient types, water and caffeine, plus `alcohol` (grams of ethanol; HealthKit counts drinks, so the caller converts), `choline` and `silicon` (no HealthKit type). Never `dha` or `epa`.",
 });
 
 /**
@@ -327,7 +327,7 @@ export const nutrientWaterWriteSchema = z
     amountMl: z
       .number()
       .finite()
-      .min(1)
+      .min(0)
       .max(NUTRIENT_CATALOG.water.plausibleDailyMax),
     mode: z.enum(["add", "set"]),
     day: z
@@ -335,10 +335,15 @@ export const nutrientWaterWriteSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
   })
+  // Setting 0 removes the day's hand-entered water; adding nothing is a slip.
+  .refine((write) => write.mode === "set" || write.amountMl >= 1, {
+    message: "An added amount is at least 1 ml.",
+    path: ["amountMl"],
+  })
   .meta({
     id: "NutrientWaterWriteRequest",
     description:
-      "Manual water quick-add against the MANUAL source row. add increments today's manual total; set overwrites it. Never touches the APPLE_HEALTH row.",
+      "Manual water quick-add against the MANUAL source row. add increments today's manual total by at least 1 ml; set overwrites it, and since v1.51.0 (`nutrients.water-set-zero`) takes 0, which removes the hand-entered total: the day is then as unrecorded as before its first entry, unless another source has a total. Never touches the APPLE_HEALTH row.",
   });
 
 export const nutrientWaterWriteResponseSchema = z

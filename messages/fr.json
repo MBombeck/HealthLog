@@ -12892,7 +12892,9 @@
       "folic_acid": "Acide folique",
       "trans_fat": "Acides gras trans",
       "unsaturated_fat": "Acides gras insaturés",
-      "energy_from_fat": "Énergie provenant des lipides"
+      "energy_from_fat": "Énergie provenant des lipides",
+      "choline": "Choline",
+      "silicon": "Silicium"
     },
     "page": {
       "title": "Apports en nutriments",
@@ -15931,7 +15933,7 @@
         "ai": "IA"
       },
       "areas": {
-        "body": "Choisissez-en autant que vous voulez ; ils décident quels modules sont activés."
+        "body": "Choisissez-en autant que vous voulez ; ils décident de ce que vous voyez en premier."
       },
       "units": {
         "title": "Région et unités",

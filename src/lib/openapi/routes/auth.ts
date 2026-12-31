@@ -110,6 +110,13 @@ const refreshRequest = z
       "Exchange a one-time-use refresh token for a fresh access + refresh pair.",
   });
 
+/** Beside every `refreshTokenExpiresAt`. */
+const sessionEndsAt = isoDateTime()
+  .optional()
+  .describe(
+    "Since v1.51.0 (`auth.session-ends-at`). When this sign-in ends for good, present with a refresh token. Renewing moves `refreshTokenExpiresAt`, never this: the person has to sign in again by then, so an app can say so in time.",
+  );
+
 const accessRefreshBundle = z
   .object({
     user: z.object({ id: z.string(), username: z.string() }),
@@ -127,6 +134,7 @@ const accessRefreshBundle = z
         "Refresh token (`hlr_<64hex>`); only present for native-policy callers.",
       ),
     refreshTokenExpiresAt: isoDateTime().optional(),
+    sessionEndsAt,
   })
   .meta({
     id: "AccessRefreshBundle",
@@ -782,6 +790,7 @@ const passwordChangedResponse = z
         "Fresh refresh token (`hlr_<64hex>`), the start of a new family for the calling device; present only for a cookie-less native Bearer caller. Its previous refresh token is revoked.",
       ),
     refreshTokenExpiresAt: isoDateTime().optional(),
+    sessionEndsAt,
   })
   .meta({
     id: "PasswordChangedResponse",

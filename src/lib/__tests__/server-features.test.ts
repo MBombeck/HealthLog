@@ -116,6 +116,8 @@ describe("keys of 1.51 without a path of their own", () => {
         ["trans_fat", "g"],
         ["unsaturated_fat", "g"],
         ["energy_from_fat", "kcal"],
+        ["choline", "mg"],
+        ["silicon", "mg"],
       ] as const) {
         const day = { day: "2026-12-01", nutrient, unit, amount: 1 };
         expect(nutrientBatchSchema.safeParse({ entries: [day] }).success).toBe(
