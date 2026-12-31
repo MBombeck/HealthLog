@@ -29,6 +29,7 @@ import type { DateKey } from "@/lib/day/contract";
 import { isOpenableDay } from "@/components/day/day-url";
 import { useTodayKey } from "@/components/day/use-today-key";
 import { LedgerAddDialog } from "@/components/medications/dose-history-add-dialog";
+import { plansDiffer } from "@/lib/medications/dose-on-day";
 import { IntakeEditDialog } from "@/components/medications/intake-edit-dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -139,6 +140,7 @@ export function DoseHistoryLedger({
     takenAt: string | null;
     skipped: boolean;
     scheduledFor: string | null;
+    doseTaken: string | null;
   } | null>(null);
   const {
     queryKey,
@@ -223,6 +225,9 @@ export function DoseHistoryLedger({
       {data && groups.length > 0 && (
         <LedgerWeeks
           groups={groups}
+          plannedDose={
+            plansDiffer(schedules ?? []) ? undefined : medicationDose
+          }
           todayKey={todayKey}
           marking={marking}
           handlers={handlers}
@@ -307,11 +312,13 @@ function LedgerSummary({
 /** The weeks, newest first, each one card of doses. */
 function LedgerWeeks({
   groups,
+  plannedDose,
   todayKey,
   marking,
   handlers,
 }: {
   groups: LedgerDayGroup[];
+  plannedDose: string | undefined;
   todayKey: string;
   marking: string | null;
   handlers: LedgerRowHandlers;
@@ -358,6 +365,7 @@ function LedgerWeeks({
     const dose: LedgerDose = {
       row,
       title: suffix ? `${day}, ${suffix}` : day,
+      plannedDose,
       onOpenDay: isOpenableDay(dayKey, today)
         ? () => openDay(dayKey as DateKey)
         : undefined,

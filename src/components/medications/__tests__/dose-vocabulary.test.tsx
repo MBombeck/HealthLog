@@ -58,8 +58,8 @@ const HANDLERS = {
   onUnpin: () => {},
 };
 
-function renderRow(row: LedgerRow) {
-  const dose = { row, title: "Sat, 21 Nov, 08:00" };
+function renderRow(row: LedgerRow, plannedDose?: string) {
+  const dose = { row, title: "Sat, 21 Nov, 08:00", plannedDose };
   return renderToStaticMarkup(
     <I18nProvider initialLocale="en">
       <LedgerDoseRow dose={dose} onOpen={() => {}} />
@@ -89,6 +89,22 @@ describe("dose vocabulary", () => {
     const html = renderRow(slotRow({ state: "due" }));
     expect(html).toMatch(/data-slot="ledger-mark-taken".*?>Take<\/span>/);
     expect(html).toMatch(/data-slot="ledger-mark-skipped".*?>Skip<\/span>/);
+  });
+
+  it("names a written amount in words, unless it is the planned one", () => {
+    const row = slotRow({
+      status: "taken_on_time",
+      intake: {
+        id: "i",
+        scheduledFor: "2026-11-21T07:00:00.000Z",
+        takenAt: "2026-11-21T07:00:00.000Z",
+        skipped: false,
+        autoMissed: false,
+        doseTaken: "2 tablets",
+      },
+    });
+    expect(renderRow(row)).toContain("2\u00a0tablets");
+    expect(renderRow(row, "2 tablets")).not.toContain("2\u00a0tablets");
   });
 
   it("says only what differs from the plan", () => {

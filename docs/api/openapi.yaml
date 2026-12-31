@@ -40085,6 +40085,18 @@ components:
                 - UPPER_ARM_LEFT
                 - UPPER_ARM_RIGHT
             - type: "null"
+        doseTaken:
+          description: "Since v1.51.0. The amount actually taken, free text as on `POST /api/medications/{id}/intake`, at most 50
+            characters. `null` takes the recorded amount off: the dose then counts with the one of its day. Absent keeps
+            it, also when the edit moves the dose to another slot. Written only on a dose that is taken after the edit;
+            one that is not has no amount. Changes no stock, as on create: the supply takes the units of the plan.
+            Announced by the key `medication.intake-edit-dose` in `features` on `GET /api/version`; an older server
+            ignores the field."
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 50
+            - type: "null"
         expectedSyncVersion:
           description: "Since v1.51.0. The row's `syncVersion` this edit is based on, the same precondition the undo sends on
             `DELETE /api/medications/{id}/intake/{eventId}`: when somebody changed the dose since, 409
@@ -40093,12 +40105,13 @@ components:
           type: integer
           minimum: 0
           maximum: 999999999
-      description: Edit a single intake event. Since v1.48.0 it can also set or clear the dose's `injectionSite`. v1.15.18
-        re-runs window-band slot attribution whenever `takenAt` or `skipped` change, snapping `scheduledFor` to the
-        matched slot (or the take's own time when it falls in no window). `forceSlotInstant` overrides that to pin the
-        take onto a named real slot (explicit null unpins, re-attributing by band); an explicit `scheduledFor` still
-        wins when supplied directly. `takenAt` must not be in the future (5-minute clock-skew allowance) nor more than 5
-        years in the past; a `takenAt` before the medication's start date returns 422.
+      description: Edit a single intake event. Since v1.48.0 it can also set or clear the dose's `injectionSite`, since
+        v1.51.0 its amount, `doseTaken`. v1.15.18 re-runs window-band slot attribution whenever `takenAt` or `skipped`
+        change, snapping `scheduledFor` to the matched slot (or the take's own time when it falls in no window).
+        `forceSlotInstant` overrides that to pin the take onto a named real slot (explicit null unpins, re-attributing
+        by band); an explicit `scheduledFor` still wins when supplied directly. `takenAt` must not be in the future
+        (5-minute clock-skew allowance) nor more than 5 years in the past; a `takenAt` before the medication's start
+        date returns 422.
     BulkDeleteMedicationIntakeRequest:
       type: object
       properties:
@@ -58067,6 +58080,7 @@ components:
               - labs.marker-units
               - medication.topical
               - mental-health.wording
+              - medication.intake-edit-dose
               - medication.dose-history-earlier-slots
               - health-connect.pair-link
               - mutations.create-retry
@@ -58601,11 +58615,14 @@ components:
             functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the
             mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say
             so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever
-            the total. `medication.dose-history-earlier-slots`: GET /api/medications/{id}/dose-history?earlierSlots=true
-            adds earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's
-            createdAt that no recorded row answers, never one before a course began. They stay out of rows and are never
-            missed; a dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the
-            field is absent. `health-connect.pair-link`: On an Android browser the web page
+            the total. `medication.intake-edit-dose`: PUT /api/medications/{id}/intake/{eventId} takes doseTaken, the
+            amount of a taken dose (free text, 1 to 50 characters): null takes it off, absent keeps it. It changes no
+            stock. A server without the key ignores the field and answers 200, so offer the field only with it.
+            `medication.dose-history-earlier-slots`: GET /api/medications/{id}/dose-history?earlierSlots=true adds
+            earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt
+            that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a
+            dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is
+            absent. `health-connect.pair-link`: On an Android browser the web page
             /settings/integrations#health-connect-app offers the pairing link itself to tap (Open app), beside the QR
             code, the server address and the one-time code. An app on the same phone can send the person to that page
             and is opened by the link with the code from POST /api/health-connect/pairing. Without this key the page

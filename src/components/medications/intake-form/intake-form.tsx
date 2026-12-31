@@ -18,7 +18,6 @@
 
 import { useMemo, useState } from "react";
 
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -32,9 +31,14 @@ import {
   useTimeFormatPreference,
   useTranslations,
 } from "@/lib/i18n/context";
+import { IntakeDoseField } from "@/components/medications/intake-form/intake-dose-field";
 import { formatDose } from "@/lib/medications/format-dose";
 import { doseToOffer } from "@/lib/medications/plan-amount";
-import { slotDoseText, slotDoseValue } from "@/lib/medications/slot-dose-text";
+import {
+  slotDoseText,
+  slotDoseValue,
+  storedDoseText,
+} from "@/lib/medications/slot-dose-text";
 import {
   DOSE_STATE_TERM,
   doseTranslator,
@@ -150,7 +154,7 @@ export function useIntakeFormState({
   // server resolved it, or the one an extra dose is booked with. Empty when it
   // cannot be named: a guess would be recorded as if the person had read it off
   // the plan.
-  const { configuredDose, doseHint } = useMemo(() => {
+  const { configuredDose, configuredText, doseHint } = useMemo(() => {
     const target =
       slotsStatus === "loading" || attribution.kind === "none"
         ? ({ kind: "unknown" } as const)
@@ -163,6 +167,7 @@ export function useIntakeFormState({
     const value = slotDoseValue(offered, t, locale);
     return {
       configuredDose: value ?? "",
+      configuredText: value === null ? "" : storedDoseText(offered),
       doseHint:
         value === null
           ? sentence(slotDoseText(offered, t, locale), locale)
@@ -197,6 +202,8 @@ export function useIntakeFormState({
     dose,
     setDose: setDoseOverride,
     configuredDose,
+    /** The configured dose the way it is stored, in no one's language. */
+    configuredText,
     /** Why the dose starts empty, when the plan names another amount. */
     doseHint,
     countNear,
@@ -231,13 +238,16 @@ export function intakeWriteOf(form: IntakeFormState): {
 } {
   const skipped = form.outcome === "skipped";
   const trimmed = form.dose.trim();
-  const deviates =
-    !skipped && trimmed.length > 0 && trimmed !== form.configuredDose.trim();
+  // The amount the person saw and saved is written, an untouched one too: the
+  // medication's dose can change without a step in its history, and then
+  // nothing else says what this dose was.
+  const doseTaken =
+    trimmed === form.configuredDose.trim() ? form.configuredText : trimmed;
   return {
     skipped,
     takenAt: form.takenAtInstant,
     ...slotFieldsOf(form.attribution),
-    ...(deviates ? { doseTaken: trimmed } : {}),
+    ...(!skipped && doseTaken ? { doseTaken } : {}),
     ...(!skipped && form.injectionSite
       ? { injectionSite: form.injectionSite }
       : {}),
@@ -438,36 +448,15 @@ export function IntakeFormFields({
       </div>
 
       {!skipped && (
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-dose`}>
-            {t("medications.intakeForm.doseLabel")}
-          </Label>
-          <Input
-            id={`${idPrefix}-dose`}
-            data-slot="intake-form-dose"
-            data-testid={testIdPrefix ? `${testIdPrefix}-dose` : undefined}
-            value={form.dose}
-            // The configured dose the field starts on: the sheet's dirty
-            // check reads it to tell an untouched dose from a typed one.
-            data-seed={form.configuredDose}
-            maxLength={50}
-            onChange={(e) => form.setDose(e.target.value)}
-            placeholder={form.configuredDose}
-            autoComplete="off"
-            aria-describedby={
-              form.doseHint ? `${idPrefix}-dose-hint` : undefined
-            }
-          />
-          {form.doseHint && (
-            <p
-              id={`${idPrefix}-dose-hint`}
-              className="text-muted-foreground text-xs"
-              data-slot="intake-form-dose-hint"
-            >
-              {form.doseHint}
-            </p>
-          )}
-        </div>
+        <IntakeDoseField
+          id={`${idPrefix}-dose`}
+          testId={testIdPrefix ? `${testIdPrefix}-dose` : undefined}
+          value={form.dose}
+          seed={form.configuredDose}
+          placeholder={form.configuredDose}
+          hint={form.doseHint}
+          onChange={form.setDose}
+        />
       )}
 
       {!skipped && sites.length > 0 && (
