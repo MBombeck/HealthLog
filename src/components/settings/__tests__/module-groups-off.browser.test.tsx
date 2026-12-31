@@ -4,7 +4,7 @@
  * their names while all are on. It follows the switches as they stand on
  * screen, and it is part of the row's accessible name.
  */
-import { expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { ModuleAvailabilitySection } from "@/components/admin/module-availability-section";
@@ -26,9 +26,14 @@ const value = (id: string) =>
 const RECORD_PARTS =
   "Lab results, Imaging, Illness, Seizure diary, Vaccinations, Documents";
 
+// The history entry remembers the open groups, and a test can end before the
+// closing of its last one is written there.
+beforeEach(() => window.history.replaceState(null, ""));
+
 /** Opens the group, flips the switch in it and closes the group again. */
 async function flip(id: string, switchId: string) {
   await userEvent.click(summary(id));
+  expect(group(id)!.open).toBe(true);
   await userEvent.click(document.getElementById(switchId)!);
   // The element itself: a locator is built from the row's text, and the
   // switch is changing that text right now.

@@ -42,6 +42,7 @@ vi.mock("@/lib/db", () => ({
           ),
       ),
     },
+    backupPassAttempt: { findMany: vi.fn(async () => []) },
     restoreDrillOutcome: { findUnique: vi.fn(async () => null) },
     recoveryReadinessNotice: { findUnique: vi.fn(async () => null) },
   },

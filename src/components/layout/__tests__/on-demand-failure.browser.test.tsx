@@ -236,7 +236,8 @@ describe("the docked day", () => {
     await expect
       .poll(() => dock()?.querySelector('[data-slot="day-view-loading"]'))
       .toBeNull();
-    expect(dock()?.querySelector("h2")).toBeTruthy();
+    // The day arrives a moment after the loading line has gone.
+    await expect.poll(() => dock()?.querySelector("h2")).toBeTruthy();
     expect(await commands.findFile("day-view.tsx")).toBe(2);
   });
 });

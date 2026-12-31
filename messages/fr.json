@@ -96,6 +96,16 @@
     "shownOnce": "Affiché seulement maintenant."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Ce fichier a besoin d'une clé de chiffrement que ce serveur n'a pas. Ajoutez l'ancienne clé à ENCRYPTION_KEYS. Rien n'a été enregistré."
+      },
+      "upload": {
+        "too_large": "Ce fichier de sauvegarde est trop volumineux pour être envoyé. Si la copie est encore sur ce serveur, restaurez-la depuis la liste. Sinon, utilisez un dump de toute la base de données.",
+        "unreadable": "Ce fichier est endommagé, incomplet ou n'est pas une sauvegarde HealthLog. Rien n'a été enregistré.",
+        "newer_version": "Ce fichier provient d'une version plus récente de HealthLog. Mettez d'abord ce serveur à jour. Rien n'a été enregistré."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL n'est pas définie, Telegram ne peut pas joindre ce serveur.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Votre session a expiré, rien n'a donc été modifié. Reconnectez-vous pour continuer.",
+      "payload_too_large": "Le fichier est plus volumineux que ce qu'accepte le serveur ou le proxy placé devant lui.",
       "rate_limited": "Il y a trop de requêtes pour le moment, rien n'a donc été modifié. Patientez un instant puis réessayez.",
       "forbidden": "Vous n'avez pas l'autorisation pour cette action, rien n'a donc été modifié.",
       "invalid": "Certaines saisies n'ont pas été acceptées, rien n'a donc été modifié. Vérifiez-les puis réessayez."
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "Vous êtes déconnecté et votre compte est verrouillé immédiatement. Au bout de {days, plural, one {# jour} other {# jours}}, il est effacé définitivement, avec toutes vos données de santé, vos clés d’accès, vos sessions et vos entrées d’audit. D’ici là, un administrateur de ce serveur peut annuler la suppression. Les copies dans les sauvegardes de la base de données entière expirent à la fin de leur durée de conservation.",
     "deleteAccountScheduled": "Votre compte est verrouillé et sera effacé le {date}. Déconnexion en cours.",
     "dangerZoneSuccessGrace": "Votre dossier de santé a été supprimé. Un administrateur de ce serveur peut le restaurer jusqu’au {date}.",
-    "dangerZoneRestoreLimits": "Les accès prennent fin aussi : ce que vous partagez avec d’autres, ce qu’ils partagent avec vous, et tout rôle de personne responsable. Une restauration remet le dossier tel qu’il est maintenant. Ce qui est ajouté après la suppression est remplacé, et les connexions d’intégration, les partages, les rôles de personne responsable et les liens de partage ne reviennent pas ; il faut les configurer à nouveau.",
+    "dangerZoneRestoreLimits": "Les accès prennent fin aussi : ce que vous partagez avec d’autres, ce qu’ils partagent avec vous, et tout rôle de personne responsable. Une restauration remet le dossier tel qu’il est maintenant, mais sans les tracés GPS ni les données d’échantillons des entraînements. Ce qui est ajouté après la suppression est remplacé, et les connexions d’intégration, les partages, les rôles de personne responsable et les liens de partage ne reviennent pas ; il faut les configurer à nouveau.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sommeil, VFC, stress, fréquence cardiaque, pas, poids et activités.",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "La sauvegarde hebdomadaire s'est arrêtée",
         "scheduleStaleDescription": "La copie planifiée la plus récente date de {days, plural, one {# jour} other {# jours}}. Une exécution hebdomadaire qui fonctionne n'en laisse jamais une dépasser {threshold, plural, one {# jour} other {# jours}}.",
         "scheduleFailedTitle": "La dernière exécution planifiée de la sauvegarde a échoué",
+        "scheduleIncompleteTitle": "La dernière sauvegarde a laissé un compte de côté",
         "scheduleFailedDescription": "{when} : {reason}",
         "scheduleFailedNoReason": "aucune raison enregistrée",
         "scheduleRemedy": "Lancez une sauvegarde maintenant et vérifiez qu'une nouvelle ligne apparaît. Si elle échoue à nouveau, le journal du worker indique le compte sur lequel elle s'est arrêtée.",
@@ -8530,6 +8542,8 @@
         "restoreAria": "Restaurer à partir de la sauvegarde de {username}",
         "restoreTitle": "Restaurer à partir d'une sauvegarde",
         "restoreDescription": "Cette action remplacera TOUTES les données actuelles de {username} par l'instantané du {when}. Les mesures, médicaments, événements de prise et entrées d'humeur existants seront supprimés.",
+        "previewNewerTracks": "Annuler la restauration ne ramène pas les tracés GPS ni les données d'échantillons de {count, plural, one {# entraînement plus récent} other {# entraînements plus récents}}.",
+        "previewNewerTracksUnknown": "Les entraînements ajoutés depuis sont supprimés aussi, et aucune copie ne contient leurs tracés GPS ni leurs données d'échantillons.",
         "restoreInstanceSettingsLabel": "Restaurer aussi les paramètres de l'instance",
         "restoreInstanceSettingsHint": "Inscription, exigence MFA, langue par défaut, disponibilité des modules, configuration des notifications et de l'IA : repris de l'instantané et appliqués à tout le monde sur cette installation. Laissez décoché pour ne restaurer que ce compte.",
         "restorePromptLabel": "Tapez RESTORE pour continuer",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "Restauration en cours…",
         "restoreSuccess": "Restauration terminée",
         "restoreFailed": "Échec de la restauration",
-        "restoreSkippedToast": "Restauration terminée, {links, plural, one {# lien de symptôme n'a pas pu être rétabli} other {# liens de symptômes n'ont pas pu être rétablis}}",
-        "restoreSkippedTitle": "{links, plural, one {# lien n'a pas été restauré} other {# liens n'ont pas été restaurés}}",
-        "restoreSkippedDescription": "Le fichier référence des entrées que cette installation ne connaît pas. Tout le reste a été restauré. La même liste figure dans le journal d'audit.",
+        "restoreSkippedToast": "Restauration terminée, mais tout n'a pas pu être rétabli",
+        "restoreSkippedTitle": "Tout n'a pas été restauré",
+        "restoreSkippedDescription": "Les éléments listés ici n'ont pas pu être restaurés. Tout le reste a été restauré. La même liste figure dans le journal d'audit.",
         "restoreSkippedLinks": "{count, plural, one {# lien} other {# liens}}",
         "restoreSkippedCycleSymptom": "Symptôme de cycle",
         "restoreSkippedIllnessSymptom": "Symptôme de maladie",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Analyte cible d'un médicament",
         "restoreSkippedScheduleRevisionLink": "Succession des périodes de schéma",
         "restoreSkippedAccountSetting": "Réglage du compte",
+        "restoreLostWorkoutRoute": "Tracés GPS sans entraînement correspondant",
+        "restoreLostWorkoutSamples": "Données d'échantillons sans entraînement correspondant",
+        "restoreLostWorkoutInsight": "Paragraphes rédigés sans entraînement correspondant",
+        "restoreLostSharedDocument": "Documents sur des liens de partage absents de la copie",
+        "restoreLostCoachRating": "Avis sur des réponses du Coach absentes de la copie",
+        "restoreLostMedicationSnooze": "Heures de report sans médicament correspondant",
+        "restoreLostRemovedDoseStep": "Paliers de dose supprimés sans médicament correspondant",
         "restoreMissingTitle": "Restauration refusée : le fichier est incomplet",
         "restoreMissingDescription": "Le manifeste du fichier indique qu'il contient la section ci-dessous, et il ne la contient pas. Rien n'a été modifié : une restauration remplace toute une classe d'enregistrements, une section absente l'aurait donc vidée.",
         "restoreMissingRemedy": "Utilisez l’une des copies de compte de ce serveur ou une copie hors du serveur, ou exportez à nouveau le compte et téléversez le nouveau fichier. Une section que le manifeste déclare omise est un autre cas et se restaure normalement.",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "Le dump le plus récent du bucket date du {when}.",
           "offhostNeverUploaded": "Aucun dump de la base de données n'est encore arrivé dans le bucket."
         },
-        "restorePreWipeLimits": "Cette copie a été prise avant la suppression des données du compte, et la restaurer annule cette suppression autant qu’une copie le peut : ce que le compte a ajouté depuis est remplacé, et les connexions d’intégration, les partages, l’accès des personnes responsables et les liens de partage ne reviennent pas.",
+        "restorePreWipeLimits": "Cette copie a été prise avant la suppression des données du compte, et la restaurer annule cette suppression autant qu’une copie le peut : ce que le compte a ajouté depuis est remplacé, et les connexions d’intégration, les partages, l’accès des personnes responsables et les liens de partage ne reviennent pas. Elle ne contient pas non plus les tracés GPS ni les données d’échantillons des entraînements.",
         "target": {
           "title": "Restaurer dans un autre compte",
           "description": "{file} appartient à un compte qui n'existe plus sur ce serveur. Choisissez le compte qui recevra ses enregistrements. Une restauration remplace les enregistrements d'un compte : seul un compte sans enregistrements peut donc les recevoir. Le fichier est téléversé une nouvelle fois.",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Dose de secours d'une crise liée à une prise absente du fichier (conservée sans le lien)",
         "restoreSkippedMealCiphertext": "Nom de repas scellé avec une clé que ce serveur ne détient pas (repas conservé sans lui)",
         "restoreSkippedImagingCiphertext": "Texte d'un examen d'imagerie scellé avec une clé absente de ce serveur (examen conservé sans lui)",
+        "restoreSkippedUnknownSection": "Section inconnue de cette version, probablement d'une version plus récente (laissée de côté)",
         "restoreSkippedScreenTimeCiphertext": "Liste des apps du temps d'écran scellée avec une clé que ce serveur ne détient pas (jour conservé sans elle)",
         "localTitle": "Sur ce serveur"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Il n'y a pas encore de compte à copier.",
           "stale": "La copie hebdomadaire la plus ancienne date de {days, plural, one {# jour} other {# jours}}. Comptes en retard : {accounts}.",
+          "last_failed": "La dernière exécution n'a pas pu copier tous les comptes. Comptes sans nouvelle copie : {accounts}.",
           "never": "Un compte n'a pas eu de copie hebdomadaire depuis {days, plural, one {# jour} other {# jours}}. Comptes en retard : {accounts}.",
           "first_pending": "La première copie hebdomadaire est faite tôt le dimanche matin.",
           "fresh": "Chaque compte a une copie de la semaine dernière."

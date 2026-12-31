@@ -103,6 +103,7 @@ function makeBucket(keys: string[]) {
     putObject: vi.fn(),
     putStream: vi.fn(),
     getObject: vi.fn(),
+    getObjectStream: vi.fn(),
     headObject: vi.fn(),
     listObjects: vi.fn(async (prefix: string) =>
       [...store].filter((k) => k.startsWith(prefix)).map((key) => ({ key })),

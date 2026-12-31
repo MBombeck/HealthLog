@@ -48,6 +48,8 @@ export interface BackupScheduleStatus {
   lastRun: LastQueueRun | null;
   /** That run ended `failed` or `cancelled`. */
   lastRunFailed: boolean;
+  /** That run completed, and an account it attempted got no copy. */
+  lastRunIncomplete: boolean;
 }
 
 export function summariseBackupSchedule(args: {
@@ -78,5 +80,7 @@ export function summariseBackupSchedule(args: {
       args.now.getTime() - newest.getTime() > BACKUP_STALE_AFTER_DAYS * DAY_MS,
     lastRun: args.lastRun,
     lastRunFailed: args.lastRun !== null && args.lastRun.state !== "completed",
+    lastRunIncomplete:
+      args.lastRun?.state === "completed" && args.lastRun.error !== null,
   };
 }

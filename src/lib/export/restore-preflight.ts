@@ -18,7 +18,7 @@ import { BackupBlobTooLargeError } from "@/lib/export/backup-blob";
 import { findIncompleteDocument } from "@/lib/export/documents-backup";
 import {
   accountMark,
-  dropPreRestoreCopy,
+  settleFailedRestore,
   takePreRestoreCopy,
 } from "@/lib/export/pre-restore-copy";
 import type { MeasurementRestorePrepass } from "@/lib/export/restore-context";
@@ -67,17 +67,23 @@ export const RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS = 10 * 60 * 1000;
  * A document adds a quarter of a second: its stored bytes are read and written
  * back, and its text is opened, hashed into search tokens and indexed. A guess
  * on the generous side, not a measurement.
+ *
+ * A workout the account holds adds a tenth of a second: its route and sample
+ * series, up to about a megabyte, are set aside and put back
+ * (`restore-set-aside.ts`). A guess as well.
  */
 export function restoreTransactionTimeoutMs(
   fileMeasurements: number,
   currentMeasurements: number,
   fileDocuments: number,
+  currentWorkouts: number,
 ): number {
   return (
     120_000 +
     fileMeasurements +
     Math.ceil(currentMeasurements / 10) +
-    fileDocuments * 250
+    fileDocuments * 250 +
+    currentWorkouts * 100
   );
 }
 
@@ -94,7 +100,7 @@ function readingsPhrase(count: number): string {
   return `${count} ${count === 1 ? "reading" : "readings"}`;
 }
 
-async function auditRefusal(
+export async function auditRefusal(
   input: RestoreBackupInput,
   details: Record<string, unknown>,
 ): Promise<void> {
@@ -398,6 +404,8 @@ export interface KeptState {
   copyId: string;
   requestedAt: Date;
   mark: string;
+  /** The transaction wrote everything, so its commit may have been sent. */
+  commitSent: boolean;
   /** The transaction's limit, with room to take the copy again inside it. */
   transactionTimeoutMs: number;
 }
@@ -452,12 +460,17 @@ export async function keepPresentState(
   let mark: string;
   try {
     mark = await accountMark(prisma, ownerId, transactionTimeoutMs);
-    ({ id: copyId } = await takePreRestoreCopy(prisma, ownerId, requestedAt));
+    ({ id: copyId } = await takePreRestoreCopy(
+      prisma,
+      ownerId,
+      requestedAt,
+      input.claim,
+    ));
   } catch (err) {
     return { ok: false, outcome: await copyFailedRefusal(input, ownerId, err) };
   }
   if (!fitsDeadline(input, transactionTimeoutMs)) {
-    await dropPreRestoreCopy(prisma, copyId);
+    await settleFailedRestore(prisma, copyId, false, input.claim);
     await auditRefusal(input, { ownerId, reason: "time_budget" });
     return {
       ok: false,
@@ -483,6 +496,7 @@ export async function keepPresentState(
       copyId,
       requestedAt,
       mark,
+      commitSent: false,
       transactionTimeoutMs: transactionTimeoutMs + Math.max(0, lateMs),
     },
   };
@@ -504,6 +518,7 @@ export async function keepPresentState(
 export async function keepLateChanges(
   ownerId: string,
   kept: KeptState,
+  claim: RestoreBackupInput["claim"],
 ): Promise<void> {
   for (let taken = 0; ; taken++) {
     const mark = await accountMark(prisma, ownerId, kept.transactionTimeoutMs);
@@ -516,7 +531,7 @@ export async function keepLateChanges(
     kept.mark = mark;
     annotate({ meta: { restore_copy_taken_again: taken + 1 } });
     try {
-      await takePreRestoreCopy(prisma, ownerId, kept.requestedAt);
+      await takePreRestoreCopy(prisma, ownerId, kept.requestedAt, claim);
     } catch (err) {
       throw new PresentStateNotKeptError("Writing it again failed.", {
         cause: err,
@@ -544,10 +559,14 @@ async function checkTimeBudget(
   const currentMeasurements = await prisma.measurement.count({
     where: { userId: ownerId },
   });
+  const currentWorkouts = await prisma.workout.count({
+    where: { userId: ownerId },
+  });
   const transactionTimeoutMs = restoreTransactionTimeoutMs(
     streamed.measurementCount,
     currentMeasurements,
     payload.documents.length,
+    currentWorkouts,
   );
   if (!fitsDeadline(input, transactionTimeoutMs)) {
     await auditRefusal(input, {

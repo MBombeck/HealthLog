@@ -380,6 +380,9 @@ export const QUEUE_RUNTIME: Readonly<Record<string, QueueRuntime>> = {
     },
     why: "Restores a whole account in one transaction.",
   },
+  "backup-restore-sweep": short(
+    "One read of the restores marked running, a few row updates each.",
+  ),
   "host-metric-sample": short("One host sample."),
   "feedback-aggregator": short("One aggregate over the feedback table."),
   "geo-backfill": short("At most 500 audit rows per pass."),
