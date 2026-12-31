@@ -2710,6 +2710,8 @@
       "method": "计算方式"
     },
     "import": {
+      "repeatTitle": "再次导入？",
+      "repeatWarning": "其中大多数服药记录已按其他时间保存，再次导入可能会重复。",
       "resultSuccess": "{imported, plural, other {已导入 #条服药}}",
       "resultPartial": "已导入 {imported}条，跳过 {skipped}条。",
       "resultNothing": "没有导入任何内容：{skipped, plural, other {全部 #条}}被跳过。",

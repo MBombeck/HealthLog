@@ -118,6 +118,24 @@ describe("day layer history", () => {
     expect(browser.current()).toContain("day=2026-01-05");
   });
 
+  it("goes back once when two closes come at the same time", async () => {
+    const { openDay, closeDay } = await import("../day-layer-controller");
+    // The browser's Back moves only after the current task.
+    let backs = 0;
+    window.history.back = () => {
+      backs += 1;
+    };
+    openDay("2026-01-03");
+    closeDay();
+    closeDay();
+    expect(backs).toBe(1);
+    // A day opened after that is a new entry and closes as usual.
+    browser.current();
+    openDay("2026-01-05");
+    closeDay();
+    expect(backs).toBe(2);
+  });
+
   it("steps without adding history entries", async () => {
     const { openDay, stepDay } = await import("../day-layer-controller");
     openDay("2026-01-03");

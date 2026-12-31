@@ -112,7 +112,7 @@ export function BpHomeWeekCard() {
         <OnDemandPart
           part={startSheet}
           props={{ open: true, onOpenChange: setStarting }}
-          loading={<SheetLoading />}
+          loading={<SheetLoading onCancel={() => setStarting(false)} />}
           onFailed={() => setStarting(false)}
         />
       ) : null}

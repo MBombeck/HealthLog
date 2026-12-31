@@ -2710,6 +2710,8 @@
       "method": "Come si calcola"
     },
     "import": {
+      "repeatTitle": "Importare di nuovo?",
+      "repeatWarning": "La maggior parte di queste assunzioni è già salvata con altri orari e può risultare doppia.",
       "resultSuccess": "{imported, plural, one {# assunzione importata} other {# assunzioni importate}}",
       "resultPartial": "{imported} importate, {skipped} ignorate.",
       "resultNothing": "Non è stato importato nulla: {skipped, plural, one {# voce è stata ignorata} other {tutte le # voci sono state ignorate}}.",

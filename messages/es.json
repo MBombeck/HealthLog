@@ -2710,6 +2710,8 @@
       "method": "Cómo se calcula"
     },
     "import": {
+      "repeatTitle": "¿Importar otra vez?",
+      "repeatWarning": "La mayoría de estas tomas ya están guardadas a otras horas y pueden quedar duplicadas.",
       "resultSuccess": "{imported, plural, one {# toma importada} other {# tomas importadas}}",
       "resultPartial": "{imported} importadas, {skipped} omitidas.",
       "resultNothing": "No se importó nada: {skipped, plural, =1 {se omitió la única entrada} other {se omitieron las # entradas}}.",

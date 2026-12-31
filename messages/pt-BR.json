@@ -2710,6 +2710,8 @@
       "method": "Como é calculado"
     },
     "import": {
+      "repeatTitle": "Importar de novo?",
+      "repeatWarning": "A maioria destas tomadas já está salva em outros horários e pode ficar duplicada.",
       "resultSuccess": "{imported, plural, one {# tomada importada} other {# tomadas importadas}}",
       "resultPartial": "{imported} importadas, {skipped} puladas.",
       "resultNothing": "Nada foi importado: {skipped, plural, one {# entrada foi pulada} other {todas as # entradas foram puladas}}.",
