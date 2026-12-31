@@ -100,7 +100,7 @@ beforeEach(() => {
 /** How far in the past the freshness probe's cutoff sat, in hours. */
 function probedGapHours(before: number): number {
   const where = noteFindMany.mock.calls[0][0].where;
-  const cutoff = (where.generatedAt.gte as Date).getTime();
+  const cutoff = (where.updatedAt.gte as Date).getTime();
   return Math.round((before - cutoff) / (60 * 60 * 1000));
 }
 
@@ -370,7 +370,7 @@ describe("invalidateStatusInsightsForTypes", () => {
       // un-narrated until tomorrow); the 1 h gap only bounds worker-run
       // frequency, while the worker's content-hash gate keeps an
       // unchanged re-run at zero LLM calls.
-      const cutoff = (where.generatedAt.gte as Date).getTime();
+      const cutoff = (where.updatedAt.gte as Date).getTime();
       const oneHour = 60 * 60 * 1000;
       expect(before - cutoff).toBeGreaterThanOrEqual(oneHour - 5_000);
       expect(before - cutoff).toBeLessThanOrEqual(oneHour + 60_000);

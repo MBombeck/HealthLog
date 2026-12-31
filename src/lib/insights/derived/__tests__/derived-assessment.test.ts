@@ -90,6 +90,8 @@ const recovery: WellnessScoreValue = {
   trendDelta: -8,
   daysInWindow: 12,
   asOf: NOW.toISOString(),
+  asOfDay: NOW.toISOString().slice(0, 10),
+  fresh: true,
   series: [60, 58, 55],
   origin: "computed",
   deviceSource: null,

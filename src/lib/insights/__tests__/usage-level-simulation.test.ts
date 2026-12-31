@@ -41,12 +41,12 @@ vi.mock("@/lib/db", () => ({
         async (args: {
           where: {
             OR: Array<{ metric: string; locale: string }>;
-            generatedAt?: { gte: Date };
+            updatedAt?: { gte: Date };
           };
         }) => {
           // The second probe asks for open negative windows; every
           // generation in this simulation succeeds, so there are none.
-          const since = args.where.generatedAt?.gte;
+          const since = args.where.updatedAt?.gte;
           if (!since) return [];
           return args.where.OR.filter(
             (key) =>

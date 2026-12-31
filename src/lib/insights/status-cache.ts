@@ -214,16 +214,16 @@ export async function writeStatusNote(args: {
 }
 
 /**
- * Re-date the stored note under today's day key without touching the note or
- * its fingerprints: an unchanged-data run. Returns the new timestamp.
+ * Let the stored note count for today without touching the note, its
+ * fingerprints or the moment it was written: an unchanged-data run. The text
+ * speaks of the values of that moment, so that moment stays its date.
  */
 async function redateStatusNote(
   userId: string,
   cacheAction: string,
   todayKey: string,
-): Promise<Date> {
+): Promise<void> {
   const key = statusCacheKey(cacheAction);
-  const generatedAt = new Date();
   if (key) {
     // `updateMany`, not `update`: a note purged between the read and here (a
     // consent withdrawal) is a no-op, not a thrown "record not found".
@@ -231,14 +231,12 @@ async function redateStatusNote(
       where: { userId, ...key },
       data: {
         dateKey: todayKey,
-        generatedAt,
         retryAt: null,
         negativeReason: null,
         failureStreak: 0,
       },
     });
   }
-  return generatedAt;
 }
 
 export interface FreshStatusCacheHit {
@@ -332,13 +330,10 @@ export async function refreshUnchangedStatusInsight(args: {
   }
 
   const note = await readStatusNote(args.userId, args.cacheAction);
-  if (!note?.text || note.snapshotHash !== args.snapshotHash) return null;
+  if (!note?.text || !note.generatedAt) return null;
+  if (note.snapshotHash !== args.snapshotHash) return null;
 
-  const generatedAt = await redateStatusNote(
-    args.userId,
-    args.cacheAction,
-    args.todayKey,
-  );
+  await redateStatusNote(args.userId, args.cacheAction, args.todayKey);
   annotate({
     action: { name: "insights.status.skipped_unchanged" },
     meta: { cache_action: args.cacheAction },
@@ -346,7 +341,7 @@ export async function refreshUnchangedStatusInsight(args: {
   return {
     kind: "generated",
     text: note.text,
-    updatedAt: generatedAt.toISOString(),
+    updatedAt: note.generatedAt.toISOString(),
     retryable: false,
     expiresAfterDateKey: args.todayKey,
   };
@@ -364,12 +359,9 @@ export async function refreshUnchangedStatusItems(args: {
 }): Promise<{ text: string; items: unknown; updatedAt: string } | null> {
   if (!(await statusTextServable(args.userId, args.cacheAction))) return null;
   const note = await readStatusNote(args.userId, args.cacheAction);
-  if (!note?.text || note.snapshotHash !== args.snapshotHash) return null;
-  const generatedAt = await redateStatusNote(
-    args.userId,
-    args.cacheAction,
-    args.todayKey,
-  );
+  if (!note?.text || !note.generatedAt) return null;
+  if (note.snapshotHash !== args.snapshotHash) return null;
+  await redateStatusNote(args.userId, args.cacheAction, args.todayKey);
   annotate({
     action: { name: "insights.status.skipped_unchanged" },
     meta: { cache_action: args.cacheAction },
@@ -377,7 +369,7 @@ export async function refreshUnchangedStatusItems(args: {
   return {
     text: note.text,
     items: note.items,
-    updatedAt: generatedAt.toISOString(),
+    updatedAt: note.generatedAt.toISOString(),
   };
 }
 
@@ -393,11 +385,11 @@ export async function refreshUnchangedStatusItems(args: {
  *
  * This probe answers "did any salient input change since the cached
  * assessment?" with one stamp per salient type (`readMeasurementInputStamps`):
- * the live row `count` plus the newest `measuredAt`. A new or removed reading flips one
- * of those, which flips the hash; an idle day leaves it byte-identical. The
+ * the live row `count`, the newest `measuredAt` and its value. A new, removed or
+ * corrected newest reading flips one of those, which flips the hash; an idle day leaves it byte-identical. The
  * caller hashes the result and, on a match, skips the entire build. The
  * finer post-build snapshot gate stays in place for the cases this coarse
- * probe can't see (e.g. an in-place edit that keeps count + newest stamp).
+ * probe can't see (e.g. an in-place edit of an older reading).
  */
 export async function computeStatusInputFingerprint(args: {
   userId: string;
@@ -477,13 +469,14 @@ export async function computeStatusInputFingerprint(args: {
       : Promise.resolve([]),
   ]);
   // Deterministic shape regardless of group order: sort by type, project a
-  // stable `{ type, count, newest }` triple. `hashInsightSnapshot` sorts keys
+  // stable `{ type, count, newest, value }` shape. `hashInsightSnapshot` sorts keys
   // and collapses Date → ISO, so the hash is order- and clock-stable.
   const fingerprint = grouped
     .map((row) => ({
       type: row.type,
       count: row.count,
       newest: row.newest ? row.newest.toISOString() : null,
+      value: row.newestValue,
     }))
     .sort((a, b) => (a.type < b.type ? -1 : a.type > b.type ? 1 : 0));
   return hashInsightSnapshot({
@@ -541,17 +534,12 @@ export async function gateUnchangedStatusInput(args: {
   }
 
   const note = await readStatusNote(args.userId, args.cacheAction);
-  if (!note?.text || !note.inputHash || note.inputHash !== args.inputHash) {
-    return null;
-  }
+  if (!note?.text || !note.generatedAt) return null;
+  if (!note.inputHash || note.inputHash !== args.inputHash) return null;
 
   // Same inputs, a stored note: re-date it WITHOUT rebuilding the snapshot or
   // calling the provider. Both fingerprints stay, so tomorrow's gates match.
-  const generatedAt = await redateStatusNote(
-    args.userId,
-    args.cacheAction,
-    args.todayKey,
-  );
+  await redateStatusNote(args.userId, args.cacheAction, args.todayKey);
   annotate({
     action: { name: "insights.status.skipped_unchanged" },
     meta: { cache_action: args.cacheAction, gate: "input" },
@@ -559,7 +547,7 @@ export async function gateUnchangedStatusInput(args: {
   return {
     kind: "generated",
     text: note.text,
-    updatedAt: generatedAt.toISOString(),
+    updatedAt: note.generatedAt.toISOString(),
     retryable: false,
     expiresAfterDateKey: args.todayKey,
   };
@@ -606,7 +594,7 @@ export async function readPreviousStatusNote(args: {
 
 /**
  * Which of `cacheActions` are not due for another generation: a note written
- * at or after `since`, or (#1279) an open negative-cache window. The ingest
+ * or confirmed unchanged at or after `since`, or (#1279) an open negative-cache window. The ingest
  * invalidator skips those, so a fresh note survives a sync drip and a note
  * whose generation keeps failing is not selected again by every sync.
  */
@@ -630,8 +618,11 @@ export async function statusNotesNotDue(args: {
       where: {
         userId: args.userId,
         OR: keys,
-        generatedAt: { gte: args.since },
         textEncrypted: { not: null },
+        // Writing a note and confirming it both clear the window; a failed
+        // generation touches the row too and sets one.
+        updatedAt: { gte: args.since },
+        retryAt: null,
       },
       select: { metric: true, locale: true },
     }),
