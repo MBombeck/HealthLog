@@ -127,6 +127,7 @@
 
 ### Fixed
 
+- File sizes read "Mo" and "Go" in French and "МБ" and "ГБ" in Russian everywhere, as the texts around them already did.
 - A tirzepatide medication with its ATC code filled in shows its effect on weight as well as glucose. It was read as a plain diabetes medication, so weight was missing.
 - A value sent to the Telegram bot as the answer to a check-up is read in the unit you have chosen. With pounds, "176" was stored as 176 kg, and a temperature in °F or a glucose value in mmol/L was refused as out of range. The bot now names the unit when it asks. Values already stored this way are not changed: if you use pounds and answered the bot, look at your weights from Telegram and correct them.
 - "Later" on a Telegram reminder keeps its word. A check-up put off by three hours came back the next day at its usual hour; it now comes back after three hours. The mood prompt put off by an hour came back within minutes or not at all; it now comes back after the hour, unless you have logged your mood by then. "Later" on an old message whose check-up has been answered since says so and leaves the next date alone, where it used to make the finished check-up due again.

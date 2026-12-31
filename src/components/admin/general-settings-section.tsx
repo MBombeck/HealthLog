@@ -14,6 +14,7 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useAdminSettings, useUpdateSettings } from "./_shared";
 import { MfaPolicySettings } from "./mfa-policy-settings";
 import { listSupportedTimezones } from "@/lib/tz/format";
+import { byteUnitSymbol } from "@/lib/format/bytes";
 import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 // Document-vault limits: bytes on the wire, MB / GB in the UI. The bounds
@@ -31,7 +32,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function GeneralSettingsSection() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const settingsQuery = useAdminSettings();
   const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
@@ -168,7 +169,7 @@ export function GeneralSettingsSection() {
             id="admin-document-max-file"
             label={t("admin.documentMaxFile")}
             hint={t("admin.documentMaxFileDescription")}
-            unit="MB"
+            unit={byteUnitSymbol("MB", locale)}
             inputMode="numeric"
             min={MAX_FILE_MB_MIN}
             max={MAX_FILE_MB_MAX}
@@ -182,7 +183,7 @@ export function GeneralSettingsSection() {
             id="admin-document-quota"
             label={t("admin.documentQuota")}
             hint={t("admin.documentQuotaDescription")}
-            unit="GB"
+            unit={byteUnitSymbol("GB", locale)}
             inputMode="decimal"
             min={QUOTA_GB_MIN}
             max={QUOTA_GB_MAX}

@@ -85,7 +85,7 @@ describe("admin sections — SSR smoke", () => {
   // `settings-read-error-family.test.tsx`; here the card and its header paint.
   it("<GeneralSettingsSection> renders", () => {
     const html = render(<GeneralSettingsSection />);
-    expect(html).toContain("Application settings");
+    expect(html).toContain('aria-label="General"');
   });
 
   it("<ServicesSection> renders", () => {
@@ -126,12 +126,12 @@ describe("admin sections — SSR smoke", () => {
 
   it("<LoginOverviewSection> renders", () => {
     const html = render(<LoginOverviewSection />);
-    expect(html).toContain("Sign-in events");
+    expect(html).toContain('aria-label="Login overview"');
   });
 
   it("<BackupsSection> renders heading + run-now button", () => {
     const html = render(<BackupsSection />);
-    expect(html).toContain("Backups");
+    expect(html).toContain("On this server");
     expect(html).toContain("Backup now");
   });
 
