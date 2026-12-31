@@ -148,6 +148,29 @@ describe("resolveCanonicalRecovery", () => {
     expect(resolvedPolar[0].source).toBe("POLAR");
   });
 
+  // Los Angeles: a WHOOP row of the 9th re-scored that evening carries a later
+  // instant than what describes the 10th.
+  it.each([
+    ["OURA", "2026-06-10T00:00:00Z"], // a bare date
+    ["COMPUTED", "2026-06-09T12:00:00Z"], // the day that ended
+  ])("puts today's %s night before yesterday's late re-score", (source, at) => {
+    const rows = [
+      row("2026-06-10T01:00:00Z", 40, "WHOOP"),
+      row("2026-06-09T00:00:00Z", 45, "OURA"),
+      row(at, 80, source),
+    ];
+    const zone = "America/Los_Angeles";
+    const ladder = DEFAULT_SOURCE_PRIORITY.recovery;
+    expect(
+      resolveCanonicalRecovery(rows, zone, ladder).map((r) => r.value),
+    ).toEqual([80, 40]);
+    // Both nights of the pair below carry two sources: the later one speaks.
+    const later = row("2026-06-10T14:00:00Z", 60, "POLAR");
+    expect(
+      describeRecoveryDivergence([...rows, later], zone, ladder)?.divergence,
+    ).toBe(20);
+  });
+
   it("returns an empty list for no rows", () => {
     expect(
       resolveCanonicalRecovery([], null, DEFAULT_SOURCE_PRIORITY.recovery),
