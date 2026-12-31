@@ -108,7 +108,7 @@ export function RemindersSection() {
           title={t("admin.medicationReminders")}
         />
 
-        <CardQueryBody query={settingsQuery} slot="admin-reminders">
+        <CardQueryBody rows={4} query={settingsQuery} slot="admin-reminders">
           <div className="space-y-3">
             <div className="grid gap-4 sm:grid-cols-2">
               <MinutesField
