@@ -580,7 +580,8 @@ export interface DerivedModuleDefaults {
   /**
    * `true` for what the answers named, `false` for what they left out. A
    * module the answers say nothing about is absent and keeps its default: one
-   * that fills itself ({@link SELF_FILLING_MODULES}), and, when the areas
+   * that fills itself ({@link SELF_FILLING_MODULES}), the vaccinations of
+   * one's own record, which no question asks about, and, when the areas
    * question was skipped, every module no other question decides.
    */
   preferences: Partial<Record<OwnedModuleKey, boolean>>;
@@ -627,7 +628,9 @@ export function deriveOnboardingModuleDefaults(
   const preferences: Partial<Record<OwnedModuleKey, boolean>> = {};
   for (const key of OWNED_MODULE_KEYS) {
     const asked =
-      key === "medications" || key === "doctorReport" || !needs.areasSkipped;
+      key === "medications" ||
+      key === "doctorReport" ||
+      (key !== "vaccinations" && !needs.areasSkipped);
     if (on.has(key)) preferences[key] = true;
     else if (asked && !SELF_FILLING_MODULES.has(key)) preferences[key] = false;
   }

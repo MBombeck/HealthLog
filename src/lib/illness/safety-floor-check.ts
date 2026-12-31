@@ -7,10 +7,10 @@
  * only when — a fresh reading breaches a clinical floor AND a prior reading
  * inside the confirm window held the same floor.
  *
- * Module-gated: glucose checks only run when the `glucose` module is enabled;
- * BP is a CORE domain (always on) but the BP check is still cheap and only
- * fires on an extreme reading. Owner-scoped, fire-and-forget, never throws —
- * a notification failure must never fail the user's measurement write.
+ * No module switch is asked: switching an area off hides it, it does not say
+ * that a dangerous value the person just typed in may pass in silence.
+ * Owner-scoped, fire-and-forget, never throws: a notification failure must
+ * never fail the user's measurement write.
  *
  * The caller (the measurement POST route) passes the just-written rows plus
  * the transient `symptomsPresent` flag; this helper does the bounded reads.
@@ -18,7 +18,6 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getEvent } from "@/lib/logging/context";
-import { isModuleEnabled } from "@/lib/modules/gate";
 import { resolveGlucoseUnit } from "@/lib/glucose";
 import { FEVER_RED_FLAG_C, SPO2_RED_FLAG_PCT } from "@/lib/clinical-floors";
 import {
@@ -177,9 +176,6 @@ async function checkGlucose(
 ): Promise<void> {
   const glucose = written.find((r) => r.type === "BLOOD_GLUCOSE");
   if (!glucose) return;
-
-  // Module gate: only run when the glucose module is enabled for this account.
-  if (!(await isModuleEnabled(userId, "glucose"))) return;
 
   const candidate: GlucoseSample = {
     measuredAt: glucose.measuredAt,

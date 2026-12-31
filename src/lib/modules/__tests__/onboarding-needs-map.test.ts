@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveOnboardingModuleDefaults,
   isModuleKey,
+  isOptInModule,
   mergeDerivedModulePreferences,
   MODULE_REGISTRY,
   ONBOARDING_ALWAYS_ON_MODULES,
@@ -22,6 +23,7 @@ import {
   ONBOARDING_AREA_MODULES,
   OWNED_MODULE_KEYS,
   SELF_FILLING_MODULES,
+  type ModuleKey,
   type OnboardingModuleNeeds,
 } from "../registry";
 
@@ -77,10 +79,12 @@ describe("the area → module map", () => {
 });
 
 describe("deriveOnboardingModuleDefaults", () => {
-  it("answers for every directly-owned module but the self-filling ones, and for none of the delegated ones", () => {
+  it("answers for every directly-owned module but the self-filling ones and the vaccinations, and for none of the delegated ones", () => {
     const derived = deriveOnboardingModuleDefaults(needs());
     expect(Object.keys(derived.preferences).sort()).toEqual(
-      OWNED_MODULE_KEYS.filter((key) => !SELF_FILLING_MODULES.has(key)).sort(),
+      OWNED_MODULE_KEYS.filter(
+        (key) => !SELF_FILLING_MODULES.has(key) && key !== "vaccinations",
+      ).sort(),
     );
     expect(derived.preferences).not.toHaveProperty("cycle");
     expect(derived.preferences).not.toHaveProperty("coach");
@@ -200,10 +204,20 @@ describe("deriveOnboardingModuleDefaults", () => {
           .vaccinations,
       ).toBe(true);
     }
-    expect(
-      deriveOnboardingModuleDefaults(needs({ recordTarget: "me" })).preferences
-        .vaccinations,
-    ).toBe(false);
+  });
+
+  it("stores no off for a module that is on by default and no question names", () => {
+    const { preferences } = deriveOnboardingModuleDefaults(needs());
+    const asked = new Set<ModuleKey>([
+      ...Object.values(ONBOARDING_AREA_MODULES).flat(),
+      "medications",
+      "doctorReport",
+    ]);
+    const never = OWNED_MODULE_KEYS.filter(
+      (key) => !asked.has(key) && !isOptInModule(key),
+    );
+    expect(never).toContain("vaccinations");
+    for (const key of never) expect(preferences[key], key).not.toBe(false);
   });
 
   it("leaves the opt-in surfaces off unless something asks for them", () => {
