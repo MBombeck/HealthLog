@@ -530,7 +530,7 @@ export function findUnverifiedCoachNumbersInLedger(
   const findings: UnverifiedCoachNumber[] = [];
   for (const token of tokenizeMagnitudes(prose, locale)) {
     if (isStructuralInteger(token, STRUCTURAL_INTEGERS)) continue;
-    if (isEmergencyCall(prose, token.index)) continue;
+    if (token.kind === null && isEmergencyCall(prose, token.index)) continue;
     if (
       token.parts
         ? durationReconciles(token, ledger)

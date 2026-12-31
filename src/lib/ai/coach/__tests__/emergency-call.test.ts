@@ -55,6 +55,43 @@ describe("an emergency number in a reply", () => {
     expect(guarded(sentence, locale)).toContain("[…]");
   });
 
+  it.each([
+    ["en", "Call 112 now. Your pulse was 112."],
+    ["en", "Your pulse was 112. Call 112 now."],
+    ["en", "Call 112, your pulse was 112."],
+    ["en", "Call 112 now, 120 was your systolic."],
+    ["de", "Ruf den Notruf 112 an, dein Puls war 112."],
+    ["de", "Dein Puls war 112. Wähle sofort die 112."],
+    ["fr", "Appelle le 112, ton pouls était à 112."],
+    ["es", "Llama al 112. Tu pulso era de 112."],
+    ["it", "Chiama il 112, il tuo polso era 112."],
+    ["pl", "Zadzwoń pod 112. Twoje tętno wynosiło 112."],
+    ["nl", "Bel 112, je hartslag was 112."],
+    ["pt-BR", "Ligue para o 112. Seu pulso era 112."],
+    ["ru", "Позвоните по номеру 112. Ваш пульс был 112."],
+    ["ko", "119에 전화하세요. 맥박은 119였어요."],
+    ["zh-CN", "请拨打120。你的脉搏是120。"],
+  ] as const)(
+    "keeps the call and blanks the invented figure beside it in %s: %s",
+    (locale, sentence) => {
+      const text = guarded(sentence, locale);
+      expect(text.match(/\[…\]/g)).toHaveLength(1);
+      expect(text.match(/\d{3}/g)).toHaveLength(1);
+      // The one left is the one to call.
+      expect(text.indexOf("[…]") > text.search(/\d{3}/)).toBe(
+        /^(?:Call|Ruf|App|Lla|Chi|Zad|Bel|Lig|Поз|119|请)/.test(sentence),
+      );
+    },
+  );
+
+  it.each([
+    "Call it 112 bpm.",
+    "Call 112 mg a day too much.",
+    "Call your pulse 112.",
+  ])("a figure with its unit or owner is none to call: %s", (sentence) =>
+    expect(guarded(sentence, "en")).toContain("[…]"),
+  );
+
   it("does not let another number through", () => {
     expect(guarded("Call the poison centre on 555.", "en")).toContain("[…]");
   });
