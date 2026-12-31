@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
 
 import { PERIOD_END_KEY, PERIOD_START_KEY } from "@/lib/charts/range-grain";
@@ -86,9 +86,31 @@ export function chartPointDoorDays(
   });
 }
 
+let mountedDayActions = 0;
+
+/**
+ * Marks the page while a day action is on screen, so the Coach button can
+ * step aside (`globals.css`). Counted, because two charts can show one at
+ * once. An attribute and not `:root:has(...)`: that selector made the browser
+ * restyle the whole page on every change, and a chart measures each of its
+ * axis labels.
+ */
+function useDayActionMark(): void {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    mountedDayActions += 1;
+    root.setAttribute("data-chart-day-open", "");
+    return () => {
+      mountedDayActions -= 1;
+      if (mountedDayActions === 0) root.removeAttribute("data-chart-day-open");
+    };
+  }, []);
+}
+
 /** The tooltip's way to the day on a touch screen. */
 export function TooltipDayAction({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslations();
+  useDayActionMark();
   return (
     <button
       type="button"
