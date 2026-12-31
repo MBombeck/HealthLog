@@ -494,6 +494,18 @@ async function autoTakeMedication(
     });
 
     const expectedSlots = new Set(bands.keys());
+    // A plan counted from the last dose has no band where it was answered:
+    // beside another its dose took the place of that one's.
+    const takes = new Set(
+      [...(plans?.values() ?? [])].flatMap((plan) =>
+        plan.takes.map((take) => take.getTime()),
+      ),
+    );
+    for (const row of rows) {
+      if (row.takenAt && takes.has(row.takenAt.getTime())) {
+        expectedSlots.add(row.scheduledFor.getTime());
+      }
+    }
     let recordedRolling = false;
     for (const slot of slots) {
       handled.add(slot.at.getTime());

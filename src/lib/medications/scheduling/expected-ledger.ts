@@ -248,6 +248,7 @@ export function buildExpectedLedger(
         (p.skipped ?? []).map((at) => at.getTime()),
       ),
     ),
+    rollingPlans !== undefined,
   );
 
   return {

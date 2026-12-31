@@ -221,6 +221,35 @@ describe("a weekly plan beside a daily one", () => {
     expect(await slotOf(7)).toBeNull();
   });
 
+  it("keeps a named daily dose taken when the overdue one is taken after", async () => {
+    const twice = { ...slot("08:00"), timesOfDay: ["08:00", "20:00"] };
+    const both = (d: number) => [
+      { slot: at(d, "08:00"), taken: at(d, "08:05") },
+      { slot: at(d, "20:00"), taken: at(d, "20:05") },
+    ];
+    const medication = await medicationWith(
+      [twice, slot("13:00", 3)],
+      [
+        ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap(both),
+        { slot: at(1, "13:00"), taken: at(1, "13:05") },
+        { slot: at(4, "13:00"), taken: at(4, "13:05") },
+        // Late, then the dose of the 7th later the same day.
+        { slot: at(9, "08:00"), taken: at(9, "09:35") },
+        { slot: at(7, "13:00"), taken: at(9, "14:35") },
+      ],
+    );
+    const { unanswered, missed, reminded } = await said(
+      medication,
+      at(9, "15:35"),
+    );
+    expect({ unanswered, missed, reminded }).toEqual({
+      unanswered: [],
+      missed: 0,
+      // Tonight's, not due yet.
+      reminded: [at(9, "20:00")],
+    });
+  });
+
   it("leaves the daily dose open when the weekly one was taken", async () => {
     const prisma = getPrismaClient();
     const { userId, id: medicationId } = await medicationWith(
@@ -351,6 +380,26 @@ describe("a weekly plan beside a daily one", () => {
     expect((await said(medication, at(9, "08:00"))).list).toEqual(
       at(9, "21:00"),
     );
+  });
+
+  it("records the daily dose right after the weekly one", async () => {
+    const { id } = await medicationWith(
+      [slot("08:30", 7), slot("09:00")],
+      [{ slot: at(1, "08:30"), taken: at(1, "08:30") }],
+      { autoMarkTaken: true, autoMarkTakenSince: at(8, "00:00") },
+    );
+    for (const time of ["08:45", "09:15"]) {
+      vi.setSystemTime(at(8, time));
+      await runIntakeAutoTakePass(getPrismaClient(), { nowMs: +at(8, time) });
+    }
+    const rows = await getPrismaClient().medicationIntakeEvent.findMany({
+      where: { medicationId: id, autoRecorded: true },
+      orderBy: { scheduledFor: "asc" },
+    });
+    expect(rows.map((r) => r.scheduledFor)).toEqual([
+      at(8, "08:30"),
+      at(8, "09:00"),
+    ]);
   });
 });
 

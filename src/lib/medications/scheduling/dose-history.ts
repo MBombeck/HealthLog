@@ -193,6 +193,12 @@ export function reconstructDoseHistory(
   slotsOfTakes: ReadonlySet<SlotBand> = new Set(),
   /** Skips of a plan that has no slot in `bands` for them. */
   skipsElsewhere: ReadonlySet<number> = new Set(),
+  /**
+   * A take stored on a slot stays there, and only the others go by their time.
+   * Beside a plan counted from the last dose the windows overlap: its take
+   * has one of a day either way, and drew the morning's dose off its slot.
+   */
+  storedSlotFirst = false,
 ): DoseHistoryRow[] {
   const expectedFromMs = expectedFrom?.getTime() ?? -Infinity;
   const beforeExpected = (at: Date): boolean => at.getTime() < expectedFromMs;
@@ -288,7 +294,10 @@ export function reconstructDoseHistory(
     }
   }
 
-  for (const { i, matched } of takesByFit(taken, bands)) {
+  const others = storedSlotFirst
+    ? bands.filter((band) => !slotsOfTakes.has(band))
+    : bands;
+  for (const { i, matched } of takesByFit(taken, others, storedSlotFirst)) {
     if (matched && !claim.has(matched.band)) {
       claim.set(matched.band, {
         intake: i,
@@ -303,7 +312,7 @@ export function reconstructDoseHistory(
   const unplaced = adHoc.filter(
     (i) =>
       skipsElsewhere.has(i.scheduledFor.getTime()) ||
-      !claimSlotOfSkip(i, bands, claim),
+      !claimSlotOfSkip(i, others, claim),
   );
 
   // A slot before the medication existed stays absent unless a recorded
@@ -360,9 +369,22 @@ type SlotClaims = Map<
  * extra dose logged half an hour after the slot push the slot's own dose
  * out as the off-schedule one.
  */
-function takesByFit(taken: readonly HistoryIntake[], bands: SlotBand[]) {
+function takesByFit(
+  taken: readonly HistoryIntake[],
+  bands: SlotBand[],
+  storedSlotFirst: boolean,
+) {
   const ranked = taken.map((i) => {
-    const matched = attributeIntakeToSlot(i.takenAt as Date, bands);
+    const takenAt = i.takenAt as Date;
+    const stored = storedSlotFirst
+      ? nearestAnchorBand(i.scheduledFor, bands)
+      : null;
+    const matched = stored
+      ? {
+          band: stored,
+          status: attributeIntakeToSlot(takenAt, [stored])?.status ?? "late",
+        }
+      : attributeIntakeToSlot(takenAt, bands);
     if (!matched) return { i, matched, key: [2, 0, 0] as const };
     const storedOnSlot =
       anchorDistance(i.scheduledFor, matched.band) <= ANCHOR_EPSILON_MS;
