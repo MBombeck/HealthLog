@@ -165,6 +165,8 @@ export function CorrelationCard({ result }: CorrelationCardProps) {
         {dismissed && result.status === "ok" && patternId ? (
           <PatternDismissedNotice
             patternId={patternId}
+            finding={result.interpretation}
+            takesFocus={dismissal.lastDecided === patternId}
             onRestored={() => dismissal.setDismissed(patternId, false)}
             onSettled={() => dismissal.clearDismissed(patternId, false)}
           />
@@ -217,6 +219,8 @@ export function CorrelationCard({ result }: CorrelationCardProps) {
               {patternId ? (
                 <PatternDismissButton
                   patternId={patternId}
+                  finding={result.interpretation}
+                  takesFocus={dismissal.lastDecided === patternId}
                   onDismissed={() => dismissal.setDismissed(patternId, true)}
                   onSettled={() => dismissal.clearDismissed(patternId, true)}
                 />

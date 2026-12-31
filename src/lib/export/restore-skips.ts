@@ -234,11 +234,25 @@ export type SkippedCatalogue =
   | "imagingCiphertext"
   | "mealCiphertext"
   | "screenTimeCiphertext"
-  | "environmentLocationCiphertext";
+  | "environmentLocationCiphertext"
+  | "unknownSection";
+
+/**
+ * Rows of the live account that no copy holds and that fit nothing the copy
+ * brought back (`restore-set-aside.ts`). Counted, not named by a key.
+ */
+export type LostKind =
+  | "workoutRoute"
+  | "workoutSamples"
+  | "workoutInsight"
+  | "sharedDocument"
+  | "coachRating"
+  | "medicationSnooze"
+  | "removedDoseStep";
 
 /** One key this instance does not know, and the links it cost. */
 export interface SkippedCatalogueKey {
-  catalogue: SkippedCatalogue;
+  catalogue: SkippedCatalogue | LostKind;
   /** The key exactly as the file wrote it. Reported verbatim so an operator
    *  can grep the file for it and see which days it was on. */
   key: string;
@@ -279,6 +293,36 @@ export function recordUnknownKeys(
       links: referenced.filter((candidate) => candidate === key).length,
     });
   }
+}
+
+/**
+ * The sections of a file this version has no name for. A newer version adds
+ * sections without a new schema version, so such a file reads as compatible,
+ * and whatever it holds beyond this version's sections stays behind. Named
+ * here, one entry per section, so a restore does not call that complete. An
+ * empty section lost nothing.
+ */
+export function recordUnknownSections(
+  log: RestoreSkipLog,
+  payload: Record<string, unknown>,
+  known: Record<string, unknown>,
+): void {
+  for (const [key, value] of Object.entries(payload)) {
+    if (Object.hasOwn(known, key) || value === null || value === undefined) {
+      continue;
+    }
+    if (typeof value === "object" && Object.keys(value).length === 0) continue;
+    log.push({ catalogue: "unknownSection", key, links: 1 });
+  }
+}
+
+/** Record what was set aside and could not be put back. */
+export function recordLost(
+  log: RestoreSkipLog,
+  kind: LostKind,
+  count: number,
+): void {
+  if (count > 0) log.push({ catalogue: kind, key: kind, links: count });
 }
 
 /** Fold the accumulator into the report the callers surface. */

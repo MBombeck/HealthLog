@@ -53,6 +53,7 @@ vi.mock("@/hooks/use-auth", () => ({
   }),
 }));
 
+import { subShellGroupLabel } from "@/components/layout/sub-shell-nav";
 import { I18nProvider } from "@/lib/i18n/context";
 import { delegatedDomains } from "@/lib/sharing/domain-write-support";
 import {
@@ -207,16 +208,7 @@ describe("SETTINGS_SECTION_SLUGS", () => {
 describe("<SettingsShell>", () => {
   it("renders the groups as non-interactive sidebar headers, in order", () => {
     const html = renderShell({ active: "account" });
-    const labels = [
-      "Account",
-      "Tracking",
-      "Arrangement",
-      "Notifications",
-      "Health profile",
-      "AI",
-      "Connections",
-      "Data",
-    ];
+    const labels = ["Account", "App", "Health profile", "Connections", "Data"];
     let cursor = -1;
     for (const label of labels) {
       const at = html.indexOf(`>${label}</li>`);
@@ -238,15 +230,15 @@ describe("<SettingsShell>", () => {
       account: "account",
       security: "account",
       access: "account",
-      modules: "tracking",
-      layout: "arrangement",
-      notifications: "notifications",
+      modules: "app",
+      layout: "app",
+      notifications: "app",
       score: "healthProfile",
       thresholds: "healthProfile",
       anamnesis: "healthProfile",
       environment: "healthProfile",
-      ai: "ai",
-      coach: "ai",
+      ai: "app",
+      coach: "app",
       integrations: "connections",
       sources: "connections",
       api: "connections",
@@ -487,7 +479,7 @@ describe("<SettingsShell>", () => {
 
   it("resolves every section title via the i18n provider — English", () => {
     const html = renderShell({ active: "account", locale: "en" });
-    expect(html).toContain("Account");
+    expect(html).toContain("Profile &amp; display");
     expect(html).toContain("Integrations");
     // v1.9.0 — the section label is back to the shorter "Notifications"
     // (single-line; the longer "Notification channels" wrapped). The
@@ -535,7 +527,7 @@ describe("<SettingsShell>", () => {
 
   it("resolves every section title via the i18n provider — German", () => {
     const html = renderShell({ active: "account", locale: "de" });
-    expect(html).toContain("Konto");
+    expect(html).toContain("Profil &amp; Darstellung");
     expect(html).toContain("Integrationen");
     // v1.9.0 — back to the shorter "Benachrichtigungen" (single-line; the
     // compound "Benachrichtigungs-Kanäle" wrapped). The `/notifications`
@@ -555,9 +547,9 @@ describe("<SettingsShell>", () => {
     expect(html).not.toContain('href="/settings/mood"');
     // Targets keeps its German nav entry ("Zielwerte").
     expect(html).toContain("Zielwerte");
-    // v1.18.6 — the AI section is named "KI-Anbieter" in German: the
-    // page is about the provider / BYOK, not an "Auswertung".
-    expect(html).toContain("KI-Anbieter");
+    // The AI page also holds the switches for the AI, so it is named after
+    // the subject and not after the provider.
+    expect(html).toContain(">KI</a>");
     // German keeps the noun capitalised: "API & Tokens".
     expect(html).toContain("API &amp; Tokens");
     expect(html).toContain("Löschen oder zurücksetzen");
@@ -584,6 +576,19 @@ describe("<SettingsShell>", () => {
     expect(nav![0].match(/>Security</g)).toHaveLength(1);
     expect(nav![0]).not.toContain("overflow-x-auto");
     expect(nav![0]).not.toContain('href="/settings/');
+  });
+});
+
+describe("settings menu — no heading over a single entry", () => {
+  it("has more than one entry in every named group", () => {
+    for (const { group, sections } of settingsNavGroups(SETTINGS_SECTIONS)) {
+      if (group !== "about") expect(sections.length, group).toBeGreaterThan(1);
+    }
+  });
+
+  it("drops the heading of a group the filters leave with one entry", () => {
+    expect(subShellGroupLabel("AI", 2)).toBe("AI");
+    expect(subShellGroupLabel("AI", 1)).toBeNull();
   });
 });
 

@@ -17,10 +17,13 @@
  * Free text is decrypted here for the caller that resolved the record and
  * nowhere else; a value that cannot be decrypted is `null` with a warning on
  * the request's event, never the ciphertext. Seizures: `./seizures-part.ts`;
- * labs: `./labs-part.ts`; check-ups: `./checkups-part.ts`.
+ * labs: `./labs-part.ts`; check-ups: `./checkups-part.ts`; allergies:
+ * `./allergies-part.ts`; imaging and ECG: `./exams-part.ts`.
  */
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
+import { allergiesPart } from "@/lib/day/allergies-part";
 import { checkupsPart } from "@/lib/day/checkups-part";
+import { ecgPart, imagingPart } from "@/lib/day/exams-part";
 import { labsPart } from "@/lib/day/labs-part";
 import { openText } from "@/lib/day/open-text";
 import { seizuresPart } from "@/lib/day/seizures-part";
@@ -522,32 +525,7 @@ async function symptomsPart(frame: DayFrame): Promise<SectionPart> {
   };
 }
 
-/* ─── profile: allergies, visits, vaccinations ───────────────────────────── */
-
-async function allergiesPart(frame: DayFrame): Promise<SectionPart> {
-  const rows = await prisma.allergy.findMany({
-    where: {
-      userId: frame.userId,
-      deletedAt: null,
-      onsetAt: dateOnlyWindow(frame.day),
-    },
-    select: { id: true, substance: true, severity: true },
-  });
-  return {
-    running: [],
-    events: rows.map((row) =>
-      event({
-        at: null, // a date without a time of day
-        kind: "allergyOnset",
-        section: "allergies",
-        id: row.id,
-        title: row.substance,
-        meta: row.severity,
-        href: pageHref("profile"),
-      }),
-    ),
-  };
-}
+/* ─── profile: visits, vaccinations ──────────────────────────────────────── */
 
 async function visitsPart(frame: DayFrame): Promise<SectionPart> {
   const rows = await prisma.encounter.findMany({
@@ -1029,6 +1007,8 @@ export const RECORD_SECTION_READERS: Readonly<
   seizures: seizuresPart,
   allergies: allergiesPart,
   labs: labsPart,
+  imaging: imagingPart,
+  ecg: ecgPart,
   visits: visitsPart,
   vaccinations: vaccinationsPart,
   checkups: checkupsPart,

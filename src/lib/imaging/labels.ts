@@ -3,6 +3,7 @@
  * (`./shared.ts`) so a component that only names an exam does not pull the
  * schema library into its route.
  */
+import { IMAGING_MODALITIES } from "./shared";
 
 /**
  * The examined region as one phrase: the body part with its side, either
@@ -26,4 +27,26 @@ export function imagingRegionLabel(
     return t("encounters.bodySiteWithSide", { site: part, side: sideLabel });
   }
   return part ?? sideLabel;
+}
+
+/**
+ * An exam by its kind and region, "MRI, Knee (left)", from the
+ * `<modality> <side>` code the day view and the timeline carry beside the
+ * region. A kind this bundle does not know is left out rather than shown raw.
+ */
+export function imagingExamName(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  bodyPart: string,
+  code: string | null,
+): string {
+  const [modality, side] = (code ?? "").split(" ");
+  const known = (IMAGING_MODALITIES as readonly string[]).includes(modality);
+  return (
+    [
+      known ? t(`imaging.modality.${modality}`) : null,
+      imagingRegionLabel(t, bodyPart, side || null),
+    ]
+      .filter(Boolean)
+      .join(", ") || t("nav.imaging")
+  );
 }

@@ -23,6 +23,8 @@ import {
   DAY_NOTABLE_MAX_SPAN_DAYS,
   TIMELINE_LANE_KEYS,
   timelineLabMarkerId,
+  isTimelineRecordKey,
+  timelineMetricId,
   timelineSymptomDefinitionId,
   type TimelineBucket,
   type TimelineItem,
@@ -46,6 +48,11 @@ import {
   loadLabSeries,
 } from "@/lib/timeline/lab-series";
 import { loadTimelineSeries, MOOD_SERIES_KEY } from "@/lib/timeline/series";
+import {
+  firstCustomMetricDay,
+  loadAvailableCustomMetrics,
+  loadCustomMetricSeries,
+} from "./custom-metric-series";
 import {
   firstSymptomDay,
   loadAvailableSymptoms,
@@ -153,10 +160,10 @@ const MEASUREMENT_TYPE_SET: ReadonlySet<string> = new Set(
  * lanes. A lab marker (`lab:<biomarkerId>`, #1299) is checked for its shape
  * only: whether the record has it is the loader's question, and the answer
  * to a stale one is no line rather than an error. A person-defined symptom
- * (`symptom:<definitionId>`, #981) is checked the same way. Marker and
- * definition ids are not a closed set, so their counts are capped: the first
- * `TIMELINE_LAB_SERIES_MAX` markers and `TIMELINE_SYMPTOM_SERIES_MAX`
- * symptoms are kept and the rest left out. A refusal would
+ * (`symptom:<definitionId>`, #981) and an own metric (`metric:<metricId>`)
+ * are checked the same way. Such ids are not a closed set, so their counts
+ * are capped (`capTimelineSeriesKeys`): the first of each kind are kept and
+ * the rest left out. A refusal would
  * be stored with the choice and fail the page on every visit, with the menu
  * that could undo it never drawn.
  */
@@ -171,8 +178,7 @@ export function parseSeriesKeys(raw: string | undefined): string[] | null {
     ),
   ];
   for (const key of keys) {
-    if (timelineLabMarkerId(key) !== null) continue;
-    if (timelineSymptomDefinitionId(key) !== null) continue;
+    if (isTimelineRecordKey(key)) continue;
     if (key !== MOOD_SERIES_KEY && !MEASUREMENT_TYPE_SET.has(key)) return null;
   }
   return capTimelineSeriesKeys(keys);
@@ -275,7 +281,10 @@ export async function loadTimeline(args: {
   const symptomIds = args.seriesKeys
     .map(timelineSymptomDefinitionId)
     .filter((id): id is string => id !== null);
-  const [reads, firstReading, firstSymptom] = await Promise.all([
+  const metricIds = args.seriesKeys
+    .map(timelineMetricId)
+    .filter((id): id is string => id !== null);
+  const [reads, firstReading, firstSymptom, firstMetric] = await Promise.all([
     Promise.all(visibleLanes.map((key) => LANE_READERS[key](frame))),
     measurementsVisible
       ? prisma.measurement.findFirst({
@@ -286,11 +295,13 @@ export async function loadTimeline(args: {
       : Promise.resolve(null),
     // A chosen symptom has no lane of its own to carry its first day.
     firstSymptomDay({ recordId, ids: symptomIds, tz, access }),
+    firstCustomMetricDay({ recordId, ids: metricIds, tz, access }),
   ]);
 
   const starts = reads.flatMap((r) => r.items.map((i) => i.start));
   if (firstReading) starts.push(userDayKey(firstReading.measuredAt, tz));
   if (firstSymptom) starts.push(firstSymptom);
+  if (firstMetric) starts.push(firstMetric);
   const dataFrom = starts.length > 0 ? starts.sort()[0] : null;
 
   const { from, to } = resolveTimelineWindow(query, today, dataFrom);
@@ -306,8 +317,7 @@ export async function loadTimeline(args: {
   });
 
   const seriesKeys = args.seriesKeys.filter((key) =>
-    timelineLabMarkerId(key) !== null ||
-    timelineSymptomDefinitionId(key) !== null
+    isTimelineRecordKey(key)
       ? false
       : key === MOOD_SERIES_KEY
         ? access.modules.mood !== false && access.domainVisible("mind")
@@ -330,6 +340,8 @@ export async function loadTimeline(args: {
     availableLabs,
     symptomSeries,
     availableSymptoms,
+    customMetricSeries,
+    availableCustomMetrics,
   ] = await Promise.all([
     loadTimelineSeries({
       userId: recordId,
@@ -365,6 +377,16 @@ export async function loadTimeline(args: {
       access,
     }),
     loadAvailableSymptoms({ recordId, access }),
+    loadCustomMetricSeries({
+      recordId,
+      ids: metricIds,
+      from,
+      to,
+      tz,
+      bucket,
+      access,
+    }),
+    loadAvailableCustomMetrics({ recordId, access }),
   ]);
 
   return {
@@ -382,6 +404,8 @@ export async function loadTimeline(args: {
     availableLabs,
     symptomSeries,
     availableSymptoms,
+    customMetricSeries,
+    availableCustomMetrics,
     // One line per run of extremes, at its peak (`extremeRunPeaks`).
     notable: extremeRunPeaks(notable).map(({ date, kind }) => ({ date, kind })),
   };

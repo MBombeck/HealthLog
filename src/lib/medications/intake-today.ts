@@ -51,7 +51,7 @@ export async function readTodayIntakes(input: {
     todayEnd,
   });
 
-  const events = await prisma.medicationIntakeEvent.findMany({
+  const rows = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       // Exclude tombstoned rows from the today list.
@@ -65,22 +65,23 @@ export async function readTodayIntakes(input: {
   });
   const medications = await readLedgerMedications(
     userId,
-    events.map((e) => e.medicationId),
+    rows.map((e) => e.medicationId),
   );
   const now = new Date();
 
   // The resolved dose state of each row, from each medication's ledger
   // (`dose-state/resolve.ts`): one answer for every client. A snooze answers
   // one dose, not the medication: the row it holds carries its end.
-  const { doses, snoozedUntil } = await resolveDosesByRow({
+  const { doses, snoozedUntil, leftover } = await resolveDosesByRow({
     userId,
     userTz,
     medications,
-    takenViaByRow: new Map(events.map((e) => [e.id, e.takenVia])),
+    takenViaByRow: new Map(rows.map((e) => [e.id, e.takenVia])),
     from: todayStart,
     to: todayEnd,
     now,
   });
+  const events = rows.filter((e) => !leftover.has(e.id));
 
   annotate({
     action: { name: "medications.intake.today" },
@@ -100,7 +101,6 @@ export async function readTodayIntakes(input: {
   /** The amount of a dose still to record, as `currentDose` names it. */
   const amountOf = (e: (typeof events)[number]): SlotDose | null => {
     if (e.takenAt !== null || e.skipped) return null;
-    // A rolling cadence's open dose is on no ledger row yet.
     const state =
       doses.get(e.id)?.state ?? (e.autoMissed ? "missed" : "pending");
     return slotDoseOf(

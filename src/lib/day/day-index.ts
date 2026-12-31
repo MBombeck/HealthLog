@@ -29,6 +29,7 @@ import {
 import { readLocalDaysWithReadings } from "@/lib/day/daily-stats";
 import { loadNotableRange } from "@/lib/day/notable";
 import { dayReadingVisible, type DayAccess } from "@/lib/day/sections";
+import { readCustomMetrics } from "@/lib/custom-metrics/day-values";
 import { prisma } from "@/lib/db";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { reminderKindNotIn } from "@/lib/measurement-reminders/kind-where";
@@ -110,6 +111,22 @@ async function measurementDays(
     withoutReadiness: frame.withoutReadiness,
   });
   for (const day of days) mark(frame.marks, day, section, frame.from, frame.to);
+}
+
+/** The days one of the person's own metrics was logged on. */
+async function customMetricDays(frame: IndexFrame): Promise<void> {
+  const metrics = await readCustomMetrics({
+    userId: frame.userId,
+    from: frame.start,
+    to: frame.end,
+  });
+  for (const { entries } of metrics) {
+    markInstants(
+      frame,
+      "values",
+      entries.map((entry) => entry.measuredAt),
+    );
+  }
 }
 
 const instantWindow = (frame: IndexFrame) => ({
@@ -308,6 +325,28 @@ const INDEX_READERS: Partial<
       rows.map((r) => r.takenAt),
     );
   },
+  async imaging(frame) {
+    const rows = await prisma.imagingExam.findMany({
+      where: { userId: frame.userId, performedAt: calendarWindow(frame) },
+      select: { performedAt: true },
+    });
+    markDates(
+      frame,
+      "imaging",
+      rows.map((r) => r.performedAt),
+    );
+  },
+  async ecg(frame) {
+    const rows = await prisma.ecgRecording.findMany({
+      where: { userId: frame.userId, recordedAt: instantWindow(frame) },
+      select: { recordedAt: true },
+    });
+    markInstants(
+      frame,
+      "ecg",
+      rows.map((r) => r.recordedAt),
+    );
+  },
   async visits(frame) {
     const rows = await prisma.encounter.findMany({
       where: {
@@ -489,7 +528,10 @@ export async function loadDayIndex(args: {
   const [, , , notable] = await Promise.all([
     measurementDays(frame, valueTypes, "values", 0),
     measurementDays(frame, sleepTypes, "sleep", 6),
-    Promise.all(readers),
+    Promise.all([
+      ...readers,
+      ...(access.readable.has("values") ? [customMetricDays(frame)] : []),
+    ]),
     valueTypes.length === 0
       ? Promise.resolve([])
       : loadUserSourcePriority(recordId).then((priorityJson) =>

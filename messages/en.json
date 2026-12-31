@@ -96,6 +96,16 @@
     "shownOnce": "Shown only now."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "This file needs an encryption key this server does not have. Add the old key to ENCRYPTION_KEYS. Nothing was stored."
+      },
+      "upload": {
+        "too_large": "This backup file is too large to upload. If the copy is still on this server, restore it from the list. Otherwise use a dump of the whole database.",
+        "unreadable": "This file is damaged, incomplete or not a HealthLog backup. Nothing was stored.",
+        "newer_version": "This file comes from a newer HealthLog version. Update this server first. Nothing was stored."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL is not set, so Telegram cannot reach this server.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Your session has ended, so nothing was changed. Sign in again to continue.",
+      "payload_too_large": "The file is larger than the server or the proxy in front of it accepts.",
       "rate_limited": "There are too many requests just now, so nothing was changed. Wait a moment and try again.",
       "forbidden": "You don't have permission for this, so nothing was changed.",
       "invalid": "Some of the entries were not accepted, so nothing was changed. Check them and try again."
@@ -632,7 +643,11 @@
     "imagingColDate": "Date",
     "imagingColExam": "Exam",
     "imagingColFacility": "Clinic",
-    "imagingColConclusion": "Conclusion"
+    "imagingColConclusion": "Conclusion",
+    "symptomsTitle": "Symptoms (severity 0 to 10)",
+    "symptomsColDays": "Days",
+    "symptomsColLast": "Last",
+    "otherUnitEntries": "{count, plural, one {# entry in another unit} other {# entries in another unit}}"
   },
   "errorBoundary": {
     "title": "Something went wrong",
@@ -671,7 +686,6 @@
     "collapseSidebarLabel": "Collapse sidebar",
     "expandSidebarLabel": "Expand sidebar",
     "userMenu": "User menu",
-    "accountSettings": "Account settings",
     "mood": "Mood",
     "coach": "Coach",
     "skipToContent": "Skip to content",
@@ -3145,7 +3159,7 @@
         "above": "above",
         "below": "below"
       },
-      "channelFactor": "rated {factor}",
+      "channelFactor": "“{factor}” ratings",
       "channel": {
         "WEIGHT": "weight",
         "BLOOD_GLUCOSE": "blood glucose",
@@ -3161,14 +3175,14 @@
         "SYMPTOM_SEVERITY": "symptom severity",
         "ENV_TEMP_MEAN": "daily temperature",
         "ENV_TEMP_MIN": "overnight low temperature",
-        "ENV_SUNSHINE": "sunshine",
-        "ENV_DAYLIGHT": "daylight",
+        "ENV_SUNSHINE": "sunshine duration",
+        "ENV_DAYLIGHT": "daylight duration",
         "ENV_PRECIP": "precipitation",
         "ENV_PRESSURE_MEAN": "barometric pressure",
-        "ENV_PRESSURE_DELTA": "intraday pressure swing",
-        "ENV_PM25": "fine particles (PM2.5)",
-        "ENV_OZONE_8H": "ozone",
-        "ENV_POLLEN_MAX": "pollen",
+        "ENV_PRESSURE_DELTA": "the daily swing in barometric pressure",
+        "ENV_PM25": "fine-particle levels (PM2.5)",
+        "ENV_OZONE_8H": "ozone levels",
+        "ENV_POLLEN_MAX": "pollen levels",
         "HRV_RMSSD": "heart-rate variability (RMSSD)",
         "HYDRATION": "water intake",
         "CAFFEINE": "caffeine intake",
@@ -3180,7 +3194,7 @@
         "STAND_MINUTES": "standing minutes",
         "MINDFUL_MINUTES": "mindful minutes",
         "STATE_OF_MIND_VALENCE": "logged state of mind",
-        "INDOOR_CO2": "indoor CO2",
+        "INDOOR_CO2": "indoor CO2 levels",
         "INDOOR_TEMPERATURE": "room temperature",
         "INDOOR_HUMIDITY": "room humidity",
         "SCREEN_TIME": "screen time",
@@ -3189,9 +3203,9 @@
         "MOVEMENT_DISTANCE": "distance traveled"
       },
       "daily": {
-        "high": "Higher {behaviour} tends to go with {direction} next-day {outcome} in your data. It is a pattern to watch, not a cause.",
-        "moderate": "Higher {behaviour} looks like it goes with {direction} next-day {outcome} in your data, on the evidence so far. It is a pattern to watch, not a cause.",
-        "faint": "Higher {behaviour} shows at most a faint hint of {direction} next-day {outcome} in your data. It is too small to lean on and never a cause."
+        "high": "After days when {behaviour} ran higher, {outcome} tended to be {direction}.",
+        "moderate": "After days when {behaviour} ran higher, {outcome} so far tended to be {direction}.",
+        "faint": "After days when {behaviour} ran higher, {outcome} may have been slightly {direction}."
       },
       "lab": {
         "default": "Higher {lab} readings line up with {direction} {outcome} over the same periods in your data, an association worth watching with your clinician, never a cause.",
@@ -3211,16 +3225,18 @@
         "weightWeekday": "{weekday} weights run {delta} {unit} {direction} your other-day average, a pattern worth watching."
       },
       "dailySameDay": {
-        "high": "Higher {behaviour} on the day and the day before tends to go with {direction} {outcome} in your data. It is a pattern to watch, not a cause.",
-        "moderate": "Higher {behaviour} on the day and the day before looks like it goes with {direction} {outcome} in your data, on the evidence so far. It is a pattern to watch, not a cause.",
-        "faint": "Higher {behaviour} on the day and the day before shows a faint hint, if anything, of {direction} {outcome} in your data. It is too small to lean on and never a cause."
+        "high": "When {behaviour} ran higher on the day and the day before, {outcome} tended to be {direction}.",
+        "moderate": "When {behaviour} ran higher on the day and the day before, {outcome} so far tended to be {direction}.",
+        "faint": "When {behaviour} ran higher on the day and the day before, {outcome} may have been slightly {direction}."
       },
-      "channelNutrient": "{nutrient} intake",
+      "channelNutrient": "intake of {nutrient}",
       "dailyOvernight": {
-        "high": "Higher {behaviour} overnight tends to go with {direction} {outcome} that night in your data. It is a pattern to watch, not a cause.",
-        "moderate": "Higher {behaviour} overnight looks like it goes with {direction} {outcome} that night in your data, on the evidence so far. It is a pattern to watch, not a cause.",
-        "faint": "Higher {behaviour} overnight shows at most a faint hint of {direction} {outcome} that night in your data. It is too small to lean on and never a cause."
-      }
+        "high": "On nights when {behaviour} ran higher, {outcome} tended to be {direction}.",
+        "moderate": "On nights when {behaviour} ran higher, {outcome} so far tended to be {direction}.",
+        "faint": "On nights when {behaviour} ran higher, {outcome} may have been slightly {direction}."
+      },
+      "caution": "A pattern, not a cause.",
+      "channelCustom": "“{name}” values"
     },
     "noAnalysisYet": "No assessment yet.",
     "assessmentPreparing": "Preparing your assessment…",
@@ -3240,7 +3256,6 @@
       "emptyTitle": "Every card is hidden"
     },
     "bmiEmptyTitle": "Set your height to see BMI",
-    "bmiEmptyAction": "Open account settings",
     "heroRegenerating": "Regenerating",
     "regenerateAnalysis": "Re-run assessment",
     "regenerateSuccess": "Assessment refreshed",
@@ -3668,7 +3683,7 @@
       "errorNotPermitted": "The Coach is not available inside a record someone shared with you.",
       "errorUnavailable": "The Coach could not check its settings just now. Please try again in a moment.",
       "errorOperatorOff": "AI is switched off on this server, so the Coach cannot answer.",
-      "errorCoachOff": "The Coach is switched off. You can turn it back on in Settings, Modules.",
+      "errorCoachOff": "The Coach is switched off. You can turn it back on in Settings, {page}.",
       "frame": {
         "showPanel": "Show conversations",
         "hidePanel": "Hide conversations",
@@ -4699,19 +4714,7 @@
         "title": "What stands out",
         "subheading": "Discovered relationships",
         "footer": "Surfaced from {tested, plural, one {# day-to-day pair} other {# day-to-day pairs}} tested across all your metrics, after the false-discovery correction.",
-        "moodUp": "Higher {factor} tends to go with higher next-day mood in your data.",
-        "moodDown": "Higher {factor} tends to go with lower next-day mood in your data.",
-        "outcomeUp": "Higher mood tends to go with higher next-day {factor} in your data.",
-        "outcomeDown": "Higher mood tends to go with lower next-day {factor} in your data.",
-        "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, q = {q}",
-        "statLabel": "How this was computed",
-        "explainerLabel": "How this was computed",
-        "channel": {
-          "ALCOHOL": "alcohol use",
-          "WORKOUT_MINUTES": "workout minutes",
-          "TRAINING_LOAD": "training load",
-          "SYMPTOM_SEVERITY": "symptom severity"
-        }
+        "stat": "{n, plural, one {# paired day} other {# paired days}}, r = {r}, {q}"
       },
       "inTargetTitle": "In your range",
       "dimensions": {
@@ -5199,6 +5202,7 @@
       },
       "meta": {
         "recorded": "Recorded",
+        "deviceResult": "Device result",
         "duration": "Duration",
         "lead": "Lead",
         "averageHeartRate": "Average heart rate",
@@ -5535,11 +5539,9 @@
       "groups": {
         "account": "Account",
         "healthProfile": "Health profile",
-        "ai": "AI",
         "connectivity": "Connectivity",
         "system": "System",
-        "tracking": "Tracking",
-        "arrangement": "Arrangement",
+        "app": "App",
         "notifications": "Notifications",
         "connections": "Connections",
         "data": "Data",
@@ -5666,7 +5668,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profile & display"
       },
       "integrations": {
         "title": "Integrations",
@@ -5798,7 +5800,7 @@
         }
       },
       "ai": {
-        "title": "AI provider"
+        "title": "AI"
       },
       "api": {
         "title": "API & tokens"
@@ -6265,7 +6267,18 @@
           "arrangementTitle": "Order and view",
           "moduleSettingsTitle": "Module settings"
         },
-        "customize": "Customize {name}"
+        "customize": "Customize {name}",
+        "groups": {
+          "wellbeing": "Mood & wellbeing",
+          "rest": "More features"
+        },
+        "partOff": "{name} off",
+        "partsOff": "{count} off",
+        "doctorReportOff": {
+          "title": "Turn off the doctor report?",
+          "body": "Open share links will then show only the attached documents. Turn it back on and they show the report again.",
+          "confirm": "Turn off"
+        }
       },
       "health-record": {
         "title": "Doctor report"
@@ -6287,7 +6300,6 @@
       },
       "environment": {
         "title": "Location & weather",
-        "disabledHint": "Turn on the Environment module to set a home location and pull in daily weather and daylight.",
         "searchPlaceholder": "Search for a city",
         "search": "Search",
         "searchError": "Could not search for that place.",
@@ -7215,7 +7227,7 @@
       "rangeCustomEnd": "To",
       "errorGeneric": "The export could not be generated. Please try again.",
       "errorRateLimit": "You have reached the export limit for this hour.",
-      "errorModuleDisabled": "The health record export is switched off for this account.",
+      "errorModuleDisabled": "The doctor report is switched off.",
       "visitOffer": "A visit is coming up on {when}: {what}.",
       "visitOfferApplyWindow": "Use this window"
     },
@@ -7245,7 +7257,6 @@
       "copyPassphrase": "Copy passphrase",
       "protected": "Passphrase",
       "attachTitle": "Attach documents",
-      "attachButton": "Choose documents",
       "attachCount": "{count} of {max} selected",
       "attachFrozen": "Can’t be changed later.",
       "attachRemove": "Remove {title}",
@@ -7476,7 +7487,9 @@
       "encryption": {
         "title": "Encrypted at rest",
         "summary": "{algorithm}, {columns, plural, one {# field} other {# fields}}",
-        "statement": "Your sensitive data is encrypted at rest with AES-256-GCM."
+        "statement": "Your sensitive data is encrypted at rest with AES-256-GCM.",
+        "detailTitle": "What is encrypted and what is not",
+        "detail": "HealthLog is self-hosted: your health data lives in your own instance's database. Notes and other free text, documents, questionnaire answers, AI-written text and access tokens are encrypted at rest; measurement values, lab results, medication names and mood scores are stored unencrypted and rely on the security of your server. AI features send data only to the AI provider set up for your account, and there is no third-party analytics on your health data."
       },
       "stored": {
         "title": "What's stored",
@@ -7539,8 +7552,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Remote MCP endpoint",
-      "enableDescription": "An assistant reads your data through a token.",
       "endpointLabel": "Connector URL",
       "tokensTitle": "Connector tokens",
       "writeScopeToggleLabel": "Allow logging",
@@ -7873,16 +7884,13 @@
     "passkeyRemovedToast": "Passkey removed.",
     "integrationDisconnected": "{provider} disconnected.",
     "integrationDisconnectFailed": "Could not disconnect {provider}.",
-    "moduleState": {
-      "change": "Change in Modules"
-    },
     "timezoneUseDevice": "Use this device's timezone ({zone})",
     "dangerZoneConfirmDescriptionGrace": "This deletes everything in your record: measurements, medications, mood entries, lab results, cycle entries, documents, AI conversations and every integration connection, together with everything derived from them and anything you deleted earlier. Share links you gave to a doctor stop working immediately. Your account stays, along with the credentials you sign in with and display settings such as language, timezone and units. A copy of your record is kept for {days, plural, one {# day} other {# days}}, so an admin of this server can restore it until then. After that the deletion is final.",
     "deleteAccountCardDetailGrace": "Locked right away, erased after {days, plural, one {# day} other {# days}}.",
     "deleteAccountConfirmDescriptionGrace": "You are signed out and your account is locked right away. After {days, plural, one {# day} other {# days}} it is erased for good, with all health data, passkeys, sessions and audit entries. Until then, an admin of this server can undo the deletion. Copies in backups of the whole database age out after their retention period.",
     "deleteAccountScheduled": "Your account is locked and will be erased on {date}. Signing you out.",
     "dangerZoneSuccessGrace": "Your health record has been deleted. An admin of this server can restore it until {date}.",
-    "dangerZoneRestoreLimits": "Access ends too: what you share with others, what they share with you, and any Guardian role. A restore puts the record back as it is now. Anything added after the deletion is replaced, and integration connections, sharing, Guardian roles and share links do not come back; they have to be set up again.",
+    "dangerZoneRestoreLimits": "Access ends too: what you share with others, what they share with you, and any Guardian role. A restore puts the record back as it is now, but without the GPS routes and sample data of workouts. Anything added after the deletion is replaced, and integration connections, sharing, Guardian roles and share links do not come back; they have to be set up again.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sleep, HRV, stress, heart rate, steps, weight and activities.",
@@ -8411,7 +8419,7 @@
         "title": "Monitoring"
       },
       "coach": {
-        "title": "Coach"
+        "title": "AI"
       },
       "reminders": {
         "title": "Reminders"
@@ -8531,6 +8539,7 @@
         "scheduleStaleTitle": "The weekly backup has stopped",
         "scheduleStaleDescription": "The newest scheduled copy is {days, plural, one {# day} other {# days}} old. A working weekly run never leaves one older than {threshold, plural, one {# day} other {# days}}.",
         "scheduleFailedTitle": "The last scheduled backup run failed",
+        "scheduleIncompleteTitle": "The last backup run left out an account",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "no reason recorded",
         "scheduleRemedy": "Run a backup now and check that a fresh row appears. If it fails again, the worker log names the account it stopped on.",
@@ -8554,6 +8563,8 @@
         "restoreAria": "Restore from backup for {username}",
         "restoreTitle": "Restore from backup",
         "restoreDescription": "This will replace ALL current data for {username} with the snapshot from {when}. Existing measurements, medications, intake events and mood entries will be deleted.",
+        "previewNewerTracks": "Undoing the restore will not bring back the GPS routes and sample data of {count, plural, one {# newer workout} other {# newer workouts}}.",
+        "previewNewerTracksUnknown": "Workouts added since are deleted too, and no copy holds their GPS routes and sample data.",
         "restoreInstanceSettingsLabel": "Also restore instance settings",
         "restoreInstanceSettingsHint": "Registration, MFA requirement, default locale, module availability, notification and AI configuration, taken from the snapshot and applied to everybody on this installation. Leave it clear to restore this account alone.",
         "restorePromptLabel": "Type RESTORE to continue",
@@ -8579,9 +8590,9 @@
         "restoreInProgress": "Restoring…",
         "restoreSuccess": "Restore complete",
         "restoreFailed": "Restore failed",
-        "restoreSkippedToast": "Restore complete, {links, plural, one {# symptom link} other {# symptom links}} could not be put back",
-        "restoreSkippedTitle": "{links, plural, one {# link was} other {# links were}} not restored",
-        "restoreSkippedDescription": "The file references entries this installation does not know. Everything else was restored. The same list is in the audit log.",
+        "restoreSkippedToast": "Restore complete, but not everything could be put back",
+        "restoreSkippedTitle": "Not everything was restored",
+        "restoreSkippedDescription": "What is listed here could not be put back. Everything else was restored. The same list is in the audit log.",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Cycle symptom",
         "restoreSkippedIllnessSymptom": "Illness symptom",
@@ -8603,6 +8614,13 @@
         "restoreSkippedMedicationTarget": "Medication target analyte",
         "restoreSkippedScheduleRevisionLink": "Schedule era succession",
         "restoreSkippedAccountSetting": "Account setting",
+        "restoreLostWorkoutRoute": "GPS routes without a matching workout",
+        "restoreLostWorkoutSamples": "Sample data without a matching workout",
+        "restoreLostWorkoutInsight": "Written paragraphs without a matching workout",
+        "restoreLostSharedDocument": "Documents on share links that are not in the copy",
+        "restoreLostCoachRating": "Ratings of Coach answers that are not in the copy",
+        "restoreLostMedicationSnooze": "Snooze times without a matching medication",
+        "restoreLostRemovedDoseStep": "Removed dose steps without a matching medication",
         "restoreMissingTitle": "Restore refused: the file is incomplete",
         "restoreMissingDescription": "The file's own manifest says it carries the section below, and it does not. Nothing was changed: a restore replaces a whole class of records, so putting back a section that is not in the file would have emptied it.",
         "restoreMissingRemedy": "Use one of this server's account copies or an off-host copy, or export the account again and upload the new file. A section the manifest declares as omitted is a different thing and restores normally.",
@@ -8704,7 +8722,7 @@
           "offhostLastUpload": "The newest dump in the bucket is from {when}.",
           "offhostNeverUploaded": "No database dump has reached the bucket yet."
         },
-        "restorePreWipeLimits": "This copy was taken before the account's data was deleted, and restoring it undoes that deletion as far as a copy can: whatever the account added since is replaced, and integration connections, sharing and Guardian access, and share links do not come back.",
+        "restorePreWipeLimits": "This copy was taken before the account's data was deleted, and restoring it undoes that deletion as far as a copy can: whatever the account added since is replaced, and integration connections, sharing and Guardian access, and share links do not come back. The GPS routes and sample data of workouts are not in it either.",
         "target": {
           "title": "Restore into another account",
           "description": "{file} belongs to an account that is no longer on this server. Choose the account its records go into. A restore replaces an account's records, so only an account without records can take them. The file is uploaded once more.",
@@ -8736,6 +8754,7 @@
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
         "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
         "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)",
+        "restoreSkippedUnknownSection": "Section this version does not know, probably from a newer one (left out)",
         "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)",
         "localTitle": "On this server"
       },
@@ -9049,6 +9068,7 @@
         "weekly_copy": {
           "no_accounts": "There are no accounts to copy yet.",
           "stale": "The oldest weekly copy is {days, plural, one {# day} other {# days}} old. Accounts behind: {accounts}.",
+          "last_failed": "The last run could not copy every account. Accounts without a new copy: {accounts}.",
           "never": "An account has had no weekly copy for {days, plural, one {# day} other {# days}}. Accounts behind: {accounts}.",
           "first_pending": "The first weekly copy is made early on Sunday.",
           "fresh": "Every account has a copy from the last week."
@@ -11165,7 +11185,7 @@
       "label": "Illness"
     },
     "mcp": {
-      "label": "External assistant access (MCP)"
+      "label": "MCP connector"
     },
     "environment": {
       "label": "Location & weather"
@@ -12398,10 +12418,6 @@
       "mugwort": "mugwort",
       "olive": "olive",
       "ragweed": "ragweed"
-    },
-    "movement": {
-      "awayFromHome": "Time away from home",
-      "distance": "Distance traveled"
     }
   },
   "documents": {
@@ -12775,7 +12791,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog is self-hosted: your health data lives in your own instance's database. Notes and other free text, documents, questionnaire answers, AI-written text and access tokens are encrypted at rest; measurement values, lab results, medication names and mood scores are stored unencrypted and rely on the security of your server. AI features send data only to the AI provider set up for your account, and there is no third-party analytics on your health data.",
     "notDiagnosis": "HealthLog describes your own data; it does not diagnose.",
     "notCause": "These are patterns in your data, not causes."
   },
@@ -13401,7 +13416,8 @@
     "leafMedicationSideEffects": "Side effects per medication",
     "leafWorkouts": "Workouts (summary per sport)",
     "leafSeizures": "Seizure diary",
-    "leafImagingExams": "Imaging exams"
+    "leafImagingExams": "Imaging exams",
+    "leafSymptoms": "Symptoms with severity"
   },
   "recordSharing": {
     "banner": {
@@ -14550,7 +14566,13 @@
         "empty": "None yet",
         "seizuresOne": "{count} day with seizures",
         "seizuresFew": "{count} days with seizures",
-        "seizuresOther": "{count} days with seizures"
+        "seizuresOther": "{count} days with seizures",
+        "imagingOne": "{count} exam",
+        "imagingFew": "{count} exams",
+        "imagingOther": "{count} exams",
+        "ecgOne": "{count} recording",
+        "ecgFew": "{count} recordings",
+        "ecgOther": "{count} recordings"
       },
       "gap": {
         "valuesEmpty": "Connect sources",
@@ -14669,7 +14691,10 @@
       "seizuresFew": "{count} seizures",
       "seizuresOther": "{count} seizures",
       "pregnancy": "Pregnancy",
-      "postpartum": "After the birth"
+      "postpartum": "After the birth",
+      "ecgRecordingsOne": "{count} recording",
+      "ecgRecordingsFew": "{count} recordings",
+      "ecgRecordingsOther": "{count} recordings"
     },
     "labs": {
       "menuTitle": "Lab results",
@@ -14697,7 +14722,8 @@
       "daysFew": "mean of {count} days",
       "daysOther": "mean of {count} days"
     },
-    "pregnancyWeek": "pregnancy week {week}"
+    "pregnancyWeek": "pregnancy week {week}",
+    "metricsFull": "Up to {max, plural, one {# metric} other {# metrics}} at once. Remove one to add another."
   },
   "lifeEvents": {
     "title": "Life event",
@@ -14815,6 +14841,11 @@
       "adminPush": "push, relay, Web Push, VAPID, APNs, delivery",
       "adminSystemStatus": "migrations, version, update, channel, edge, database",
       "deleteOrReset": "Advanced",
+      "account": "Account, Account settings",
+      "ai": "AI provider",
+      "adminAi": "Coach",
+      "mcp": "External assistant access (MCP)",
+      "moodPage": "Mood tags",
       "briefingHistory": "AI privacy mode"
     }
   },
@@ -15051,8 +15082,7 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "imported": "Imported",
-      "notImported": "Not imported",
-      "bonePercent": "percent, not kg"
+      "notImported": "Not imported"
     },
     "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },

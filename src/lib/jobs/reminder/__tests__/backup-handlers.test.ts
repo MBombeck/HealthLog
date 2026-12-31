@@ -75,6 +75,7 @@ function buildPrismaMock(
       findMany: vi.fn().mockResolvedValue([]),
       upsert: vi.fn().mockResolvedValue({}),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
 }
@@ -202,7 +203,8 @@ describe("handleDataBackup outcome", () => {
     // Replacing a copy while a restore reads it would pull the pieces out from
     // under the restore. The account keeps its copy and the next run tries
     // again; that is not a failure of this pass.
-    mocks.getWorkerPrisma.mockReturnValue(buildPrismaMock());
+    const prisma = buildPrismaMock();
+    mocks.getWorkerPrisma.mockReturnValue(prisma);
     mocks.store.mockRejectedValue(new BackupBusyError("backup-row"));
 
     const outcome = await handleDataBackup([]);
@@ -211,6 +213,8 @@ describe("handleDataBackup outcome", () => {
       ok: true,
       did: { backed: 0, total: 1, users_failed: 0, users_skipped_restoring: 1 },
     });
+    // Nor does it read as an attempt that made no copy.
+    expect(prisma.backupPassAttempt.deleteMany).toHaveBeenCalledTimes(1);
   });
 
   it("still passes when one account failed and another was written", async () => {
@@ -231,7 +235,14 @@ describe("handleDataBackup outcome", () => {
 
     expect(outcome).toMatchObject({
       ok: true,
-      did: { backed: 1, total: 2, users_failed: 1 },
+      did: {
+        backed: 1,
+        total: 2,
+        users_failed: 1,
+        items_attempted: 2,
+        items_failed: 1,
+        partial_failed: true,
+      },
     });
   });
 

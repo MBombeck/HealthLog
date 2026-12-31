@@ -46,7 +46,7 @@ const GENDER_LABEL_KEYS: Record<string, string> = {
  * on this surface; naming them would be the beginning of a path by which they
  * one day would not be.
  */
-export function PatientIdentitySection({
+function PatientIdentitySection({
   t,
   report,
   scope,
@@ -111,7 +111,7 @@ export function PatientIdentitySection({
  * would state an absence in the record where the truth is an absence in the
  * share, and on this card that particular lie is the dangerous one.
  */
-export function EmergencySection({
+function EmergencySection({
   t,
   report,
   scope,
@@ -157,5 +157,18 @@ export function EmergencySection({
         ))
       )}
     </section>
+  );
+}
+
+/** Who this is about: what an emergency needs first, then the identity. */
+export function IdentitySections(
+  props: Parameters<typeof EmergencySection>[0] &
+    Parameters<typeof PatientIdentitySection>[0],
+) {
+  return (
+    <>
+      <EmergencySection {...props} />
+      <PatientIdentitySection {...props} />
+    </>
   );
 }

@@ -9,14 +9,48 @@
  * that a breakpoint may hide. The id ends with the mounting surface, because
  * one page carries two pickers.
  */
+import {
+  ClipboardList,
+  Droplets,
+  Dumbbell,
+  HeartPulse,
+  Pipette,
+  Thermometer,
+  Users,
+  Waves,
+  type LucideIcon,
+} from "lucide-react";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import { MEASUREMENT_TYPE_ICONS } from "@/components/measurements/measurement-list-meta";
 import {
   leafLabelKey,
   type ReportLeafId,
+  type StructuredLeafId,
 } from "@/lib/report-selection/catalogue";
 
 import type { ReportScopeSurface } from "./surface";
+
+/**
+ * The sections that share a group with measurement rows, each with the icon
+ * its own page carries, so no row in such a group stands without one. Groups
+ * made of sections alone show none.
+ */
+const SECTION_ICONS: Partial<Record<StructuredLeafId, LucideIcon>> = {
+  ECG_RECORDINGS: HeartPulse,
+  WORKOUTS: Dumbbell,
+  GLUCOSE_PANEL: Pipette,
+  SYMPTOMS: Thermometer,
+  FAMILY_HISTORY: Users,
+  MOOD: Waves,
+  CYCLE: Droplets,
+  ANAMNESIS: ClipboardList,
+};
+
+const LEAF_ICONS: Readonly<Record<string, LucideIcon | undefined>> = {
+  ...MEASUREMENT_TYPE_ICONS,
+  ...SECTION_ICONS,
+};
 
 export function LeafGrid({
   t,
@@ -34,7 +68,7 @@ export function LeafGrid({
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {leaves.map((leaf) => {
-        const Icon = MEASUREMENT_TYPE_ICONS[leaf];
+        const Icon = LEAF_ICONS[leaf];
         return (
           <label
             key={leaf}

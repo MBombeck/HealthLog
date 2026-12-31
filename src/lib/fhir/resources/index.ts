@@ -45,10 +45,7 @@ export {
   seizureCompositionSection,
 } from "@/lib/fhir/resources/seizures";
 export { visitQuestionsCompositionSection } from "@/lib/fhir/resources/visit-questions";
-export {
-  sideEffectCompositionSection,
-  sideEffectObservationsFromReportData,
-} from "@/lib/fhir/resources/side-effects";
+export { selfRecordedFhir } from "@/lib/fhir/resources/self-recorded";
 export {
   medicationStatementsFromReportData,
   medicationAdministrationsFromReportData,

@@ -14,6 +14,8 @@ import {
 } from "@/components/layout/capture-kinds";
 import { I18nProvider, useTranslations } from "@/lib/i18n/context";
 
+import { timelineMetricKey } from "@/lib/day/contract";
+
 import { ReadinessCard } from "../readiness-card";
 import { ReadinessInventory, VerdictMeter } from "../readiness-inventory";
 import { SelectionBar, bucketTitle } from "../selection-bar";
@@ -166,6 +168,7 @@ describe("chronicle", () => {
             grouping="month"
             selected="2026-01-03"
             seriesColor={seriesColor}
+            seriesLabel={(key) => key}
             seriesFormat={format}
             onOpenDay={() => undefined}
             onEditLifeEvent={null}
@@ -192,6 +195,7 @@ describe("chronicle", () => {
             grouping="month"
             selected={null}
             seriesColor={seriesColor}
+            seriesLabel={(key) => key}
             seriesFormat={format}
             onOpenDay={() => undefined}
             onEditLifeEvent={null}
@@ -221,6 +225,7 @@ describe("chronicle", () => {
               grouping="month"
               selected={null}
               seriesColor={seriesColor}
+              seriesLabel={(key) => key}
               seriesFormat={format}
               onOpenDay={() => undefined}
               onEditLifeEvent={null}
@@ -246,6 +251,7 @@ describe("chronicle", () => {
             grouping="month"
             selected={null}
             seriesColor={seriesColor}
+            seriesLabel={(key) => key}
             seriesFormat={format}
             onOpenDay={() => undefined}
             onEditLifeEvent={null}
@@ -254,6 +260,37 @@ describe("chronicle", () => {
       />,
     );
     expect(text(html)).toContain("129/82 mmHg, 82,6 kg");
+  });
+
+  it("names the mean of a line the person named, and no other", () => {
+    const key = timelineMetricKey("m1");
+    const point = { t: "2026-01-01", mean: 8, count: 9 };
+    const html = render(
+      <WithFormat
+        build={(format) => (
+          <TimelineChronicle
+            timeline={{
+              ...fullTimeline(),
+              bucket: "month",
+              series: [
+                { key: "WEIGHT", unit: "kg", points: [point] },
+                { key, unit: "min", points: [point] },
+              ],
+            }}
+            today={TODAY}
+            grouping="month"
+            selected={null}
+            seriesColor={seriesColor}
+            seriesLabel={(k) => (k === key ? "Atemübungen" : k)}
+            seriesFormat={format}
+            onOpenDay={() => undefined}
+            onEditLifeEvent={null}
+          />
+        )}
+      />,
+    );
+    expect(text(html)).toContain("Atemübungen 8 min");
+    expect(text(html)).not.toContain("WEIGHT");
   });
 
   it("names a quarter once, at its newest month, with its span", () => {
@@ -277,6 +314,7 @@ describe("chronicle", () => {
             grouping="month"
             selected={null}
             seriesColor={seriesColor}
+            seriesLabel={(key) => key}
             seriesFormat={format}
             onOpenDay={() => undefined}
             onEditLifeEvent={null}

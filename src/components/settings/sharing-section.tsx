@@ -46,6 +46,8 @@ import {
   type ShareLinkSummary,
 } from "@/components/settings/share-link-create-form";
 import { useAuth } from "@/hooks/use-auth";
+import { useModuleEnabled } from "@/hooks/use-module-enabled";
+import { useMounted } from "@/hooks/use-mounted";
 import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
@@ -101,6 +103,11 @@ function ShareLinksCard() {
   const instant = useInstant();
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  // With the doctor report off a link serves its documents only, so there is
+  // no scope to choose. Read after hydration, like every module gate.
+  const mounted = useMounted();
+  const reportEnabled = useModuleEnabled("doctorReport");
+  const documentOnly = mounted && !reportEnabled;
 
   // A re-mint carries the closed link's label, window and lifetime across, so
   // the only thing left to decide is the scope it never had. Keyed so the form
@@ -172,7 +179,7 @@ function ShareLinksCard() {
         }}
         slot={`share-link-${link.id}`}
       />
-    ) : link.needsReselection ? (
+    ) : link.needsReselection && !documentOnly ? (
       // A link whose frozen scope predates the selection model served a
       // scope nobody chose, so it was closed; its replacement starts here.
       <RowMenu
@@ -207,6 +214,7 @@ function ShareLinksCard() {
 
         <ShareLinkCreateForm
           key={prefill?.key ?? "new"}
+          documentOnly={documentOnly}
           initialLabel={prefill?.label}
           initialRangeDays={prefill?.rangeDays}
           initialExpiryDays={prefill?.expiryDays}

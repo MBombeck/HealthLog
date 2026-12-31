@@ -66,7 +66,7 @@ export function AssistantSection() {
           icon={Sparkles}
           title={t("admin.assistant.title")}
         />
-        <CardQueryBody flush query={flagsQuery} slot="admin-assistant">
+        <CardQueryBody flush rows={7} query={flagsQuery} slot="admin-assistant">
           {raw && (
             <SettingRows>
               <SettingsToggle

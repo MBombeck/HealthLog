@@ -4,7 +4,7 @@
  * Runtime actions — Test active provider, regenerate insights, raw-mode toggle.
  * ──────────────────────────────────────────────────────────────── */
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Activity, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
@@ -90,7 +90,6 @@ export function RuntimeActionsRow({
   lastInsightAt,
   onRegenerated,
   onPrivacyChanged,
-  footnote,
 }: {
   provider: ProviderType;
   userProvider: UserAIProvider | null | undefined;
@@ -99,8 +98,6 @@ export function RuntimeActionsRow({
   lastInsightAt: string | null;
   onRegenerated: () => void;
   onPrivacyChanged: () => void;
-  /** A closing statement rendered above the action row (the data posture). */
-  footnote?: ReactNode;
 }) {
   const [{ t }, fmt] = [useTranslations(), useFormatters()];
   // "Regenerate" writes the daily briefing, so it is offered only while the
@@ -302,8 +299,6 @@ export function RuntimeActionsRow({
           {regenMsg}
         </p>
       )}
-
-      {footnote}
 
       <SettingsCardActions>
         <Button

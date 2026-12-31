@@ -79,6 +79,19 @@ describe("summariseBackupSchedule", () => {
     expect(status.lastRun?.error).toBe("job timed out");
   });
 
+  it("tells a completed run that left an account out from a clean one", () => {
+    const run = (error: string | null) =>
+      summariseBackupSchedule({
+        scheduledCreatedAt: [daysAgo(1)],
+        lastRun: { at: daysAgo(1).toISOString(), state: "completed", error },
+        now: NOW,
+      });
+
+    expect(run("1 of 2 accounts got no copy").lastRunIncomplete).toBe(true);
+    expect(run("1 of 2 accounts got no copy").lastRunFailed).toBe(false);
+    expect(run(null).lastRunIncomplete).toBe(false);
+  });
+
   it("does not call a brand-new instance stale", () => {
     const status = summariseBackupSchedule({
       scheduledCreatedAt: [],

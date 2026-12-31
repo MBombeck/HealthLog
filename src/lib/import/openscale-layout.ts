@@ -27,6 +27,7 @@ const METRICS: Record<
   FAT: { type: "BODY_FAT" },
   WATER: { type: "TOTAL_BODY_WATER", percentOfWeight: true },
   MUSCLE: { type: "MUSCLE_MASS", percentOfWeight: true },
+  BONE: { type: "BONE_MASS" },
   LBM: { type: "LEAN_BODY_MASS" },
   LBW: { type: "LEAN_BODY_MASS" },
   VISCERALFAT: { type: "VISCERAL_FAT" },
@@ -36,7 +37,6 @@ const METRICS: Record<
 };
 
 const SKIPPED: Record<string, Skip> = {
-  BONE: "bone_percent",
   BMR: "estimate",
   TDEE: "estimate",
   CALIPER: "estimate",
@@ -95,12 +95,7 @@ export function openscaleLayout(
   folded.forEach((name, index) => {
     if (name === "" || STRUCTURAL.has(name) || seen.has(name)) return;
     seen.add(name);
-    // openScale 2 kept bone in kg (its bone view converts from kilograms);
-    // openScale 3's export gives it as a share of body weight.
-    const metric: (typeof METRICS)[string] | undefined =
-      format === "legacy" && name === "BONE"
-        ? { type: "BONE_MASS" }
-        : ownValue(METRICS, name);
+    const metric = ownValue(METRICS, name);
     columns.push({
       index,
       column: header[index]!.trim(),

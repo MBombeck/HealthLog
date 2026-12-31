@@ -16,6 +16,7 @@
  * Each helper degrades to an EMPTY series when the user has no data, so the
  * channel drops out of discovery (n ≥ 20) rather than fabricating a constant.
  */
+import { sameUnit } from "@/lib/custom-metrics/same-unit";
 import { labReadingsUntil } from "@/lib/labs/reading-day";
 import { prisma } from "@/lib/db";
 import {
@@ -39,6 +40,7 @@ import type {
   NamedSeries,
 } from "@/lib/insights/correlation-discovery";
 import {
+  CUSTOM_METRIC_CHANNEL_PREFIX,
   FACTOR_CHANNEL_PREFIX,
   INDOOR_CLIMATE_TARGETS,
   INDOOR_CLIMATE_TYPES,
@@ -345,14 +347,12 @@ export async function fetchMovementSeries(
 
 /** Explicit deterministic ceiling on opt-in custom behaviour channels. */
 export const MAX_CUSTOM_CORRELATION_CHANNELS = 8;
-export const CUSTOM_METRIC_CHANNEL_PREFIX = "CUSTOM_METRIC:";
 
 /**
  * Read only active, owner-scoped custom metrics that explicitly opted into
  * discovery. Metrics are selected oldest-first with an id tie-break and capped
  * before entries are read, bounding both channel count and pair-space growth.
- * Historical rows whose unit snapshot differs from the definition's current
- * unit are excluded so a rename/conversion can never mix units.
+ * Entries in another unit than the metric has now are left out (`sameUnit`).
  */
 export async function fetchCustomMetricBehaviourSeries(
   userId: string,
@@ -389,7 +389,7 @@ export async function fetchCustomMetricBehaviourSeries(
     role: "behaviour" as const,
     points: toDailyMeans(
       metric.entries
-        .filter((entry) => entry.unit === metric.unit)
+        .filter((entry) => sameUnit(entry.unit, metric.unit))
         .map((entry) => ({ value: entry.value, at: entry.measuredAt })),
       tz,
     ),
@@ -528,31 +528,28 @@ export async function fetchMoodWindowSeries(
 
 /** One mood-window fetch that also carries the RATED-factor channels. */
 export interface MoodFactorWindowFetch extends MoodWindowFetch {
-  /** One inverse-flipped daily-mean series per `FACTOR:<key>` channel. */
+  /** One daily-mean series per `FACTOR:<key>` channel, as rated. */
   factorSeries: Map<string, DailySeriesPoint[]>;
 }
 
-/**
- * A RATED mood factor link, carrying the scale + `inverse` flag so the
- * documented sign-flip is applied once, at the boundary.
- */
+/** One rating of a RATED mood factor. */
 interface FactorLink {
   key: string;
   rating: number;
-  scaleMin: number;
-  scaleMax: number;
-  inverse: boolean;
   at: Date;
 }
 
 /**
- * v1.14.0 — collapse RATED-factor links to one inverse-flipped daily-mean
- * series per factor, tz-day-keyed exactly like {@link toDailyMeans} so a factor
- * channel joins the discovery matrix on the same day grid as every vital.
- * An inverse factor's rating `r` maps to `(scaleMin + scaleMax) - r` BEFORE
- * averaging so "up" always reads as a better day — the same flip the mood
- * aggregates apply, kept in lock-step. Returns one `FACTOR:<key>` series per
- * factor the user actually rated. Pure.
+ * One daily-mean series per rated factor, tz-day-keyed exactly like
+ * {@link toDailyMeans} so a factor joins the discovery matrix on the same day
+ * grid as every vital.
+ *
+ * The rating stays as the person gave it, for every factor. A pair's sentence
+ * says "when the rating ran higher", so turning an inverse factor (sadness,
+ * where 5 is the worst day) round here made it state the opposite: more
+ * sadness, then less sleep, read as "higher, then longer". What is better or
+ * worse is not the sentence's to say; the crosstab, which does speak of better
+ * and worse days, applies `inverse` itself.
  */
 function factorDailyMeans(
   links: FactorLink[],
@@ -564,12 +561,11 @@ function factorDailyMeans(
   >();
   for (const l of links) {
     if (!Number.isFinite(l.rating)) continue;
-    const value = l.inverse ? l.scaleMin + l.scaleMax - l.rating : l.rating;
     const day = userDayKey(l.at, tz);
     const days =
       byFactor.get(l.key) ?? new Map<string, { sum: number; count: number }>();
     const acc = days.get(day) ?? { sum: 0, count: 0 };
-    acc.sum += value;
+    acc.sum += l.rating;
     acc.count += 1;
     days.set(day, acc);
     byFactor.set(l.key, days);
@@ -613,12 +609,7 @@ export async function fetchMoodFactorWindowSeries(
         select: {
           rating: true,
           moodTag: {
-            select: {
-              key: true,
-              scaleMin: true,
-              scaleMax: true,
-              inverse: true,
-            },
+            select: { key: true },
           },
         },
       },
@@ -640,9 +631,6 @@ export async function fetchMoodFactorWindowSeries(
       links.push({
         key: link.moodTag.key,
         rating: link.rating,
-        scaleMin: link.moodTag.scaleMin,
-        scaleMax: link.moodTag.scaleMax,
-        inverse: link.moodTag.inverse,
         at: entry.moodLoggedAt,
       });
     }

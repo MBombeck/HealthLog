@@ -46,13 +46,15 @@ import {
   NOT_MERGED_AWAY,
   OF_VISIBLE_MEDICATION,
 } from "@/lib/medications/merge/not-merged";
+import { ecgLane, imagingLane } from "@/lib/timeline/exam-lanes";
 
 /**
  * The sharing domain each lane reads, or `null` for a lane only the record's
- * owner sees.
+ * owner sees. `manage` asks for a MANAGE grant over the whole record, as the
+ * ECG routes do.
  */
 export const TIMELINE_LANE_SHARE_DOMAIN: Readonly<
-  Record<TimelineLaneKey, ShareDomain | null>
+  Record<TimelineLaneKey, ShareDomain | "manage" | null>
 > = Object.freeze({
   life: null,
   illness: "illness",
@@ -62,6 +64,9 @@ export const TIMELINE_LANE_SHARE_DOMAIN: Readonly<
   vaccinations: "profile",
   visits: "profile",
   labs: "labs",
+  // The imaging routes read under the labs section of a grant.
+  imaging: "labs",
+  ecg: "manage",
   documents: "documents",
   cycle: "cycle",
 });
@@ -71,6 +76,8 @@ export interface TimelineAccess {
   modules: Readonly<Record<ModuleKey, boolean>>;
   domainVisible: (domain: ShareDomain) => boolean;
   owner: boolean;
+  /** `actingManagesRecord`; unsaid, only the owner manages. */
+  manages?: boolean;
 }
 
 export function laneVisible(
@@ -80,7 +87,9 @@ export function laneVisible(
   const owner = surfaceModule(`timeline-lane:${lane}`);
   if (owner !== undefined && access.modules[owner] === false) return false;
   const domain = TIMELINE_LANE_SHARE_DOMAIN[lane];
-  return domain === null ? access.owner : access.domainVisible(domain);
+  if (domain === null) return access.owner;
+  if (domain === "manage") return access.manages ?? access.owner;
+  return access.domainVisible(domain);
 }
 
 export interface StandingItem {
@@ -725,6 +734,8 @@ export const LANE_READERS: Readonly<
   vaccinations: vaccinationsLane,
   visits: visitsLane,
   labs: labsLane,
+  imaging: imagingLane,
+  ecg: ecgLane,
   documents: documentsLane,
   cycle: cycleLane,
 });

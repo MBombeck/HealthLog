@@ -47,6 +47,9 @@ vi.mock("@/components/insights/metric-target-summary", () => ({
 vi.mock("@/components/insights/sleep/sleep-apnea-section", () => ({
   SleepApneaSection: stub("apnea"),
 }));
+vi.mock("@/components/insights/metric-relations-card", () => ({
+  MetricRelationsCard: stub("relations"),
+}));
 vi.mock("@/components/provenance/source-provenance-link", () => ({
   SourceProvenanceLink: stub("sources"),
 }));
@@ -62,5 +65,6 @@ describe("the sleep page", () => {
     );
     const order = [...html.matchAll(/data-stub="([a-z]+)"/g)].map((m) => m[1]);
     expect(order.slice(-3)).toEqual(["target", "apnea", "sources"]);
+    expect(order.indexOf("relations")).toBe(order.indexOf("status") - 1);
   });
 });

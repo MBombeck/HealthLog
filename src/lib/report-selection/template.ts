@@ -30,7 +30,10 @@ import { type ReportLeafId } from "./catalogue";
  * Deliberately not in it: the rest of what a wearable produces, gait and
  * mobility, environment exposure, the per-dose administration ledger (a
  * clinician asks for adherence, not for every logged dose), the GLP-1 block,
- * and the whole fenced tier.
+ * the symptoms and own metrics somebody named themselves (a name can be
+ * private, so it is ticked on purpose), the ECG recordings (a device's verdict
+ * on a rhythm belongs in front of a doctor when the visit is about it, not in
+ * every report), and the whole fenced tier.
  */
 export const STANDARD_TEMPLATE_LEAVES: readonly ReportLeafId[] = [
   "PATIENT_IDENTITY",

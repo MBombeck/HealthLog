@@ -69,22 +69,35 @@ const shapes = (
     ),
   );
 
-/** The slowest shape, its best of three when it is over the bound. */
+/** The best of three, which stops early once it is within `enough`. */
+function fastest(run: () => void, enough: number): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < 3 && best > enough; i += 1) {
+    const start = performance.now();
+    run();
+    best = Math.min(best, performance.now() - start);
+  }
+  return best;
+}
+
+/**
+ * The shapes that take longer than `bound` for the wrong reason: half the
+ * cell takes less than a third of the time (the square takes a quarter), or
+ * the time is far beyond any slow machine. A busy runner alone takes seven
+ * times as long for the same linear work.
+ */
 function slowest(cells: string[], bound: number, read: (cell: string) => void) {
   const over: string[] = [];
   for (const cell of cells) {
-    let best = Number.POSITIVE_INFINITY;
-    for (let run = 0; run < 3 && best > bound; run += 1) {
-      const start = performance.now();
-      read(cell);
-      best = Math.min(best, performance.now() - start);
-    }
-    if (best > bound) {
-      over.push(
-        `${Math.round(best)} ms: ${JSON.stringify(cell.slice(0, 16))} … ${JSON.stringify(cell.slice(-4))}`,
-      );
-      if (over.length > 4) break;
-    }
+    const best = fastest(() => read(cell), bound);
+    if (best <= bound) continue;
+    const quarter = Math.floor(cell.length / 4);
+    const half = cell.slice(0, quarter) + cell.slice(-quarter);
+    if (best < bound * 5 && best < fastest(() => read(half), 0) * 3) continue;
+    over.push(
+      `${Math.round(best)} ms: ${JSON.stringify(cell.slice(0, 16))} … ${JSON.stringify(cell.slice(-4))}`,
+    );
+    if (over.length > 4) break;
   }
   return over;
 }
@@ -273,6 +286,11 @@ describe("readers without a cell limit", SLOW, () => {
       mapFhirLabRecord({ resource: base, sourceURL: t, sourceName: t }, NOW);
     },
   };
+
+  it("catches a reader that takes the square of the length", () => {
+    const cell = " ".repeat(LONG) + "x";
+    expect(slowest([cell], 20, (t) => /\s+$/.test(t))).toHaveLength(1);
+  });
 
   it.each(Object.entries(READERS))("%s", (_name, read) => {
     read("a");
