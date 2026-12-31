@@ -53,7 +53,7 @@ import {
   type RestoreSectionStep,
 } from "@/lib/export/restore-context";
 import {
-  classifyRestoreFailure,
+  restoreFailureForAudit,
   RESTORE_FAILURE_CAUSE_MESSAGES,
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
@@ -411,8 +411,8 @@ async function replaceAccount(
  * The raw Prisma / driver error is scrubbed from the answer — even on an
  * admin endpoint, leaking column names, constraint names or query fragments
  * lowers the cost of a future supply-chain attack against this surface. The
- * verbose text still lands in the audit row (admin-readable) and the wide
- * event (operator-readable), so root-cause investigation is unaffected.
+ * reason still lands in the audit row (admin-readable) and the wide event
+ * (operator-readable), both without the values of the rows it failed on.
  */
 async function transactionRefusal(
   input: RestoreBackupInput,
@@ -424,8 +424,7 @@ async function transactionRefusal(
   if (err instanceof PresentStateNotKeptError) {
     return copyFailedRefusal(input, ownerId, err);
   }
-  const verbose = err instanceof Error ? err.message : String(err);
-  const classified = classifyRestoreFailure(err);
+  const { message, ...classified } = restoreFailureForAudit(err);
   await auditLog("admin.backups.restore.failed", {
     userId: input.actorUserId,
     ipAddress: input.ipAddress,
@@ -435,12 +434,12 @@ async function transactionRefusal(
       reason: "transaction_failed",
       cause: classified.cause,
       code: classified.code,
-      message: verbose,
+      message,
     },
   });
   annotate({
     meta: {
-      restoreFailReason: verbose,
+      restoreFailReason: message,
       restoreFailCause: classified.cause,
       restoreFailCode: classified.code,
       restoreTransactionTimeoutMs: transactionTimeoutMs,
