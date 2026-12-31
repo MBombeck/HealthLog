@@ -79,6 +79,7 @@ async function makeUser(): Promise<string> {
       name: "shortcut",
       tokenHash: hashToken(RAW_TOKEN),
       permissions: ["*"],
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   return user.id;

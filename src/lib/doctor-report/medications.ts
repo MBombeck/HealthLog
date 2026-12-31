@@ -17,6 +17,8 @@ import type {
   DoctorReportData,
 } from "@/lib/doctor-report-types";
 import { resolveMaxMedicationAdministrations } from "@/lib/doctor-report-helpers";
+import { doseHistory, plansDiffer } from "@/lib/medications/dose-on-day";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
 import type { stoppedMedications } from "./collect-medications";
@@ -26,15 +28,38 @@ export interface MedicationRowForReport {
   id: string;
   name: string;
   dose: string | null;
+  doseSetAt: Date | null;
+  doseStoodSince: Date;
   treatmentClass: string | null;
+  schedules: Parameters<typeof plansDiffer>[0];
+  /** The steps up to the report's last day. */
   doseChanges: Array<{
     effectiveFrom: Date;
     doseValue: number;
     doseUnit: string;
+    createdAt: Date;
     note: string | null;
     noteEncrypted: Uint8Array | null;
   }>;
+  /** Steps that began after the report's last day. */
+  _count?: { doseChanges: number };
   intakeEvents: Array<{ takenAt: Date | null; injectionSite: string | null }>;
+}
+
+/**
+ * The doses of one medication for the report: the list, the ledger and the
+ * GLP-1 block all ask here, so they cannot name two for one day. With a later
+ * step on record the medication's own dose says nothing about the last one in
+ * the report's period.
+ */
+export function reportDoseHistory(
+  m: Pick<
+    MedicationRowForReport,
+    "dose" | "doseSetAt" | "doseStoodSince" | "doseChanges" | "_count"
+  >,
+  timeZone: string,
+) {
+  return doseHistory(m.doseChanges, timeZone, m._count?.doseChanges ? null : m);
 }
 
 /** The intake columns the administration ledger reads. */
@@ -82,48 +107,25 @@ function structuredDose(text: string): { value: number; unit: string } | null {
  * did not happen.
  *
  * An amount written with the dose is what was taken, and goes before all
- * else. Then comes the medication's dose-change history (the latest change
- * effective at or before the administration, as a structured dose). No plan
- * fills in for them, today's or an archived one: an edit of an amount alone is
- * not on record, and no amount is better than a wrong one here. A skip records
- * no dose consumed.
+ * else. Then comes the step of the medication's dose history that applied on
+ * that day (`dose-on-day.ts`), as a structured dose, unless its plans take
+ * different amounts. No plan fills in for them, today's or an archived one: an
+ * edit of an amount alone is not on record, and no amount is better than a
+ * wrong one here. A skip records no dose consumed.
  */
 export function buildAdministrationLedger(
   medications: readonly MedicationRowForReport[],
   intakeEvents: readonly IntakeEventRowForReport[],
+  timeZone: string,
 ): AdministrationLedger {
-  const doseChangesByMedId = new Map<
-    string,
-    Array<{ effectiveFrom: Date; doseValue: number; doseUnit: string }>
-  >();
-  for (const m of medications) {
-    doseChangesByMedId.set(
-      m.id,
-      m.doseChanges.map((dc) => ({
-        effectiveFrom: dc.effectiveFrom,
-        doseValue: dc.doseValue,
-        doseUnit: dc.doseUnit,
-      })),
-    );
-  }
-
-  const resolveDoseInEffect = (
-    medicationId: string,
-    at: Date,
-  ): { value: number; unit: string } | null => {
-    const changes = doseChangesByMedId.get(medicationId);
-    if (!changes || changes.length === 0) return null;
-    // Loaded ordered by `effectiveFrom asc`; take the last one whose
-    // `effectiveFrom` is at or before the administration instant.
-    let inEffect: { value: number; unit: string } | null = null;
-    for (const c of changes) {
-      if (c.effectiveFrom.getTime() <= at.getTime()) {
-        inEffect = { value: c.doseValue, unit: c.doseUnit };
-      } else {
-        break;
-      }
-    }
-    return inEffect;
+  const histories = new Map(
+    medications
+      .filter((m) => !plansDiffer(m.schedules))
+      .map((m) => [m.id, reportDoseHistory(m, timeZone)]),
+  );
+  const doseOf = (medicationId: string, takenAt: Date) => {
+    const step = histories.get(medicationId)?.at(takenAt);
+    return step ? { value: step.doseValue, unit: step.doseUnit } : null;
   };
 
   const all: NonNullable<DoctorReportData["medicationAdministrations"]> = [];
@@ -136,7 +138,7 @@ export function buildAdministrationLedger(
       ? null
       : written
         ? structuredDose(written)
-        : resolveDoseInEffect(event.medication.id, effectiveAt);
+        : doseOf(event.medication.id, effectiveAt);
     all.push({
       medicationName: event.medication.name,
       effectiveAt: effectiveAt.toISOString(),
@@ -182,6 +184,7 @@ export function buildAdministrationLedger(
  */
 export function buildGlp1Block(params: {
   medications: readonly MedicationRowForReport[];
+  window: { lastDay: Date; timeZone: string };
   compliance: Record<string, DoctorReportCompliance>;
   weightSeries: ReadonlyArray<{ value: number; measuredAt: string }>;
   moodTagRows: ReadonlyArray<{ tags: string | null }>;
@@ -221,7 +224,9 @@ export function buildGlp1Block(params: {
 
   return {
     medications: glp1Meds.map((m) => {
-      const latest = m.doseChanges[m.doseChanges.length - 1] ?? null;
+      const latest = reportDoseHistory(m, params.window.timeZone).on(
+        dateOnlyKey(params.window.lastDay),
+      );
       const lastIntake = m.intakeEvents[0] ?? null;
       const comp = params.compliance[m.id] ?? {
         taken: 0,

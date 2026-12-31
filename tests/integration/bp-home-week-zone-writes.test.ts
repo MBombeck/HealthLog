@@ -190,6 +190,70 @@ describe.each(Object.keys(WAYS))("a zone set over %s", (way) => {
   });
 });
 
+describe("the stored daily results", () => {
+  const READ_AT = new Date("2026-06-09T03:00:00.000Z");
+  /** One stored score, and whether a save asks for it to be read again. */
+  async function readAgainAfter(save: () => Promise<unknown>) {
+    const row = {
+      userId: record,
+      type: "STRESS_SCORE" as const,
+      source: "COMPUTED" as const,
+      externalId: "stress:yesterday",
+    };
+    await prisma.measurement.deleteMany({ where: row });
+    const { id } = await prisma.measurement.create({
+      data: {
+        ...row,
+        value: 40,
+        unit: "score",
+        measuredAt: new Date(Date.now() - 86_400_000),
+        statsComputedAt: READ_AT,
+      },
+    });
+    await save();
+    const after = await prisma.measurement.findUniqueOrThrow({ where: { id } });
+    return after.statsComputedAt?.getTime() !== READ_AT.getTime();
+  }
+
+  it.each(Object.keys(WAYS))(
+    "are read again for another zone only, set over %s",
+    async (way) => {
+      expect(await readAgainAfter(() => WAYS[way](HOME))).toBe(false);
+      expect(await readAgainAfter(() => WAYS[way](AWAY))).toBe(true);
+    },
+  );
+
+  const patches: Record<string, (patch: object) => Promise<unknown>> = {
+    "the profile": (patch) =>
+      applyProfileUpdate(record, patch, null, {
+        authorizeEmailChange: async () => "ok",
+      }),
+    "the managed profile": (patch) =>
+      updateManagedProfile({ profileId: record, guardianId: GUARDIAN, patch }),
+    "the record's settings": async (patch) => {
+      await signIn(GUARDIAN, record);
+      const { PATCH } =
+        await import("@/app/api/record-settings/[family]/route");
+      await ok(
+        PATCH(json("/api/record-settings/profile", "PATCH", patch), {
+          params: Promise.resolve({ family: "profile" }),
+        }),
+      );
+    },
+  };
+  it.each(Object.keys(patches))(
+    "are read again for another age or sex only, set over %s",
+    async (way) => {
+      const born = { gender: "FEMALE", dateOfBirth: "1990-05-04" };
+      expect(await readAgainAfter(() => patches[way](born))).toBe(true);
+      expect(await readAgainAfter(() => patches[way](born))).toBe(false);
+      expect(
+        await readAgainAfter(() => patches[way]({ displayName: "Other" })),
+      ).toBe(false);
+    },
+  );
+});
+
 describe("a week that starts", () => {
   it("on a zone read before the profile moved follows the profile", async () => {
     await WAYS["the timezone picker"](AWAY);

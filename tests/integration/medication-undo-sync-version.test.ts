@@ -216,6 +216,7 @@ describe("an undo with the version a read returned", () => {
         tokenHash: hashToken(raw),
         // A token that may only record doses is told no version and undoes none.
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     const { POST } = await import("@/app/api/ingest/medication/route");

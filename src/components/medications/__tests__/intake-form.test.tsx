@@ -642,7 +642,18 @@ describe("IntakeFormFields", () => {
     });
   });
 
-  it("starts the dose in words and reads the untouched words as no change", () => {
+  it("writes the untouched amount the way it is stored", () => {
+    const writes = (dose: string) =>
+      render({
+        takenAt: "2026-06-01T12:00",
+        medication: { ...MED, dose, schedules: [] },
+      });
+    expect(writes("10 mg")).toContain('data-write-dose="10 mg"');
+    // Shown as "1 tablet", stored under the unit's key.
+    expect(writes("1 tablets")).toContain('data-write-dose="1 tablets"');
+  });
+
+  it("starts the dose in words and writes no untouched application", () => {
     const html = render({
       takenAt: "2026-06-01T12:00",
       medication: { ...MED, dose: "1 applications", schedules: [] },

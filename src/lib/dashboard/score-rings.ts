@@ -88,7 +88,7 @@ export interface DashboardScoreRing {
   asOfDay?: string;
   /**
    * RECOVERY_SCORE only (1.50): the source of the row the ring shows.
-   * `COMPUTED` is HealthLog's own readiness blend stored at 04:45 (the proxy
+   * `COMPUTED` is HealthLog's own readiness blend as stored for the day (the proxy
    * ring, retiring in 1.51); any other is the device's own score.
    */
   source?: string;

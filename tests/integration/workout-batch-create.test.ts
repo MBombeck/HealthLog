@@ -601,7 +601,8 @@ describe("POST /api/workouts/batch (real Postgres)", () => {
         userId: TEST_USER_ID,
         name: "narrow-scope-workouts",
         tokenHash: hashToken(narrowToken),
-        permissions: ["workouts:ingest"], // NO wildcard
+        permissions: ["workouts:ingest"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"), // NO wildcard
       },
     });
     headerJar.set("authorization", `Bearer ${narrowToken}`);
@@ -627,6 +628,7 @@ describe("POST /api/workouts/batch (real Postgres)", () => {
         name: "wildcard-workouts",
         tokenHash: hashToken(wildcardToken),
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     headerJar.set("authorization", `Bearer ${wildcardToken}`);

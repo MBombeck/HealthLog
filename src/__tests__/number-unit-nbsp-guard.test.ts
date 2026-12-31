@@ -239,7 +239,6 @@ describe("number and unit: server code", () => {
    * file at zero; never raise one or add a file.
    */
   const PLAIN_JOINS: Record<string, number> = {
-    "src/lib/day/records.ts": 2,
     "src/lib/doctor-report-pdf/activity-effect-sections.ts": 4,
     "src/lib/doctor-report-pdf/clinical-records-notes-section.ts": 1,
     "src/lib/doctor-report-pdf/measurements-charts-section.ts": 10,
@@ -250,10 +249,14 @@ describe("number and unit: server code", () => {
     "src/lib/jobs/measurement-maintenance.ts": 1,
     "src/lib/jobs/reaction-line.ts": 4,
     "src/lib/labs/fhir-import/map-observation.ts": 1,
+    // The stored text of an untouched dose ("2 tablets"), written, not shown.
+    "src/lib/medications/slot-dose-text.ts": 1,
+    // The one text of a dose step, in the form `Medication.dose` is stored in;
+    // the day view and the timeline each joined their own before.
+    "src/lib/medications/dose-on-day.ts": 1,
     "src/lib/medications/ingredients/composition.ts": 1,
     "src/lib/medications/leaflet-registries.ts": 1,
     "src/lib/seizures/report.ts": 1,
-    "src/lib/timeline/lanes.ts": 1,
     "src/app/api/medications/[id]/glp1/dose-changes/route.ts": 1,
     "src/app/api/medications/[id]/glp1/dose-changes/[doseChangeId]/route.ts": 1,
   };

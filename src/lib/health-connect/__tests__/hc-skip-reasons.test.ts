@@ -5,14 +5,15 @@
  * from), and nothing may be listed there that the write path never emits.
  *
  * The emitted set is read from the write path's source: `reason:` literals in
- * the batch, its cycle-detail and height writes, and the sink, the `skipped`
- * lists of the record mapper, the sleep stage skips, the meal write's reasons
+ * the batch, its cycle-detail write, and the sink, the `skipped` lists of the
+ * record mapper, the sleep stage skips, the meal and height writes' reasons
  * and the folded-window, same-reading, sync-exclusion, day-total and
  * left-out-part constants.
  */
 import { describe, expect, it } from "vitest";
 import { readSource } from "@/__tests__/helpers/source-files";
 import { HC_SKIP_REASONS } from "@/lib/validations/health-connect-skip-reasons";
+import { HEIGHT_SKIP_REASONS } from "@/lib/profile/fill-height";
 import { MEAL_SKIP_REASONS } from "@/lib/validations/nutrition-meals";
 import { FOLDED_WINDOW_REASON } from "@/lib/measurements/folded-window";
 import { LOWER_THAN_STORED_REASON } from "@/lib/measurements/day-total-replaces";
@@ -64,6 +65,7 @@ function emittedReasons(): Set<string> {
     ...all(records, /skipped\.push\(\s*"([a-z_]+)"\s*\)/g),
     ...all(stageType, /"([a-z_]+)"/g),
     ...MEAL_SKIP_REASONS,
+    ...HEIGHT_SKIP_REASONS,
     FOLDED_WINDOW_REASON,
     SAME_READING_REASON,
     SYNC_EXCLUDED_REASON,

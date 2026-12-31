@@ -46,6 +46,7 @@ export const MEASUREMENT_SOURCE_SETTINGS_LABEL_KEYS: Record<
   // default ladders right after MANUAL since v1.43.11.
   EXTERNAL: "settings.sections.sources.sourceLabels.EXTERNAL",
   HEALTH_CONNECT: "settings.sections.sources.sourceLabels.HEALTH_CONNECT",
+  CLINIC: "settings.sections.sources.sourceLabels.CLINIC",
 };
 
 /**
@@ -74,6 +75,7 @@ export const MEASUREMENT_SOURCE_LIST_LABEL_KEYS: Record<
   STRAVA: "measurements.sourceStrava",
   EXTERNAL: "measurements.sourceExternal",
   HEALTH_CONNECT: "measurements.sourceHealthConnect",
+  CLINIC: "measurements.sourceClinic",
 };
 
 /**

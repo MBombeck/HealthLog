@@ -8,10 +8,12 @@ import { randomBytes } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { hashToken } from "@/lib/auth/hmac";
+import { mayLackExpiry } from "@/lib/auth/token-lifetime";
 
-export interface IssuedToken {
+export interface IssuedToken<Expiry extends Date | null = Date> {
   token: string;
-  expiresAt: Date;
+  /** Null only for a token minted with `expiresInDays: null`. */
+  expiresAt: Expiry;
   tokenId: string;
   name: string;
 }
@@ -22,8 +24,11 @@ export interface IssueTokenOptions {
   name: string;
   /** Default permissions. `["*"]` = unrestricted (matches cookie scope). */
   permissions?: string[];
-  /** Lifetime in days. */
-  expiresInDays?: number;
+  /**
+   * Lifetime in days, 90 when omitted. Null means no expiry and is refused
+   * for every scope that must have one (`mayLackExpiry`).
+   */
+  expiresInDays?: number | null;
   /**
    * Lifetime in minutes. When set it WINS over `expiresInDays` — used for the
    * short-lived OAuth access tokens the MCP bridge mints (the refresh token
@@ -52,30 +57,52 @@ export interface IssueTokenOptions {
   rawToken?: string;
 }
 
+/** When the asked-for lifetime ends; null for a token without an expiry. */
+function lifetimeEndOf(opts: IssueTokenOptions): Date | null {
+  if (opts.expiresInMinutes !== undefined) {
+    return new Date(Date.now() + opts.expiresInMinutes * 60 * 1000);
+  }
+  if (opts.expiresInDays === null) return null;
+  return new Date(
+    Date.now() + (opts.expiresInDays ?? 90) * 24 * 60 * 60 * 1000,
+  );
+}
+
 /**
  * Generate a new `hlk_<64 hex>` token, store its hash, and return the raw
  * value to the caller. The plaintext token is never persisted and must
  * never be logged.
  */
 export async function issueApiToken(
+  opts: IssueTokenOptions & { expiresInDays?: number },
+  db?: Pick<Prisma.TransactionClient, "apiToken">,
+): Promise<IssuedToken>;
+export async function issueApiToken(
+  opts: IssueTokenOptions,
+  db?: Pick<Prisma.TransactionClient, "apiToken">,
+): Promise<IssuedToken<Date | null>>;
+export async function issueApiToken(
   opts: IssueTokenOptions,
   db: Pick<Prisma.TransactionClient, "apiToken"> = prisma,
-): Promise<IssuedToken> {
+): Promise<IssuedToken<Date | null>> {
+  const permissions = opts.permissions ?? ["*"];
   const rawToken = opts.rawToken ?? `hlk_${randomBytes(32).toString("hex")}`;
   const tokenHashValue = hashToken(rawToken);
-  const lifetimeEnd =
-    opts.expiresInMinutes !== undefined
-      ? new Date(Date.now() + opts.expiresInMinutes * 60 * 1000)
-      : new Date(Date.now() + (opts.expiresInDays ?? 90) * 24 * 60 * 60 * 1000);
+  const lifetimeEnd = lifetimeEndOf(opts);
   const expiresAt =
-    opts.notAfter && opts.notAfter < lifetimeEnd ? opts.notAfter : lifetimeEnd;
+    opts.notAfter && (lifetimeEnd === null || opts.notAfter < lifetimeEnd)
+      ? opts.notAfter
+      : lifetimeEnd;
+  if (expiresAt === null && !mayLackExpiry(permissions)) {
+    throw new Error("A token with these permissions needs an expiry");
+  }
 
   const created = await db.apiToken.create({
     data: {
       userId: opts.userId,
       name: opts.name,
       tokenHash: tokenHashValue,
-      permissions: opts.permissions ?? ["*"],
+      permissions,
       expiresAt,
       ...(opts.mcpConnectionId
         ? { mcpConnectionId: opts.mcpConnectionId }

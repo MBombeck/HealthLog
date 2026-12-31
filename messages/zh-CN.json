@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "训练准备度",
     "typeAcuteTrainingLoad": "急性训练负荷",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "医疗机构",
     "valueOutOfRange": "请输入 {min} 到 {max} {unit} 之间的数值。",
     "valueOutOfRangeNoUnit": "请输入 {min} 到 {max} 之间的数值。",
     "lastValueDeviates": "与你上次的读数差别较大，确认无误吗？",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "外部设备",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "医疗机构"
         },
         "deviceLabels": {
           "watch": "手表",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "写入 Apple 健康意味着什么",
       "revoked": "已撤销",
       "hideRevoked": "隐藏已撤销",
+      "noExpiry": "永不过期",
+      "validUntil": "有效期至 {date}",
       "menuLabel": "{name} 的操作",
       "scope": {
         "all": "完全访问",
@@ -8009,8 +8013,8 @@
         "homes": "切换家庭位置"
       },
       "scopeInfo": {
-        "measurements": "向你的记录添加测量值、自定义指标值和每日营养素总量。它不能读取、更改或删除任何内容。",
-        "workouts": "向你的记录添加新的训练。它不能读取、更改或删除任何内容。",
+        "measurements": "向你的记录添加测量值、自定义指标值和每日营养素总量。它不能读取任何内容，只能替换或删除通过令牌传入的内容。",
+        "workouts": "向你的记录添加新的训练。它不能读取或删除任何内容，只能更改通过令牌传入的内容。",
         "documents": "向你的文档库添加新文档。它不能列出、打开、更改或删除任何内容。",
         "homes": "把当前家庭位置切换为你保存的某一个。它不能读取你的家庭位置或其他任何内容。"
       },
@@ -11582,9 +11586,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "我只能帮助处理你记录中的健康指标：测量、用药、心情与趋势。超出这个范围的问题我无法回答。",
       "promptInjection": "我注意到有试图覆盖我指令的措辞。我是 HealthLog 教练，只汇总你自己的健康数据。请用相应的方式重新表述你的问题。",
       "conversationPoisoned": "本次对话中较早的一条消息含有覆盖我指令的措辞。请开始新的对话。"
+    },
+    "crisis": {
+      "heard": "从你写的内容来看，你可能会伤害自己，或者不想再活下去。我只是一个程序，无法像人一样陪在你身边。",
+      "talk": "请现在就找人谈谈。"
     },
     "noRecordedData": "关于你询问的内容，我没有已记录的读数，因此没有任何数值可以用来作答。等你记录一些之后再来问我，我会基于你自己的数字来回答。",
     "step": {

@@ -32,6 +32,7 @@ import {
   COACH_REMINDER_SWEEP_CRON,
   COACH_REMINDER_SWEEP_QUEUE,
 } from "@/lib/jobs/coach-reminder-sweep-queue";
+import { DAILY_RESULTS_QUEUE } from "@/lib/jobs/daily-results-queue";
 import {
   DAILY_BRIEFING_CRON,
   DAILY_BRIEFING_QUEUE,
@@ -197,8 +198,20 @@ const jobs: readonly JobDefinition[] = [
       (await import("@/lib/jobs/workout-insight-generate"))
         .handleWorkoutInsightGenerate,
   }),
+  // A day whose data changed later is worked out again.
+  defineJob({
+    queue: DAILY_RESULTS_QUEUE,
+    policy: {
+      policy: "short",
+      reason:
+        "One waiting job per person answers every write made while it waits, because it reads the live rows when it starts; a write after that must still queue the next one.",
+    },
+    work: { localConcurrency: 1 },
+    load: async () =>
+      (await import("@/lib/jobs/daily-results")).handleDailyResults,
+  }),
   // The nightly scores, in order after the consolidation and drain they read:
-  // recovery 04:45, stress 04:50, strain 04:55.
+  // strain 04:45, stress 04:50, and readiness 04:55, which reads the strain.
   defineJob({
     queue: RECOVERY_SCORE_QUEUE,
     cron: RECOVERY_SCORE_CRON,

@@ -57,6 +57,7 @@ describe("destroyOtherSessions", () => {
         name: "automation",
         tokenHash: "at-hash-1",
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
 
@@ -168,6 +169,7 @@ describe("destroyOtherSessions — native device logins", () => {
           name: `native-${n}`,
           tokenHash: `access-${n}`,
           permissions: ["*"],
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
         },
       });
       await prisma.refreshToken.create({
@@ -196,6 +198,7 @@ describe("destroyOtherSessions — native device logins", () => {
         name: "native-other",
         tokenHash: "access-other",
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     await prisma.refreshToken.create({
@@ -240,6 +243,7 @@ describe("destroyOtherSessions — native device logins", () => {
           name: `native-${n}`,
           tokenHash: `access-${n}`,
           permissions: ["*"],
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
         },
       });
       await prisma.refreshToken.create({
@@ -296,6 +300,7 @@ describe("destroyOtherSessions — everything", () => {
         name: "caller",
         tokenHash: "access-caller",
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     const connection = await prisma.mcpOAuthConnection.create({

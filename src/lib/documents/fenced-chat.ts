@@ -188,7 +188,6 @@ export function screenFencedInbound(args: {
   const inbound = detectRefusal({
     message: args.message,
     locale: args.locale,
-    defaultAllow: true,
   });
   if (inbound.refuse && inbound.message) {
     return {

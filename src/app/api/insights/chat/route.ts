@@ -37,6 +37,12 @@ import { heldCoachMetrics } from "@/lib/http/newer-names";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { coachChatRequestSchema } from "@/lib/ai/coach/types";
 import { listConversations } from "@/lib/ai/coach/persistence";
+import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
+import {
+  asCrisisReply,
+  crisisReply,
+  withCrisisReply,
+} from "@/lib/ai/coach/crisis/reply";
 import { detectRefusal } from "@/lib/ai/coach/refusal";
 import { runCoachTurn } from "@/lib/ai/coach/turn/pipeline";
 import type { ReasoningLevel } from "@/lib/ai/reasoning/levels";
@@ -153,10 +159,6 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
   // client paces from user gestures.
   const rl = await checkRateLimit(`coach-chat:${userId}`, 20, 60 * 1000);
   if (!rl.allowed) {
-    annotate({
-      action: { name: "insights.coach.rate-limited" },
-      meta: { userId, resetAt: rl.resetAt },
-    });
     return apiError("Too many Coach requests, please wait a moment", 429);
   }
 
@@ -170,6 +172,22 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
     override: bodyLocale,
     userLocale: auth.user.locale ?? null,
   });
+
+  // ── A plain crisis, before every other reading of the message ──
+  if (mentionsCrisis(message)) {
+    return asCrisisReply(
+      await streamRefusal({
+        userId,
+        conversationId,
+        message,
+        refusalText: crisisReply({
+          request,
+          locale,
+          userLocale: auth.user.locale,
+        }),
+      }),
+    );
+  }
 
   // ── Refusal short-circuit ────────────────────────────────────
   // v1.16.6 — the guided-flow question rides the prompt too, so it
@@ -261,7 +279,7 @@ async function handleChatRequest(request: NextRequest): Promise<Response> {
 // client does. Dedup still holds: a duplicate first-turn POST creates
 // a second conversation row (cheap), and follow-up turns are gated by
 // the conversationId existence check + 20-turn cap.
-export const POST = apiHandler(handleChatRequest);
+export const POST = apiHandler(withCrisisReply(handleChatRequest));
 
 /** v1.30.2 — hard cap on the `?q=` search string length. */
 const LIST_QUERY_MAX_LEN = 200;

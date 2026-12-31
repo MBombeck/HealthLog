@@ -21,6 +21,8 @@ import {
   readRollingAnchors,
 } from "@/lib/medications/adherence";
 import { lastDayEnd } from "@/lib/doctor-report-range";
+import { readDoseSetAt } from "@/lib/medications/dose-set-at";
+import { reportDoseHistory } from "./medications";
 import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import type {
@@ -131,7 +133,12 @@ export async function findReportMedications(
     orderBy: [{ name: "asc" }, { id: "asc" }],
     include: {
       schedules: {
-        select: { ...SCHEDULE_COMPLIANCE_SELECT, label: true },
+        select: {
+          ...SCHEDULE_COMPLIANCE_SELECT,
+          label: true,
+          dose: true,
+          unitsPerDose: true,
+        },
       },
       scheduleRevisions: {
         orderBy: [{ validFrom: "asc" }, { id: "asc" }],
@@ -156,6 +163,12 @@ export async function findReportMedications(
           ],
         },
         orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
+      },
+      // Whether the dose changed since the window: then the row's is another.
+      _count: {
+        select: {
+          doseChanges: { where: { effectiveFrom: { gt: end, lte: now } } },
+        },
       },
       // The last take that stands: a deleted dose (undone, or merged as a
       // second row of its slot) is not the last one.
@@ -195,8 +208,10 @@ export async function findReportMedications(
       ),
     ]),
   );
+  const doseSetAt = await readDoseSetAt(userId, medications, timeZone);
   return medications.map((m) => ({
     ...m,
+    ...doseSetAt.get(m.id)!,
     lastDoseAt: lastDoseOf.get(m.id) ?? null,
   }));
 }
@@ -462,7 +477,9 @@ export function toReportMedicationRows(
   return medications.map((m) => ({
     id: m.id,
     name: m.name,
-    dose: m.dose,
+    dose: reportDoseHistory(m, window.timeZone).textOn(
+      dayKeyOfDate(window.lastDay),
+    ),
     asNeeded: m.asNeeded,
     state: medicationStateAt(m, window.end, window.timeZone),
     atcCode: m.atcCode,

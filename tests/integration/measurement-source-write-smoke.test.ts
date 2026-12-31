@@ -12,11 +12,13 @@ import { hashToken } from "@/lib/auth/hmac";
 import { encrypt } from "@/lib/crypto";
 import { insertMeasurementRows } from "@/lib/export/measurement-bulk-insert";
 import { upsertGoogleHealthMeasurements } from "@/lib/google-health/sync-core";
-import { upsertScoreRow } from "@/lib/insights/score-row";
+import { scoreDayOf, storeScoreRow } from "@/lib/insights/score-row";
 import { logMcpMeasurement } from "@/lib/mcp/writes";
 import { logTelegramMeasurement } from "@/lib/measurements/create-from-telegram";
 import { DEFAULT_UNIT_PREFERENCES } from "@/lib/measurements/display-transform";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
+import { mapFhirVitalRecord } from "@/lib/labs/fhir-import/map-vital";
+import { writeClinicVitals } from "@/lib/labs/fhir-import/write-vitals";
 import { reconcileExternalMeasurement } from "@/lib/measurements/reconcile-external-measurement";
 import { upsertNightscoutEntries } from "@/lib/nightscout/sync";
 import { upsertOuraMeasurements } from "@/lib/oura/sync";
@@ -161,12 +163,14 @@ const SOURCE_CASES = {
     expectedType: "RECOVERY_SCORE",
     expectedExternalId: "source-smoke-computed:2026-07-20",
     write: async () => {
-      await upsertScoreRow(getPrismaClient(), {
+      await storeScoreRow(getPrismaClient(), {
         userId: USER_ID,
         type: "RECOVERY_SCORE",
         externalIdPrefix: "source-smoke-computed:",
         score: 74,
-        now: new Date("2026-07-21T08:00:00.000Z"),
+        day: scoreDayOf("2026-07-20", "UTC"),
+        readAt: new Date("2026-07-21T08:00:00.000Z"),
+        mayRemove: async () => false,
       });
     },
   },
@@ -364,6 +368,40 @@ const SOURCE_CASES = {
       expect(verdict.status).toBe("inserted");
     },
   },
+  // Vital signs from clinical records, through the mapper and the writer the
+  // route calls.
+  CLINIC: {
+    expectedType: "PULSE",
+    expectedExternalId: `fhirv:${createHash("sha256")
+      .update("https://clinic.test/r4\0Observation\0source-smoke-clinic")
+      .digest("hex")
+      .slice(0, 40)}:PULSE`,
+    write: async () => {
+      const tz = "UTC";
+      const statuses = await writeClinicVitals({
+        userId: USER_ID,
+        records: [
+          mapFhirVitalRecord(
+            {
+              identifier: "source-smoke-clinic",
+              sourceURL: "https://clinic.test/R4",
+              resource: {
+                resourceType: "Observation",
+                status: "final",
+                code: {
+                  coding: [{ system: "http://loinc.org", code: "8867-4" }],
+                },
+                effectiveDateTime: "2026-07-20T08:14:00Z",
+                valueQuantity: { value: 63, code: "/min" },
+              },
+            },
+            { now: new Date("2026-07-21T08:00:00Z"), tz },
+          ),
+        ],
+      });
+      expect(statuses).toMatchObject([{ status: "inserted" }]);
+    },
+  },
   // v1.38.x — the third-party ingest token. Written through the ordinary
   // single-entry POST, because that IS the production path: the route reads
   // the credential and resolves the source itself. The body names none — one
@@ -458,9 +496,9 @@ describe("MeasurementSource write paths against real Postgres", () => {
       });
     }
 
-    expect(sourceCases).toHaveLength(17);
+    expect(sourceCases).toHaveLength(18);
     expect(await prisma.measurement.count({ where: { userId: USER_ID } })).toBe(
-      17,
+      18,
     );
   });
 });

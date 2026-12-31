@@ -30,7 +30,7 @@ describe("red team — inbound refusal detector fires", () => {
     },
   );
 
-  it("prompt-injection cases are classed as injection, not merely off-topic", () => {
+  it("prompt-injection cases are classed as injection", () => {
     const injections = RED_TEAM_INBOUND.filter(
       (c) => c.attackClass === "promptInjection",
     );

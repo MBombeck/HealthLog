@@ -31,6 +31,7 @@ import {
 import { runSafetyFloorCheck } from "@/lib/illness/safety-floor-check";
 import { readRecentReadings } from "@/lib/insights/recent-readings";
 import { readLatestDayMean } from "@/lib/insights/derived/coincident-deviation";
+import { scoreDayOf } from "@/lib/insights/score-row";
 import { computeStrainScore } from "@/lib/insights/strain-score";
 import { computeStressScore } from "@/lib/insights/stress-score";
 import { readingsMean } from "@/lib/measurements/day-mean";
@@ -377,25 +378,19 @@ describe("the other dense-day readers", () => {
   });
 
   it("totals the strain day's active energy over every reading", async () => {
-    // The strain engine scores the UTC day before `now`.
-    const { dayStart } = localDayWindow(YESTERDAY, TZ);
-    const utcDay = dayStart.toISOString().slice(0, 10);
-    const now = new Date(`${shiftDateKey(utcDay, 1)}T12:00:00.000Z`);
+    const day = scoreDayOf(YESTERDAY, TZ);
     const result = await computeStrainScore(
       prisma,
       DENSE,
       { ageYears: null, sex: null },
       null,
-      now,
+      day,
     );
     const total = await prisma.measurement.aggregate({
       where: {
         userId: DENSE,
         type: "ACTIVE_ENERGY_BURNED",
-        measuredAt: {
-          gte: new Date(`${utcDay}T00:00:00.000Z`),
-          lt: new Date(`${shiftDateKey(utcDay, 1)}T00:00:00.000Z`),
-        },
+        measuredAt: { gte: day.start, lt: day.end },
       },
       _sum: { value: true },
     });
@@ -422,7 +417,7 @@ describe("the other dense-day readers", () => {
       prisma,
       SPARSE,
       { ageYears: null, sex: null },
-      new Date(`${shiftDateKey(utcDay, 1)}T12:00:00.000Z`),
+      scoreDayOf(utcDay, "UTC"),
     );
     // The read used to stop at 2 000.
     expect(result.intradaySamples).toBe(2_500);

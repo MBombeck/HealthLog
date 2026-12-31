@@ -119,7 +119,7 @@ export async function resolveBearerToken(
     throw new BearerAuthError(401, "revoked", apiToken.userId, apiToken.id);
   }
 
-  if (isTokenExpired(apiToken.expiresAt)) {
+  if (isTokenExpired(apiToken)) {
     throw new BearerAuthError(401, "expired", apiToken.userId, apiToken.id);
   }
 

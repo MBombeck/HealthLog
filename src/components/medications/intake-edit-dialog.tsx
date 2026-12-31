@@ -6,8 +6,8 @@
  *
  * Restores the row-level edit affordance the v1.5.4 flat-form
  * retirement displaced (I-1 §15). The dialog opens from the
- * intake-history kebab; fields are `takenAt` (datetime-local) and
- * `skipped` (boolean). On save it PATCHes
+ * intake-history kebab; fields are `takenAt` (datetime-local), the amount
+ * of a taken dose and `skipped` (boolean). On save it PUTs
  * `/api/medications/{id}/intake/{eventId}` and fires the
  * medication cache bundle so the inline compliance tile + dashboard
  * chart converge in the same tick.
@@ -31,10 +31,12 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { DateTimeField } from "@/components/ui/date-time-field";
+import { IntakeDoseField } from "@/components/medications/intake-form/intake-dose-field";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { invalidateMedicationReads } from "@/lib/query-keys";
+import { formatDose } from "@/lib/medications/format-dose";
 import { apiPut } from "@/lib/api/api-fetch";
 import {
   instantFieldValue,
@@ -52,6 +54,8 @@ export interface IntakeEditDialogProps {
     /** The row's slot anchor, ISO — renders as the "Geplant" reference
      * and drives the far-from-slot hint. */
     scheduledFor?: string | null;
+    /** The amount written with the dose; null when none was. */
+    doseTaken?: string | null;
   } | null;
   onClose: () => void;
 }
@@ -89,7 +93,7 @@ function IntakeEditDialogBody({
   event,
   onClose,
 }: IntakeEditDialogProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const fmt = useFormatters();
   const timeZone = useFormTimezone();
   const queryClient = useQueryClient();
@@ -98,6 +102,11 @@ function IntakeEditDialogBody({
     event?.takenAt ? instantFieldValue(event.takenAt, timeZone) : "",
   );
   const [skipped, setSkipped] = useState(() => event?.skipped ?? false);
+  // In the reader's words with plain spaces, as the form for a new dose.
+  const recordedDose = event?.doseTaken
+    ? formatDose(event.doseTaken, t, locale).replaceAll("\u00a0", " ")
+    : "";
+  const [dose, setDose] = useState(recordedDose);
   const [busy, setBusy] = useState(false);
 
   if (!event) return null;
@@ -113,6 +122,12 @@ function IntakeEditDialogBody({
       const body = {
         skipped,
         takenAt: takenAtInstant,
+        // Only an amount the person changed is sent, so correcting the time
+        // leaves the recorded one alone. Empty takes it off.
+        ...(!skipped &&
+          dose.trim() !== recordedDose.trim() && {
+            doseTaken: dose.trim() || null,
+          }),
       };
       await apiPut(`/api/medications/${medicationId}/intake/${event.id}`, body);
       toast.success(t("common.saved"));
@@ -205,6 +220,14 @@ function IntakeEditDialogBody({
               </p>
             )}
           </FieldGroup>
+          {!skipped && (
+            <IntakeDoseField
+              id="intake-edit-dose"
+              value={dose}
+              seed={recordedDose}
+              onChange={setDose}
+            />
+          )}
           <SwitchRow
             label={t("medications.detail.intake.edit.skippedLabel")}
             id="intake-edit-skipped"

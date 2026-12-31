@@ -24,6 +24,7 @@ import {
 import {
   FHIR_LAB_FAILURE_REASONS,
   FHIR_LAB_SKIP_REASONS,
+  FHIR_VITAL_SKIP_REASONS,
 } from "@/lib/labs/fhir-import/types";
 import { fhirLabBatchSchema } from "@/lib/validations/labs-fhir";
 
@@ -198,27 +199,46 @@ export const labOverviewResponse = z
 const fhirLabBatchRequest = fhirLabBatchSchema.meta({
   id: "FhirLabBatchRequest",
   description:
-    "1 to 200 Health Records lab results (`HKClinicalTypeIdentifierLabResultRecord`), each the FHIR resource as JSON plus the HealthKit fields its identity is built from. Send a panel and its members in the same batch so the members carry the panel's name. No `userId`: the owner is the caller.",
+    '1 to 200 Health Records lab results (`HKClinicalTypeIdentifierLabResultRecord`) or vital signs (`HKClinicalTypeIdentifierVitalSignRecord`, sent with `recordType: "vital_sign"`), each the FHIR resource as JSON plus the HealthKit fields its identity is built from. Send a panel and its members in the same batch so the members carry the panel\'s name. No `userId`: the owner is the caller.',
 });
 
 const fhirLabRecordResult = z
   .object({
     index: z.number().int(),
-    status: z.enum(["inserted", "duplicate", "skipped", "failed"]),
+    status: z.enum([
+      "inserted",
+      "updated",
+      "removed",
+      "duplicate",
+      "skipped",
+      "failed",
+    ]),
     reason: z
-      .enum([...FHIR_LAB_SKIP_REASONS, ...FHIR_LAB_FAILURE_REASONS])
+      .enum([
+        ...new Set([
+          ...FHIR_LAB_SKIP_REASONS,
+          ...FHIR_LAB_FAILURE_REASONS,
+          ...FHIR_VITAL_SKIP_REASONS,
+        ]),
+      ])
       .optional(),
+    externalIds: z.array(z.string()).optional().meta({
+      description:
+        'Vital signs only: the `externalId` of each measurement that holds the record (two for a blood pressure). Keep them with the record\'s HealthKit UUID; when that record is deleted, send them to `DELETE /api/measurements/by-external-ids` with `source: "CLINIC"`. Absent when the record holds no measurement of its own.',
+    }),
   })
   .meta({
     id: "FhirLabRecordResult",
     description:
-      "One record's outcome, by its position in the request. `inserted`: written. `duplicate`: the record already holds it, under the same identity (deleted readings included, also once the reading or its whole marker is gone, so a deleted result stays deleted) or as the same reading on the same day from another source. `skipped`: not a reading HealthLog keeps, with `reason` `not_observation` | `not_lab` (no category names a lab; a code, display or text containing `lab` in any case counts) | `not_final` (preliminary; it is taken once final) | `withdrawn` (entered in error or cancelled; a reading already stored from an earlier version of the result is not removed, delete it through `DELETE /api/labs/{id}`) | `panel_header` | `no_value` | `unsupported_value` | `no_date` | `future_date` | `invalid_date` | `too_large` (a resource over 256 KiB). `failed`: a reading that could not be stored, with `reason` `missing_unit` (a number without a unit; a specific gravity, a pH or an INR, known by its LOINC code, is read as the unity `1` instead) | `name_taken` (a unitless text reading needs a distinct marker name; the other records still write) | `unit_mismatch` (the account's marker is in a unit this one does not convert into) | `marker_unit_unset` (the account's marker has no unit and already holds numbers; set the marker's unit, then send it again) | `text_too_long` | `unwritable` (the database refused the reading) | `write_failed` (transient: send it again).",
+      "One record's outcome, by its position in the request. `inserted`: written. `duplicate`: the record already holds it, under the same identity (deleted readings included, also once the reading or its whole marker is gone, so a deleted result stays deleted) or as the same reading on the same day from another source. `skipped`: not a reading HealthLog keeps, with `reason` `not_observation` | `not_lab` (no category names a lab; a code, display or text containing `lab` in any case counts) | `not_final` (preliminary; it is taken once final) | `withdrawn` (entered in error or cancelled; a reading already stored from an earlier version of the result is not removed, delete it through `DELETE /api/labs/{id}`) | `panel_header` | `no_value` | `unsupported_value` | `no_date` | `future_date` | `invalid_date` | `too_large` (a resource over 256 KiB). `failed`: a reading that could not be stored, with `reason` `missing_unit` (a number without a unit; a specific gravity, a pH or an INR, known by its LOINC code, is read as the unity `1` instead) | `name_taken` (a unitless text reading needs a distinct marker name; the other records still write) | `unit_mismatch` (the account's marker is in a unit this one does not convert into) | `marker_unit_unset` (the account's marker has no unit and already holds numbers; set the marker's unit, then send it again) | `text_too_long` | `unwritable` (the database refused the reading) | `write_failed` (transient: send it again).\n\nA vital sign (`recordType: \"vital_sign\"`) is stored as measurements of the source `CLINIC`: weight, blood pressure (one record, two measurements), pulse, resting heart rate, SpO2, respiratory rate, body temperature and body fat, by LOINC code and UCUM unit. `updated`: a corrected record replaced what its earlier version left. `removed`: the record is withdrawn at its source and its measurements are gone. `duplicate` is the same record sent again; a reading another source states as well is stored beside it, and the source order decides which one a day counts. A time or note the person changed on a stored reading stays. A height fills an empty profile height (`inserted`) and is never stored as a measurement. Its reasons beside the shared ones: `unsupported_vital` (a code HealthLog has no place for) | `unit_mismatch` (a unit it does not know; always `skipped` here) | `unsupported_value` (a bound such as `<90`, or a panel that states one half twice) | `computed_value` (a BMI, which HealthLog works out itself) | `out_of_range` (also a diastolic above its systolic) | `profile_height_set` | `deleted_in_healthlog` (the person deleted the reading, and it stays deleted) | `withdrawn` (nothing was stored). All skips are final for this version of the record.",
   });
 
 const fhirLabBatchResponse = z
   .object({
     results: z.array(fhirLabRecordResult),
     inserted: z.number().int(),
+    updated: z.number().int(),
+    removed: z.number().int(),
     duplicate: z.number().int(),
     skipped: z.number().int(),
     failed: z.number().int(),
@@ -295,9 +315,10 @@ export const labsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
   "/api/labs/fhir-batch": {
     post: {
       tags: ["Labs"],
-      summary: "Ingest lab results from Apple Health's Health Records",
+      summary:
+        "Ingest lab results and vital signs from Apple Health's Health Records",
       description:
-        "Maps each FHIR lab result (DSTU2 or R4 Observation) to a lab reading and writes it: final results only (`final`, `amended`, `corrected`), the laboratory category, numeric values in their unit (UCUM codes are read), a value with a comparator (`<0.5 mg/L`) kept as text as printed, string and coded values as text, the report's own reference range, and the panel's name for its members. The name resolves to the caller's marker by its own name, an alias, or the catalog analyte its LOINC code names; a new analyte gets a new marker; a reading in another unit is converted when the conversion is known and refused otherwise. The identity is a digest of `sourceURL` and `identifier`, the same one an Apple Health export import builds, so a result already imported from an export is a `duplicate` here, and sending a batch again is safe. First write wins: an amended result under a held identity is a duplicate. Owner-only: a cookie session or a full-scope login token. The body is capped at 1 MiB (413 past it): a client splits a large sync by size as well as by count. Rate limit 60 batches a minute; Idempotency-Key supported. A response carrying `write_failed` is not replayed for its key. Audits as `labs.fhir.batch` with counts only.",
+        "Maps each FHIR lab result (DSTU2 or R4 Observation) to a lab reading and writes it: final results only (`final`, `amended`, `corrected`), the laboratory category, numeric values in their unit (UCUM codes are read), a value with a comparator (`<0.5 mg/L`) kept as text as printed, string and coded values as text, the report's own reference range, and the panel's name for its members. The name resolves to the caller's marker by its own name, an alias, or the catalog analyte its LOINC code names; a new analyte gets a new marker; a reading in another unit is converted when the conversion is known and refused otherwise. The identity is a digest of `sourceURL` and `identifier`, the same one an Apple Health export import builds, so a result already imported from an export is a `duplicate` here, and sending a batch again is safe. First write wins: an amended result under a held identity is a duplicate. Owner-only: a cookie session or a full-scope login token. The body is capped at 1 MiB (413 past it): a client splits a large sync by size as well as by count. Rate limit 60 batches a minute; Idempotency-Key supported. A record with `recordType: \"vital_sign\"` follows rules of its own (see `FhirLabRecordResult`): it becomes measurements of the source `CLINIC`, a corrected record replaces them and a withdrawn one removes them. A response carrying `write_failed` is not replayed for its key. Audits as `labs.fhir.batch` with counts only.",
       parameters: [idempotencyKeyParameter],
       requestBody: {
         required: true,
@@ -307,7 +328,7 @@ export const labsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...idempotentWrite(),
         "200": {
           description:
-            "Batch processed; one result per record. `outcome` reads `inserted` against `failed` (skips and duplicates are information, not failure).",
+            "Batch processed; one result per record. `outcome` reads `inserted`, `updated` and `removed` against `failed` (skips and duplicates are information, not failure).",
           content: {
             "application/json": {
               schema: dataEnvelope(

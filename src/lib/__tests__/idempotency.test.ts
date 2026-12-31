@@ -490,7 +490,7 @@ describe("defaultUserIdResolver (audit C-4)", () => {
       userId: "u-bearer",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     expect(await defaultUserIdResolver()).toBe("u-bearer");
     // V3 audit: assert the where-clause used the hashed token, not the
@@ -509,7 +509,7 @@ describe("defaultUserIdResolver (audit C-4)", () => {
     vi.mocked(prisma.apiToken.findUnique).mockResolvedValue({
       userId: "u-bearer",
       revoked: true,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     expect(await defaultUserIdResolver()).toBeNull();
   });
@@ -522,7 +522,7 @@ describe("defaultUserIdResolver (audit C-4)", () => {
       name: "connector",
       userId: "u-bearer",
       createdAt: new Date(),
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
       tokenHash: "hashed:hlk_abcdef",
       permissions: ["*"],
       lastUsedAt: null,
@@ -846,7 +846,7 @@ describe("withIdempotency — record-scoped cells", () => {
       userId: "u-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     present({ authorization: `Bearer hlk_${"c".repeat(64)}` });
     await run();
@@ -1035,7 +1035,7 @@ describe("the record-session fence sits above the replay cache", () => {
       userId: "u-bearer",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(headers).mockResolvedValue({
       get: vi.fn((name: string) => {

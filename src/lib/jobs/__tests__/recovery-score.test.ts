@@ -2,7 +2,7 @@
  * v1.10.0 — computed scores (WX-C). Recovery-score nightly run logic.
  *
  * Drives `runRecoveryScore` with a stubbed prisma + a mocked per-user
- * persist so the tally (stored / insufficient / errored) and the
+ * refresh so the tally (stored / insufficient / errored) and the
  * one-bad-user-does-not-block-the-cohort guarantee are pinned without a DB.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -10,8 +10,24 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const persistMock = vi.fn();
 const annotateMock = vi.fn();
 
-vi.mock("@/lib/insights/recovery-score", () => ({
-  persistRecoveryScore: (...args: unknown[]) => persistMock(...args),
+const NOTHING = { stored: 0, unchanged: 0, removed: 0, kept: 0, none: 0 };
+vi.mock("@/lib/insights/daily-results/refresh", () => ({
+  refreshDailyResults: async (
+    _prisma: unknown,
+    userId: string,
+    opts: { windowDays?: number },
+  ) => {
+    // The second round, over the whole window, finds nothing left.
+    if (opts.windowDays === undefined) {
+      return { outcomes: NOTHING, failed: 0, stopped: false };
+    }
+    const { outcome } = await persistMock(userId);
+    return {
+      outcomes: { ...NOTHING, stored: outcome === "stored" ? 1 : 0 },
+      failed: 0,
+      stopped: false,
+    };
+  },
 }));
 vi.mock("@/lib/logging/context", () => ({
   annotate: (...args: unknown[]) => annotateMock(...args),
@@ -102,6 +118,7 @@ describe("runRecoveryScore", () => {
       stored: 2,
       insufficient: 1,
       errored: 0,
+      postponed: 0,
     });
     expect(persistMock).toHaveBeenCalledTimes(3);
   });
@@ -119,6 +136,7 @@ describe("runRecoveryScore", () => {
       stored: 1,
       insufficient: 0,
       errored: 1,
+      postponed: 0,
     });
   });
 

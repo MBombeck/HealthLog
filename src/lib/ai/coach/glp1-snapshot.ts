@@ -18,6 +18,7 @@
  * Block omitted entirely when the user has no GLP-1 medications, so
  * 99% of users never pay the read cost.
  */
+import { readDoseHistories } from "@/lib/medications/dose-set-at";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import {
   UNBOUNDED_REACH,
@@ -44,6 +45,7 @@ import {
   daysBetweenDateKeys,
   userDayKey,
 } from "@/lib/tz/format";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 /**
@@ -245,6 +247,7 @@ export async function buildGlp1SnapshotBlock(
   });
   const meds = rows.filter((m) => isMedicationActiveAt(m, now, tz));
   if (meds.length === 0) return null;
+  const histories = await readDoseHistories(userId, meds, tz, now);
 
   // The engine's next-due per medication, read through the same cached
   // list the medication cards render from. A failed read leaves the next
@@ -306,7 +309,8 @@ export async function buildGlp1SnapshotBlock(
     // fallbacks.
     const displaySafe = sanitizeForPrompt(display, 80);
     const genericSafe = sanitizeForPrompt(generic, 80);
-    const latestChange = med.doseChanges[med.doseChanges.length - 1] ?? null;
+    // The step in effect today; one planned ahead is not the current dose.
+    const latestChange = histories.get(med.id)?.at(now) ?? null;
 
     // A dose change is an entry like any other: one made before the limit
     // is left out with its note. The dose in force stays as `currentDose`.
@@ -318,7 +322,7 @@ export async function buildGlp1SnapshotBlock(
       return {
         value: dc.doseValue,
         unit: sanitizeForPrompt(dc.doseUnit, 20),
-        effectiveFrom: userDayKey(dc.effectiveFrom, tz),
+        effectiveFrom: statedOrInstantDayKey(dc.effectiveFrom, tz),
         note:
           decryptedNote === null ? null : sanitizeForPrompt(decryptedNote, 200),
       };
@@ -328,7 +332,7 @@ export async function buildGlp1SnapshotBlock(
       ? {
           value: latestChange.doseValue,
           unit: sanitizeForPrompt(latestChange.doseUnit, 20),
-          since: userDayKey(latestChange.effectiveFrom, tz),
+          since: statedOrInstantDayKey(latestChange.effectiveFrom, tz),
           weeksOnDose: weeksBetween(latestChange.effectiveFrom, now),
         }
       : null;

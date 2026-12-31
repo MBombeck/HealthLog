@@ -244,6 +244,8 @@ export const JOB_FACT_ALLOWLIST: ReadonlySet<string> = new Set([
   "per_sample_rows_soft_deleted",
   "persisted",
   "plan_reviews_minted",
+  // The nightly scores: people with days left for the next night.
+  "postponed",
   "practitioner_contacts_migrated",
   "pre_wipe_copies_deleted",
   "pr_detection_inserted",

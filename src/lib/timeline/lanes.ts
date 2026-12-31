@@ -26,6 +26,7 @@
  * carries a place: the label is sealed.
  */
 import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
+import { doseStepText } from "@/lib/medications/dose-on-day";
 import { namedDose } from "@/lib/medications/dose-units";
 import type { TimelineItem, TimelineLaneKey } from "@/lib/day/contract";
 import { openText } from "@/lib/day/open-text";
@@ -35,7 +36,7 @@ import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import type { ModuleKey } from "@/lib/modules/registry";
 import { surfaceModule } from "@/lib/modules/surface";
 import type { ShareDomain } from "@/lib/sharing/scope";
-import { dateOnlyKey } from "@/lib/tz/date-only";
+import { dateOnlyKey, statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import { treatmentSeriesPath, visitPath } from "@/lib/encounters/visit-links";
 import { dayHref, labDayHref, pageHref, recordHref } from "@/lib/links/hrefs";
@@ -360,11 +361,11 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
       item({
         id: d.id,
         kind: "doseChange",
-        start: userDayKey(d.effectiveFrom, frame.tz),
+        start: statedOrInstantDayKey(d.effectiveFrom, frame.tz),
         end: null,
         open: false,
         label: d.medication.name,
-        sub: `${d.doseValue} ${d.doseUnit}`,
+        sub: doseStepText(d),
         href: recordHref("medicationHistory", d.medicationId),
         group: d.medicationId,
       }),

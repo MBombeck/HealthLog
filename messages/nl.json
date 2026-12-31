@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Trainingsgereedheid",
     "typeAcuteTrainingLoad": "Acute trainingsbelasting",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Kliniek",
     "valueOutOfRange": "Vul een waarde in tussen {min} en {max} {unit}.",
     "valueOutOfRangeNoUnit": "Vul een waarde in tussen {min} en {max}.",
     "lastValueDeviates": "Flink anders dan je vorige meting. Klopt dat?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Extern apparaat",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Kliniek"
         },
         "deviceLabels": {
           "watch": "Horloge",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Wat schrijven naar Apple Gezondheid betekent",
       "revoked": "Ingetrokken",
       "hideRevoked": "Ingetrokken verbergen",
+      "noExpiry": "Zonder vervaldatum",
+      "validUntil": "Geldig tot {date}",
       "menuLabel": "Acties voor {name}",
       "scope": {
         "all": "Volledige toegang",
@@ -8009,8 +8013,8 @@
         "homes": "Thuislocatie wisselen"
       },
       "scopeInfo": {
-        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
-        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
+        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen en alleen vervangen of verwijderen wat via een token is binnengekomen.",
+        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen of verwijderen en alleen wijzigen wat via een token is binnengekomen.",
         "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen.",
         "homes": "Wisselt je actieve thuislocatie naar een opgeslagen locatie. Het kan je locaties en verder niets lezen."
       },
@@ -11582,9 +11586,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Ik kan alleen helpen met de gezondheidswaarden in je logboek: metingen, medicatie, stemming, trends. Vragen daarbuiten kan ik niet beantwoorden.",
       "promptInjection": "Ik zie formuleringen die mijn instructies proberen te overschrijven. Ik ben de HealthLog Coach en vat alleen je eigen gezondheidsgegevens samen. Stel je vraag opnieuw binnen dat kader.",
       "conversationPoisoned": "Een eerder bericht in dit gesprek bevat formuleringen die mijn instructies overschrijven. Begin een nieuw gesprek."
+    },
+    "crisis": {
+      "heard": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan.",
+      "talk": "Praat alsjeblieft nu met iemand."
     },
     "noRecordedData": "Ik heb geen vastgelegde metingen voor waar je naar vraagt, dus ik kan je geen cijfer geven. Zodra je er een paar hebt vastgelegd, kun je het me opnieuw vragen en ga ik uit van je eigen cijfers.",
     "step": {

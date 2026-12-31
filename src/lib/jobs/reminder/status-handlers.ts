@@ -87,6 +87,7 @@ interface ScoreSummary {
   stored: number;
   insufficient: number;
   errored: number;
+  postponed: number;
 }
 
 /**
@@ -103,13 +104,14 @@ function scorePass(
       const summary = await run();
       workerLog(
         "info",
-        `[${name}] considered=${summary.considered} stored=${summary.stored} insufficient=${summary.insufficient} errored=${summary.errored}`,
+        `[${name}] considered=${summary.considered} stored=${summary.stored} insufficient=${summary.insufficient} errored=${summary.errored} postponed=${summary.postponed}`,
       );
       return jobDone({
         considered: summary.considered,
         stored: summary.stored,
         insufficient: summary.insufficient,
         errored: summary.errored,
+        postponed: summary.postponed,
       });
     } catch (err) {
       recordError();
