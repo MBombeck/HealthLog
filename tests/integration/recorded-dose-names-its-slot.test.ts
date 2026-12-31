@@ -378,11 +378,25 @@ describe("a weekly dose counted from the last one", () => {
     });
   });
 
-  // The daily dose is taken on its minute; the next record names none.
+  // The other dose is taken on its minute; the next record names none.
   describe.each([
-    ["minutes after the morning dose", "08:00", at("08:10"), true],
-    ["the evening before, after another dose", "21:00", at("23:30", 21), false],
-  ])("beside a daily dose taken, %s", (_, time, now, weeklyToo) => {
+    ["minutes after a daily one", "08:00", 1, at("08:10"), true],
+    [
+      "the evening before, after a daily one",
+      "21:00",
+      1,
+      at("23:30", 21),
+      false,
+    ],
+    ["minutes after one every three days", "08:00", 3, at("08:10"), true],
+    [
+      "the evening before, after one every three days",
+      "21:00",
+      3,
+      at("23:30", 21),
+      false,
+    ],
+  ])("beside another plan, %s", (_, time, every, now, weeklyToo) => {
     const records: [string, (w: World) => Promise<unknown>, boolean][] = [
       ...Object.entries(TAKES)
         .filter(([by]) => by !== "the today list")
@@ -397,15 +411,17 @@ describe("a weekly dose counted from the last one", () => {
     it.each(records)("by %s", async (_, take, isTheWeekly) => {
       const world = await setUp(7);
       const prisma = getPrismaClient();
-      const days = [15, 16, 17, 18, 19, 20, 21, 22].filter(
-        (day) => at(time, day) < now,
-      );
+      const last = at(time) < now ? 22 : 21;
+      const days = [6, 5, 4, 3, 2, 1, 0]
+        .filter((back) => back % every === 0)
+        .map((back) => last - back);
       await prisma.medicationSchedule.create({
         data: {
           medicationId: world.id,
           windowStart: time,
           windowEnd: time,
           timesOfDay: [time],
+          rollingIntervalDays: every === 1 ? null : every,
         },
       });
       await prisma.medicationIntakeEvent.createMany({

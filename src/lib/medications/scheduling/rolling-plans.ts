@@ -408,22 +408,39 @@ function ownersOf(
   // by the server on the first day after a pause, say.
   const onItsMinute = nearest(allOpen.filter((l) => atOwnTime.includes(l)));
   if (ownTime && onItsMinute) return [onItsMinute];
-  const open = nearest(allOpen);
-  if (!open) return [];
   // The time of day of another time zone.
-  if (!ownTime) return oneOfMany(open) ? [] : [open];
-  // From an hour before this dose is due it is this one, unless another nobody
-  // answered is nearer. Earlier the nearest of all planned doses decides: when
-  // that one is answered, this is an extra dose and the one to come stays open.
-  const ahead = dueOf(open, ctx)! - at;
-  const anyNearer = ahead > HOUR_MS || (ahead > 0 && row.externalId != null);
-  const owed = near.some(
-    (slot) =>
-      (ahead > 0 || slot <= at + HOUR_MS) &&
-      Math.abs(slot - at) < distance(open) &&
-      (anyNearer || !fixed.answered(slot)),
-  );
-  return owed ? [] : [open];
+  if (!ownTime) {
+    const open = nearest(allOpen);
+    return !open || oneOfMany(open) ? [] : [open];
+  }
+
+  // From an hour before a dose is due to an hour after, a take that names none
+  // is this one, unless another nobody answered is nearer. Earlier the nearest
+  // of all planned doses decides: when that one is answered, this is an extra
+  // dose and the one to come stays open. Later, one hours ahead is not meant.
+  // The rarer plan is asked first: of two, its dose is the one to miss.
+  const claims = (line: Line) => {
+    const ahead = dueOf(line, ctx)! - at;
+    const anyNearer = ahead > HOUR_MS || (ahead > 0 && row.externalId != null);
+    const others = lines.filter((other) => other !== line);
+    const open = near.filter((slot) => !fixed.answered(slot));
+    const answered = near.filter(fixed.answered);
+    for (const other of others) {
+      if (allOpen.includes(other)) open.push(dueOf(other, ctx)!);
+      for (const dose of [other.takes.at(-1), other.skipped.at(-1)]) {
+        if (dose) answered.push(dose.getTime());
+      }
+    }
+    return ![...open, ...(anyNearer ? answered : [])].some(
+      (slot) =>
+        (ahead > 0 || slot <= at + HOUR_MS) &&
+        Math.abs(slot - at) < distance(line),
+    );
+  };
+  const owner = [...allOpen]
+    .sort((a, b) => b.plan.rollingIntervalDays! - a.plan.rollingIntervalDays!)
+    .find(claims);
+  return owner ? [owner] : [];
 }
 
 /** The instants of the sorted `list` in `[from, to]`. */

@@ -88,7 +88,12 @@ async function findSlotsForTake(input: {
   medicationId: string;
   userTz: string;
   takenAt: Date;
-}): Promise<{ slots: NearestSlot[]; isRolling: IsRollingSlot }> {
+}): Promise<{
+  slots: NearestSlot[];
+  isRolling: IsRollingSlot;
+  /** The doses answered within the reach, on a slot or not. */
+  answered: Date[];
+}> {
   const { userId, medicationId, userTz, takenAt } = input;
   // An as-needed, record-only or schedule-less medication has no slot.
   const medication = await prisma.medication.findFirst({
@@ -116,7 +121,7 @@ async function findSlotsForTake(input: {
         p.rollingIntervalDays !== null &&
         (p.timesOfDay[0] ?? p.windowStart) === clockAt(slot, userTz),
     );
-  if (plans.length === 0) return { slots: [], isRolling };
+  if (plans.length === 0) return { slots: [], isRolling, answered: [] };
   const day = getUserTodayBounds(takenAt, userTz);
   const until = new Date(takenAt.getTime() + TAKE_AHEAD_REACH_MS);
   const today = getUserTodayBounds(new Date(), userTz);
@@ -136,7 +141,12 @@ async function findSlotsForTake(input: {
       medicationId,
       deletedAt: null,
       scheduledFor: {
-        gte: day.start,
+        gte: new Date(
+          Math.min(
+            day.start.getTime(),
+            takenAt.getTime() - TAKE_AHEAD_REACH_MS,
+          ),
+        ),
         lte: until,
       },
     },
@@ -146,6 +156,7 @@ async function findSlotsForTake(input: {
     expected.map((slot) => [slot.scheduledFor.getTime(), []]),
   );
   for (const row of rows) {
+    if (row.scheduledFor < day.start) continue;
     const key = row.scheduledFor.getTime();
     byInstant.set(key, [...(byInstant.get(key) ?? []), row]);
   }
@@ -163,7 +174,16 @@ async function findSlotsForTake(input: {
     const answered = byInstant.get(instant)?.find(holdsAnswer) ?? null;
     slots.push({ slot: real, answered });
   }
-  return { slots, isRolling };
+  const answered = rows
+    .filter(holdsAnswer)
+    // An extra dose is no planned one.
+    .filter(
+      (row) =>
+        row.attributionSource !== "USER_PIN" ||
+        row.takenAt?.getTime() !== row.scheduledFor.getTime(),
+    )
+    .map((row) => row.scheduledFor);
+  return { slots, isRolling, answered };
 }
 
 export type TakeResolution =
@@ -184,7 +204,7 @@ type NewTake = {
 /** The binding of a new take that names no slot, by the rules above. */
 export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
   const t = input.takenAt.getTime();
-  const { slots, isRolling } = await slotsWithBand(input);
+  const { slots, isRolling, answered } = await slotsWithBand(input);
   const open = slots.filter((s) => s.answered === null).map((s) => s.slot);
   const past = open.findLast((slot) => slot.getTime() <= t);
   const coming = open.find((slot) => slot.getTime() > t);
@@ -212,7 +232,7 @@ export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
   const answeredIsNearer =
     ahead !== null &&
     ahead > NEAR_MS &&
-    slots.some((s) => s.answered && Math.abs(s.slot.getTime() - t) < ahead);
+    answered.some((dose) => Math.abs(dose.getTime() - t) < ahead);
   if (!slot || (slot === coming && answeredIsNearer)) return { kind: "adHoc" };
   return {
     kind: "slot",
@@ -230,7 +250,7 @@ export async function resolveNewTake(input: NewTake): Promise<TakeResolution> {
 async function slotsWithBand(
   input: NewTake,
 ): ReturnType<typeof findSlotsForTake> {
-  const { slots, isRolling } = await findSlotsForTake(input);
+  const { slots, ...rest } = await findSlotsForTake(input);
   const { bandSlot } = input;
   if (bandSlot !== null) {
     const rows = await prisma.medicationIntakeEvent.findMany({
@@ -247,7 +267,7 @@ async function slotsWithBand(
     else slots[at] = band;
   }
   slots.sort((a, b) => a.slot.getTime() - b.slot.getTime());
-  return { slots, isRolling };
+  return { slots, ...rest };
 }
 
 /** Whether the slot holds a take this one repeats. */
