@@ -10,6 +10,7 @@ import type {
   IntakeEvent,
 } from "./types";
 import { intakeInstantsAtOrBefore, toScheduleRow } from "./adapters";
+import { rollingPositionOf } from "./cycle";
 
 /**
  * v1.15.18 — the unified compliance tally over the dose-history ledger.
@@ -82,6 +83,17 @@ export function buildComplianceLedgerRows(
   now: Date,
 ): DoseHistoryRow[] {
   if (schedules.length === 0) return [];
+  return complianceLedger(events, schedules, ctx, from, to, now).rows;
+}
+
+function complianceLedger(
+  events: IntakeEvent[],
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  from: Date,
+  to: Date,
+  now: Date,
+) {
   return buildExpectedLedger({
     medicationId: "compliance-tally",
     plan: ctx,
@@ -90,6 +102,8 @@ export function buildComplianceLedgerRows(
     to,
     now,
     intakeInstants: intakeInstantsAtOrBefore(events, to),
+    // Past the doses skipped since the last take, like the list's next dose.
+    rollingAnchorOf: () => rollingPositionOf(schedules, ctx, events),
     intakes: events.map((e) => ({
       scheduledFor: e.scheduledFor,
       takenAt: e.takenAt,
@@ -99,7 +113,32 @@ export function buildComplianceLedgerRows(
       // served, no on-time gain) instead of ad_hoc + missed.
       pinned: e.attributionSource === "USER_PIN",
     })),
-  }).rows;
+  });
+}
+
+/**
+ * The dose counted from the last one that nobody answered in its window, as
+ * the list names it (`expected-ledger.ts`); undefined without one.
+ */
+export function stillOpenDose(
+  events: IntakeEvent[],
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  now: Date,
+): DoseHistoryRow | undefined {
+  if (!schedules.some((s) => s.rollingIntervalDays)) return undefined;
+  const ledger = complianceLedger(events, schedules, ctx, now, now, now);
+  return ledger
+    .stillOpenRollingBands()
+    .map((band): DoseHistoryRow => ({
+      kind: "slot",
+      at: band.at,
+      timeOfDay: band.timeOfDay,
+      status: "upcoming",
+      intake: null,
+      band,
+    }))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
 }
 
 /**

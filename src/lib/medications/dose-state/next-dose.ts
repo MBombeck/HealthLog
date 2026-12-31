@@ -3,8 +3,9 @@
  * dashboard and the MCP schedule tool give.
  *
  * It is the earliest dose still open (`due` or `overdue`) on the dose ledger,
- * else the earliest one ahead. A dose already answered, or past its miss
- * cutoff, is nobody's next dose. The list, the detail page and the tool used
+ * else one counted from the last dose that nobody answered in its window, else
+ * the earliest one ahead. A dose already answered, or past its miss cutoff, is
+ * nobody's next dose. The list, the detail page and the tool used
  * to search the stored anchors on their own and take the latest open slot, so
  * they could ask for a dose the dashboard already showed as taken.
  */
@@ -44,6 +45,8 @@ export interface NextDose extends ResolvedDose {
   scheduleId: string | null;
   /** The amount that dose is for. */
   slotDose: SlotDose | null;
+  /** Overdue past its own window, for a dose counted from the last one. */
+  pastWindow?: true;
 }
 
 interface NextDoseInput {
@@ -137,7 +140,18 @@ function nextOnLedger(
         (a, b) =>
           a.resolved!.slotInstant.getTime() - b.resolved!.slotInstant.getTime(),
       )[0];
-  const next = earliest(["due", "overdue"]) ?? earliest(["pending"]);
+  const stillOpen = ledger.stillOpenRollingBands
+    .toSorted((a, b) => +a.at - +b.at)
+    .map((band) => ({
+      band,
+      timeOfDay: band.timeOfDay,
+      resolved: {
+        ...resolveDoseState(band, null, now),
+        pastWindow: true as const,
+      },
+    }))[0];
+  const next =
+    earliest(["due", "overdue"]) ?? stillOpen ?? earliest(["pending"]);
   if (!next?.resolved) return null;
   const { timeOfDay } = next;
   return {

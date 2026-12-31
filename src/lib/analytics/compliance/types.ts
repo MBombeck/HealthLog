@@ -6,6 +6,7 @@ import {
   isInsideCourses,
   type CourseSpan,
 } from "@/lib/medications/course-window";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 
 export interface IntakeEvent {
@@ -182,6 +183,8 @@ export interface ComplianceMedicationContext {
   createdAt: Date;
   lastIntakeAt: Date | null;
   timeZone: string;
+  /** Doses record themselves; none stays open past its window. */
+  autoMarkTaken?: boolean;
   /**
    * v1.16.3 — archived schedule eras (`validFrom` ascending). When present,
    * every expected-slot expansion + band mint segments its range so a past
@@ -236,6 +239,18 @@ export function complianceMintWindow(
  * for every slot when the medication has fewer than two courses (the
  * projection window already bounds the expansion).
  */
+/** Whether the course has ended: no dose of it is owed any more. */
+export function courseIsOverAt(
+  ctx: Pick<ComplianceMedicationContext, "timeZone" | "endsOn" | "endedAt">,
+  now: Date,
+): boolean {
+  return (
+    (ctx.endedAt !== null && ctx.endedAt <= now) ||
+    (ctx.endsOn !== null &&
+      dateOnlyKey(ctx.endsOn) < userDayKey(now, ctx.timeZone))
+  );
+}
+
 export function slotInsideCourses(
   ctx: Pick<ComplianceMedicationContext, "timeZone" | "courses">,
   at: Date,
@@ -268,6 +283,7 @@ export function buildComplianceMedicationContext(
     endedAt: Date | null;
     oneShot: boolean;
     createdAt: Date;
+    autoMarkTaken?: boolean;
     /** v1.16.3 — thread the archived eras when the bundle carries them. */
     scheduleRevisions?: ScheduleRevisionLike[];
     /** v1.40 (#1024) — thread the courses when the caller carries them. */
@@ -295,6 +311,7 @@ export function buildComplianceMedicationContext(
     createdAt: med.createdAt,
     lastIntakeAt,
     timeZone,
+    ...(med.autoMarkTaken && { autoMarkTaken: true }),
     ...(med.scheduleRevisions && { scheduleRevisions: med.scheduleRevisions }),
     ...(med.pauseEras && { pauseEras: pauseErasOf(med) }),
     ...(med.courses && { courses: med.courses }),
