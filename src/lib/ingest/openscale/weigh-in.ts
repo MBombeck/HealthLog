@@ -78,11 +78,11 @@ export function readWeighIn(
   const values: WeighInValue[] = [];
   const named = new Set<MeasurementType>();
   const skipped = ownRecord<number>();
-  const skip = (reason: string) => {
+  const leaveOut = (reason: string) => {
     skipped[reason] = (skipped[reason] ?? 0) + 1;
   };
   if (measuredAt.getTime() > now.getTime() + ENTRY_INSTANT_CLOCK_SKEW_MS) {
-    skip("future_date");
+    leaveOut("future_date");
     return { measuredAt, values, named, skipped };
   }
   const stamp = localStamp(measuredAt, tz);
@@ -92,10 +92,10 @@ export function readWeighIn(
     if (!metric || named.has(metric.type)) return;
     named.add(metric.type);
     if (unit !== undefined && unit !== (UNITS[metric.type] ?? unit)) {
-      return skip("unknown_unit");
+      return leaveOut("unknown_unit");
     }
     const stored = openscaleValue(metric, read, weighIn.weight);
-    if (!stored.ok) return skip(stored.reason);
+    if (!stored.ok) return leaveOut(stored.reason);
     values.push({
       type: metric.type,
       value: importValue(stored.value, places(metric.type)),

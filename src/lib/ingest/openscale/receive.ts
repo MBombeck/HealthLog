@@ -4,6 +4,7 @@
  * written reading (records, check-ups, arrivals, rollups, caches).
  */
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
+import { withJobLock, type GuardedRun } from "@/lib/jobs/job-lock";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { enqueueRecordJobs } from "@/lib/measurements/batch-ingest/report";
 import { ownRecord } from "@/lib/own-key";
@@ -24,8 +25,11 @@ import {
   type WrittenWeighIns,
 } from "./write";
 
-/** More weigh-ins than this refold their days in the queue. */
-const INLINE_REFOLD_WEIGH_INS = 30;
+/** More weigh-ins than this are a full sync: one at a time, refolded in the queue. */
+const FULL_SYNC_WEIGH_INS = 30;
+
+/** How long a full sync waits for the one before it; the app waits 30 s. */
+const TURN_WAIT_MS = 10_000;
 
 /** A weigh-in older than this is deleted in HealthLog, not from openScale. */
 const FOLLOW_DELETION_MS = 24 * 60 * 60 * 1000;
@@ -70,11 +74,33 @@ export function openMessage(
 }
 
 /** `failed` counts values the phone has to send again. */
-export async function receiveMessage(
+type Received = { answer: OpenscaleWebhookAnswer; failed: number };
+
+/**
+ * The app gives up on a full sync after 30 s and sends it all again, while the
+ * first one is still being stored. The second waits its turn, then finds
+ * nearly everything stored; `ran: false` when the first takes longer still.
+ */
+export async function receiveInTurn(
+  bridge: OpenscaleBridge,
+  message: OpenscaleMessage,
+  options: { tz: string },
+): Promise<GuardedRun<Received>> {
+  const receive = () => receiveMessage(bridge, message, options);
+  if (message.weighIns.length <= FULL_SYNC_WEIGH_INS) {
+    return { ran: true, result: await receive() };
+  }
+  return withJobLock(`openscale-sync:${bridge.tokenId}`, receive, undefined, {
+    waitMs: TURN_WAIT_MS,
+    pollMs: 250,
+  });
+}
+
+async function receiveMessage(
   bridge: OpenscaleBridge,
   message: OpenscaleMessage,
   { tz, now = new Date() }: { tz: string; now?: Date },
-): Promise<{ answer: OpenscaleWebhookAnswer; failed: number }> {
+): Promise<Received> {
   const { userId } = bridge;
   const mine = message.weighIns.filter(
     (weighIn) => weighIn.userId === bridge.openscaleUser,
@@ -111,12 +137,13 @@ export async function receiveMessage(
   }
 
   const skippedByReason = ownRecord<number>();
-  const skip = (reason: string, count: number) => {
+  const leaveOut = (reason: string, count: number) => {
     skippedByReason[reason] = (skippedByReason[reason] ?? 0) + count;
   };
-  if (message.unreadable > 0) skip("unreadable", message.unreadable);
+  if (message.unreadable > 0) leaveOut("unreadable", message.unreadable);
   for (const skipped of [written.skipped, ...read.map((r) => r.skipped)]) {
-    for (const [reason, count] of Object.entries(skipped)) skip(reason, count);
+    for (const [reason, count] of Object.entries(skipped))
+      leaveOut(reason, count);
   }
   const single = message.event === "delete" || message.event === "clear";
   return {
@@ -168,6 +195,6 @@ async function afterWrite(
   await afterMeasurementMutation(userId, [...written.touched, ...removed], {
     source: "sync",
     label: "ingest.openscale",
-    refold: weighIns > INLINE_REFOLD_WEIGH_INS ? "queued" : "inline",
+    refold: weighIns > FULL_SYNC_WEIGH_INS ? "queued" : "inline",
   });
 }

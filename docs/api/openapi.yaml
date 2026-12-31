@@ -33219,7 +33219,8 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
         "503":
-          description: "`ingest.openscale.unavailable`: some values could not be stored right now. Send the same message again."
+          description: "`ingest.openscale.unavailable`: some values could not be stored right now, or an earlier full sync is
+            still being stored. Send the same message again."
           content:
             application/json:
               schema:
@@ -60084,7 +60085,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               notes:
                 type:
                   - string
@@ -61772,7 +61772,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               externalId:
                 type:
                   - string
@@ -63481,7 +63480,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               externalId:
                 type:
                   - string
@@ -63553,7 +63551,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               externalId:
                 type: string
                 minLength: 1
@@ -64026,7 +64023,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               type:
                 type: string
                 enum:
@@ -66651,7 +66647,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               externalId:
                 type:
                   - string
@@ -67115,7 +67110,6 @@ components:
                   - EXTERNAL
                   - HEALTH_CONNECT
                   - GARMIN
-                  - CLINIC
               externalRecordingId:
                 type: string
                 minLength: 1

@@ -28,7 +28,7 @@ import { auditLog } from "@/lib/auth/audit";
 import { withIngestAdmission } from "@/lib/ingest/admission";
 import {
   openMessage,
-  receiveMessage,
+  receiveInTurn,
   type OpenscaleMessage,
 } from "@/lib/ingest/openscale/receive";
 import {
@@ -94,11 +94,19 @@ async function postOpenscale(request: NextRequest): Promise<Response> {
   const chosen = await chosenUser(request, message, user.id, tokenId);
   if (!chosen.ok) return chosen.refusal;
 
-  const { answer, failed } = await receiveMessage(
+  const turn = await receiveInTurn(
     { userId: user.id, tokenId, openscaleUser: chosen.user },
     message,
     { tz: await resolveStoredTimezone(user.timezone) },
   );
+  if (!turn.ran) {
+    return refuse(
+      "HealthLog is still storing the last sync, try again in a minute.",
+      503,
+      { errorCode: "ingest.openscale.unavailable" },
+    );
+  }
+  const { answer, failed } = turn.result;
 
   if (!chosen.known && answer.weighIns > 0) {
     await rememberOpenscaleUser(user.id, tokenId, chosen.user);

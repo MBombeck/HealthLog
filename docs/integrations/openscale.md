@@ -22,7 +22,9 @@ has to reach your HealthLog address, at home or from outside.
    redirect the phone can lose the token.
 4. **Authorization header (optional):** the word `Bearer`, a space, then the token.
 5. Tap **Test connection**. Then tap **Sync with Webhook** once, which sends
-   the history openScale has.
+   the history openScale has. On a slow server this first full sync can show an
+   error, because the app waits only 30 seconds; the next one finishes it, and
+   nothing is stored twice.
 
 `user` is the number of your openScale user. If you do not know it, leave `1`
 in: until the first weigh-in is stored, a number that fits nobody is answered
@@ -99,7 +101,7 @@ right.
 | `HTTP 403` | The token is of another kind. Create one with the access **Readings**.                                                            |
 | `HTTP 409` | The token already belongs to another openScale user. Create a new one.                                                            |
 | `HTTP 422` | The number after `user=` is missing or fits nobody. The answer names the ones sent.                                               |
-| `HTTP 503` | HealthLog could not store everything right now. The app sends it again.                                                           |
+| `HTTP 503` | HealthLog could not store everything right now, or is still storing the last full sync. The app sends it again.                   |
 
 For the request itself see `POST /api/ingest/openscale` in the
 [API contract](../api/openapi.yaml).

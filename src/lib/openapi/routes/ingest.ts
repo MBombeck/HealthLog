@@ -114,7 +114,7 @@ export const ingestPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           "`ingest.openscale.user_required`: the address names no openScale user; the message lists the users the phone sent. `ingest.openscale.unknown_user`: nothing is stored yet and no weigh-in is of the named user. `ingest.openscale.invalid`: not a message of openScale-sync.",
         ),
         "503": refusal(
-          "`ingest.openscale.unavailable`: some values could not be stored right now. Send the same message again.",
+          "`ingest.openscale.unavailable`: some values could not be stored right now, or an earlier full sync is still being stored. Send the same message again.",
         ),
       },
     },
