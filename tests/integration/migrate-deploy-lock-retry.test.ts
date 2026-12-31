@@ -844,6 +844,52 @@ describe("skipping the deploy", () => {
     );
   }, 90_000);
 
+  it("ends its transaction before it disconnects, so a pooler keeps the connection", async () => {
+    const dir = await migrationsDir();
+    const sent: string[] = [];
+    await proxied(
+      (chunk) => {
+        sent.push(chunk);
+        return "pass";
+      },
+      async (url) => {
+        const seen = await migrationState({
+          migrationsDir: join(dir, "migrations"),
+          connectionString: url,
+        });
+        expect(seen.settled).toBe(true);
+      },
+    );
+    const wire = sent.join("");
+    const goodbye = wire.lastIndexOf("X\0\0\0\x04");
+    expect(wire.indexOf(CHECK)).toBeGreaterThan(-1);
+    expect(goodbye).toBeGreaterThan(-1);
+    expect(wire.indexOf("ROLLBACK")).toBeGreaterThan(wire.indexOf(CHECK));
+    expect(wire.indexOf("ROLLBACK")).toBeLessThan(goodbye);
+  }, 90_000);
+
+  it("goes on when the lock queries get no answer", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    // Without a limit on the query this never ends and runs into the timeout.
+    let stalls = 0;
+    await proxied(
+      (chunk) => {
+        if (!chunk.includes(LOCK)) return "pass";
+        stalls++;
+        return "stall";
+      },
+      async (url) => {
+        const checked = await precheck(dir, url);
+        expect(checked.code, checked.stderr).toBe(0);
+        const run = await migrateDeploy(dir, url);
+        expect(run.code, run.stderr).toBe(0);
+        expect(run.stdout).not.toContain(SKIPPED);
+      },
+    );
+    expect(stalls).toBe(2);
+  }, 180_000);
+
   it("bounds a check whose later query or whose goodbye gets no answer", async () => {
     const dir = await migrationsDir();
     const input = {

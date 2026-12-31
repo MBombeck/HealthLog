@@ -80,8 +80,10 @@ export async function migrationState({
   const { client, schema } = await bootClient(connectionString);
   // Closing the socket fails whatever is waiting on it, the goodbye included.
   const limit = setTimeout(() => client.connection.stream.destroy(), limitMs);
+  let connected = false;
   try {
     await client.connect();
+    connected = true;
     await client.query("BEGIN READ ONLY");
     await client.query("SET LOCAL statement_timeout = '5s'");
     const table = await client.query(
@@ -114,6 +116,9 @@ export async function migrationState({
         !hasIncompleteFolder(migrationsDir),
     };
   } finally {
+    // Never leave inside the transaction: PgBouncer then closes the server
+    // connection, and with it the migration lock another start may hold there.
+    if (connected) await client.query("ROLLBACK").catch(() => {});
     await client.end().catch(() => {});
     clearTimeout(limit);
   }

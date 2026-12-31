@@ -331,6 +331,13 @@ function concurrentIndexMap(dir) {
 export const PRISMA_MIGRATE_LOCK = 72707369;
 
 /**
+ * How long dropping an invalid index may take. A large file on a slow disk
+ * needs more than the ten seconds of the short reads, and a drop given up
+ * would leave the index for `CREATE INDEX IF NOT EXISTS` to pass over.
+ */
+const DROP_INDEX_LIMIT_MS = 5 * 60_000;
+
+/**
  * Drop the INVALID indexes a migration still to run will build, and name the
  * others. Best effort: a database that cannot be read here is left to
  * `migrate deploy`, which reports its own errors.
@@ -403,11 +410,15 @@ export async function clearInvalidConcurrentIndexes(
       applied,
     });
     for (const { index } of plan.drop) {
-      await client.query(
-        `DROP INDEX IF EXISTS ${schemaSql}.${client.escapeIdentifier(index)}`,
-      );
+      await client.query({
+        text: `DROP INDEX IF EXISTS ${schemaSql}.${client.escapeIdentifier(index)}`,
+        query_timeout: DROP_INDEX_LIMIT_MS,
+      });
     }
-    await client.query("COMMIT");
+    await client.query({
+      text: "COMMIT",
+      query_timeout: DROP_INDEX_LIMIT_MS,
+    });
     for (const { index, migration } of plan.drop) {
       console.log(
         `HealthLog: dropped the invalid index ${index} a failed concurrent ` +
