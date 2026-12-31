@@ -16,6 +16,7 @@
 ### Security
 
 - node-forge moves to 1.5.0 for CVE-2026-161164 and CVE-2026-159117. It arrives with the Apple push client; HealthLog signs push requests with a token key and does not use the certificate and host name checks concerned.
+- minimatch moves to 11.0.25 or later for CVE-2026-162207. It is used by the development tools only and is not part of the image.
 
 ## [1.50.3] - 2026-12-26
 
