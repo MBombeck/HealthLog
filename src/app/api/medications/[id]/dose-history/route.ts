@@ -45,6 +45,7 @@ import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedger,
 } from "@/lib/medications/dose-state/ledger";
+import { rowsWithOpenDoses } from "@/lib/medications/dose-state/open-doses";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -215,7 +216,7 @@ export const GET = apiHandler(
       Math.max(requestedFrom.getTime(), spanFloor.getTime()),
     );
 
-    const { rows, horizon, family, bands } = await loadDoseLedger({
+    const ledger = await loadDoseLedger({
       medication,
       userId: user.id,
       userTz,
@@ -223,6 +224,8 @@ export const GET = apiHandler(
       to,
       now,
     });
+    const { horizon, family, bands } = ledger;
+    const rows = rowsWithOpenDoses(ledger, medication, { from, to });
 
     // A form that logs a dose for an earlier time needs to know how the slot
     // stood then; `state` is the one of now.

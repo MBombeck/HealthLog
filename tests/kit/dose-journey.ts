@@ -5,12 +5,14 @@
  */
 import { expect, vi } from "vitest";
 
+import { GET as historyGET } from "@/app/api/medications/[id]/dose-history/route";
 import { GET as complianceGET } from "@/app/api/medications/[id]/compliance/route";
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
 import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
 import { GET as todayGET } from "@/app/api/medications/intake/route";
 import { GET as resolvedSlotsGET } from "@/app/api/medications/resolved-slots/route";
 import { GET as listGET } from "@/app/api/medications/route";
+import type { LedgerRow } from "@/components/medications/dose-history-ledger-compute";
 import { buildMedsTodayBlock } from "@/lib/dashboard/meds-today";
 import {
   loadReminderSlots,
@@ -171,6 +173,21 @@ export async function start(plans: Plan[], taken: string[]) {
       const [entry] = (res.data as { entries: Array<{ status: string }> })
         .entries;
       return outcome(when, entry!.status === "alreadyTaken");
+    },
+    /** The dose history read at `when`, over the month. */
+    history: async (when: string, query: Record<string, string> = {}) => {
+      vi.setSystemTime(at(when));
+      const res = await callRoute(historyGET, {
+        method: "GET",
+        route: "/api/medications/{id}/dose-history",
+        params: { id },
+        auth,
+        query: { from: at("1 00:00").toISOString(), ...query },
+      });
+      return res.data as {
+        rows: LedgerRow[];
+        openDoses?: Array<{ at: string }>;
+      };
     },
     /** What each surface asks for at `when`. */
     asked: async (when: string | Date) => {
