@@ -52,11 +52,11 @@ async function postOpenscale(request: NextRequest): Promise<Response> {
   const { user } = auth;
   // The rows belong to the token that wrote them, so a session or a full
   // token cannot post here.
-  if (!isScopedCredential(auth)) {
+  if (auth.authMethod !== "bearer" || !isScopedCredential(auth)) {
     return refuse(
       "Use a readings token from Settings, not a sign-in or a full token.",
       403,
-      "ingest.openscale.token_required",
+      { errorCode: "ingest.openscale.token_required" },
     );
   }
 
@@ -77,11 +77,9 @@ async function postOpenscale(request: NextRequest): Promise<Response> {
   if (!parsed.ok) return parsed.error;
   const message = openMessage(parsed.data);
   if (message.unreadable > 0 && message.weighIns.length === 0) {
-    return refuse(
-      "This is not a weigh-in from openScale-sync.",
-      422,
-      "ingest.openscale.invalid",
-    );
+    return refuse("This is not a weigh-in from openScale-sync.", 422, {
+      errorCode: "ingest.openscale.invalid",
+    });
   }
 
   // On the Bearer path the token's id rides `session.id`.
@@ -117,7 +115,11 @@ async function postOpenscale(request: NextRequest): Promise<Response> {
   return apiSuccess(answer);
 }
 
-function refuse(message: string, status: number, errorCode: string): Response {
+function refuse(
+  message: string,
+  status: number,
+  { errorCode }: { errorCode: string },
+): Response {
   annotate({
     action: { name: "ingest.openscale" },
     meta: { outcome: errorCode },
@@ -144,7 +146,7 @@ async function chosenUser(
           ? `Add ?user= and your openScale user number to the address. This phone sent: ${sent}`
           : "Add ?user=1 to the address, with the number of your openScale user.",
         422,
-        "ingest.openscale.user_required",
+        { errorCode: "ingest.openscale.user_required" },
       ),
     };
   }
@@ -156,7 +158,7 @@ async function chosenUser(
       refusal: refuse(
         `This token already takes openScale user ${held}. Create a token of its own for user ${user}.`,
         409,
-        "ingest.openscale.other_user",
+        { errorCode: "ingest.openscale.other_user" },
       ),
     };
   }
@@ -172,7 +174,7 @@ async function chosenUser(
       refusal: refuse(
         `No weigh-in of openScale user ${user} yet. This phone sent: ${sent}`,
         422,
-        "ingest.openscale.unknown_user",
+        { errorCode: "ingest.openscale.unknown_user" },
       ),
     };
   }

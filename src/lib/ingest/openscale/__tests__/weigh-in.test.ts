@@ -123,18 +123,18 @@ describe("a weigh-in from openScale-sync", () => {
   });
 
   it("takes a weight alone, and no stand-in zero of an older app", () => {
-    expect(
-      byType(
-        read({
-          userId: 1,
-          date: WEIGH_IN.date,
-          weight: 70,
-          body_fat: 0,
-          water: 0,
-          muscle: 0,
-        }),
-      ),
-    ).toEqual({ WEIGHT: 70 });
+    const r = read({
+      userId: 1,
+      date: WEIGH_IN.date,
+      weight: 70,
+      body_fat: 0,
+      water: 0,
+      muscle: 0,
+    });
+    expect(byType(r)).toEqual({ WEIGHT: 70 });
+    // Not a refused value: openScale never had one.
+    expect(r.skipped).toEqual({});
+    expect([...r.named]).toEqual(["WEIGHT"]);
   });
 
   it("skips a value outside its range and keeps the rest", () => {

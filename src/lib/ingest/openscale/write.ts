@@ -157,15 +157,15 @@ function verdictOf(
     : "write";
 }
 
-/** One value per metric and time: the first a message holds. */
-function withoutRepeats(values: readonly WeighInValue[]): WeighInValue[] {
+/** Lets the first value per metric and time of a message through. */
+function firstOfEach(): (v: WeighInValue) => boolean {
   const seen = new Set<string>();
-  return values.filter((v) => {
+  return (v) => {
     const keys = [v.externalId, `${v.type}@${v.measuredAt.getTime()}`];
     if (keys.some((key) => seen.has(key))) return false;
     keys.forEach((key) => seen.add(key));
     return true;
-  });
+  };
 }
 
 export async function writeWeighIns(
@@ -188,10 +188,12 @@ export async function writeWeighIns(
   };
 
   const batch: ExternalMeasurementWrite[] = [];
+  const isFirst = firstOfEach();
   for (let i = 0; i < weighIns.length; i += LOOKUP_CHUNK) {
     const values = weighIns
       .slice(i, i + LOOKUP_CHUNK)
-      .flatMap((weighIn) => weighIn.values);
+      .flatMap((weighIn) => weighIn.values)
+      .filter(isFirst);
     if (values.length === 0) continue;
     const stored = await storedAround(bridge.userId, values);
     for (const v of values) {

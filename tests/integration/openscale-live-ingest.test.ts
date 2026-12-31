@@ -202,6 +202,15 @@ describe("getting in", () => {
 });
 
 describe("the same weigh-in again", () => {
+  it("counts once inside one message, the first as sent", async () => {
+    const res = await post({
+      event: "insert",
+      measurements: [weighIn(), weighIn({ weight: 90 })],
+    });
+    expect(res.data).toMatchObject({ inserted: 4, updated: 0 });
+    expect((await live("WEIGHT")).map((r) => r.value)).toEqual([80]);
+  });
+
   it("is stored once, however often it is sent", async () => {
     expect((await post({ event: "insert", ...weighIn() })).data.inserted).toBe(
       4,

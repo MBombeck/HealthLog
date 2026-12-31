@@ -38,7 +38,9 @@ export function openMessage(
   const users = new Map<number, string | undefined>();
   const weighIns: OpenscaleWeighIn[] = [];
   let unreadable = 0;
-  if (message.event === "insert" || message.event === "update") {
+  if (message.event === "delete" || message.event === "clear") {
+    users.set(message.userId, undefined);
+  } else if (message.event !== "test") {
     for (const item of message.measurements ?? [message]) {
       const parsed = openscaleWeighInSchema.safeParse(item);
       if (!parsed.success) {
@@ -48,7 +50,7 @@ export function openMessage(
       weighIns.push(parsed.data);
       users.set(parsed.data.userId, parsed.data.username);
     }
-  } else if (message.event !== "test") users.set(message.userId, undefined);
+  }
   return {
     event: message.event,
     weighIns,
