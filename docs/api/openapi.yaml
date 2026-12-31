@@ -121933,8 +121933,17 @@ components:
           description: Every directly-owned module key, always present, with the registry default filled in for keys the record
             has never persisted — so a Guardian administers the whole supported surface rather than only what happens to
             be stored.
+        cycleTrackingEnabled:
+          type: boolean
+          description: Whether cycle tracking is on for the record, with the default its sex derives already applied.
+        openShareLinks:
+          type: boolean
+          description: Whether the record has a clinician share link that opens right now. Turning `doctorReport` off cuts such a
+            link down to its documents, so a client asks before it saves that.
       required:
         - modulePreferences
+        - cycleTrackingEnabled
+        - openShareLinks
       additionalProperties: false
     RecordNotificationSettings:
       type: object

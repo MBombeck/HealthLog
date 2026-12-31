@@ -109,33 +109,40 @@ it("offers a link with documents only while the doctor report is off", async () 
   expect(document.querySelector(FORM)!.hasAttribute("disabled")).toBe(true);
 });
 
-it("says so in somebody else's record instead of showing a refused form", async () => {
-  stubFetch();
-  const active: AccountAccessEntry = {
-    accountId: "other",
-    username: "other",
-    displayName: null,
-    fullName: null,
-    access: "write",
-    level: "manage",
-    recordKind: "managed",
-    sections: null,
-    canWrite: true,
-    writableDomains: [],
-    manageableDomains: [],
-  };
-  await renderWithApp(<GesundheitsakteSection />, {
-    user: {
-      modules: { doctorReport: false },
-      accountAccess: {
-        accounts: [active],
-        active,
-        canSwitch: true,
+it.each([
+  ["the guardian of a managed profile", "managed", true],
+  ["a reader of somebody's record", "shared", false],
+] as const)(
+  "tells %s that the report is off",
+  async (_who, recordKind, way) => {
+    stubFetch();
+    const active: AccountAccessEntry = {
+      accountId: "other",
+      username: "other",
+      displayName: null,
+      fullName: null,
+      access: "write",
+      level: "manage",
+      recordKind,
+      sections: null,
+      canWrite: true,
+      writableDomains: [],
+      manageableDomains: [],
+    };
+    await renderWithApp(<GesundheitsakteSection />, {
+      user: {
+        modules: { doctorReport: false },
+        accountAccess: { accounts: [active], active, canSwitch: true },
       },
-    },
-  });
-  await expect
-    .poll(() => document.querySelector('[data-slot="report-switched-off"]'))
-    .toBeTruthy();
-  expect(document.querySelector(PANEL)).toBeNull();
-});
+    });
+    const line = () =>
+      document.querySelector('[data-slot="report-switched-off"]');
+    await expect.poll(line).toBeTruthy();
+    expect(line()!.textContent).toMatch(/^The doctor report is switched off\./);
+    // The way to the switch only for whoever has it.
+    expect(line()!.querySelector("a")?.getAttribute("href")).toBe(
+      way ? "/settings/modules#module-doctorReport" : undefined,
+    );
+    expect(document.querySelector(PANEL)).toBeNull();
+  },
+);

@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "Der Coach ist in einer Akte, die jemand mit dir teilt, nicht verfügbar.",
       "errorUnavailable": "Der Coach konnte seine Einstellungen gerade nicht prüfen. Bitte versuch es gleich noch einmal.",
       "errorOperatorOff": "KI ist auf diesem Server abgeschaltet, deshalb kann der Coach nicht antworten.",
-      "errorCoachOff": "Der Coach ist ausgeschaltet. Du kannst ihn unter Einstellungen, KI wieder einschalten.",
+      "errorCoachOff": "Der Coach ist ausgeschaltet. Du kannst ihn unter Einstellungen, {page} wieder einschalten.",
       "frame": {
         "showPanel": "Unterhaltungen einblenden",
         "hidePanel": "Unterhaltungen ausblenden",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "Bis",
       "errorGeneric": "Der Export konnte nicht erstellt werden. Bitte erneut versuchen.",
       "errorRateLimit": "Das Exportlimit für diese Stunde ist erreicht.",
-      "errorModuleDisabled": "Der Gesundheitsakten-Export ist für dieses Konto ausgeschaltet.",
+      "errorModuleDisabled": "Der Arztbericht ist ausgeschaltet.",
       "visitOffer": "Am {when} steht ein Termin an: {what}.",
       "visitOfferApplyWindow": "Zeitraum übernehmen"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "Push, Relay, Web Push, VAPID, APNs, Zustellung",
       "adminSystemStatus": "Migrationen, Version, Update, Kanal, Edge, Datenbank",
       "deleteOrReset": "Erweitert",
+      "account": "Konto, Kontoeinstellungen",
+      "ai": "KI-Anbieter",
+      "adminAi": "Coach",
+      "mcp": "Externer Assistentenzugriff (MCP)",
+      "moodPage": "Stimmungs-Tags",
       "briefingHistory": "KI-Datenschutzmodus"
     }
   },

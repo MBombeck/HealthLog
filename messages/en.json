@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "The Coach is not available inside a record someone shared with you.",
       "errorUnavailable": "The Coach could not check its settings just now. Please try again in a moment.",
       "errorOperatorOff": "AI is switched off on this server, so the Coach cannot answer.",
-      "errorCoachOff": "The Coach is switched off. You can turn it back on in Settings, AI.",
+      "errorCoachOff": "The Coach is switched off. You can turn it back on in Settings, {page}.",
       "frame": {
         "showPanel": "Show conversations",
         "hidePanel": "Hide conversations",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "To",
       "errorGeneric": "The export could not be generated. Please try again.",
       "errorRateLimit": "You have reached the export limit for this hour.",
-      "errorModuleDisabled": "The health record export is switched off for this account.",
+      "errorModuleDisabled": "The doctor report is switched off.",
       "visitOffer": "A visit is coming up on {when}: {what}.",
       "visitOfferApplyWindow": "Use this window"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "push, relay, Web Push, VAPID, APNs, delivery",
       "adminSystemStatus": "migrations, version, update, channel, edge, database",
       "deleteOrReset": "Advanced",
+      "account": "Account, Account settings",
+      "ai": "AI provider",
+      "adminAi": "Coach",
+      "mcp": "External assistant access (MCP)",
+      "moodPage": "Mood tags",
       "briefingHistory": "AI privacy mode"
     }
   },

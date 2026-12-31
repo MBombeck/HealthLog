@@ -34,6 +34,7 @@ import {
 // invoke `mutationFn` / `onSuccess` by hand (the SSR pass can't fire a
 // real DOM click).
 type MutationConfig = {
+  mutationKey?: unknown;
   mutationFn?: (vars: unknown) => Promise<unknown>;
   onSuccess?: (data?: unknown, variables?: unknown) => void;
   onError?: (err?: unknown) => void;
@@ -51,9 +52,11 @@ vi.mock("@tanstack/react-query", () => ({
     getQueryData: () => undefined,
     setQueryData: vi.fn(),
     removeQueries: vi.fn(),
+    isMutating: () => 0,
   }),
   useMutation: (config: MutationConfig) => {
-    lastMutation = config;
+    // The look at the share links is a mutation too, without a key.
+    if (config.mutationKey) lastMutation = config;
     return { mutate: mutateSpy, isPending: false };
   },
 }));

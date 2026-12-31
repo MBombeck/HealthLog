@@ -24,15 +24,18 @@
  * `/api/share-links` routes, and the public `/c/[token]` view are unchanged.
  */
 
+import Link from "next/link";
 import { CalendarSync, Share2 } from "lucide-react";
 
 import { useModuleEnabled } from "@/hooks/use-module-enabled";
+import { useModuleSwitchHref } from "@/hooks/use-module-switch-href";
 import { useMounted } from "@/hooks/use-mounted";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useRecordSurfacePart } from "@/hooks/use-record-surface";
 import { useTranslations } from "@/lib/i18n/context";
 import { ModuleSwitchCard } from "@/components/settings/module-switch";
 import { HealthRecordExportPanel } from "@/components/settings/report-selection/selection-panel";
+import { InlineAction } from "@/components/ui/inline-action";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { SharingSection } from "@/components/settings/sharing-section";
 import { CareCalendarFeedCard } from "@/components/settings/care-calendar-feed-card";
@@ -66,6 +69,7 @@ export function GesundheitsakteSection() {
   // line says so. Read after hydration: the account payload can arrive before it.
   const mounted = useMounted();
   const { inSharedRecord } = useRecordCapabilities();
+  const reportSwitch = useModuleSwitchHref()("doctorReport");
   const moduleOn = useModuleEnabled("doctorReport");
   const reportOn = !mounted || moduleOn;
   const emergencyCard = useRecordSurfacePart("/emergency-card", "card");
@@ -85,6 +89,16 @@ export function GesundheitsakteSection() {
               className="text-muted-foreground text-sm"
             >
               {t("settings.healthRecord.errorModuleDisabled")}
+              {reportSwitch ? (
+                <>
+                  {" "}
+                  <InlineAction asChild size="sm">
+                    <Link href={reportSwitch}>
+                      {t("settings.sections.modules.title")}
+                    </Link>
+                  </InlineAction>
+                </>
+              ) : null}
             </p>
           ) : null}
 

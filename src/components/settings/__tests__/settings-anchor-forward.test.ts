@@ -5,7 +5,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }));
 
-import { watchAnchorForwards } from "../settings-anchor-forward";
+import {
+  forwardedAnchorTarget,
+  watchAnchorForwards,
+} from "../settings-anchor-forward";
 
 function fakeWindow(hash: string) {
   const target = new EventTarget();
@@ -33,5 +36,28 @@ describe("watchAnchorForwards", () => {
     win.location.hash = "#sessions";
     win.dispatchEvent(new Event("hashchange"));
     expect(replace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the module switches that moved", () => {
+  const PAGE = "/settings/modules";
+
+  it("are forwarded in one's own settings", () => {
+    expect(forwardedAnchorTarget(PAGE, "#module-mcp")).toBe(
+      "/settings/mcp#module-mcp",
+    );
+  });
+
+  it.each(["insights", "doctorReport", "mcp", "environment"])(
+    "%s stays on a managed profile's Modules page, which has the switch",
+    (key) => {
+      expect(forwardedAnchorTarget(PAGE, `#module-${key}`, true)).toBeNull();
+    },
+  );
+
+  it("sends the Coach to its own page in a managed profile", () => {
+    expect(forwardedAnchorTarget(PAGE, "#module-coach", true)).toBe(
+      "/settings/coach",
+    );
   });
 });

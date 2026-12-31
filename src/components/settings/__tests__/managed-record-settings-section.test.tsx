@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS } from "@/lib/record-settings";
@@ -27,16 +28,18 @@ const render = (
   error?: string,
 ) =>
   renderToStaticMarkup(
-    <I18nProvider initialLocale={locale}>
-      <ManagedRecordSettingsForm
-        disabled={false}
-        family={family}
-        onSave={vi.fn()}
-        saveLabel="Save"
-        settings={settings}
-        error={error}
-      />
-    </I18nProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider initialLocale={locale}>
+        <ManagedRecordSettingsForm
+          disabled={false}
+          family={family}
+          onSave={vi.fn()}
+          saveLabel="Save"
+          settings={settings}
+          error={error}
+        />
+      </I18nProvider>
+    </QueryClientProvider>,
   );
 
 describe("managed record settings forms", () => {

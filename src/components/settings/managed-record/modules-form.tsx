@@ -1,10 +1,13 @@
 import type { FormEvent } from "react";
 
 import { ModuleGroupRows } from "@/components/settings/module-group-rows";
+import { useDoctorReportOff } from "@/components/settings/use-doctor-report-off";
+import { apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   MODULE_GROUPS_WITH_REST,
   listedModuleGroups,
+  moduleRowId,
 } from "@/lib/modules/groups";
 import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
 import { MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS } from "@/lib/record-settings";
@@ -71,10 +74,29 @@ export function ModulesSettingsForm({
   const preferences = asRecord(settings.modulePreferences);
   const defaults: Partial<Record<ModuleKey, boolean>> =
     MANAGED_RECORD_SETTINGS_MODULE_DEFAULTS;
+  const isOn = (key: ModuleKey) =>
+    ((preferences[key] as boolean | undefined) ?? defaults[key]) === true;
+  // Asked at the moment of saving: a link may have been made since the form
+  // was opened.
+  const reportOff = useDoctorReportOff((signal) =>
+    apiGet<{ settings: { openShareLinks: boolean } }>(
+      "/api/record-settings/modules",
+      { signal },
+    ).then((data) => data.settings.openShareLinks),
+  );
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSave(managedModulesPatch(settings, new FormData(event.currentTarget)));
+    const patch = managedModulesPatch(
+      settings,
+      new FormData(event.currentTarget),
+    );
+    const save = () => onSave(patch);
+    if (isOn("doctorReport") && !patch.modulePreferences.doctorReport) {
+      reportOff.request(save);
+    } else {
+      save();
+    }
   }
 
   return (
@@ -88,21 +110,27 @@ export function ModulesSettingsForm({
           // Cycle is not one of the direct modules: its state lives in the
           // record's own cycle profile rather than in the module blob, so it
           // has a name of its own in the form (#939).
-          <ManagedSwitchRow
-            name={key === "cycle" ? "cycleTrackingEnabled" : key}
-            label={t(MODULE_REGISTRY[key].labelKey)}
-            icon={MODULE_ICONS[key]}
-            defaultChecked={
-              key === "cycle"
-                ? settings.cycleTrackingEnabled === true
-                : ((preferences[key] as boolean | undefined) ??
-                    defaults[key]) === true
-            }
-            disabled={disabled}
-          />
+          <div id={moduleRowId(key)} className="scroll-mt-28">
+            <ManagedSwitchRow
+              name={key === "cycle" ? "cycleTrackingEnabled" : key}
+              label={t(MODULE_REGISTRY[key].labelKey)}
+              icon={MODULE_ICONS[key]}
+              defaultChecked={
+                key === "cycle"
+                  ? settings.cycleTrackingEnabled === true
+                  : isOn(key)
+              }
+              disabled={disabled}
+            />
+          </div>
         )}
       />
-      <FormFooter disabled={disabled} label={saveLabel} error={error} />
+      <FormFooter
+        disabled={disabled || reportOff.looking}
+        label={saveLabel}
+        error={error}
+      />
+      {reportOff.dialog}
     </form>
   );
 }

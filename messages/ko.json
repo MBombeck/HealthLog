@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "다른 사람이 공유한 기록 안에서는 코치를 사용할 수 없습니다.",
       "errorUnavailable": "코치가 지금 설정을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "errorOperatorOff": "이 서버에서 AI가 꺼져 있어 코치가 답변할 수 없습니다.",
-      "errorCoachOff": "코치가 꺼져 있습니다. 설정의 AI에서 다시 켤 수 있습니다.",
+      "errorCoachOff": "코치가 꺼져 있습니다. 설정의 {page}에서 다시 켤 수 있습니다.",
       "frame": {
         "showPanel": "대화 목록 보기",
         "hidePanel": "대화 목록 숨기기",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "끝",
       "errorGeneric": "내보내기를 만들지 못했어요. 다시 시도해 주세요.",
       "errorRateLimit": "이번 시간의 내보내기 한도에 도달했어요.",
-      "errorModuleDisabled": "이 계정에서는 건강 기록 내보내기가 꺼져 있어요.",
+      "errorModuleDisabled": "진료용 리포트가 꺼져 있어요.",
       "visitOffer": "{when}에 예정된 진료가 있어요: {what}.",
       "visitOfferApplyWindow": "이 기간 사용하기"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "푸시, 릴레이, Web Push, VAPID, APNs, 전송",
       "adminSystemStatus": "마이그레이션, 버전, 업데이트, 채널, edge, 데이터베이스",
       "deleteOrReset": "고급",
+      "account": "계정, 계정 설정",
+      "ai": "AI 제공자",
+      "adminAi": "코치",
+      "mcp": "외부 어시스턴트 접근 (MCP)",
+      "moodPage": "기분 태그",
       "briefingHistory": "AI 개인정보 모드"
     }
   },

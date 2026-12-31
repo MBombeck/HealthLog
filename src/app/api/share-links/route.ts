@@ -29,7 +29,7 @@ import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { refusalsKeepKey, withIdempotency } from "@/lib/idempotency";
 import { createOncePerKey } from "@/lib/idempotency-claim";
 import { resolveOrigin } from "@/lib/http/origin";
-import { guardianMintRefusal } from "@/lib/sharing/guardian-minted";
+import { refusedLinkCreators } from "@/lib/clinician-share/open-links";
 import {
   createShareLinkSchema,
   SHARE_LINK_FORBIDDEN_LEAVES,
@@ -333,19 +333,9 @@ export const GET = apiHandler(async () => {
     select: shareLinkSummarySelect,
   });
 
-  // The rule the share surface applies on every read, asked once per creator.
-  const creators = [...new Set(rows.map((row) => row.createdById))];
-  const refused = new Set(
-    (
-      await Promise.all(
-        creators.map(async (createdById) => ({
-          createdById,
-          refusal: await guardianMintRefusal({ userId: user.id, createdById }),
-        })),
-      )
-    )
-      .filter(({ refusal }) => refusal !== null)
-      .map(({ createdById }) => createdById),
+  const refused = await refusedLinkCreators(
+    user.id,
+    rows.map((row) => row.createdById),
   );
 
   return apiSuccess({

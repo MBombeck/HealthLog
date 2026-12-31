@@ -17,6 +17,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { useAuth } from "@/hooks/use-auth";
+import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import {
   MODULE_SWITCH_PAGES,
   moduleRowId,
@@ -65,13 +67,23 @@ export const SETTINGS_ANCHOR_FORWARDS: Readonly<
   },
 };
 
-/** Where an anchor on a page now lives, or null when it did not move. */
+/**
+ * Where an anchor on a page now lives, or null when it did not move. A managed
+ * profile's Modules page kept the switches that moved in one's own Settings,
+ * except the Coach's.
+ */
 export function forwardedAnchorTarget(
   pathname: string,
   hash: string,
+  managed = false,
 ): string | null {
   const anchor = hash.startsWith("#") ? hash.slice(1) : hash;
   if (!anchor) return null;
+  if (managed && pathname === "/settings/modules") {
+    return anchor === moduleRowId("coach")
+      ? moduleSwitchHref("coach", true)
+      : null;
+  }
   return SETTINGS_ANCHOR_FORWARDS[pathname]?.[anchor] ?? null;
 }
 
@@ -86,9 +98,10 @@ export function watchAnchorForwards(
   win: Pick<Window, "addEventListener" | "removeEventListener"> & {
     location: { hash: string };
   } = window,
+  managed = false,
 ): () => void {
   const forward = () => {
-    const target = forwardedAnchorTarget(pathname, win.location.hash);
+    const target = forwardedAnchorTarget(pathname, win.location.hash, managed);
     if (target) replace(target);
   };
   forward();
@@ -99,11 +112,20 @@ export function watchAnchorForwards(
 export function SettingsAnchorForward() {
   const pathname = usePathname();
   const router = useRouter();
+  const { user } = useAuth();
+  // Not before the record on screen is known: it decides the target.
+  const known = user !== null;
+  const managed = useRecordCapabilities().recordKind === "managed";
 
   useEffect(() => {
-    if (!pathname) return;
-    return watchAnchorForwards(pathname, (target) => router.replace(target));
-  }, [pathname, router]);
+    if (!pathname || !known) return;
+    return watchAnchorForwards(
+      pathname,
+      (target) => router.replace(target),
+      window,
+      managed,
+    );
+  }, [pathname, router, known, managed]);
 
   return null;
 }

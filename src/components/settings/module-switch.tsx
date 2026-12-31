@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import { isModuleSettingsPageId } from "@/components/settings/module-settings-page-ids";
 import { ModuleToggleRow } from "@/components/settings/module-toggle-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import type { ShareLinkSummary } from "@/components/settings/share-link-create-form";
-import { ConfirmDialog } from "@/components/ui/confirm-button";
+import { useDoctorReportOff } from "@/components/settings/use-doctor-report-off";
 import { SettingRows } from "@/components/ui/setting-row";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { useAuth } from "@/hooks/use-auth";
@@ -23,7 +22,6 @@ import {
   moduleDelegatesTo,
   type ModuleKey,
 } from "@/lib/modules/registry";
-import { queryKeys } from "@/lib/query-keys";
 
 /**
  * The person's own module switches, wherever they stand: the Modules page
@@ -33,9 +31,8 @@ import { queryKeys } from "@/lib/query-keys";
  * modules with a setting of their own behind them (`useModuleToggle`). What
  * the operator turned off for the whole server is locked with its reason.
  *
- * `dialog` has to be rendered once beside the rows: turning the doctor report
- * off cuts every open share link down to its documents, so while such a link
- * exists the switch asks first. A failed look at the links asks as well.
+ * `dialog` has to be rendered once beside the rows: the doctor report's
+ * switch asks before it touches open share links (`useDoctorReportOff`).
  */
 export function useModuleSwitches(options?: {
   onToggled?: (vars: { key: ModuleKey; enabled: boolean }) => void;
@@ -43,31 +40,19 @@ export function useModuleSwitches(options?: {
   const { t } = useTranslations();
   const { user } = useAuth();
   const coach = useAiCapability("coach");
-  const queryClient = useQueryClient();
   const toggle = useModuleToggle(options);
   const isEnabled = useModuleEnabledState();
-  const [asking, setAsking] = useState(false);
+  const reportOff = useDoctorReportOff((signal) =>
+    apiGet<{ shareLinks: ShareLinkSummary[] }>("/api/share-links", {
+      signal,
+    }).then((data) => data.shareLinks.some((link) => link.active)),
+  );
   const moduleAvailability = user?.moduleAvailability ?? {};
 
-  const change = async (key: ModuleKey, enabled: boolean) => {
-    if (key === "doctorReport" && !enabled) {
-      const open = await queryClient
-        .fetchQuery({
-          queryKey: queryKeys.shareLinks(),
-          staleTime: 0,
-          queryFn: () =>
-            apiGet<{ shareLinks: ShareLinkSummary[] }>("/api/share-links").then(
-              (data) => data.shareLinks,
-            ),
-        })
-        .then((links) => links.some((link) => link.active))
-        .catch(() => true);
-      if (open) {
-        setAsking(true);
-        return;
-      }
-    }
-    toggle.mutate({ key, enabled });
+  const change = (key: ModuleKey, enabled: boolean) => {
+    const write = () => toggle.mutate({ key, enabled });
+    if (key === "doctorReport" && !enabled) reportOff.request(write);
+    else write();
   };
 
   const row = (key: ModuleKey) => {
@@ -83,7 +68,9 @@ export function useModuleSwitches(options?: {
         key={key}
         moduleKey={key}
         enabled={isEnabled(key)}
-        pending={toggle.isPending}
+        pending={
+          toggle.isWriting(key) || (key === "doctorReport" && reportOff.looking)
+        }
         settingsHref={
           isModuleSettingsPageId(key)
             ? `/settings/modules/${key}`
@@ -94,24 +81,12 @@ export function useModuleSwitches(options?: {
             ? t("settings.sections.modules.operatorDisabled")
             : undefined
         }
-        onToggle={(next) => void change(key, next)}
+        onToggle={(next) => change(key, next)}
       />
     );
   };
 
-  const dialog = (
-    <ConfirmDialog
-      open={asking}
-      onOpenChange={setAsking}
-      title={t("settings.sections.modules.doctorReportOff.title")}
-      body={t("settings.sections.modules.doctorReportOff.body")}
-      confirmLabel={t("settings.sections.modules.doctorReportOff.confirm")}
-      onConfirm={() => toggle.mutate({ key: "doctorReport", enabled: false })}
-      slot="doctor-report-off"
-    />
-  );
-
-  return { row, dialog };
+  return { row, dialog: reportOff.dialog };
 }
 
 /**

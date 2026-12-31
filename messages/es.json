@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "El Coach no está disponible dentro de un registro que alguien comparte contigo.",
       "errorUnavailable": "El Coach no pudo comprobar su configuración ahora. Inténtalo de nuevo en un momento.",
       "errorOperatorOff": "La IA está desactivada en este servidor, así que el Coach no puede responder.",
-      "errorCoachOff": "El Coach está desactivado. Puedes volver a activarlo en Ajustes, IA.",
+      "errorCoachOff": "El Coach está desactivado. Puedes volver a activarlo en Ajustes, {page}.",
       "frame": {
         "showPanel": "Mostrar conversaciones",
         "hidePanel": "Ocultar conversaciones",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "Hasta",
       "errorGeneric": "No se pudo generar la exportación. Inténtalo de nuevo.",
       "errorRateLimit": "Ha alcanzado el límite de exportaciones de esta hora.",
-      "errorModuleDisabled": "La exportación del expediente está desactivada para esta cuenta.",
+      "errorModuleDisabled": "El informe médico está desactivado.",
       "visitOffer": "El {when} hay una cita: {what}.",
       "visitOfferApplyWindow": "Usar este periodo"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "push, relé, Web Push, VAPID, APNs, entrega",
       "adminSystemStatus": "migraciones, versión, actualización, canal, edge, base de datos",
       "deleteOrReset": "Avanzado",
+      "account": "Cuenta, Ajustes de cuenta",
+      "ai": "Proveedor de IA",
+      "adminAi": "Coach",
+      "mcp": "Acceso de asistente externo (MCP)",
+      "moodPage": "Etiquetas de ánimo",
       "briefingHistory": "Modo de privacidad de IA"
     }
   },

@@ -56,13 +56,18 @@ export const MODULE_GROUPS: readonly ModuleGroup[] = [
   },
 ];
 
+interface SwitchPage {
+  href: string;
+  titleKey: string;
+}
+
 /**
  * The modules whose switch is the first row of the page that holds their
  * settings. Those pages stay listed while the module is off, or nobody could
  * turn it on again.
  */
 export const MODULE_SWITCH_PAGES: Readonly<
-  Partial<Record<ModuleKey, { href: string; titleKey: string }>>
+  Partial<Record<ModuleKey, SwitchPage>> & { coach: SwitchPage }
 > = {
   insights: {
     href: "/settings/ai",
@@ -122,8 +127,19 @@ export function moduleRowId(key: ModuleKey): string {
   return `module-${key}`;
 }
 
-/** Where a person turns the module on or off. */
-export function moduleSwitchHref(key: ModuleKey): string {
-  const page = MODULE_SWITCH_PAGES[key]?.href ?? "/settings/modules";
-  return `${page}#${moduleRowId(key)}`;
+/** The page of a managed profile that has its Coach switch. */
+export const MANAGED_COACH_PAGE = {
+  href: "/settings/coach",
+  titleKey: "settings.sections.coach.title",
+} as const;
+
+/**
+ * Where a person turns the module on or off. In a managed profile the
+ * switches the guardian has stand on its Modules page, except the Coach's,
+ * which has a page of its own.
+ */
+export function moduleSwitchHref(key: ModuleKey, managed = false): string {
+  if (managed && key === "coach") return MANAGED_COACH_PAGE.href;
+  const page = managed ? undefined : MODULE_SWITCH_PAGES[key]?.href;
+  return `${page ?? "/settings/modules"}#${moduleRowId(key)}`;
 }

@@ -1,6 +1,10 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type Mutation,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
@@ -42,6 +46,12 @@ export interface ModuleToggleVars {
  * (`cycleTrackingEnabled`) — so there is exactly one source of truth. Every
  * path then invalidates what reads the module map, so the nav, Insights
  * pills and dashboard tiles re-gate live.
+ *
+ * A write stays pending until the account has been read again, so the switch
+ * shows its new state by the time it answers the next tap. Until then
+ * `mutate` ignores the same module, which makes a double tap one write.
+ * Different modules queue (`scope`): each write echoes the token the one
+ * before it returned.
  */
 export function useModuleToggle(options?: {
   onToggled?: (vars: ModuleToggleVars) => void;
@@ -57,6 +67,7 @@ export function useModuleToggle(options?: {
   const mutation = useMutation({
     // Factory-routed; the in-repo eslint rule forbids a bare literal here.
     mutationKey: queryKeys.modulesPrefs(),
+    scope: { id: "module-toggle" },
     mutationFn: async (vars: ModuleToggleVars) => {
       const delegate = moduleDelegatesTo(vars.key);
       if (delegate === "coach") {
@@ -119,6 +130,11 @@ export function useModuleToggle(options?: {
           : undefined,
       );
       options?.onToggled?.(vars);
+      // Joins the read the invalidation above started.
+      return queryClient.invalidateQueries(
+        { queryKey: queryKeys.authMe() },
+        { cancelRefetch: false },
+      );
     },
     onError: (err) => {
       // v1.32.22 — a 409 means the module map advanced since this
@@ -134,7 +150,25 @@ export function useModuleToggle(options?: {
       showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
-  return mutation;
+  return {
+    ...mutation,
+    mutate: (vars: ModuleToggleVars) => {
+      // Asked of the cache, not of the last render: two taps can land before
+      // the switch is drawn as busy.
+      const busy = queryClient.isMutating({
+        mutationKey: queryKeys.modulesPrefs(),
+        predicate: (running) => moduleOf(running) === vars.key,
+      });
+      if (busy === 0) mutation.mutate(vars);
+    },
+    /** Whether a write for this module is on its way. */
+    isWriting: (key: ModuleKey) =>
+      mutation.isPending && mutation.variables?.key === key,
+  };
+}
+
+function moduleOf(mutation: Mutation): ModuleKey | undefined {
+  return (mutation.state.variables as ModuleToggleVars | undefined)?.key;
 }
 
 /**

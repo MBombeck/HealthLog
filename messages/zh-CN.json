@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "教练无法在他人与你共享的记录中使用。",
       "errorUnavailable": "教练刚才无法检查其设置，请稍后再试。",
       "errorOperatorOff": "本服务器的 AI 已关闭，因此教练无法回答。",
-      "errorCoachOff": "教练已关闭。你可以在“设置 > AI”中重新开启。",
+      "errorCoachOff": "教练已关闭。你可以在“设置 > {page}”中重新开启。",
       "frame": {
         "showPanel": "显示对话",
         "hidePanel": "隐藏对话",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "截止",
       "errorGeneric": "无法生成该导出，请重试。",
       "errorRateLimit": "已达本小时的导出上限。",
-      "errorModuleDisabled": "此账户的健康记录导出已关闭。",
+      "errorModuleDisabled": "医生报告已关闭。",
       "visitOffer": "{when} 有一次就诊：{what}。",
       "visitOfferApplyWindow": "使用该时间窗"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "推送、中继、Web Push、VAPID、APNs、投递",
       "adminSystemStatus": "迁移、版本、更新、镜像线、edge、数据库",
       "deleteOrReset": "高级",
+      "account": "账户、账户设置",
+      "ai": "AI 提供商",
+      "adminAi": "教练",
+      "mcp": "外部助手访问（MCP）",
+      "moodPage": "心情标签",
       "briefingHistory": "AI 隐私模式"
     }
   },

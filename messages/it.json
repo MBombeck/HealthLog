@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "Il Coach non è disponibile in una cartella che qualcuno condivide con te.",
       "errorUnavailable": "Il Coach non è riuscito a controllare le sue impostazioni. Riprova tra un momento.",
       "errorOperatorOff": "L'IA è disattivata su questo server, quindi il Coach non può rispondere.",
-      "errorCoachOff": "Il Coach è disattivato. Puoi riattivarlo in Impostazioni, IA.",
+      "errorCoachOff": "Il Coach è disattivato. Puoi riattivarlo in Impostazioni, {page}.",
       "frame": {
         "showPanel": "Mostra conversazioni",
         "hidePanel": "Nascondi conversazioni",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "Al",
       "errorGeneric": "Non è stato possibile generare l'esportazione. Riprova.",
       "errorRateLimit": "Hai raggiunto il limite di esportazioni per questa ora.",
-      "errorModuleDisabled": "L'esportazione della cartella è disattivata per questo account.",
+      "errorModuleDisabled": "Il referto medico è disattivato.",
       "visitOffer": "Il {when} c'è una visita: {what}.",
       "visitOfferApplyWindow": "Usa questo periodo"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "push, relay, Web Push, VAPID, APNs, recapito",
       "adminSystemStatus": "migrazioni, versione, aggiornamento, canale, edge, database",
       "deleteOrReset": "Avanzate",
+      "account": "Account, Impostazioni account",
+      "ai": "Provider IA",
+      "adminAi": "Coach",
+      "mcp": "Accesso assistente esterno (MCP)",
+      "moodPage": "Tag dell’umore",
       "briefingHistory": "Modalità privacy IA"
     }
   },

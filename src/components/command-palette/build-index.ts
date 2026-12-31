@@ -138,7 +138,7 @@ const HINT_IS_KEYWORD: ReadonlySet<SurfaceEntry["entry"]["kind"]> = new Set([
 function localizedKeywords(t: Translate, key: string | undefined): string[] {
   if (!key) return [];
   return t(key)
-    .split(",")
+    .split(/[,、]/)
     .map((word) => word.trim())
     .filter(Boolean);
 }

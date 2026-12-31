@@ -3645,7 +3645,7 @@
       "errorNotPermitted": "Coach nie jest dostępny w kartotece, którą ktoś Ci udostępnił.",
       "errorUnavailable": "Coach nie mógł teraz sprawdzić swoich ustawień. Spróbuj ponownie za chwilę.",
       "errorOperatorOff": "AI jest wyłączone na tym serwerze, więc Coach nie może odpowiedzieć.",
-      "errorCoachOff": "Coach jest wyłączony. Możesz go ponownie włączyć w Ustawieniach, AI.",
+      "errorCoachOff": "Coach jest wyłączony. Możesz go ponownie włączyć w Ustawieniach, {page}.",
       "frame": {
         "showPanel": "Pokaż rozmowy",
         "hidePanel": "Ukryj rozmowy",
@@ -7198,7 +7198,7 @@
       "rangeCustomEnd": "Do",
       "errorGeneric": "Nie udało się wygenerować eksportu. Spróbuj ponownie.",
       "errorRateLimit": "Osiągnięto limit eksportów w tej godzinie.",
-      "errorModuleDisabled": "Eksport dokumentacji jest wyłączony dla tego konta.",
+      "errorModuleDisabled": "Raport dla lekarza jest wyłączony.",
       "visitOffer": "{when} zaplanowano wizytę: {what}.",
       "visitOfferApplyWindow": "Użyj tego okresu"
     },
@@ -14791,6 +14791,11 @@
       "adminPush": "push, przekaźnik, Web Push, VAPID, APNs, dostarczanie",
       "adminSystemStatus": "migracje, wersja, aktualizacja, kanał, edge, baza danych",
       "deleteOrReset": "Zaawansowane",
+      "account": "Konto, Ustawienia konta",
+      "ai": "Dostawca AI",
+      "adminAi": "Coach",
+      "mcp": "Dostęp asystenta zewnętrznego (MCP)",
+      "moodPage": "Tagi nastroju",
       "briefingHistory": "Tryb prywatności AI"
     }
   },

@@ -1,11 +1,17 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
+import { arrangeResults } from "@/components/command-palette/command-palette";
 import {
   buildPaletteIndex,
   tasksBeforeSwitches,
   type PaletteIndexInput,
 } from "@/components/command-palette/build-index";
 import { rankEntries } from "@/lib/command-palette/rank";
+
+import { locales } from "@/lib/i18n/config";
 
 import enMessages from "../../../../messages/en.json";
 
@@ -224,5 +230,53 @@ describe("palette ranking — a task word lands on the task", () => {
     const switchAt = hits.findIndex((e) => e.id === "module:doctorReport");
     expect(switchAt).toBe(hits.length - 1);
     expect(switchAt).toBeGreaterThan(0);
+  });
+});
+
+/** What renamed pages were called before, per language. */
+const OLD_NAMES: Record<string, { account: string; ai: string }> = {
+  de: { account: "Konto", ai: "KI-Anbieter" },
+  en: { account: "Account", ai: "AI provider" },
+  es: { account: "Cuenta", ai: "Proveedor de IA" },
+  fr: { account: "Compte", ai: "Fournisseur d'IA" },
+  it: { account: "Account", ai: "Provider IA" },
+  ko: { account: "계정", ai: "AI 제공자" },
+  nl: { account: "Account", ai: "AI-provider" },
+  pl: { account: "Konto", ai: "Dostawca AI" },
+  "pt-BR": { account: "Conta", ai: "Provedor de IA" },
+  ru: { account: "Аккаунт", ai: "Провайдер ИИ" },
+  "zh-CN": { account: "账户", ai: "AI 提供商" },
+};
+
+describe.each(locales)("palette ranking in %s", (locale) => {
+  const bundle: unknown = JSON.parse(
+    readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
+  );
+  const translate = (key: string) => {
+    const text = key
+      .split(".")
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        bundle,
+      );
+    return typeof text === "string" ? text : key;
+  };
+  const entries = index({ t: translate, isAdmin: true });
+  const first = (query: string) =>
+    arrangeResults(query, entries, [])[0]?.entries[0]?.id;
+
+  it("finds a renamed page first by its old name", () => {
+    expect(first(OLD_NAMES[locale]!.account)).toBe("settings:account");
+    expect(first(OLD_NAMES[locale]!.ai)).toBe("settings:ai");
+  });
+
+  it("puts the person's AI page before the operator's", () => {
+    const hits = arrangeResults(
+      translate("settings.sections.ai.title"),
+      entries,
+      [],
+    ).flatMap((section) => section.entries.map((entry) => entry.id));
+    expect(hits[0]).toBe("settings:ai");
+    expect(hits).toContain("admin:coach");
   });
 });
