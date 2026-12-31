@@ -30,7 +30,9 @@ const RECORD_PARTS =
 async function flip(id: string, switchId: string) {
   await userEvent.click(summary(id));
   await userEvent.click(document.getElementById(switchId)!);
-  await userEvent.click(summary(id));
+  // The element itself: a locator is built from the row's text, and the
+  // switch is changing that text right now.
+  summary(id).click();
   expect(group(id)!.open).toBe(false);
 }
 
