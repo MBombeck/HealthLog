@@ -163,6 +163,50 @@ describe("rollingPlansOf", () => {
     });
   });
 
+  it.each([
+    ["Berlin to London", TZ, "Europe/London", "08:00", "09:00"],
+    ["London to Berlin", "Europe/London", TZ, "09:00", "08:00"],
+    ["Berlin to Athens", TZ, "Europe/Athens", "08:00", "07:00"],
+    ["Berlin to Tokyo", TZ, "Asia/Tokyo", "08:00", "01:00"],
+  ])(
+    "keeps a weekly dose whose time is now the daily one's, %s",
+    (_, from, to, dailyTime, weeklyTime) => {
+      const berlin = (day: number, time: string) =>
+        +at(day, time) + (from === TZ ? 0 : 3_600_000);
+      const row = (day: number, time: string, late = 0) =>
+        take(
+          new Date(berlin(day, time) + late * 60_000),
+          new Date(berlin(day, time)),
+        );
+      const schedules = [
+        plan("daily", dailyTime),
+        every(7, "weekly", weeklyTime),
+      ];
+      const days = [1, 2, 3, 4, 5, 6, 7].map((d) => row(d, dailyTime));
+      const [before, taken] = [row(1, weeklyTime, 2), row(8, weeklyTime, 2)];
+      const anchor = (rows: PlanRow[]) =>
+        plansOf(schedules, rows, [], to)?.get("weekly")?.anchor;
+      expect(anchor([before, ...days])).toEqual(before.takenAt);
+      expect(anchor([before, ...days, row(8, dailyTime), taken])).toEqual(
+        taken.takenAt,
+      );
+    },
+  );
+
+  it("leaves the first daily dose of the new time zone to the daily plan", () => {
+    // 21:00 in Los Angeles, nine hours after the last one of Berlin.
+    const rows = [1, 2, 3, 4, 5, 6, 7].map((d) => take(at(d, "21:00")));
+    const there = new Date("2026-07-08T04:00:00Z");
+    expect(
+      plansOf(
+        [weekly, daily],
+        [first, ...rows, take(new Date(+there + 300_000), there)],
+        [],
+        "America/Los_Angeles",
+      )?.get("weekly")?.anchor,
+    ).toEqual(at(1, "09:05"));
+  });
+
   // The one rule for a take that names no dose, whatever the other plan is.
   // Its dose before the weekly one, taken on its minute or open; the take; and
   // whether it is the weekly dose of the 8th, 09:00.

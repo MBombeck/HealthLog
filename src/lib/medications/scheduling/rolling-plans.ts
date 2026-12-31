@@ -317,6 +317,15 @@ function fixedSlots(
 
 const minuteOf = (t: number) => Math.round(t / MINUTE_MS);
 
+/** The minutes from one "HH:mm" to the next other one, round the clock. */
+function minutesFrom(from: string, to: string): number {
+  const of = (clock: string) => {
+    const [hours, minutes] = clock.split(":").map(Number);
+    return hours! * 60 + minutes!;
+  };
+  return (of(to) - of(from) + 1440) % 1440;
+}
+
 /**
  * Whether more rows stand on the time of day of `at` within `days` of it. It
  * tells the plan of a slot no plan has at that time any more, because the
@@ -340,20 +349,46 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
     );
   };
   /**
-   * Whether the plans were kept in another time zone around `at`: such a row
-   * stands within half a day of it at a time `ownTimes` does not have. The
-   * slots of that day were nobody's then.
+   * The rows within half a day of `at` that show the plans of `era` were kept
+   * in another time zone then: at a time none of them has, day after day. The
+   * slots the present zone gives that day were nobody's.
    */
-  const isElsewhere = (at: number, ownTimes: ReadonlySet<string>): boolean =>
-    answers.some(({ row }) => {
-      const slot = row.scheduledFor;
-      return (
-        Math.abs(slot.getTime() - at) < DAY_MS / 2 &&
-        !ownTimes.has(clockAt(slot, timeZone)) &&
-        isOneOfMany(slot, 1.5)
-      );
-    });
-  return { isOneOfMany, isElsewhere };
+  const elsewhere = (at: number, era: ScheduleEra): string[] => {
+    const ownTimes = new Set(era.schedules.flatMap((s) => [...s.timesOfDay]));
+    return answers
+      .filter(({ row: { scheduledFor: slot } }) => {
+        const near = Math.abs(slot.getTime() - at) < DAY_MS;
+        return (
+          near &&
+          slot >= era.from &&
+          slot <= era.to &&
+          !ownTimes.has(clockAt(slot, timeZone)) &&
+          isOneOfMany(slot, 1.5)
+        );
+      })
+      .map(({ row }) => clockAt(row.scheduledFor, timeZone));
+  };
+  /**
+   * The rolling plan of a row that now stands at a time of a fixed one: 09:00
+   * in Berlin is 08:00 in London. It is as far from its plan's time as the
+   * fixed plan's rows of that day are from theirs, and comes on no other day.
+   */
+  const movedPlan = (slot: Date, era: ScheduleEra) => {
+    if (isOneOfMany(slot, 1.5)) return undefined;
+    const clocks = elsewhere(slot.getTime(), era);
+    if (clocks.length === 0) return undefined;
+    const shifts = new Set(
+      era.schedules
+        .filter((s) => !isRolling(s))
+        .flatMap((s) => s.timesOfDay)
+        .flatMap((time) => clocks.map((clock) => minutesFrom(clock, time))),
+    );
+    const own = clockAt(slot, timeZone);
+    return era.schedules.find(
+      (s) => isRolling(s) && shifts.has(minutesFrom(own, timeOf(s))),
+    );
+  };
+  return { isOneOfMany, elsewhere, movedPlan };
 }
 
 /** Recorded at a moment, not for a slot. */
@@ -389,6 +424,15 @@ function ownersOf(
   if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
     return [];
   }
+  const allOpen = lines.filter((line) => {
+    const due = dueOf(line, ctx);
+    const halfway = line.plan.rollingIntervalDays! / 2;
+    return due !== null && at >= due - Math.min(halfway, 1) * DAY_MS;
+  });
+  const moved = ctx.movedPlan(row.scheduledFor, era);
+  if (moved) {
+    return allOpen.filter((line) => line.plan === moved);
+  }
   const clock = clockAt(row.scheduledFor, ctx.timeZone);
   const atFixedTime = era.schedules.some(
     (s) => !isRolling(s) && s.timesOfDay.includes(clock),
@@ -417,15 +461,12 @@ function ownersOf(
     if (atFixedTime) return [];
   }
 
-  const allOpen = lines.filter((line) => {
-    const due = dueOf(line, ctx);
-    const halfway = line.plan.rollingIntervalDays! / 2;
-    return due !== null && at >= due - Math.min(halfway, 1) * DAY_MS;
-  });
   // On the minute of one that is open, only later than it was due: recorded
   // by the server on the first day after a pause, say.
   const onItsMinute = nearest(allOpen.filter((l) => atOwnTime.includes(l)));
-  if (ownTime && onItsMinute) return [onItsMinute];
+  if (ownTime && onItsMinute && !oneOfMany(onItsMinute)) {
+    return [onItsMinute];
+  }
   // The time of day of another time zone.
   if (!ownTime) {
     const open = nearest(allOpen);
@@ -437,9 +478,8 @@ function ownersOf(
   // of all planned doses decides: when that one is answered, this is an extra
   // dose and the one to come stays open. Later, one hours ahead is not meant.
   // The rarer plan is asked first: of two, its dose is the one to miss.
-  const ownTimes = new Set(era.schedules.flatMap((s) => [...s.timesOfDay]));
   const unanswered = near.filter(
-    (slot) => !fixed.answered(slot) && !ctx.isElsewhere(slot, ownTimes),
+    (slot) => !fixed.answered(slot) && ctx.elsewhere(slot, era).length === 0,
   );
   const claims = (line: Line) => {
     const ahead = dueOf(line, ctx)! - at;
