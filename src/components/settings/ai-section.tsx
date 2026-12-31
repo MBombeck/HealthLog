@@ -22,13 +22,17 @@ import { AiConsentRequest } from "@/components/ai/ai-consent-request";
 import { AiInsightsCard } from "@/components/settings/ai/ai-insights-card";
 import { AiJobFailuresCard } from "@/components/settings/ai/ai-job-failures-card";
 import { OperatorOffNotice } from "@/components/settings/ai/operator-off-notice";
+import { ModuleSwitchCard } from "@/components/settings/module-switch";
 import { StoredCoachMemory } from "@/components/settings/coach-memory-section";
+import { PageFoot } from "@/components/layout/page-foot";
 import { AiSetupHint } from "@/components/insights/ai-setup-hint";
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
+import { useTranslations } from "@/lib/i18n/context";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 
 export function AiSection() {
+  const { t } = useTranslations();
   const { isAuthenticated, user } = useAuth();
   // v1.16.6 — the auth query can resolve before this boundary
   // hydrates; every `disabled={!isAuthenticated}` binding in the child
@@ -40,8 +44,10 @@ export function AiSection() {
   const authed = mounted && isAuthenticated;
 
   // v1.18.6 — the visible heading + subtitle now come from the shared
-  // `<SettingsSectionFrame>` in the route; this body is the single provider
-  // card. (The "About me" context moved to Settings → Account in v1.18.1.)
+  // `<SettingsSectionFrame>` in the route; this body is the switches
+  // and the provider card. (The "About me" context moved to Settings → Account in v1.18.1.)
+  //
+  // First the two AI switches, reachable whatever their state.
   //
   // v1.39 — above the provider card: what the operator has switched off (so
   // nothing below reads as broken), and the one calm setup hint while no
@@ -54,6 +60,7 @@ export function AiSection() {
   );
   return (
     <div className="space-y-4">
+      <ModuleSwitchCard modules={["insights", "coach"]} />
       <OperatorOffNotice />
       <AiSetupHint surface="settings" />
       {/* v1.43.2 — the consent question, above the provider card, while the
@@ -64,6 +71,16 @@ export function AiSection() {
       {authed && !coachSettingsReachable ? (
         <StoredCoachMemory isAuthenticated={authed} />
       ) : null}
+      {/* What is stored how, and what leaves the server, is said once, on
+          the privacy page. */}
+      <PageFoot
+        links={[
+          {
+            href: "/settings/privacy#encryption",
+            label: t("settings.sections.privacy.title"),
+          },
+        ]}
+      />
     </div>
   );
 }

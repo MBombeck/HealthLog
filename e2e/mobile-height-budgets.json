@@ -49,10 +49,7 @@
       "budget": 800,
       "target": 800
     },
-    "/settings/modules": {
-      "budget": 1700,
-      "target": 1200
-    },
+    "/settings/modules": { "budget": 850, "target": 850 },
     "/medications": {
       "budget": 800,
       "target": 800
@@ -169,10 +166,7 @@
       "budget": 2000,
       "target": 2000
     },
-    "/admin/module-availability": {
-      "budget": 1700,
-      "target": 1700
-    },
+    "/admin/module-availability": { "budget": 850, "target": 850 },
     "/admin/services": {
       "budget": 1500,
       "target": 1500

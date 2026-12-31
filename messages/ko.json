@@ -671,7 +671,6 @@
     "collapseSidebarLabel": "사이드바 접기",
     "expandSidebarLabel": "사이드바 펼치기",
     "userMenu": "사용자 메뉴",
-    "accountSettings": "계정 설정",
     "mood": "기분",
     "coach": "코치",
     "skipToContent": "본문으로 건너뛰기",
@@ -3219,7 +3218,6 @@
       "emptyTitle": "모든 카드가 숨겨져 있어요"
     },
     "bmiEmptyTitle": "BMI를 보려면 키를 입력해 주세요",
-    "bmiEmptyAction": "계정 설정 열기",
     "heroRegenerating": "다시 생성 중",
     "regenerateAnalysis": "평가 다시 실행",
     "regenerateSuccess": "평가를 새로 고쳤어요",
@@ -3647,7 +3645,7 @@
       "errorNotPermitted": "다른 사람이 공유한 기록 안에서는 코치를 사용할 수 없습니다.",
       "errorUnavailable": "코치가 지금 설정을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "errorOperatorOff": "이 서버에서 AI가 꺼져 있어 코치가 답변할 수 없습니다.",
-      "errorCoachOff": "코치가 꺼져 있습니다. 설정의 모듈에서 다시 켤 수 있습니다.",
+      "errorCoachOff": "코치가 꺼져 있습니다. 설정의 {page}에서 다시 켤 수 있습니다.",
       "frame": {
         "showPanel": "대화 목록 보기",
         "hidePanel": "대화 목록 숨기기",
@@ -5514,11 +5512,9 @@
       "groups": {
         "account": "계정",
         "healthProfile": "건강 프로필",
-        "ai": "AI",
         "connectivity": "연결",
         "system": "시스템",
-        "tracking": "기록",
-        "arrangement": "배치",
+        "app": "앱",
         "notifications": "알림",
         "connections": "연결",
         "data": "데이터",
@@ -5645,7 +5641,7 @@
     },
     "sections": {
       "account": {
-        "title": "계정"
+        "title": "프로필 및 표시"
       },
       "integrations": {
         "title": "연동",
@@ -5777,7 +5773,7 @@
         }
       },
       "ai": {
-        "title": "AI 제공자"
+        "title": "AI"
       },
       "api": {
         "title": "API와 토큰"
@@ -6244,7 +6240,16 @@
           "arrangementTitle": "순서와 보기",
           "moduleSettingsTitle": "모듈 설정"
         },
-        "customize": "{name} 맞춤 설정"
+        "customize": "{name} 맞춤 설정",
+        "groups": {
+          "wellbeing": "기분 및 웰빙",
+          "rest": "기타 기능"
+        },
+        "doctorReportOff": {
+          "title": "진료용 리포트를 끌까요?",
+          "body": "열려 있는 공유 링크에는 첨부된 문서만 표시됩니다. 다시 켜면 리포트도 다시 표시됩니다.",
+          "confirm": "끄기"
+        }
       },
       "health-record": {
         "title": "진료용 리포트"
@@ -6266,7 +6271,6 @@
       },
       "environment": {
         "title": "위치 및 날씨",
-        "disabledHint": "환경 모듈을 켜면 기본 위치를 설정하고 매일 날씨와 일조 시간을 가져올 수 있어요.",
         "searchPlaceholder": "도시 검색",
         "search": "검색",
         "searchError": "그 장소를 검색하지 못했어요.",
@@ -7194,7 +7198,7 @@
       "rangeCustomEnd": "끝",
       "errorGeneric": "내보내기를 만들지 못했어요. 다시 시도해 주세요.",
       "errorRateLimit": "이번 시간의 내보내기 한도에 도달했어요.",
-      "errorModuleDisabled": "이 계정에서는 건강 기록 내보내기가 꺼져 있어요.",
+      "errorModuleDisabled": "진료용 리포트가 꺼져 있어요.",
       "visitOffer": "{when}에 예정된 진료가 있어요: {what}.",
       "visitOfferApplyWindow": "이 기간 사용하기"
     },
@@ -7224,7 +7228,6 @@
       "copyPassphrase": "암호 복사",
       "protected": "암호",
       "attachTitle": "문서 첨부",
-      "attachButton": "문서 선택",
       "attachCount": "{max}개 중 {count}개 선택됨",
       "attachFrozen": "나중에 바꿀 수 없어요.",
       "attachRemove": "제거: {title}",
@@ -7455,7 +7458,9 @@
       "encryption": {
         "title": "저장 시 암호화",
         "summary": "{algorithm}, 필드 {columns, plural, other {#개}}",
-        "statement": "민감한 데이터는 AES-256-GCM으로 저장 시 암호화돼요."
+        "statement": "민감한 데이터는 AES-256-GCM으로 저장 시 암호화돼요.",
+        "detailTitle": "암호화되는 것과 암호화되지 않는 것",
+        "detail": "HealthLog는 셀프 호스팅이에요. 건강 데이터는 본인 인스턴스의 데이터베이스에 저장돼요. 메모와 기타 자유 입력 텍스트, 문서, 설문 응답, AI가 작성한 텍스트, 접근 토큰은 저장 시 암호화돼요. 측정값, 검사 결과, 약 이름, 기분 점수는 암호화되지 않은 채 저장되며 서버 자체의 보안에 의존해요. AI 기능은 계정에 설정된 AI 제공자에게만 데이터를 보내고, 건강 데이터에 대한 서드파티 분석은 없어요."
       },
       "stored": {
         "title": "저장되는 항목",
@@ -7518,8 +7523,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "원격 MCP 엔드포인트",
-      "enableDescription": "어시스턴트가 토큰으로 데이터를 읽어요.",
       "endpointLabel": "커넥터 URL",
       "tokensTitle": "커넥터 토큰",
       "writeScopeToggleLabel": "기록 허용",
@@ -7852,9 +7855,6 @@
     "passkeyRemovedToast": "패스키를 삭제했어요.",
     "integrationDisconnected": "{provider} 연결을 해제했어요.",
     "integrationDisconnectFailed": "{provider} 연결을 해제하지 못했어요.",
-    "moduleState": {
-      "change": "모듈에서 변경"
-    },
     "timezoneUseDevice": "이 기기의 시간대 사용 ({zone})",
     "dangerZoneConfirmDescriptionGrace": "기록에 있는 모든 것이 삭제돼요: 측정값, 약, 기분 기록, 검사 결과, 주기 기록, 문서, AI 대화, 모든 연동 연결과 여기서 파생된 데이터, 앞서 삭제한 데이터까지 전부요. 의사에게 준 공유 링크도 바로 작동을 멈춰요. 계정은 그대로 남고, 로그인에 쓰는 자격 증명과 언어·시간대·단위 같은 표시 설정도 유지돼요. 기록의 사본은 {days, plural, other {#일}} 동안 보관되므로, 그때까지는 이 서버의 관리자가 복원할 수 있어요. 그 후에는 삭제가 최종적으로 확정돼요.",
     "deleteAccountCardDetailGrace": "바로 잠기고 {days, plural, other {#일}} 후 삭제돼요.",
@@ -8367,7 +8367,7 @@
         "title": "모니터링"
       },
       "coach": {
-        "title": "코치"
+        "title": "AI"
       },
       "reminders": {
         "title": "알림"
@@ -11144,7 +11144,7 @@
       "label": "아픈 날"
     },
     "mcp": {
-      "label": "외부 어시스턴트 접근 (MCP)"
+      "label": "MCP 커넥터"
     },
     "environment": {
       "label": "위치 및 날씨"
@@ -12754,7 +12754,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog는 셀프 호스팅이에요. 건강 데이터는 본인 인스턴스의 데이터베이스에 저장돼요. 메모와 기타 자유 입력 텍스트, 문서, 설문 응답, AI가 작성한 텍스트, 접근 토큰은 저장 시 암호화돼요. 측정값, 검사 결과, 약 이름, 기분 점수는 암호화되지 않은 채 저장되며 서버 자체의 보안에 의존해요. AI 기능은 계정에 설정된 AI 제공자에게만 데이터를 보내고, 건강 데이터에 대한 서드파티 분석은 없어요.",
     "notDiagnosis": "HealthLog는 내 데이터를 보여 줄 뿐, 진단하지 않아요.",
     "notCause": "데이터에서 보이는 패턴일 뿐, 원인은 아니에요."
   },
@@ -14792,6 +14791,11 @@
       "adminPush": "푸시, 릴레이, Web Push, VAPID, APNs, 전송",
       "adminSystemStatus": "마이그레이션, 버전, 업데이트, 채널, edge, 데이터베이스",
       "deleteOrReset": "고급",
+      "account": "계정, 계정 설정",
+      "ai": "AI 제공자",
+      "adminAi": "코치",
+      "mcp": "외부 어시스턴트 접근 (MCP)",
+      "moodPage": "기분 태그",
       "briefingHistory": "AI 개인정보 모드"
     }
   },

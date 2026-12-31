@@ -671,7 +671,6 @@
     "collapseSidebarLabel": "Seitenleiste einklappen",
     "expandSidebarLabel": "Seitenleiste ausklappen",
     "userMenu": "Nutzermenü",
-    "accountSettings": "Kontoeinstellungen",
     "mood": "Stimmung",
     "coach": "Coach",
     "skipToContent": "Zum Inhalt springen",
@@ -3217,7 +3216,6 @@
       "emptyTitle": "Alle Karten ausgeblendet"
     },
     "bmiEmptyTitle": "Größe hinzufügen für BMI",
-    "bmiEmptyAction": "Account-Einstellungen öffnen",
     "noAnalysisYet": "Noch keine Einschätzung vorhanden.",
     "assessmentPreparing": "Einschätzung wird vorbereitet…",
     "heroRegenerating": "Wird generiert",
@@ -3647,7 +3645,7 @@
       "errorNotPermitted": "Der Coach ist in einer Akte, die jemand mit dir teilt, nicht verfügbar.",
       "errorUnavailable": "Der Coach konnte seine Einstellungen gerade nicht prüfen. Bitte versuch es gleich noch einmal.",
       "errorOperatorOff": "KI ist auf diesem Server abgeschaltet, deshalb kann der Coach nicht antworten.",
-      "errorCoachOff": "Der Coach ist ausgeschaltet. Du kannst ihn unter Einstellungen, Module wieder einschalten.",
+      "errorCoachOff": "Der Coach ist ausgeschaltet. Du kannst ihn unter Einstellungen, {page} wieder einschalten.",
       "frame": {
         "showPanel": "Unterhaltungen einblenden",
         "hidePanel": "Unterhaltungen ausblenden",
@@ -5514,11 +5512,9 @@
       "groups": {
         "account": "Konto",
         "healthProfile": "Gesundheitsprofil",
-        "ai": "KI",
         "connectivity": "Konnektivität",
         "system": "System",
-        "tracking": "Erfassung",
-        "arrangement": "Anordnung",
+        "app": "App",
         "notifications": "Benachrichtigungen",
         "connections": "Verbindungen",
         "data": "Daten",
@@ -5645,7 +5641,7 @@
     },
     "sections": {
       "account": {
-        "title": "Konto"
+        "title": "Profil & Darstellung"
       },
       "integrations": {
         "title": "Integrationen",
@@ -5777,7 +5773,7 @@
         }
       },
       "ai": {
-        "title": "KI-Anbieter"
+        "title": "KI"
       },
       "api": {
         "title": "API & Tokens"
@@ -6244,7 +6240,16 @@
           "arrangementTitle": "Reihenfolge und Ansicht",
           "moduleSettingsTitle": "Moduleinstellungen"
         },
-        "customize": "{name} anpassen"
+        "customize": "{name} anpassen",
+        "groups": {
+          "wellbeing": "Stimmung & Wohlbefinden",
+          "rest": "Weitere Funktionen"
+        },
+        "doctorReportOff": {
+          "title": "Arztbericht ausschalten?",
+          "body": "Offene Freigabelinks zeigen dann nur noch die angehängten Dokumente. Schaltest du ihn wieder ein, zeigen sie auch den Bericht wieder.",
+          "confirm": "Ausschalten"
+        }
       },
       "health-record": {
         "title": "Arztbericht"
@@ -6266,7 +6271,6 @@
       },
       "environment": {
         "title": "Standort & Wetter",
-        "disabledHint": "Aktiviere das Umwelt-Modul, um einen Heimatort festzulegen und tägliches Wetter und Tageslicht abzurufen.",
         "searchPlaceholder": "Stadt suchen",
         "search": "Suchen",
         "searchError": "Ort konnte nicht gesucht werden.",
@@ -7194,7 +7198,7 @@
       "rangeCustomEnd": "Bis",
       "errorGeneric": "Der Export konnte nicht erstellt werden. Bitte erneut versuchen.",
       "errorRateLimit": "Das Exportlimit für diese Stunde ist erreicht.",
-      "errorModuleDisabled": "Der Gesundheitsakten-Export ist für dieses Konto ausgeschaltet.",
+      "errorModuleDisabled": "Der Arztbericht ist ausgeschaltet.",
       "visitOffer": "Am {when} steht ein Termin an: {what}.",
       "visitOfferApplyWindow": "Zeitraum übernehmen"
     },
@@ -7224,7 +7228,6 @@
       "copyPassphrase": "Passphrase kopieren",
       "protected": "Passphrase",
       "attachTitle": "Dokumente anhängen",
-      "attachButton": "Dokumente auswählen",
       "attachCount": "{count} von {max} ausgewählt",
       "attachFrozen": "Später nicht änderbar.",
       "attachRemove": "{title} entfernen",
@@ -7455,7 +7458,9 @@
       "encryption": {
         "title": "Verschlüsselt gespeichert",
         "summary": "{algorithm}, {columns, plural, one {# Feld} other {# Felder}}",
-        "statement": "Deine sensiblen Daten werden mit AES-256-GCM verschlüsselt gespeichert."
+        "statement": "Deine sensiblen Daten werden mit AES-256-GCM verschlüsselt gespeichert.",
+        "detailTitle": "Was verschlüsselt ist und was nicht",
+        "detail": "HealthLog wird selbst gehostet: Deine Gesundheitsdaten liegen in der Datenbank deiner eigenen Instanz. Notizen und andere Freitexte, Dokumente, Fragebogen-Antworten, von der KI geschriebene Texte und Zugangs-Tokens sind im Ruhezustand verschlüsselt; Messwerte, Laborwerte, Medikamentennamen und Stimmungswerte werden unverschlüsselt gespeichert und sind so sicher wie dein Server. KI-Funktionen senden Daten nur an den KI-Anbieter, der für dein Konto eingerichtet ist, und es gibt keine Drittanbieter-Analyse deiner Gesundheitsdaten."
       },
       "stored": {
         "title": "Was gespeichert wird",
@@ -7518,8 +7523,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Remote-MCP-Endpunkt",
-      "enableDescription": "Ein Assistent liest deine Daten über ein Token.",
       "endpointLabel": "Connector-URL",
       "tokensTitle": "Connector-Tokens",
       "writeScopeToggleLabel": "Eintragen erlauben",
@@ -7852,9 +7855,6 @@
     "passkeyRemovedToast": "Passkey entfernt.",
     "integrationDisconnected": "{provider} getrennt.",
     "integrationDisconnectFailed": "{provider} konnte nicht getrennt werden.",
-    "moduleState": {
-      "change": "Unter Module ändern"
-    },
     "timezoneUseDevice": "Zeitzone dieses Geräts übernehmen ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Dieser Vorgang löscht alles in deiner Akte: Messwerte, Medikamente, Stimmungseinträge, Laborwerte, Zykluseinträge, Dokumente, KI-Gespräche und jede Integrationsverbindung, dazu alles daraus Abgeleitete und alles, was du früher gelöscht hast. Freigabelinks, die du an eine Praxis gegeben hast, funktionieren sofort nicht mehr. Dein Konto bleibt bestehen, ebenso deine Anmeldedaten und Anzeigeeinstellungen wie Sprache, Zeitzone und Einheiten. Eine Kopie deiner Akte wird {days, plural, one {# Tag} other {# Tage}} aufbewahrt, sodass ein Admin dieses Servers sie bis dahin wiederherstellen kann. Danach ist die Löschung endgültig.",
     "deleteAccountCardDetailGrace": "Sofort gesperrt, nach {days, plural, one {# Tag} other {# Tagen}} gelöscht.",
@@ -8390,7 +8390,7 @@
         "title": "Monitoring"
       },
       "coach": {
-        "title": "Coach"
+        "title": "KI"
       },
       "reminders": {
         "title": "Erinnerungen"
@@ -11144,7 +11144,7 @@
       "label": "Krankheit"
     },
     "mcp": {
-      "label": "Externer Assistentenzugriff (MCP)"
+      "label": "MCP-Connector"
     },
     "environment": {
       "label": "Standort & Wetter"
@@ -12754,7 +12754,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog wird selbst gehostet: Deine Gesundheitsdaten liegen in der Datenbank deiner eigenen Instanz. Notizen und andere Freitexte, Dokumente, Fragebogen-Antworten, von der KI geschriebene Texte und Zugangs-Tokens sind im Ruhezustand verschlüsselt; Messwerte, Laborwerte, Medikamentennamen und Stimmungswerte werden unverschlüsselt gespeichert und sind so sicher wie dein Server. KI-Funktionen senden Daten nur an den KI-Anbieter, der für dein Konto eingerichtet ist, und es gibt keine Drittanbieter-Analyse deiner Gesundheitsdaten.",
     "notDiagnosis": "HealthLog beschreibt deine eigenen Daten; es stellt keine Diagnose.",
     "notCause": "Das sind Muster in deinen Daten, keine Ursachen."
   },
@@ -14792,6 +14791,11 @@
       "adminPush": "Push, Relay, Web Push, VAPID, APNs, Zustellung",
       "adminSystemStatus": "Migrationen, Version, Update, Kanal, Edge, Datenbank",
       "deleteOrReset": "Erweitert",
+      "account": "Konto, Kontoeinstellungen",
+      "ai": "KI-Anbieter",
+      "adminAi": "Coach",
+      "mcp": "Externer Assistentenzugriff (MCP)",
+      "moodPage": "Stimmungs-Tags",
       "briefingHistory": "KI-Datenschutzmodus"
     }
   },
