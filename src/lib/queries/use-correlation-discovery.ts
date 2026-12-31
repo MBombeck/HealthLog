@@ -45,3 +45,14 @@ export function useCorrelationDiscovery(enabled = true) {
     retry: false,
   });
 }
+
+/** The discovered pairs that involve one of `channels`. */
+export function pairsOf(
+  discovered: DiscoveredCorrelation[],
+  channels: readonly string[],
+): DiscoveredCorrelation[] {
+  return discovered.filter(
+    (pair) =>
+      channels.includes(pair.behaviour) || channels.includes(pair.outcome),
+  );
+}

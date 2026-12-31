@@ -1,23 +1,26 @@
 "use client";
 
-import { Spline } from "lucide-react";
+import dynamic from "next/dynamic";
 
-import {
-  DiscoveredRelations,
-  pairsOf,
-} from "@/components/insights/discovered-relations";
-import { RelationsLink } from "@/components/insights/relations-link";
-import { TileHeader } from "@/components/insights/tile-header";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
-import { useTranslations } from "@/lib/i18n/context";
 import {
   CUSTOM_METRIC_CHANNEL_PREFIX,
   DISCOVERY_BEHAVIOURS,
   DISCOVERY_OUTCOMES,
   EXTENDED_CHANNEL_KEYS,
 } from "@/lib/insights/correlation-channels";
-import { useCorrelationDiscovery } from "@/lib/queries/use-correlation-discovery";
+import {
+  pairsOf,
+  useCorrelationDiscovery,
+} from "@/lib/queries/use-correlation-discovery";
+
+/**
+ * Most pages have no relation to show, so the card itself (the list, its
+ * dismiss action, the link's page table) loads with the first one that has.
+ */
+const MetricRelationsFrame = dynamic(() =>
+  import("./metric-relations-frame").then((m) => m.MetricRelationsFrame),
+);
 
 /** The channels the scan pairs, so a page about none of them asks nothing. */
 const SCANNED: ReadonlySet<string> = new Set([
@@ -40,7 +43,6 @@ export function MetricRelationsCard({
   /** The scan's channel keys, which are the measurement types. */
   channels: ReadonlyArray<string | undefined>;
 }) {
-  const { t } = useTranslations();
   const caps = useRecordCapabilities();
   const readable =
     !caps.inSharedRecord || (caps.level === "manage" && caps.sections === null);
@@ -52,18 +54,5 @@ export function MetricRelationsCard({
   const pairs =
     readable && scanned && data ? pairsOf(data.discovered, keys) : [];
   if (pairs.length === 0) return null;
-  return (
-    <Card data-slot="metric-relations">
-      <CardHeader>
-        <TileHeader
-          icon={Spline}
-          title={t("insights.mood.discovery.subheading")}
-          right={<RelationsLink />}
-        />
-      </CardHeader>
-      <CardContent>
-        <DiscoveredRelations pairs={pairs} />
-      </CardContent>
-    </Card>
-  );
+  return <MetricRelationsFrame pairs={pairs} />;
 }

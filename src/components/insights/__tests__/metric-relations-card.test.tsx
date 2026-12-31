@@ -7,7 +7,7 @@
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "@/lib/i18n/context";
 import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discovery";
@@ -74,6 +74,16 @@ beforeEach(() => {
 });
 
 describe("<MetricRelationsCard>", () => {
+  // The card's frame loads on demand; every case below reads the loaded one.
+  beforeAll(async () => {
+    caps.current = OWN;
+    await vi.waitFor(() =>
+      expect(render(["WEIGHT"], [pair({})]).html).toContain(
+        'data-slot="metric-relations"',
+      ),
+    );
+  });
+
   it("shows a pair on the page of either of its two values, in the server's words", () => {
     for (const channel of ["WEIGHT", "ACTIVITY_STEPS"]) {
       const { html } = render([channel], [pair({})]);

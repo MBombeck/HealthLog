@@ -97,17 +97,6 @@ export function moodChannelName(
   );
 }
 
-/** The discovered pairs that involve one of `channels`. */
-export function pairsOf(
-  discovered: DiscoveredCorrelation[],
-  channels: readonly string[],
-): DiscoveredCorrelation[] {
-  return discovered.filter(
-    (pair) =>
-      channels.includes(pair.behaviour) || channels.includes(pair.outcome),
-  );
-}
-
 export function DiscoveredRelations({
   pairs,
   statistics = false,

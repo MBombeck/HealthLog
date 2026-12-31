@@ -49,8 +49,8 @@ const ALLOWED: Record<string, string> = {
     "Same card as the entry above.",
   "components/insights/mood/mood-insights-sections.tsx > CardContent > MoodBetterDays":
     "The section returns null when `betterDays` is empty before drawing the card, the same condition the child gates on.",
-  "components/insights/metric-relations-card.tsx > CardContent > DiscoveredRelations":
-    "The card returns null on `pairs.length === 0` before drawing itself, the same condition the child gates on.",
+  "components/insights/metric-relations-frame.tsx > CardContent > DiscoveredRelations":
+    "`MetricRelationsCard` mounts the frame only with `pairs.length > 0`, the same condition the child gates on.",
   "components/insights/metric-stat-strip.tsx > Card > SeriesBlock":
     "The strip returns null on `!summary || summary.count <= 0` before drawing the card, the same condition the child gates on.",
   "components/insights/metric-stat-strip.tsx > CardContent > SeriesBlock":

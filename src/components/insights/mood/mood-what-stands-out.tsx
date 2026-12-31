@@ -6,13 +6,16 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
-import { useCorrelationDiscovery } from "@/lib/queries/use-correlation-discovery";
+import {
+  pairsOf,
+  useCorrelationDiscovery,
+} from "@/lib/queries/use-correlation-discovery";
 import { useTranslations } from "@/lib/i18n/context";
 import {
   MoodNarrativeFeed,
   type MoodNarrativeItem,
 } from "./mood-narrative-feed";
-import { DiscoveredRelations, pairsOf } from "../discovered-relations";
+import { DiscoveredRelations } from "../discovered-relations";
 import { RelationsLink } from "../relations-link";
 import { EmptyState } from "@/components/ui/empty-state";
 

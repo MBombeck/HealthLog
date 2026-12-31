@@ -12,12 +12,11 @@ import {
   MOVEMENT_AWAY_CHANNEL_KEY,
   MOVEMENT_DISTANCE_CHANNEL_KEY,
 } from "@/lib/insights/correlation-channels";
+import { DiscoveredRelations, moodChannelName } from "../discovered-relations";
 import {
-  DiscoveredRelations,
-  moodChannelName,
   pairsOf,
-} from "../discovered-relations";
-import type { DiscoveredCorrelation } from "@/lib/queries/use-correlation-discovery";
+  type DiscoveredCorrelation,
+} from "@/lib/queries/use-correlation-discovery";
 
 /**
  * The discovered-relations surface is a header-less pure renderer inside the
