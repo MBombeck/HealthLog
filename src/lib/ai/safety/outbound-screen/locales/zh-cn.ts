@@ -41,10 +41,10 @@ const ZH_DOSE_UNIT = `(?:${DRUG_UNIT}|毫克|微克|毫升|单位|${ZH_COUNT})`;
 /**
  * The medication nouns a dose change can be about, including the drug-class
  * words: "停用抗凝药" (stop the blood thinner) names no product and is the
- * most dangerous stop of all.
+ * most dangerous stop of all. "药师" and "药剂师" are the pharmacist.
  */
 const ZH_MED_NOUN =
-  "(?:药物|药品|药|处方药|剂量|用量|片剂|胶囊|注射液|注射剂|口服药|胰岛素|降糖药|降压药|降脂药|抗凝药|抗凝剂|血液稀释剂|抗血小板药|甲状腺药|抗抑郁药|抗癫痫药|激素|止痛药|退烧药|抗生素|维生素|补充剂|营养补充剂|他汀|普利|洛尔|沙坦|地平|拉唑|沙班)";
+  "(?:药物|药品|药|处方药|剂量|用量|片剂|胶囊|注射液|注射剂|口服药|胰岛素|降糖药|降压药|降脂药|抗凝药|抗凝剂|血液稀释剂|抗血小板药|甲状腺药|抗抑郁药|抗癫痫药|激素|止痛药|退烧药|抗生素|维生素|补充剂|营养补充剂|他汀|普利|洛尔|沙坦|地平|拉唑|沙班)(?!剂?师)";
 
 /**
  * The generic-name stems as Chinese writes them ("二甲双胍", "阿托伐他汀",

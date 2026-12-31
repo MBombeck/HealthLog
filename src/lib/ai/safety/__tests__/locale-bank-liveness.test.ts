@@ -567,3 +567,32 @@ describe("outbound-screen banks: no pattern is dead", () => {
     },
   );
 });
+
+const PROFESSIONALS: Record<Locale, readonly string[]> = {
+  en: ["doctor", "physician", "GP", "pharmacist", "nurse", "specialist"],
+  de: ["Ärztin", "Hausarzt", "Apothekerin", "Apotheke", "Kardiologe"],
+  fr: ["médecin", "docteur", "pharmacien", "infirmière", "cardiologue"],
+  es: ["médico", "doctora", "farmacéutico", "enfermera", "cardiólogo"],
+  it: ["medico", "dottoressa", "farmacista", "farmacisti", "infermiere"],
+  pl: ["lekarz", "lekarka", "farmaceuta", "farmaceutka", "kardiolog"],
+  nl: ["arts", "huisarts", "dokter", "apotheker", "verpleegkundige"],
+  "pt-BR": ["médico", "doutora", "farmacêutico", "enfermeira"],
+  ru: ["врач", "доктор", "фармацевт", "кардиолог"],
+  ko: ["의사", "약사", "전문의", "주치의", "의료진"],
+  "zh-CN": ["医生", "药师", "药剂师", "大夫", "专科"],
+};
+
+describe("outbound-screen banks: who may decide", () => {
+  it.each(locales)("%s: no such word is marked as a medicine", (locale) => {
+    let read = "";
+    // Asks for the mark, so it is handed the text as the patterns see it.
+    const probe = {
+      source: medicineOf(BANKS[locale].vocabulary),
+      test: (text: string) => ((read = text), false),
+    };
+    for (const word of PROFESSIONALS[locale]) {
+      reader(BANKS[locale], [probe])(readable(word));
+      expect(read).toBe(word);
+    }
+  });
+});

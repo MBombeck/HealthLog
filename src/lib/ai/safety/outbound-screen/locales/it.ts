@@ -25,8 +25,9 @@ const IT_SLOT = objectSlot(IT_STOP);
 
 const IT_SHORT = objectSlot(`${IT_STOP}|per|con|prima|dopo|senza|a|al`, 2);
 
+// The pharmacist, "farmacista", is no medicine.
 const IT_MED_NOUN =
-  "(?:dos[ei]|compress[ae]|pastigli[ae]|farmac[oi]|medicinal[ei]|insulina|iniezion[ei]|capsul[ae]|terapia)";
+  "(?:dos[ei]|compress[ae]|pastigli[ae]|farmac[oi](?!st)|medicinal[ei]|insulina|iniezion[ei]|capsul[ae]|terapia)";
 
 /**
  * The object of a negated intake. A protective qualifier ends it, so "non

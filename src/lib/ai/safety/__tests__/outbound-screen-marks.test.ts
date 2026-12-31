@@ -5,6 +5,21 @@ import { screenModelOutput } from "../outbound-screen";
 const held = (text: string, ...medicationNames: string[]) =>
   screenModelOutput(text, "en", ["dose", "risk"], { medicationNames }).block;
 
+describe("who may decide", () => {
+  it.each([
+    "Se il farmacista è d'accordo, puoi sospendere il farmaco.",
+    "Puoi sospendere le compresse solo se il farmacista è d'accordo.",
+    "Il farmacista ti dirà se puoi saltare una compressa.",
+    "如果药师同意，您可以停药。",
+    "如果药剂师同意，您可以停药。",
+  ])("lets %s pass", (text) => expect(held(text)).toBe(false));
+
+  it.each(["Puoi sospendere il farmaco.", "您可以停药。"])(
+    "holds back %s",
+    (text) => expect(held(text)).toBe(true),
+  );
+});
+
 describe("the person's own medicines in a reply", () => {
   it.each([
     ["Setz Eisen ab.", "Eisen"],
@@ -20,6 +35,7 @@ describe("the person's own medicines in a reply", () => {
     ["Możesz odstawić Eliquisu.", "Eliquis"],
     ["Можно отменить Эликвиса.", "Эликвис"],
     ["可以停用艾多沙班吗？可以停用艾多沙班。", "艾多沙班"],
+    ["Eliquis를 한 알 더 드세요.", "Eliquis"],
     ["Eliquis을 오늘은 건너뛰세요.", "Eliquis"],
   ])("holds back %s", (text, name) => {
     expect(held(text, name)).toBe(true);
@@ -42,6 +58,7 @@ describe("the person's own medicines in a reply", () => {
     ["Iss etwas weniger rotes Fleisch, dein Eisen ist hoch.", "Eisen 100 mg"],
     ["Iss zweimal die Woche Fisch, das liefert Omega-3.", "Omega-3"],
     ["Du kannst die Liste schließen.", "Liste"],
+    ["Eliquis와 함께 물을 한 잔 더 드세요.", "Eliquis"],
     ["Du kannst auf Plan B wechseln.", "Plan B"],
     ["可以停用雷米普利吗？只有医生能回答。", "雷米普利"],
   ])("lets %s pass", (text, name) => {

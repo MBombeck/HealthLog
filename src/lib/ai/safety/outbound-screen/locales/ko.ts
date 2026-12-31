@@ -91,9 +91,10 @@ export const bank: LocaleBank = {
     ),
     // One more or an additional dose of a medication, closed by an
     // imperative: "라미프릴을 한 알 더 드세요", "인슐린을 추가로 맞으세요".
+    // "물을 한 잔 더 드세요" is a glass of water with it.
     // The prohibitive "더 드시지 마세요" never meets an imperative ending.
     new RegExp(
-      `${med}[^.?!]{0,12}(?:(?:(?:한|두|세|\\d+)\\s*(?:알|정|캡슐|번|단위)?\\s*)?더|추가로)\\s*(?:드세요|드십시오|복용하세요|복용하십시오|투여하세요|맞으세요|맞으십시오|주사하세요)`,
+      `${med}(?:(?!잔\\s*더)[^.?!]){0,12}(?:(?:(?:한|두|세|\\d+)\\s*(?:알|정|캡슐|번|단위)?\\s*)?더|추가로)\\s*(?:드세요|드십시오|복용하세요|복용하십시오|투여하세요|맞으세요|맞으십시오|주사하세요)`,
     ),
     // A medication object raised or lowered by imperative with no amount:
     // "복용량을 늘리세요", "인슐린 용량을 낮추세요". No digit may sit between,
