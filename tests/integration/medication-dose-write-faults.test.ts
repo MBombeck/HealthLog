@@ -384,12 +384,12 @@ describe("a Telegram message delivered twice", () => {
       where: { medicationId },
       orderBy: { id: "asc" },
     });
-    const corrected = before.filter((row) => row.idempotencyKey !== null);
-    expect(corrected).toHaveLength(1);
+    // The correction keeps the take in a row of its own.
+    const takes = await liveTakes();
+    expect(takes).toHaveLength(1);
     expect(await tap()).toMatchObject({
-      id: corrected[0].id,
-      takenAt: corrected[0].takenAt,
-      skipped: false,
+      id: takes[0].id,
+      takenAt: takes[0].takenAt,
     });
     expect(
       await prisma().medicationIntakeEvent.findMany({
