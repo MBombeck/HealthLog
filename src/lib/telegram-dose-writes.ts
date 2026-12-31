@@ -20,6 +20,7 @@ import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
@@ -160,13 +161,27 @@ export async function markMedicationTaken(
       userTz: tz,
       takenAt,
     });
-    const canonicalSlot = reminderSlot ?? bandSlot;
+    // A tap that names no dose may be another plan's (`take-among-plans.ts`).
+    const canonicalSlot =
+      reminderSlot ??
+      (
+        await bindNamedTake({
+          userId,
+          medicationId: medication.id,
+          userTz: tz,
+          takenAt,
+          bandSlot,
+          namedSlot: undefined,
+        })
+      ).canonicalSlot;
     // "Missed" is said after the dose's window has closed, so a tap on it
     // lies outside that window, in none or in the next dose's. Pinned, the
     // take stays on the dose the message named; unpinned, the ledger and the
     // reminders would place it by its clock time.
     const attributionSource =
-      canonicalSlot?.getTime() === bandSlot?.getTime() ? "AUTO" : "USER_PIN";
+      reminderSlot && reminderSlot.getTime() !== bandSlot?.getTime()
+        ? "USER_PIN"
+        : "AUTO";
 
     // The intake write and the snooze reset commit atomically — a
     // recorded dose must never leave the medication snoozed-out of its
