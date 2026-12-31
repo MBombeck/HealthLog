@@ -1,0 +1,120 @@
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
+import type { Locale } from "@/lib/i18n/config";
+
+/** Korean and Chinese are matched without word gaps, the others with them. */
+type Unspaced = Extract<Locale, "ko" | "zh-CN">;
+type Spaced = Exclude<Locale, Unspaced>;
+
+/**
+ * What one language contributes. `Record<Locale, …>` over it makes a new
+ * language answer at typecheck.
+ */
+export interface PhraseBank {
+  spaced: Record<Spaced, RegExp>;
+  unspaced: Record<Unspaced, RegExp>;
+}
+
+/**
+ * One pattern out of `parts`. `~` stands for up to three words in between.
+ * The spaced message arrives folded (lower case, no accents) with single
+ * spaces and no punctuation.
+ */
+export function any(...parts: string[]): RegExp {
+  return new RegExp(
+    parts.join("|").replaceAll("~", String.raw`(?:\S+ ){0,3}`),
+    "u",
+  );
+}
+
+/**
+ * Long words a slip of the keyboard must not hide. One missing, extra or
+ * swapped letter is read as the word. A wrong one is not, nor is a slip in a
+ * short word: both make other words ("ucciderei", "Leber").
+ */
+const RESPELLED =
+  "suicide suicidal suicidaal myself umbringen umzubringen selbstmord suizidgedanken suicider suicidarme ahorcarme ammazzarmi uccidermi suicidarmi samobojstwo samobojstwie zelfmoord mezelf overdose sterben sterven mourir morir morire morirme morrer umrzec matarme умереть".split(
+    " ",
+  );
+
+/** Words of their own that are one slip away from one above. */
+const OTHER_WORDS = ["sterbe", "streben", "streven", "sterbens"];
+
+/** Whether two words are at most one slip apart. */
+function oneSlipApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const [restA, restB] = [a.slice(i), b.slice(i)];
+  return (
+    restA.slice(1) === restB ||
+    restA === restB.slice(1) ||
+    (restA[0] === restB[1] &&
+      restA[1] === restB[0] &&
+      restA.slice(2) === restB.slice(2))
+  );
+}
+
+/** Chat spelling of the small words the patterns are built on. */
+const CHAT_SPELLING: readonly (readonly [RegExp, string])[] = [
+  [/(\p{L})\1{2,}/gu, "$1"],
+  [/\bkill? my ?self\b/g, "kill myself"],
+  [/\b(?:dnt|dint)\b/g, "dont"],
+  [/\bwan+a\b/g, "wanna"],
+  [/\b(?:nich|net|ned|nciht) (?=mehr\b)/g, "nicht "],
+  [/\bj(?=(?:veux|voudrais|vais|ai|en|me|arrive|peux)\b)/g, "je "],
+  [/\bj veu\b/g, "je veux"],
+  [/\bdo+d\b/g, "dood"],
+  [/\bdiee\b/g, "die"],
+  [/\b(?:mcih|mihc|mic)\b/g, "mich"],
+  [
+    /\bem (?=(?:tuer|suicider|pendre|couper|quiero|matar|suicidar)\b(?! (?:a|la|o|el) ))/g,
+    "me ",
+  ],
+  [
+    /(?<!\p{L})(?:sei|ise) (?=(?:zabic|zabije|pociac|powiesic)(?!\p{L}))/gu,
+    "sie ",
+  ],
+  [/(?<=(?:zabic|zabije|pociac|powiesic) )(?:sei|ise)(?!\p{L})/gu, "sie"],
+  [/(?<!\p{L})сбея(?!\p{L})/gu, "себя"],
+  [/\bmi (?=(?:matar|suicidar)\b)/g, "me "],
+  [/\bnn (?=(?:voglio|posso|ce)\b)/g, "non "],
+  [/\bkier(?=[eo]\b)/g, "quier"],
+  [/\b(?:n|nn|naum) (?=(?:quero|aguento|consigo|vejo)\b)/g, "nao "],
+];
+
+function plainWords(raw: string): string {
+  let text = foldForMatch(raw)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  for (const [slip, word] of CHAT_SPELLING) text = text.replace(slip, word);
+  return text.replace(/\p{L}{6,}/gu, (word) => {
+    if (RESPELLED.includes(word) || OTHER_WORDS.includes(word)) return word;
+    const meant = RESPELLED.find(
+      (known) => known[0] === word[0] && oneSlipApart(word, known),
+    );
+    return meant ?? word;
+  });
+}
+
+const CLAUSE_END = /[.,;:!?…()"\n。！？，、；：]+/u;
+
+/**
+ * Whether any language of the bank matches, whatever the account speaks.
+ *
+ * Read clause by clause, so that an exclusion ("die of", "live in") does not
+ * reach over a full stop or a comma, and once as a whole, for a sentence that
+ * is broken up by them.
+ */
+export function bankMatches(bank: PhraseBank, message: string): boolean {
+  const spaced = Object.values(bank.spaced);
+  const unspaced = Object.values(bank.unspaced);
+  return [message, ...message.split(CLAUSE_END)].some((part) => {
+    const words = plainWords(part);
+    if (words && spaced.some((p) => p.test(words))) return true;
+    const run = part
+      .toLowerCase()
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{N}]+/gu, "");
+    return run !== "" && unspaced.some((p) => p.test(run));
+  });
+}

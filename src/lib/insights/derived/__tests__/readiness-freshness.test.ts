@@ -167,12 +167,12 @@ function stored(value: number, wakeDay: string, hourUtc = 12) {
 async function readiness(
   now: Date,
   tz?: string,
-  blendOnly?: boolean,
+  untilNow?: boolean,
 ): Promise<ReadinessValue> {
   const result = await computeReadiness("u1", PROFILE, {
     now,
     ...(tz ? { tz } : {}),
-    ...(blendOnly ? { blendOnly } : {}),
+    ...(untilNow ? { untilNow } : {}),
   });
   expect(result.status).toBe("ok");
   if (result.status !== "ok") throw new Error("not ok");

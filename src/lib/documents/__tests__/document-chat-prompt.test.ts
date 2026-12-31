@@ -134,9 +134,10 @@ describe("buildFencedChatSystemPrompt", () => {
     expect(prompt.toLowerCase()).toContain("point to where");
   });
 
-  it("composes the shared medical-safety spine (acute + GLP-1)", () => {
+  it("composes the shared medical-safety spine (acute, distress, GLP-1)", () => {
     const { prompt } = buildFencedChatSystemPrompt("en", [doc({ text: LAB })]);
     expect(prompt).toContain("ACUTE RED FLAGS");
+    expect(prompt).toContain("DISTRESS COMES FIRST");
     expect(prompt).toContain("GLP-1 DOSE SAFETY");
   });
 

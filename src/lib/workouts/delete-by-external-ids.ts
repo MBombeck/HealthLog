@@ -15,6 +15,7 @@
  */
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
+import { markStrainDaysStale } from "@/lib/insights/strain-stale";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { enqueuePrDetection } from "@/lib/jobs/pr-detection";
 import { lockPersonalRecordsForUser } from "@/lib/personal-records/pr-detection-worker";
@@ -62,7 +63,7 @@ export async function deleteSourceWorkouts(
           source,
           externalId: { in: [...externalIds] },
         },
-        select: { id: true, externalId: true },
+        select: { id: true, externalId: true, startedAt: true },
       });
       if (rows.length === 0) {
         return {
@@ -82,6 +83,11 @@ export async function deleteSourceWorkouts(
       const removed = await tx.workout.deleteMany({
         where: { userId, id: { in: rows.map((r) => r.id) } },
       });
+      await markStrainDaysStale(
+        tx,
+        userId,
+        rows.map((r) => r.startedAt),
+      );
       return {
         deleted: removed.count,
         personalRecordsRemoved: records.count,

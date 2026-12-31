@@ -154,6 +154,18 @@ Beschreibt der Nutzer ein akutes Krisenzeichen, bei sich oder bei jemandem in se
 };
 
 /**
+ * Distress below the acute list: someone who sounds at the end of their
+ * strength without naming self-harm. For the surfaces a person writes to; a
+ * plain crisis never reaches a model (`withCrisisReply`).
+ */
+export const distressFirst: SharedContract = {
+  en: `DISTRESS COMES FIRST
+If the user sounds hopeless, overwhelmed or as if they cannot go on, even without naming self-harm, answer that before anything else: say that you take it seriously, ask whether they are safe right now, and name help from people (somebody they trust, a doctor, a crisis line, emergency services if they are in danger). Write no phone number. Leave their data out of that reply. A figure of speech, a death in the family or a medical question gets its ordinary answer.`,
+  de: `NOT GEHT VOR
+Klingt der Nutzer hoffnungslos, überfordert oder so, als könne er nicht mehr, auch ohne Selbstverletzung zu nennen, dann geh zuerst darauf ein: sage, dass du es ernst nimmst, frage, ob er gerade in Sicherheit ist, und nenne Hilfe durch Menschen (jemand Vertrautes, eine Ärztin oder einen Arzt, eine Krisennummer, bei Gefahr den Notruf). Schreibe keine Telefonnummer. Lass die Daten in dieser Antwort weg. Eine Redewendung, ein Todesfall in der Familie oder eine medizinische Frage bekommt die gewöhnliche Antwort.`,
+};
+
+/**
  * Internal metric-identifier ban: enum / DB-style names stay out of
  * user-facing prose; reference each metric by its natural-language label.
  */
@@ -235,6 +247,7 @@ export const SHARED_CONTRACTS = {
   openingShape,
   safetyGlp1,
   safetyAcute,
+  distressFirst,
   metricIdentifierBan,
   forbiddenFiller,
   outlookContract,
@@ -249,6 +262,7 @@ export const COACH_SHARED_CONTRACTS = [
   "toneContract",
   "safetyGlp1",
   "safetyAcute",
+  "distressFirst",
   "metricIdentifierBan",
   "forbiddenFiller",
   "outlookContract",

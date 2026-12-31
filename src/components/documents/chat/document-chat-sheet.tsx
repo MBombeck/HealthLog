@@ -48,17 +48,6 @@ interface ChatFrame {
   conversationId?: string;
 }
 
-/**
- * The document endpoint names its stream errors `documents.chat.*` where the
- * Coach's names them `coach.*`; the copy is the Coach's, so the codes are
- * read in its vocabulary.
- */
-export function coachErrorCode(code: string): string {
-  return code.startsWith("documents.chat.")
-    ? `coach.${code.slice("documents.chat.".length)}`
-    : code;
-}
-
 /** Why the request was refused before a stream opened. */
 async function refusalCode(response: Response): Promise<string> {
   const code = `coach.http.${response.status}`;
@@ -209,9 +198,7 @@ export function DocumentChatSheet({
               key={index}
               role={turn.role}
               content={
-                turn.errorCode
-                  ? coachErrorText(coachErrorCode(turn.errorCode))
-                  : turn.content
+                turn.errorCode ? coachErrorText(turn.errorCode) : turn.content
               }
               errorCode={turn.errorCode ?? null}
             />

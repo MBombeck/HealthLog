@@ -26,6 +26,7 @@
  * `applyInvalidationNotice`.
  */
 
+import { noteDailyResultInputs } from "@/lib/jobs/daily-results-queue";
 import { forgetCoverageProbe } from "@/lib/rollups/coverage-inflight";
 
 import { closedBlockUntouched, inputsUntouched } from "./closed-block";
@@ -211,6 +212,9 @@ export function applyInvalidationNotice(notice: InvalidationNotice): void {
  * blocks older than the write, and `types` keeps the cells that declare
  * inputs the write did not touch, so a sync of steps leaves last night's
  * sleep cell alone.
+ *
+ * Every write to readings and workouts ends here, so this is also where the
+ * stored daily results learn that a day of theirs may have changed.
  */
 export function invalidateUserMeasurements(
   userId: string,
@@ -228,17 +232,20 @@ export function invalidateUserMeasurements(
     types?: Iterable<string>;
   },
 ): void {
+  const types = opts?.types ? [...new Set(opts.types)].sort() : undefined;
   run({
     op: "measurements",
     userId,
     ...(opts?.touchedFrom ? { touchedFrom: opts.touchedFrom.getTime() } : {}),
-    ...(opts?.types ? { types: [...new Set(opts.types)].sort() } : {}),
+    ...(types ? { types } : {}),
   });
+  noteDailyResultInputs(userId, types);
 }
 
 /** Every cache that may reflect a user's mood entries. */
 export function invalidateUserMood(userId: string): void {
   run({ op: "mood", userId });
+  noteDailyResultInputs(userId);
 }
 
 /**

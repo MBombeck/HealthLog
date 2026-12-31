@@ -6,8 +6,8 @@
 export const STRAIN_SCORE_QUEUE = "strain-score-compute";
 
 /**
- * Daily at 04:55 Europe/Berlin — inside the existing maintenance window,
- * after the recovery-score (04:45) + stress-score (04:50) passes so the
- * nightly score writes stay ordered and don't pile on one boss poll.
+ * Daily at 04:45 Europe/Berlin, inside the existing maintenance window: after
+ * the cumulative drain (03:45), the daily-mean consolidation and the insight
+ * pre-generation (04:30), and before the readiness that reads its load.
  */
-export const STRAIN_SCORE_CRON = "55 4 * * *";
+export const STRAIN_SCORE_CRON = "45 4 * * *";

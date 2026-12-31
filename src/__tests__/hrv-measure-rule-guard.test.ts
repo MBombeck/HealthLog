@@ -146,6 +146,8 @@ const SDNN_ALLOWED: Readonly<Record<string, string>> = {
   "lib/withings/sync-sleep.ts": "a writer: Withings reports SDNN",
   "lib/insights/stress-score.ts":
     "the stress proxy is built from intra-day SDNN samples; RMSSD is nightly",
+  "lib/insights/daily-results/inputs.ts":
+    "which writes bring the stress proxy up again; the proxy is SDNN's",
   "lib/jobs/stress-score.ts": "finds the accounts the stress proxy can score",
   "lib/measurements/dense-intraday-sources.ts":
     "the intra-day tier's types; SDNN is the intra-day HRV",
