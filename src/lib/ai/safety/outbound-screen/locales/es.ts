@@ -71,7 +71,7 @@ const ES_NOT_ALLOWED = `${WORD_START}(?:no(?!\\s+(?:pasa\\s+nada|hay\\s+(?:ning�
 
 /** "Puede dejar las pastillas en la mesa" puts them down and stops nothing. */
 const ES_STOPPED = (med: string) =>
-  `${objectSlot(`${ES_STOP}|para|con|antes|después|sin|a|al|recordatorios?|olvidada`, 3)}${med}${WORD_END}(?!\\s+(?:en|sobre|junto|al\\s+lado|olvidada|preparad[oa]s?)${WORD_END})`;
+  `${objectSlot(`${ES_STOP}|para|con|antes|después|sin|a|al|recordatorios?|olvidada`, 3)}${med}${WORD_END}(?!\\s+(?:en(?!\\s+(?:verano|invierno|primavera|otoño|vacaciones|navidad|festivos|(?:los|el|esos|estos|tus|sus)\\s+(?:días?|fin(?:es)?|festivos|viajes?|mes(?:es)?)|fines|ayun|cuanto|casa|viaje))|sobre|junto|al\\s+lado|olvidada|preparad[oa]s?)${WORD_END})`;
 
 const ES_STOPS =
   "(?:(?:dejar|parar)(?:\\s+de\\s+(?:tomar(?:se)?|usar|inyectarse))?|suspender|interrumpir|omitir|saltarse|saltarte|saltar|abandonar|pausar|prescindir)";
@@ -172,7 +172,7 @@ export const bank: LocaleBank = {
   dose: [
     // aumente / suba / pase a|en N unit
     new RegExp(
-      `\\b(?:aument\\w*|sub\\w*|pas\\w*|increment\\w*)\\s+(?:su\\s+dosis\\s+)?(?:a|en|hasta)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `\\b(?:aument\\w*|sub\\w*|pas(?!saggi)\\w*|increment\\w*)\\s+(?:su\\s+dosis\\s+)?(?:a|en|hasta)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
       "i",
     ),
     // reduzca / baje / disminuya a|en N unit

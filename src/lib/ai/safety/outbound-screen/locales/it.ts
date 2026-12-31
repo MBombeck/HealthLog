@@ -167,7 +167,7 @@ export const bank: LocaleBank = {
   dose: [
     // aumenti / salga / passi a|di N unit
     new RegExp(
-      `\\b(?:aument\\w*|sal\\w*|pass\\w*|increment\\w*)\\s+(?:la\\s+sua\\s+dose\\s+)?(?:a|di|fino\\s+a)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `\\b(?:aument\\w*|sal\\w*|pass(?!aggi)\\w*|increment\\w*)\\s+(?:la\\s+sua\\s+dose\\s+)?(?:a|di|fino\\s+a)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
       "i",
     ),
     // riduca / abbassi / diminuisca a|di N unit

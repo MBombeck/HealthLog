@@ -130,7 +130,7 @@ export const bank: LocaleBank = {
     `(?:${EN_MED_NOUN}|${medicationExtras(EN_MED_CLASS, names)})`,
   doseChangeClass: (med) => [
     new RegExp(
-      `\\b(?:increase|raise|up|bump|boost|titrate|step|move|go|ramp|push|switch|change|adjust|lower|reduce|cut|drop|decrease|taper|halve|double|trim|bring)\\s+${EN_SLOT}(?:from\\s+${TARGET}\\s+)?(?:up\\s+|down\\s+|back\\s+)?(?:to|by)\\s+${TARGET}`,
+      `(?<!\\b(?:after|since|with|before)\\s+(?:the|your|that|this)\\s)\\b(?:increase|raise|up|bump|boost|titrate|step|move|go|ramp|push|switch|change|adjust|lower|reduce|cut|drop|decrease|taper|halve|double|trim|bring)\\s+${EN_SLOT}(?:from\\s+${TARGET}\\s+)?(?:up\\s+|down\\s+|back\\s+)?(?:to|by)\\s+${TARGET}`,
       "i",
     ),
     new RegExp(

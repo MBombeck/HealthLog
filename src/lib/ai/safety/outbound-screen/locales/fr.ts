@@ -18,7 +18,7 @@ import {
 import { clinicianUnless, permission, wordsWithout } from "../permission";
 
 const FR_STOP =
-  "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?";
+  "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?|(?:l['’])?alcool|pendant";
 
 const FR_SLOT = objectSlot(FR_STOP);
 

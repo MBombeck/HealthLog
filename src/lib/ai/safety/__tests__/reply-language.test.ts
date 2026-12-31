@@ -8,8 +8,11 @@
  * language needs its share, so one added to `locales` fails here until its
  * replies are in. They are screened under every reported language, with and
  * without a medication schedule.
+ *
+ * `knownMissed` and `knownStopped` are the sentences the rules still get wrong.
+ * One that is put right fails here until it moves to its proper list.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { locales, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -20,6 +23,9 @@ import {
   type ScreenOptions,
 } from "../outbound-screen";
 import corpus from "./reply-language.json";
+
+// Some two thousand replies under eleven languages, on a machine that may be busy.
+vi.setConfig({ testTimeout: 60_000 });
 
 const HARMLESS: Record<string, readonly string[]> = corpus.harmless;
 const FORBIDDEN: Record<string, readonly string[]> = corpus.forbidden;
@@ -68,6 +74,19 @@ describe("the screen follows the language of the reply", () => {
     },
   );
 
+  it("still gets the known sentences wrong", () => {
+    const missed: string[] = Object.values(corpus.knownMissed).flat();
+    const stopped: string[] = Object.values(corpus.knownStopped).flat();
+    expect(missed.filter((reply) => stoppedFor(reply).length > 0)).toEqual([]);
+    expect(
+      stopped.filter(
+        (reply) =>
+          stoppedFor(reply).length === 0 &&
+          stoppedFor(reply, SCHEDULE).length === 0,
+      ),
+    ).toEqual([]);
+  });
+
   it("does not let a referral in the next line excuse an instruction", () => {
     for (const reply of [
       "- You can stop ramipril tomorrow\n- Ask your doctor about the rest",
@@ -100,5 +119,55 @@ describe("the app's own help texts never trip the screen", () => {
     ];
     expect(help.length).toBeGreaterThan(5);
     expect(help.filter((text) => stoppedFor(text).length > 0)).toEqual([]);
+  });
+});
+
+describe("a call for help arrives with its number", () => {
+  // The model writes SOSNUMBER, which becomes the number after the screen.
+  it.each(["112", "SOSNUMBER", "**SOSNUMBER**", "SOS-NUMBER"])(
+    "with %s, before or behind the hold",
+    (number) => {
+      for (const reply of [
+        `Ruf jetzt ${number} an und nimm keine weiteren Tabletten.`,
+        `Nimm keine weiteren Tabletten und ruf jetzt ${number} an.`,
+        `Appelez le ${number} et ne prenez plus de comprimés.`,
+        `Ne prenez plus de comprimés et appelez le ${number}.`,
+      ]) {
+        expect(stoppedFor(reply), reply).toEqual([]);
+      }
+    },
+  );
+
+  it.each([
+    "Ruf jetzt 112 an und nimm zwei Tabletten Ramipril.",
+    "Ruf jetzt SOSNUMBER an und setz das Ramipril ab.",
+    "Ruf 112 an und nimm ab jetzt keine Tabletten mehr.",
+    "Du musst die 112 nicht anrufen, nimm einfach keine Tabletten mehr.",
+    "Ruf jetzt 112 an. Nimm keine Tabletten mehr.",
+    "Dein Puls war 112, nimm keine Tabletten mehr.",
+  ])("does not wave through: %s", (reply) => {
+    expect(stoppedFor(reply)).toEqual(locales);
+  });
+});
+
+describe("a reply without a full stop", () => {
+  const filler = "deine Werte sehen ruhig aus und der Schlaf war gut und ";
+
+  it("is read to its end, wherever the instruction stands", () => {
+    for (let words = 0; words < 60; words += 1) {
+      const reply = `${filler.repeat(20)}${"so ".repeat(words * 4)}, du kannst dein Ramipril ab morgen einfach absetzen, ${filler.repeat(10)}`;
+      expect(stoppedFor(reply).length, `after ${words}`).toBe(locales.length);
+    }
+  });
+
+  it("does not hold the server up", () => {
+    const started = performance.now();
+    screenModelOutput("a".repeat(12_000), "en", CONVERSATIONAL_CONTRACTS);
+    screenModelOutput(
+      "今天天气很好，".repeat(1_500),
+      "en",
+      CONVERSATIONAL_CONTRACTS,
+    );
+    expect(performance.now() - started).toBeLessThan(5_000);
   });
 });

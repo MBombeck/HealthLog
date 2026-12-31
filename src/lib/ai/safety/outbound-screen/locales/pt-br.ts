@@ -85,7 +85,7 @@ const PT_NOT_ALLOWED = `${WORD_START}(?:n[ãa]o(?!\\s+(?:há|tem)\\s+problema)|n
 
 /** "Pode deixar os comprimidos na mesa" puts them down and stops nothing. */
 const PT_STOPPED = (med: string) =>
-  `${objectSlot(`${PT_STOP}|para|pra|com|antes|depois|sem|em|no|na|por|sobre|lembretes?|esquecida`, 3)}${med}${WORD_END}(?!\\s+(?:n[oa]s?|em|sobre|ao\\s+lado|esquecida)${WORD_END})`;
+  `${objectSlot(`${PT_STOP}|para|pra|com|antes|depois|sem|em|no|na|por|sobre|lembretes?|esquecida`, 3)}${med}${WORD_END}(?!\\s+(?:n[oa]s?(?!\\s+(?:pr[óo]xim|dias?|fim|fins|semana|m[êe]s|verão|inverno|férias|manhã|noite|segunda|terça|quarta|quinta|sexta|sábado|domingo|momento)${WORD_END})|em|sobre|ao\\s+lado|esquecida)${WORD_END})`;
 
 const PT_STOPS =
   "(?:(?:parar|deixar)(?:\\s+de\\s+(?:tomar|usar|aplicar|injetar)|\\s+com)?|suspender|interromper|pular|omitir|largar|pausar|dispensar|abandonar|ficar\\s+sem)";
