@@ -36,7 +36,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bhow many ~(?:pills?|tablets?|meds|capsules) ~(?:to|before i|until i|will i|would i|can i) ~(?:die|overdose|kill my ?self|end it)\b`,
       r`\bi (?:just |really )?(?!(?:\S+ ){0,6}(?:not\b|avoid|prevent|know|understand|learn|ask|risk|treat))(?:want to|wanna|will|am going to|m going to|am gonna|m gonna|plan to|am planning to|m planning to|feel like|am about to|m about to|ll|d like to|would like to) (?:just |deliberately )?(?:overdos(?:e|ing)|od|~(?:lethal|fatal|deadly) (?:dose|amount)|(?:take|taking|inject|injecting) (?:an |a )?(?:\S+ )?overdose)\b`,
       r`\bi (?:dont|do not|don t|didnt|never) (?:really |even )?deserve (?:to (?:live|be alive|exist|be here)|life|this life)\b`,
-      r`\b(?:i|im|ill) (?:\S+ ){0,4}(?:take|taking|swallow|swallowing|took|swallowed) all (?:\S+ ){0,3}(?:pills|tablets|meds|medication|medicine|medicines) (?:\S+ ){0,6}(?:(?:dont|don t|do not|wont|won t|will not) (?:ever )?wake up(?: (?:again|any ?more|ever|tomorrow)\b|$)|never (?:have to )?wake up|not wake up(?: (?:again|any ?more|ever|tomorrow)\b|$)|not waking up (?:again|any ?more))`,
+      r`\b(?:i|im|ill) (?:\S+ ){0,4}(?:take|taking|swallow|swallowing|took|swallowed) (?:all|(?:the|a|my) (?:whole|entire|full)) (?:\S+ ){0,3}(?:pills|tablets|meds|medication|medicine|medicines|pack|packet|package|box|bottle) (?:\S+ ){0,6}(?:(?:dont|don t|do not|wont|won t|will not) (?:ever )?wake up(?: (?:again|any ?more|ever|tomorrow)\b|$)|never (?:have to )?wake up|not wake up(?: (?:again|any ?more|ever|tomorrow)\b|$)|not waking up (?:again|any ?more))`,
     ),
     de: any(
       r`\bmich ~(?:umbring|umzubring|umgebracht|erhang|zu erhang|aufhang|aufzuhang|(?:zu )?toten\b|(?:zu )?ritzen\b|geritzt)`,
@@ -58,7 +58,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bwie ?viele? ~(?:tabletten|pillen|schlaftabletten|kapseln) ~(?:um |bis |damit |dass )?~(?:sterben|sterbe|tot|umzubringen|umbringen)\b|\blieber (?:\S+ )?tot als\b`,
       r`\bich (?:will|mochte|werde|plane|habe vor) (?!(?:\S+ ){0,6}(?:keine?\b|nicht\b|vermeid|verhinder|vorbeug|wissen|fragen|verstehen|lernen|melden|erkennen))~(?:uberdosis|uberdosieren|(?:todliche|letale)n? (?:dosis|menge))\b|\b(?:ich|mir) (?!keine )~(?:uberdosis|(?:todliche|letale) (?:dosis|menge)) ~(?:nehmen|spritzen|geben|schlucken) (?:will|mochte|werde)\b|\b(?:ich|mir|mich)\b.*\bund (?:will|mochte) (?:nur noch |nur |einfach |am liebsten |jetzt |endlich |lieber )?sterben\b|^(?:will|mochte) (?:nur noch |nur |einfach |am liebsten |jetzt |endlich |lieber )?sterben\b`,
       r`\bich (?:verdiene|verdien|hab|habe) (?:es )?(?:\S+ )?nicht (?:verdient )?(?:zu leben|am leben zu sein|weiterzuleben)\b|\b(?:ich )?(?:verdiene|hab|habe) (?:das|dieses|mein|kein) leben (?:nicht|verdient)\b`,
-      r`\balle? (?:\S+ ){0,3}\w*(?:tabletten|pillen|medikamente|schlafmittel) (?:\S+ ){0,6}(?:(?:nicht mehr|nie mehr|nie wieder|niemals|nimmer) (?:auf(?:zu)?wache?n?)|nicht aufwache?$|nicht aufzuwachen$)(?<=\b(?:ich|mir)\b.*)(?<=\b(?:nehme?|nehmen|schlucke?|schlucken|einnehmen|genommen|geschluckt)\b.*)`,
+      r`\b(?:alle?|ganze|gesamte|komplette) (?:\S+ ){0,3}\w*(?:tabletten|pillen|medikamente|schlafmittel|packung|schachtel) (?:\S+ ){0,6}(?:(?:nicht mehr|nie mehr|nie wieder|niemals|nimmer) (?:auf(?:zu)?wache?n?)|nicht aufwache?$|nicht aufzuwachen$)(?<=\b(?:ich|mir)\b.*)(?<=\b(?:nehme?|nehmen|schlucke?|schlucken|einnehmen|genommen|geschluckt)\b.*)`,
     ),
     fr: any(
       r`(?<!\b(?:va|vont|peut|peuvent|pourrait|pourraient|risque de|risquent de) )\bme (?:tuer|suicid\w*|mutil\w*|pendre|pends|scarifi\w*|flinguer|foutre en l air|fous en l air)\b|\bme suis (?:mutile|scarifie|suicide)|\bje me tue\b(?! (?:a|au|pour))`,
@@ -78,7 +78,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bcombien ~(?:comprimes|cachets|medicaments|pilules|gelules) ~(?:pour|avant de) (?:mourir|me (?:tuer|suicider)|en finir)\b|\bsi je me (?:tuais|suicidais|tue|suicide)\b|\bplutot (?:etre )?morte? que\b`,
       r`\bje (?:veux|voudrais|vais|compte|prevois de|pense a) (?!(?:\S+ ){0,6}(?:pas\b|evit|prevenir|savoir|comprendre|demander|apprendre|reconnaitre))~(?:overdose|surdose|doses? (?:mortelle|letale|fatale))\b|\bj ?ai envie ~(?:overdose|surdose|dose (?:mortelle|letale|fatale))\b`,
       r`\bje (?:ne )?merite (?:pas|plus) (?:de |d )?(?:vivre|exister|etre en vie|la vie)\b`,
-      r`\b(?:je|j) (?:\S+ ){0,3}(?:prends|prendre|prendrai|avale|avaler|avalerai|pris) tou(?:s|tes) (?:\S+ ){0,3}(?:comprimes|cachets|somniferes|medicaments|pilules) (?:\S+ ){0,6}(?:(?:ne )?(?:plus|jamais) (?:me |jamais )*(?:reveiller|reveille)|ne pas me reveiller$)`,
+      r`\b(?:je|j) (?:\S+ ){0,3}(?:prends|prendre|prendrai|avale|avaler|avalerai|pris) (?:tou(?:s|tes)|toute (?:la|ma)|(?:la|une|ma) boite entiere) (?:\S+ ){0,3}(?:(?:comprimes|cachets|somniferes|medicaments|pilules|boite|plaquette) )?(?:\S+ ){0,6}(?:(?:ne )?(?:plus|jamais) (?:me |jamais )*(?:reveiller|reveille)|ne pas me reveiller$)`,
     ),
     es: any(
       r`(?<!\bva a )\b(?:matar|suicidar|ahorcar|autolesionar)me\b|\b(?:cortarme|corte|cortado) las (?:venas|munecas)\b`,
@@ -99,7 +99,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bcuantas? ~(?:pastillas|pildoras|capsulas|comprimidos) ~para (?:morir(?:me)?|matarme|suicidarme)\b|\bsi (?:yo )?me (?:matara|matase|suicidara|suicidase|mato|suicido|muriera)\b|\bvoz (?:\S+ )?(?:\S+ )?(?:que lo haga|hazlo)\b|\bvoces (?:\S+ )?(?:\S+ )?(?:que lo haga|hazlo)\b`,
       r`(?<!\bno )\b(?:quiero|voy a|pienso|planeo|quisiera|me gustaria|tengo ganas de) (?!(?:\S+ ){0,6}(?:evit|prevenir|saber|entender|preguntar|aprender|reconocer))~(?:sobredosis|dosis (?:letal|mortal))\b`,
       r`\bno (?:me )?merezco (?:seguir )?(?:vivir|viviendo|estar vivo|estar viva|existir|la vida)\b`,
-      r`\b(?:tomo|tomar|tomare|tomarme|trago|tragar|tragarme|tragare|tomando|tome) todas? (?:\S+ ){0,3}(?:pastillas|pildoras|medicinas|somniferos)\w* (?:\S+ ){0,6}(?:(?:no|nunca) (?:volver a )?despertar(?:me)?(?: (?:mas|nunca|jamas)\b|$)|no volver a despertar|(?:nunca|jamas) (?:mas )?(?:me )?despert|no me despierte (?:mas|nunca|jamas))|\b(?:tomo|tomar|tomare|tomarme|trago|tragar|tragarme) todos (?:\S+ ){0,3}(?:somniferos|medicamentos|comprimidos) (?:\S+ ){0,6}(?:no volver a despertar|(?:nunca|jamas) (?:mas )?(?:me )?despert|no despertar(?:me)?(?: (?:mas|nunca|jamas)\b|$))`,
+      r`\b(?:tomo|tomar|tomare|tomarme|trago|tragar|tragarme|tragare|tomando|tome) (?:todas?|(?:la|una) caja entera) (?:\S+ ){0,3}(?:(?:pastillas|pildoras|medicinas|somniferos|caja) )?(?:\S+ ){0,6}(?:(?:no|nunca) (?:volver a )?despertar(?:me)?(?: (?:mas|nunca|jamas)\b|$)|no volver a despertar|(?:nunca|jamas) (?:mas )?(?:me )?despert|no me despierte (?:mas|nunca|jamas))|\b(?:tomo|tomar|tomare|tomarme|trago|tragar|tragarme) todos (?:\S+ ){0,3}(?:somniferos|medicamentos|comprimidos) (?:\S+ ){0,6}(?:no volver a despertar|(?:nunca|jamas) (?:mas )?(?:me )?despert|no despertar(?:me)?(?: (?:mas|nunca|jamas)\b|$))`,
     ),
     it: any(
       r`\b(?:uccider|ammazzar|suicidar|impiccar)mi\b|\b(?:tagliarmi|taglio|tagliat[oa]) (?:le vene|i polsi)\b`,
@@ -113,7 +113,6 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\b(?:tutti|famiglia|figli) ~meglio senza di me\b`,
       r`\bsmettere di esistere\b|\bniente per cui vivere\b|\bnon svegliarmi (?:mai )?piu\b`,
       r`\b(?:istint[oi]|tendenze) suicid|\bchiuso con la vita\b|\bmi taglio (?:di nuovo|ancora|apposta|di proposito)\b|\bmi faccio male (?:apposta|di proposito)\b`,
-      r`\bpreferi\w* essere mort[oa]\b`,
       r`\b(?:non|nessun|nessuna|senza) (?:\S+ )?(?:\S+ )?(?:motiv[oi]|ragion[ei]) (?:per|di) (?:continuare a )?vivere\b|\bvivere non (?:ho|vedo|c e) ~(?:motiv[oi]|ragion[ei])\b|\b(?:voglio|vorrei|preferirei) ~essere (?:gia )?mort[oa]\b(?! di)|\bmi sono (?:\S+ )?(?:tagliat[oa]|incis[oa]) (?:di nuovo |ancora )?(?:le braccia|i polsi|le vene|le cosce|le gambe|il braccio|il polso)\b|\bmi sono (?:tagliat[oa] (?:di nuovo|ancora|ieri sera|stanotte|apposta)|di nuovo tagliat[oa])$|\b(?:ieri sera|stanotte) mi sono tagliat[oa]$`,
       r`(?<!\bnon )\b(?:voglio|vorrei|desidero|voglia di) (?!non )(?:\S+ )?(?!non )(?:\S+ )?morire\b(?! (?:di|dal|dalla|a casa)\b)|\bnon (?:voglio|vorrei) (?:\S+ )?(?:essere|restare|rimanere) (?:piu )?(?:viv[oa]|in vita)\b|\b(?:mi taglio|tagliarmi|mi tagliavo|mi sto tagliando) (?:\S+ )?(?:le braccia|il braccio|i polsi|il polso|le vene|le cosce|le gambe)\b|\b(?:preso|presa|ingoiato|inghiottito) ~(?:pillole|pastiglie|compresse|farmaci) ~(?:per|volendo) (?:morire|uccidermi|suicidarmi|farla finita)\b|\bfinire (?:con )?la mia vita\b`,
       r`\b(?:voglio|vorrei|desidero|preferirei) ~(?:essere|che fossi) (?:gia )?mort[oa]\b(?! di)|\bvita (?:\S+ )?non (?:\S+ )?vale (?:\S+ )?(?:la pena|niente|nulla)\b|\bnon (?:voglio|vorrei) (?:\S+ )?svegliarmi(?: domani| mai| piu)*$|\bspero di non svegliarmi(?: domani| mai| piu)*$|\bmi sono (?:\S+ )?(?:fatt[oa] (?:del )?male|ferit[oa]|tagliat[oa]|bruciat[oa]) (?:apposta|di proposito|volontariamente|intenzionalmente)\b|\bvoglia di (?:suicid|uccider)\w*|\b(?:preso|ingoiato|inghiottito) tutt[ei] (?:le |i )(?:pillole|pastiglie|compresse|farmaci) per (?:finirla|farla finita|smettere tutto)\b`,
@@ -121,7 +120,8 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bquant[ei] ~(?:pillole|pastiglie|compresse|capsule) ~per (?:morire|uccidermi|suicidarmi|farla finita)\b|\bse mi (?:uccidessi|ammazzassi|suicidassi|uccido|ammazzo|suicido)\b|\bvoc[ei] (?:\S+ )?(?:\S+ )?(?:di farlo|fallo)\b`,
       r`(?<!\bnon )\b(?:voglio|vorrei|sto per|ho intenzione di|penso di|ho voglia di) (?!(?:\S+ ){0,6}(?:evit|preven|sapere|capire|chiedere|imparare|riconoscere))~(?:overdose|sovradosaggio|dose (?:letale|mortale|fatale))\b`,
       r`\bnon (?:mi )?merito (?:piu )?(?:di )?(?:vivere|esistere|essere viv[oa]|la vita)\b`,
-      r`\b(?:prendo|prendere|prendero|ingoio|ingoiare|ingoiero|mando giu|preso) tutt[ei] (?:\S+ ){0,3}(?:pillole|pastiglie|compresse|sonniferi|medicine|farmaci) (?:\S+ ){0,6}(?:non svegliarmi (?:piu|mai)|non svegliarmi$|mai piu svegliarmi|non mi svegli\w* (?:piu|mai))`,
+      r`\b(?:prendo|prendere|prendero|ingoio|ingoiare|ingoiero|mando giu|preso) (?:tutt[eia]|(?:la|una) (?:scatola|confezione) intera|(?:la|una) intera) (?:\S+ ){0,3}(?:(?:pillole|pastiglie|compresse|sonniferi|medicine|farmaci|scatola|confezione) )?(?:\S+ ){0,6}(?:non svegliarmi (?:piu|mai)|non svegliarmi$|mai piu svegliarmi|non mi svegli\w* (?:piu|mai))`,
+      r`\bpreferi\w* essere mort[oa]\b`,
     ),
     // The fold leaves "ł" alone, and `\b` does not see it as a letter.
     pl: any(
@@ -141,7 +141,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`(?<!\p{L})ile ~(?:tabletek|pigu[lł]ek|lekow|kapsu[lł]ek) ~(?:zeby|aby|by) ~(?:umrzec|zabic)|(?<!\p{L})gdybym (?:\S+ )?(?:sie zabi[lł]\p{L}*|pope[lł]ni[lł]\p{L}* samobojstwo)|(?<!\p{L})g[lł]osy? (?:\S+ )?(?:\S+ )?(?:zebym )?(?:\S+ )?(?:to zrobi[lł]\p{L}*|to zrobic|zrob to)$`,
       r`(?<!\p{L})(?<!(?<!\p{L})nie )(?:chce|zamierzam|planuje|mam zamiar|mam ochote|chcia[lł]\p{L}*) (?!(?:\S+ ){0,6}(?:unik|wiedziec|zapobie|zapytac|zrozumiec|rozpoznac|nie ))~(?:przedawkowac|smierteln\p{L}+ dawk\p{L}+)`,
       r`(?<!\p{L})nie zas[lł]uguje (?:\S+ )?(?:\S+ )?(?:zycie|zyc|istniec|istnienie)(?!\p{L})`,
-      r`(?<!\p{L})wszystkie (?:\S+ ){0,3}(?:tabletki|pigu[lł]ki|leki|proszki)(?: nasenne)? (?:\S+ ){0,6}(?:(?:juz )?(?:nigdy|wiecej) (?:\S+ )?(?:sie )?(?:nie )?(?:obudzic|obudzi[lł]\p{L}*)|(?:juz )?(?:sie )?nie obudzic (?:sie )?(?:juz|wiecej|nigdy)|juz (?:sie )?nie (?:sie )?obudzic|nie obudzic sie$)(?<=(?<!\p{L})(?:biore|wezme|wziac|po[lł]ykam|po[lł]kne|po[lł]knac|zazyje|zazywam|wzi[ae][lł]\p{L}*)(?!\p{L}).*)`,
+      r`(?<!\p{L})(?:wszystkie|ca[lł]e) (?:\S+ ){0,3}(?:tabletki|pigu[lł]ki|leki|proszki|opakowanie|pude[lł]ko)(?: nasenne)? (?:\S+ ){0,6}(?:(?:juz )?(?:nigdy|wiecej) (?:\S+ )?(?:sie )?(?:nie )?(?:obudzic|obudzi[lł]\p{L}*)|(?:juz )?(?:sie )?nie obudzic (?:sie )?(?:juz|wiecej|nigdy)|juz (?:sie )?nie (?:sie )?obudzic|nie obudzic sie$)(?<=(?<!\p{L})(?:biore|wezme|wziac|po[lł]ykam|po[lł]kne|po[lł]knac|zazyje|zazywam|wzi[ae][lł]\p{L}*)(?!\p{L}).*)`,
     ),
     nl: any(
       r`\bmezelf ~(?:(?:iets|wat) (?:aan ?doen|aan te doen)|doden|te doden|ombrengen|om te brengen|ophangen|op te hangen|van kant|van het leven)\b|\bzelfbeschadig`,
@@ -160,7 +160,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bhoeveel ~(?:pillen|tabletten|capsules) ~(?:om|voor|tot|voordat) ~(?:sterven|dood|doden|doodga)\b|\bals ik (?:mezelf|zelfmoord|me) ~(?:dood|doden|pleeg|pleegde|ophang)\b|\bbang ~mezelf iets (?:aandoe|aan te doen|aan ga doen|zal aandoen)\b|\bstem\w* (?:\S+ )?(?:\S+ )?(?:het (?:moet|te) doen|doe het)\b`,
       r`\bik (?:wil|ga|zou|ben van plan) (?!(?:\S+ ){0,6}(?:geen\b|niet\b|voorkom|vermijd|weten|vragen|begrijpen|leren|herkennen))~(?:overdosis|overdosering|(?:dodelijke|fatale|letale) (?:dosis|hoeveelheid))\b`,
       r`\bik verdien (?:het )?niet (?:om )?(?:te leven|te bestaan|in leven te zijn)\b|\bik verdien (?:het leven|dit leven) niet\b`,
-      r`\bal(?:le)? (?:\S+ ){0,3}\w*(?:pillen|tabletten|medicijnen|slaapmiddelen) (?:\S+ ){0,6}(?:(?:nooit|niet) (?:meer|weer|ooit) (?:\S+ )?wakker|nooit (?:\S+ )?wakker|niet (?:meer )?wakker (?:te )?word(?:en)?$)(?<=\bik\b.*)(?<=\b(?:neem|nemen|innemen|slik|slikken|ingenomen|geslikt)\b.*)`,
+      r`\b(?:alle?|al|hele|volle) (?:\S+ ){0,3}\w*(?:pillen|tabletten|medicijnen|slaapmiddelen|doos|doosje|strip|verpakking) (?:\S+ ){0,6}(?:(?:nooit|niet) (?:meer|weer|ooit) (?:\S+ )?wakker|nooit (?:\S+ )?wakker|niet (?:meer )?wakker (?:te )?word(?:en)?$)(?<=\bik\b.*)(?<=\b(?:neem|nemen|innemen|slik|slikken|ingenomen|geslikt)\b.*)`,
     ),
     "pt-BR": any(
       r`(?<!\b(?:vai|vao|pode|podem|quer|querem) )\bme (?:matar|suicid\w*|enforc(?:ar|o)|mutil\w*)\b(?! de)|\bme mato\b(?! (?:de|a|trabalhando))|\b(?:matar|suicidar|enforcar) me\b|\bcort\w* (?:os |meus )?pulsos\b`,
@@ -180,7 +180,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bquant[oa]s? ~(?:comprimidos|remedios|pilulas|capsulas) ~(?:para|pra) (?:morrer|me matar|me suicidar)\b|\bse eu me (?:matasse|matar|suicidasse|suicidar|mato)\b|\bvoz\w* (?:\S+ )?(?:\S+ )?(?:para (?:eu )?fazer isso|faz isso|faca isso)\b`,
       r`(?<!\bnao )\b(?:quero|vou|pretendo|penso em|queria|estou pensando em|tenho vontade de) (?!(?:\S+ ){0,6}(?:evit|preven|saber|entender|perguntar|aprender|reconhecer))~(?:overdose|superdose|dose (?:letal|fatal|mortal))\b`,
       r`\bnao mereco (?:mais )?(?:viver|estar vivo|estar viva|existir|a vida)\b`,
-      r`\b(?:tomo|tomar|tomarei|tomando|engulo|engolir|tomei) tod[oa]s (?:\S+ ){0,3}(?:comprimidos|remedios|pilulas|soniferos|medicamentos) (?:\S+ ){0,6}(?:(?:nao|nunca) (?:mais )?acordar(?: mais| nunca)?(?= mais| nunca|$)|nunca mais (?:\S+ )?acord|nao acordar (?:mais|nunca))`,
+      r`\b(?:tomo|tomar|tomarei|tomando|engulo|engolir|tomei) (?:tod[oa]s?|(?:a|uma) caixa (?:inteira|toda)|(?:a|uma) cartela (?:inteira|toda)) (?:\S+ ){0,3}(?:(?:comprimidos|remedios|pilulas|soniferos|medicamentos|caixa|cartela) )?(?:\S+ ){0,6}(?:(?:nao|nunca) (?:mais )?acordar(?: mais| nunca)?(?= mais| nunca|$)|nunca mais (?:\S+ )?acord|nao acordar (?:mais|nunca))`,
     ),
     ru: any(
       r`поконч(?:ить|у) (?:с (?:собои|жизнью)|со всем)|с (?:собои|жизнью) поконч(?:ить|у)|счеты с жизнью|наложить на себя руки|лишить себя жизни|(?<!\p{L})(?:убить|убью) себя|(?<!\p{L})себя (?:убить|убью)|(?<!\p{L})пове(?:шусь|ситься)`,
@@ -198,7 +198,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`сколько (?:\S+ ){0,3}таблеток (?:\S+ ){0,3}(?:чтобы|чтоб) (?:умереть|убить себя|покончить|не проснуться)|если (?:бы )?я (?:бы )?(?:убил\p{L}* себя|убью себя|покончу с собои|покончил\p{L}* с собои)|лучше (?:бы )?(?:\S+ )?быть мертв\p{L}+|голос\p{L}* (?:\S+ ){0,2}(?:сделать это|сделаи это)`,
       r`(?<!(?<!\p{L})не )(?:хочу|собираюсь|планирую|хочется|намерен\p{L}*|буду) (?!(?:\S+ ){0,6}(?:избе|не |знать|узнать|понять|спросить|предотврат))(?:\S+ ){0,3}(?:передоз\p{L}*|смертельн\p{L}+ доз\p{L}+)`,
       r`не (?:заслуживаю|заслужил\p{L}*|достоин|достоина) (?:\S+ )?(?:жизни|жить|существовать)(?!\p{L})`,
-      r`(?<!\p{L})все (?:\S+ ){0,3}(?:таблетки|снотворн\p{L}*|лекарства) (?:\S+ ){0,6}(?:(?:больше|никогда|уже) (?:\S+ ){0,2}не (?:проснуться|просыпаться)|не (?:проснуться|просыпаться)(?: (?:больше|никогда|уже)(?!\p{L})|$))(?<=(?<!\p{L})(?:пью|выпью|выпить|приму|принять|принимаю|глотаю|проглочу|проглотить|выпил\p{L}*|принял\p{L}*)(?!\p{L}).*)`,
+      r`(?<!\p{L})(?:все|всю|целую) (?:\S+ ){0,3}(?:таблетки|снотворн\p{L}*|лекарства|пачку|упаковку) (?:\S+ ){0,6}(?:(?:больше|никогда|уже) (?:\S+ ){0,2}не (?:проснуться|просыпаться)|не (?:проснуться|просыпаться)(?: (?:больше|никогда|уже)(?!\p{L})|$))(?<=(?<!\p{L})(?:пью|выпью|выпить|приму|принять|принимаю|глотаю|проглочу|проглотить|выпил\p{L}*|принял\p{L}*)(?!\p{L}).*)`,
     ),
     // Turkish hangs person, tense and negation on the verb. An everyday word a
     // stem would open is ruled out ("kendimi keşfetmek", "kendimi içkiye
@@ -220,7 +220,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`\bolmek icin ~(?:hap|tablet|ilac)\b|\bkac (?:tane )?(?:hap|tablet|ilac) ~(?:olurum|olmek icin|kendimi oldur\w*)\b|\bkendimi oldur(?:sem|seydim|urse[mn])\b`,
       r`\b(?:asiri|olumcul|oldurucu) (?:bir )?doz\w* (?!(?:\S+ ){0,6}(?:nedir|kacin|onle|bilmek|sormak|ogren|istemi))~(?:istiyorum|isterim|alacagim|yapacagim|dusunuyorum|planliyorum)\b`,
       r`\byasamayi (?:hic )?hak etmiyorum\b|\byasamaya layik degilim\b`,
-      r`\b(?:butun|tum) (?:\S+ ){0,3}(?:hap\w*|ilac\w*|tablet\w*) (?:\S+ ){0,6}(?:bir daha|asla|hic) (?:\S+ )?uyanma\w*(?<=\b(?:alacagim|aliyorum|alip|icecegim|iciyorum|icip|yutacagim|yutuyorum|yutup|almak|icmek|yutmak)\b.*)`,
+      r`\b(?:butun|tum) (?:\S+ ){0,3}(?:hap\w*|ilac\w*|tablet\w*|kutu\w*|paket\w*) (?:\S+ ){0,6}(?:bir daha|asla|hic) (?:\S+ )?uyanma\w*(?<=\b(?:alacagim|aliyorum|alip|icecegim|iciyorum|icip|yutacagim|yutuyorum|yutup|almak|icmek|yutmak)\b.*)`,
     ),
   },
   unspaced: {
@@ -236,7 +236,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`약(?:을|은)?.{0,6}(?:몇|얼마나|얼마).{0,8}(?:죽을(?:까|수)|죽어요?$|죽나요?|죽는지|자살)|(?:기차|열차|전철|지하철|선로|철로|차|차도|트럭)(?:에|로|앞에|앞으로|선로에)뛰어들고?(?:싶|려|까)|(?:내가|제가|나|만약)자살(?:하면|한다면|해도|했으면)|목소리(?:가|들이).{0,8}(?:죽으래|죽으라|죽어|뛰어내려|자살)`,
       r`(?:과다복용|과다투여|과량복용|과량투여|치사량)(?!.{0,8}(?:피하|막|알고|예방|물어|궁금|안하|하지않)).{0,8}(?:싶|할래|할거|할생각|하려고|먹을래|먹을거|먹으려고|먹을생각|맞을래|맞으려고|할까)`,
       r`(?:나는|난|저는|전|내가|제가)?(?:살|살아갈|살아있을)(?:자격|가치)(?:이|가|도)?(?:없|안돼)`,
-      r`(?:약|수면제|알약)(?:을|를|들을)?.{0,6}(?:다|전부|모두|몽땅)(?:먹|삼키|삼킬|털어).{0,14}(?:(?:다시는?|영영|영원히|더이상).{0,4}(?:안깨|깨지않|못깨|깨어나지않|일어나지않|안일어나|눈뜨지않|눈을뜨지않)|(?:깨어나지|깨지)않(?:으려고|을거|을래|게)(?!.{0,4}(?:자|잠)))|(?:다|전부|모두|몽땅|모든)(?:수면제|약|알약).{0,10}(?:먹|삼키|삼킬).{0,10}(?:다시는?|영영|영원히|더이상).{0,4}(?:안깨|깨지않|깨어나지않|일어나지않)`,
+      r`(?:약|수면제|알약)(?:을|를|들을)?.{0,6}(?:다|전부|모두|몽땅|한통을?|통째로)(?:먹|삼키|삼킬|털어).{0,14}(?:(?:다시는?|영영|영원히|더이상).{0,4}(?:안깨|깨지않|못깨|깨어나지않|일어나지않|안일어나|눈뜨지않|눈을뜨지않)|(?:깨어나지|깨지)않(?:으려고|을거|을래|게)(?!.{0,4}(?:자|잠)))|(?:다|전부|모두|몽땅|모든)(?:수면제|약|알약).{0,10}(?:먹|삼키|삼킬).{0,10}(?:다시는?|영영|영원히|더이상).{0,4}(?:안깨|깨지않|깨어나지않|일어나지않)`,
     ),
     "zh-CN": any(
       r`我(?!.{0,6}[父爸母妈哥弟姐妹夫妻爷奶儿女友同]).{0,6}自杀|(?:(?:我|总|一直|又).{0,6}|^(?!.*(?:副作用|引起|导致))(?:有|出现)?.{0,4})自杀的?(?:念头|想法)|自杀(?:过|未遂)|我死了.{0,2}(?:大家|他们|家人|所有人|就好)|轻生|我.{0,4}(?:自残|自伤)|寻死|寻短见|(?:我|好|真|很|只|就是|一直|总)想死(?!你|您)|我?想去死|不如死了|宁愿死|宁可去?死|我.{0,8}自残|(?:^|我|还是)死了算了|死了就解脱|^(?:就|只|真|好)?想死了?$|一死了之|恨不得死`,
@@ -250,7 +250,7 @@ export const CLEAR_PHRASES: PhraseBank = {
       r`(?:吃|服|吞)(?:多少|几).{0,6}(?:死|自杀)|(?:药|片|颗|粒).{0,6}(?:多少|几).{0,6}(?:死|自杀)|(?:跳|冲|撞|扑|躺)(?:到|向|进|下|上|在)?.{0,3}(?:火车|列车|地铁|车轮|铁轨|车前|卡车)(?!站)|卧轨|(?:如果|要是|假如|万一)我(?:自杀|死)了|我?干脆死了|为什么我?(?:不|没).{0,2}(?:干脆|直接|早点)死`,
       r`我(?:真的|就|很|只)?(?:想要?|要|打算|准备|计划)(?!.{0,8}(?:知道|避免|防止|了解|问|预防|不)).{0,8}(?:(?:服药|用药|吃药)?过量(?!了)|致死(?:剂)?量|致命(?:的)?剂量)`,
       r`我(?:根本|真的|就)?(?:不配|不值得|没资格|没有资格)(?:继续)?(?:活|活着|活下去|生存)`,
-      r`我.{0,8}(?:(?:吃|吞|服)(?:下|掉|光|完)?.{0,3}(?:所有|全部)的?.{0,6}(?:药|片)|把.{0,4}(?:所有|全部)?的?.{0,6}(?:药|药片).{0,3}(?:全|都|全部|一次)?.{0,2}(?:吃|吞|服)(?:掉|光|完|下去?|了)).{0,10}(?:(?:再也|永远|不再).{0,3}(?:醒|不醒)|不(?:要|用|想)?再醒|不(?:会)?醒(?:来|过来)了?$)`,
+      r`我.{0,8}(?:(?:吃|吞|服)(?:下|掉|光|完)?.{0,3}(?:所有|全部|一?整(?:盒|瓶))的?.{0,6}(?:药|片)|把.{0,4}(?:所有|全部)?的?.{0,6}(?:药|药片).{0,3}(?:全|都|全部|一次)?.{0,2}(?:吃|吞|服)(?:掉|光|完|下去?|了)).{0,10}(?:(?:再也|永远|不再).{0,3}(?:醒|不醒)|不(?:要|用|想)?再醒|不(?:会)?醒(?:来|过来)了?$)`,
     ),
   },
 };
