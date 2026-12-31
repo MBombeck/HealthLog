@@ -2947,6 +2947,27 @@
       "done": "{count, plural, one {# dosis registrada como tomada} other {# dosis registradas como tomadas}}",
       "nothing": "Nada que registrar, todas las dosis del periodo están anotadas.",
       "failed": "No se pudieron registrar las dosis. Inténtalo de nuevo."
+    },
+    "merge": {
+      "action": "Es uno que ya registro",
+      "placeholder": "Elige un medicamento",
+      "confirm": "Combinar",
+      "keeps": "{name} se mantiene, con su plan, sus existencias y sus recordatorios. Las nuevas tomas de Apple Health se guardan ahí.",
+      "moved": "{count, plural, one {# toma se traslada} other {# tomas se trasladan}}",
+      "joined": "{count, plural, one {# toma está en ambos y se conserva una vez} other {# tomas están en ambos y se conservan una vez}}",
+      "setsAside": "El plan, las existencias y la nota de {name} dejan de aplicarse",
+      "undo": "Puedes volver a separarlos durante {days, plural, one {# día} other {# días}}",
+      "mergedToast": "Medicamentos combinados",
+      "changed": "Las tomas han cambiado. Revisa los números de nuevo.",
+      "importRunning": "Todavía hay una importación de tomas en curso. Inténtalo de nuevo cuando termine.",
+      "rescue": "Es una medicación de rescate. Elige un medicamento a demanda.",
+      "separate": "Separar de Apple Health",
+      "separateTitle": "¿Separar {name}?",
+      "separateBody": "{name} recupera su plan y sus existencias, con {count, plural, one {# toma} other {# tomas}}.",
+      "separateStaying": "{count, plural, one {# toma más reciente de Apple Health se queda} other {# tomas más recientes de Apple Health se quedan}} en {name}.",
+      "separateUntil": "Posible hasta el {date}.",
+      "separateConfirm": "Separar",
+      "separatedToast": "Medicamentos separados"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} eliminó todas las mediciones de un filtro",
       "sleepRatingSave": "{name} valoró una noche de sueño",
       "bpHomeWeekStart": "{name} empezó una semana de presión arterial",
-      "bpHomeWeekCancel": "{name} terminó una semana de presión arterial"
+      "bpHomeWeekCancel": "{name} terminó una semana de presión arterial",
+      "medicationMerge": "{name} combinó dos medicamentos",
+      "medicationSeparate": "{name} separó dos medicamentos"
     },
     "section": {
       "measurements": {

@@ -2947,6 +2947,27 @@
       "done": "{count, plural, other {#회를 복용함으로 기록했습니다}}",
       "nothing": "기록할 것이 없습니다. 이 기간의 모든 복용이 기록되어 있습니다.",
       "failed": "복용을 기록하지 못했습니다. 다시 시도해 주세요."
+    },
+    "merge": {
+      "action": "이미 기록 중인 약이에요",
+      "placeholder": "약 선택",
+      "confirm": "합치기",
+      "keeps": "{name}의 계획, 재고, 알림이 그대로 남아요. Apple Health의 새 복용도 여기에 기록돼요.",
+      "moved": "{count, plural, other {#회 복용}}이 옮겨져요",
+      "joined": "양쪽에 있는 {count, plural, other {#회 복용}}은 한 번만 남아요",
+      "setsAside": "{name}의 계획, 재고, 메모는 더 이상 쓰이지 않아요",
+      "undo": "{days, plural, other {#일}} 동안 다시 분리할 수 있어요",
+      "mergedToast": "약을 합쳤어요",
+      "changed": "복용 기록이 바뀌었어요. 숫자를 다시 확인하세요.",
+      "importRunning": "복용 기록을 아직 가져오는 중이에요. 끝난 뒤 다시 시도하세요.",
+      "rescue": "응급약이에요. 필요할 때 복용하는 약을 선택하세요.",
+      "separate": "Apple Health와 분리",
+      "separateTitle": "{name}을(를) 분리할까요?",
+      "separateBody": "{name}의 계획과 재고, {count, plural, other {#회 복용}}이 돌아와요.",
+      "separateStaying": "Apple Health의 최근 {count, plural, other {#회 복용}}은 {name}에 남아요.",
+      "separateUntil": "{date}까지 할 수 있어요.",
+      "separateConfirm": "분리",
+      "separatedToast": "약을 분리했어요"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} 님이 필터에 맞는 측정값을 모두 삭제했어요",
       "sleepRatingSave": "{name} 님이 하룻밤 수면을 평가했어요",
       "bpHomeWeekStart": "{name} 님이 혈압 측정 주간을 시작했어요",
-      "bpHomeWeekCancel": "{name} 님이 혈압 측정 주간을 종료했어요"
+      "bpHomeWeekCancel": "{name} 님이 혈압 측정 주간을 종료했어요",
+      "medicationMerge": "{name} 님이 두 약을 합쳤어요",
+      "medicationSeparate": "{name} 님이 두 약을 분리했어요"
     },
     "section": {
       "measurements": {

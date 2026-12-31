@@ -2947,6 +2947,27 @@
       "done": "{count, plural, other {已将#次补记为已服}}",
       "nothing": "无需补记，这段时间内的服药都已记录。",
       "failed": "无法补记服药，请重试。"
+    },
+    "merge": {
+      "action": "这是我已在记录的药物",
+      "placeholder": "选择药物",
+      "confirm": "合并",
+      "keeps": "保留{name}及其方案、库存和提醒。Apple Health 的新服药记录会存到这里。",
+      "moved": "{count, plural, other {#条服药记录}}将移入",
+      "joined": "两边都有的{count, plural, other {#条服药记录}}只保留一次",
+      "setsAside": "{name}的方案、库存和备注不再生效",
+      "undo": "{days, plural, other {#天}}内可以重新分开",
+      "mergedToast": "药物已合并",
+      "changed": "服药记录已变化，请重新核对数字。",
+      "importRunning": "服药记录仍在导入中，请在完成后重试。",
+      "rescue": "这是应急用药。请选择按需用药。",
+      "separate": "与 Apple Health 分开",
+      "separateTitle": "分开{name}？",
+      "separateBody": "{name}将恢复其方案和库存，以及{count, plural, other {#条服药记录}}。",
+      "separateStaying": "来自 Apple Health 的{count, plural, other {#条较新的服药记录}}会留在{name}。",
+      "separateUntil": "{date}前可操作。",
+      "separateConfirm": "分开",
+      "separatedToast": "药物已分开"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} 删除了与筛选条件匹配的所有读数",
       "sleepRatingSave": "{name} 评价了一晚的睡眠",
       "bpHomeWeekStart": "{name} 开始了血压测量周",
-      "bpHomeWeekCancel": "{name} 结束了血压测量周"
+      "bpHomeWeekCancel": "{name} 结束了血压测量周",
+      "medicationMerge": "{name} 合并了两种药物",
+      "medicationSeparate": "{name} 将两种药物重新分开"
     },
     "section": {
       "measurements": {

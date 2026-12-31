@@ -2947,6 +2947,27 @@
       "done": "{count, plural, one {# dose logged as taken} other {# doses logged as taken}}",
       "nothing": "Nothing to log, the doses of these days are already recorded.",
       "failed": "The doses could not be logged. Please try again."
+    },
+    "merge": {
+      "action": "Same as one I already track",
+      "placeholder": "Choose a medication",
+      "confirm": "Merge",
+      "keeps": "{name} stays, with its plan, supply and reminders. New intakes from Apple Health go there.",
+      "moved": "{count, plural, one {# intake moves over} other {# intakes move over}}",
+      "joined": "{count, plural, one {# intake is on both and is kept once} other {# intakes are on both and are kept once}}",
+      "setsAside": "The plan, supply and note of {name} no longer apply",
+      "undo": "You can separate them again for {days, plural, one {# day} other {# days}}",
+      "mergedToast": "Medications merged",
+      "changed": "The intakes have changed. Check the numbers again.",
+      "importRunning": "An intake import is still running. Try again when it is done.",
+      "rescue": "This is a rescue medication. Choose one you take as needed.",
+      "separate": "Separate from Apple Health",
+      "separateTitle": "Separate {name}?",
+      "separateBody": "{name} gets its plan and supply back, with {count, plural, one {# intake} other {# intakes}}.",
+      "separateStaying": "{count, plural, one {# newer intake} other {# newer intakes}} from Apple Health will stay with {name}.",
+      "separateUntil": "Possible until {date}.",
+      "separateConfirm": "Separate",
+      "separatedToast": "Medications separated"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} removed every reading that matched a filter",
       "sleepRatingSave": "{name} rated a night's sleep",
       "bpHomeWeekStart": "{name} started a blood pressure week",
-      "bpHomeWeekCancel": "{name} ended a blood pressure week"
+      "bpHomeWeekCancel": "{name} ended a blood pressure week",
+      "medicationMerge": "{name} merged two medications",
+      "medicationSeparate": "{name} separated two medications"
     },
     "section": {
       "measurements": {

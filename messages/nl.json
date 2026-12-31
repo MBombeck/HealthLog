@@ -2947,6 +2947,27 @@
       "done": "{count, plural, one {# dosis als ingenomen ingevoerd} other {# doses als ingenomen ingevoerd}}",
       "nothing": "Niets in te voeren, alle doses in de periode zijn vastgelegd.",
       "failed": "De doses konden niet worden ingevoerd. Probeer het opnieuw."
+    },
+    "merge": {
+      "action": "Is er een die ik al bijhoud",
+      "placeholder": "Kies een medicijn",
+      "confirm": "Samenvoegen",
+      "keeps": "{name} blijft, met plan, voorraad en herinneringen. Nieuwe innames uit Apple Health komen daar terecht.",
+      "moved": "{count, plural, one {# inname verhuist} other {# innames verhuizen}}",
+      "joined": "{count, plural, one {# inname staat bij beide en blijft één keer} other {# innames staan bij beide en blijven één keer}}",
+      "setsAside": "Plan, voorraad en notitie van {name} gelden niet meer",
+      "undo": "Je kunt ze nog {days, plural, one {# dag} other {# dagen}} weer scheiden",
+      "mergedToast": "Medicijnen samengevoegd",
+      "changed": "De innames zijn veranderd. Controleer de aantallen opnieuw.",
+      "importRunning": "Er loopt nog een import van innames. Probeer het opnieuw als die klaar is.",
+      "rescue": "Dit is noodmedicatie. Kies een medicijn dat je zo nodig inneemt.",
+      "separate": "Scheiden van Apple Health",
+      "separateTitle": "{name} scheiden?",
+      "separateBody": "{name} krijgt plan en voorraad terug, met {count, plural, one {# inname} other {# innames}}.",
+      "separateStaying": "{count, plural, one {# nieuwere inname uit Apple Health blijft} other {# nieuwere innames uit Apple Health blijven}} bij {name}.",
+      "separateUntil": "Mogelijk tot {date}.",
+      "separateConfirm": "Scheiden",
+      "separatedToast": "Medicijnen gescheiden"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} heeft alle metingen van een filter verwijderd",
       "sleepRatingSave": "{name} heeft een nacht beoordeeld",
       "bpHomeWeekStart": "{name} heeft een bloeddrukweek gestart",
-      "bpHomeWeekCancel": "{name} heeft een bloeddrukweek beëindigd"
+      "bpHomeWeekCancel": "{name} heeft een bloeddrukweek beëindigd",
+      "medicationMerge": "{name} heeft twee medicijnen samengevoegd",
+      "medicationSeparate": "{name} heeft twee medicijnen gescheiden"
     },
     "section": {
       "measurements": {

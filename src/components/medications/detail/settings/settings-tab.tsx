@@ -54,6 +54,7 @@ import {
   CoursesRow,
   GuardianCoursesSection,
 } from "@/components/medications/sections/courses-section";
+import { MedicationMergeRows } from "@/components/medications/merge/medication-merge-rows";
 import { CompositionRow } from "@/components/medications/sections/composition-section";
 import type { MedicationDetailSnapshot } from "@/components/medications/detail/medication-detail-tabs";
 import { useJoinTimes } from "@/components/medications/medication-detail-summary";
@@ -196,6 +197,12 @@ export function MedicationSettingsTab({
                 title={t("medications.detail.settingsTab.rows.medication")}
                 trailing={rowValue(nameValue)}
                 onSelect={onEdit}
+              />
+            )}
+            {schedulePlan && (
+              <MedicationMergeRows
+                medication={medication}
+                className={OPEN_ROW}
               />
             )}
             {schedulePlan && schedules.length > 0 && (

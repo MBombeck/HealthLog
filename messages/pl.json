@@ -2947,6 +2947,27 @@
       "done": "{count, plural, one {# dawka zapisana jako przyjęta} few {# dawki zapisane jako przyjęte} many {# dawek zapisanych jako przyjęte} other {# dawki zapisanej jako przyjęte}}",
       "nothing": "Nie ma czego uzupełniać, wszystkie dawki z okresu są zapisane.",
       "failed": "Nie udało się zapisać dawek. Spróbuj ponownie."
+    },
+    "merge": {
+      "action": "To lek, który już zapisuję",
+      "placeholder": "Wybierz lek",
+      "confirm": "Połącz",
+      "keeps": "{name} zostaje, z planem, zapasem i przypomnieniami. Nowe przyjęcia z Apple Health trafiają tam.",
+      "moved": "Przenoszone: {count, plural, one {# przyjęcie} few {# przyjęcia} many {# przyjęć} other {# przyjęcia}}",
+      "joined": "Po obu stronach, zostaje raz: {count, plural, one {# przyjęcie} few {# przyjęcia} many {# przyjęć} other {# przyjęcia}}",
+      "setsAside": "Plan, zapas i notatka leku {name} przestają obowiązywać",
+      "undo": "Możesz je znów rozdzielić przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "mergedToast": "Leki połączone",
+      "changed": "Przyjęcia się zmieniły. Sprawdź liczby jeszcze raz.",
+      "importRunning": "Trwa jeszcze import przyjęć. Spróbuj ponownie, gdy się zakończy.",
+      "rescue": "To lek ratunkowy. Wybierz lek przyjmowany w razie potrzeby.",
+      "separate": "Oddziel od Apple Health",
+      "separateTitle": "Oddzielić {name}?",
+      "separateBody": "{name} odzyska plan i zapas oraz {count, plural, one {# przyjęcie} few {# przyjęcia} many {# przyjęć} other {# przyjęcia}}.",
+      "separateStaying": "Nowsze z Apple Health, zostają w {name}: {count, plural, one {# przyjęcie} few {# przyjęcia} many {# przyjęć} other {# przyjęcia}}.",
+      "separateUntil": "Możliwe do {date}.",
+      "separateConfirm": "Oddziel",
+      "separatedToast": "Leki rozdzielone"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} usunął wszystkie pomiary pasujące do filtra",
       "sleepRatingSave": "{name} ocenił noc snu",
       "bpHomeWeekStart": "{name} rozpoczął tydzień pomiarów ciśnienia",
-      "bpHomeWeekCancel": "{name} zakończył tydzień pomiarów ciśnienia"
+      "bpHomeWeekCancel": "{name} zakończył tydzień pomiarów ciśnienia",
+      "medicationMerge": "{name} połączył dwa leki",
+      "medicationSeparate": "{name} rozdzielił dwa leki"
     },
     "section": {
       "measurements": {

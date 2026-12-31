@@ -2947,6 +2947,27 @@
       "done": "{count, plural, one {# dose enregistrée comme prise} other {# doses enregistrées comme prises}}",
       "nothing": "Rien à rattraper, toutes les doses de la période sont enregistrées.",
       "failed": "Impossible d’enregistrer les doses. Réessayez."
+    },
+    "merge": {
+      "action": "Identique à un médicament déjà suivi",
+      "placeholder": "Choisir un médicament",
+      "confirm": "Fusionner",
+      "keeps": "{name} reste, avec son plan, son stock et ses rappels. Les nouvelles prises d’Apple Health y sont ajoutées.",
+      "moved": "{count, plural, one {# prise est transférée} other {# prises sont transférées}}",
+      "joined": "{count, plural, one {# prise figure des deux côtés et n’est gardée qu’une fois} other {# prises figurent des deux côtés et ne sont gardées qu’une fois}}",
+      "setsAside": "Le plan, le stock et la note de {name} ne s’appliquent plus",
+      "undo": "Vous pouvez les séparer à nouveau pendant {days, plural, one {# jour} other {# jours}}",
+      "mergedToast": "Médicaments fusionnés",
+      "changed": "Les prises ont changé. Vérifiez à nouveau les chiffres.",
+      "importRunning": "Une importation de prises est en cours. Réessayez quand elle sera terminée.",
+      "rescue": "C’est un traitement de secours. Choisissez un médicament au besoin.",
+      "separate": "Séparer d’Apple Health",
+      "separateTitle": "Séparer {name} ?",
+      "separateBody": "{name} retrouve son plan et son stock, avec {count, plural, one {# prise} other {# prises}}.",
+      "separateStaying": "{count, plural, one {# prise plus récente d’Apple Health reste} other {# prises plus récentes d’Apple Health restent}} dans {name}.",
+      "separateUntil": "Possible jusqu’au {date}.",
+      "separateConfirm": "Séparer",
+      "separatedToast": "Médicaments séparés"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} a supprimé toutes les mesures d'un filtre",
       "sleepRatingSave": "{name} a noté une nuit de sommeil",
       "bpHomeWeekStart": "{name} a commencé une semaine de tension",
-      "bpHomeWeekCancel": "{name} a terminé une semaine de tension"
+      "bpHomeWeekCancel": "{name} a terminé une semaine de tension",
+      "medicationMerge": "{name} a fusionné deux médicaments",
+      "medicationSeparate": "{name} a séparé deux médicaments"
     },
     "section": {
       "measurements": {

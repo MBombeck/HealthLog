@@ -2947,6 +2947,27 @@
       "done": "{count, plural, one {# доза отмечена как принято} few {# дозы отмечены как принято} many {# доз отмечено как принято} other {# дозы отмечено как принято}}",
       "nothing": "Добавлять нечего, все дозы за период уже записаны.",
       "failed": "Не удалось записать дозы. Попробуйте ещё раз."
+    },
+    "merge": {
+      "action": "Это лекарство я уже веду",
+      "placeholder": "Выберите лекарство",
+      "confirm": "Объединить",
+      "keeps": "{name} остаётся, с планом, запасом и напоминаниями. Новые приёмы из Apple Health попадают туда.",
+      "moved": "Переносится: {count, plural, one {# приём} few {# приёма} many {# приёмов} other {# приёма}}",
+      "joined": "Есть у обоих, остаётся один раз: {count, plural, one {# приём} few {# приёма} many {# приёмов} other {# приёма}}",
+      "setsAside": "План, запас и заметка {name} больше не действуют",
+      "undo": "Их можно снова разделить в течение {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}",
+      "mergedToast": "Лекарства объединены",
+      "changed": "Приёмы изменились. Проверьте числа ещё раз.",
+      "importRunning": "Импорт приёмов ещё идёт. Повторите, когда он закончится.",
+      "rescue": "Это препарат для купирования приступа. Выберите лекарство по потребности.",
+      "separate": "Отделить от Apple Health",
+      "separateTitle": "Отделить {name}?",
+      "separateBody": "{name}: возвращаются план, запас и {count, plural, one {# приём} few {# приёма} many {# приёмов} other {# приёма}}.",
+      "separateStaying": "Более новые из Apple Health, остаются у {name}: {count, plural, one {# приём} few {# приёма} many {# приёмов} other {# приёма}}.",
+      "separateUntil": "Возможно до {date}.",
+      "separateConfirm": "Отделить",
+      "separatedToast": "Лекарства разделены"
     }
   },
   "charts": {
@@ -13777,7 +13798,9 @@
       "measurementDeleteMatching": "{name} убрал(а) все измерения по фильтру",
       "sleepRatingSave": "{name} оценил(а) ночь сна",
       "bpHomeWeekStart": "{name} начал(а) неделю измерения АД",
-      "bpHomeWeekCancel": "{name} завершил(а) неделю измерения АД"
+      "bpHomeWeekCancel": "{name} завершил(а) неделю измерения АД",
+      "medicationMerge": "{name} объединил(а) два лекарства",
+      "medicationSeparate": "{name} разделил(а) два лекарства"
     },
     "section": {
       "measurements": {
