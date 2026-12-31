@@ -24,6 +24,7 @@ import {
   loadDoseLedgers,
 } from "@/lib/medications/dose-state/ledger";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { mixesRollingPlans } from "@/lib/medications/scheduling/rolling-plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -140,18 +141,52 @@ export function dosesOfWindowWhere(
  * window's own rows: without it the first dose due inside the window is not
  * known. The ledger takes a row before the window for an anchor and counts it
  * nowhere. No read without such a plan.
+ *
+ * Beside another plan the last take is as a rule a dose of that one, and which
+ * plan a take is of depends on those before it: every earlier answer is read.
  */
 export async function readRollingAnchors(
   userId: string,
   medications: ReadonlyArray<{
     id: string;
     schedules: ReadonlyArray<{ rollingIntervalDays?: number | null }>;
+    scheduleRevisions?: Parameters<
+      typeof mixesRollingPlans
+    >[0]["scheduleRevisions"];
   }>,
   before: Date,
 ): Promise<ComplianceEvent[]> {
-  const ids = medications
-    .filter((m) => m.schedules.some((s) => s.rollingIntervalDays))
-    .map((m) => m.id);
+  const [mixed, alone] = [true, false].map((mixes) =>
+    medications
+      .filter(
+        (m) =>
+          mixesRollingPlans(m) === mixes &&
+          (mixes || m.schedules.some((s) => s.rollingIntervalDays)),
+      )
+      .map((m) => m.id),
+  );
+  const answers =
+    mixed!.length === 0
+      ? []
+      : await prisma.medicationIntakeEvent.findMany({
+          where: {
+            userId,
+            medicationId: { in: mixed },
+            deletedAt: null,
+            scheduledFor: { lt: before },
+            OR: [{ takenAt: { lt: before } }, { takenAt: null, skipped: true }],
+          },
+          orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
+          select: COMPLIANCE_EVENT_SELECT,
+        });
+  return [...answers, ...(await lastTakes(userId, alone!, before))];
+}
+
+async function lastTakes(
+  userId: string,
+  ids: string[],
+  before: Date,
+): Promise<ComplianceEvent[]> {
   if (ids.length === 0) return [];
   const rows = await prisma.medicationIntakeEvent.groupBy({
     by: ["medicationId"],

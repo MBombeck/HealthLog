@@ -29,6 +29,9 @@ const { bindNamedTake } =
   await import("@/lib/medications/scheduling/named-slot");
 const { readTodayIntakes } = await import("@/lib/medications/intake-today");
 const { reminderSlotDose } = await import("@/lib/medications/rolling-takes");
+const { collectDoctorReportData } = await import("@/lib/doctor-report-data");
+const { selectionFromLeaves } =
+  await import("@/lib/report-selection/selection");
 const { runIntakeAutoTakePass } = await import("@/lib/jobs/intake-auto-take");
 
 const TZ = "Europe/Berlin";
@@ -214,6 +217,24 @@ describe("a weekly plan beside a daily one", () => {
     expect(await slotOf(6)).toEqual(at(7, "21:00"));
     // The evening's dose is taken: this is the weekly one, early.
     expect(await slotOf(7)).toBeNull();
+  });
+
+  it("counts as missed in a report that begins after its last take", async () => {
+    const { userId, id } = await medicationWith(plans, [
+      weekly,
+      { slot: at(8, "09:00"), taken: at(8, "09:00") },
+      ...evenings(1, 27),
+    ]);
+    const now = at(28, "12:00");
+    vi.setSystemTime(now);
+    for (const days of [14, 20, 28]) {
+      const report = await collectDoctorReportData(
+        userId,
+        { start: new Date(+now - days * 24 * 60 * 60 * 1000), end: now, days },
+        selectionFromLeaves(["MEDICATION_LIST", "MEDICATION_COMPLIANCE"]),
+      );
+      expect(report.compliance[id]).toMatchObject({ missed: 1 });
+    }
   });
 
   it("stays open after a pause it came due in", async () => {
