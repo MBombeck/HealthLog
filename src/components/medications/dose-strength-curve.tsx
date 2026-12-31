@@ -62,6 +62,7 @@ import {
   dayAnchor,
   useChartDayLinks,
 } from "@/components/day/chart-day-links";
+import { doseHistory } from "@/lib/medications/dose-on-day";
 import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
@@ -158,15 +159,13 @@ export function DoseStrengthCurve({
   );
   const animationsEnabled = !prefersReducedMotion();
 
-  // The latest logged dose — surfaced in the single-row / empty states so
-  // the user always sees their current strength even without a curve.
-  const latest = useMemo(() => {
-    if (doseChanges.length === 0) return null;
-    const sorted = [...doseChanges].sort(
-      (a, b) => Date.parse(a.effectiveFrom) - Date.parse(b.effectiveFrom),
-    );
-    return sorted[sorted.length - 1];
-  }, [doseChanges]);
+  // The dose in effect today, for the state without a curve. A step planned
+  // ahead is not the current dose.
+  const timeZone = useDisplayTimezone();
+  const latest = useMemo(
+    () => doseHistory(doseChanges, timeZone).at(now),
+    [doseChanges, now, timeZone],
+  );
 
   const hasCurve = points.length >= 2;
 
@@ -190,12 +189,11 @@ export function DoseStrengthCurve({
     return [0, 0.33, 0.66, 1].map((f) => Math.round(first + span * f));
   }, [chartData]);
 
-  const unit = latest?.doseUnit ?? "mg";
+  const unit = points.at(-1)?.unit ?? "mg";
 
   // v1.42 — each dose change opens the day it took effect, through the doors
   // every day-linked chart has. The point carried forward to today is not a
   // change and opens nothing.
-  const timeZone = useDisplayTimezone();
   // A change dated by its day alone is that day in every zone.
   const dayOf = (ms: number) => statedOrInstantDayKey(new Date(ms), timeZone);
   const changeCount = Math.min(

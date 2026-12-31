@@ -44,6 +44,7 @@ import {
   daysBetweenDateKeys,
   userDayKey,
 } from "@/lib/tz/format";
+import { doseHistory as doseHistoryOf } from "@/lib/medications/dose-on-day";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
 /**
@@ -306,7 +307,8 @@ export async function buildGlp1SnapshotBlock(
     // fallbacks.
     const displaySafe = sanitizeForPrompt(display, 80);
     const genericSafe = sanitizeForPrompt(generic, 80);
-    const latestChange = med.doseChanges[med.doseChanges.length - 1] ?? null;
+    // The step in effect today; one planned ahead is not the current dose.
+    const latestChange = doseHistoryOf(med.doseChanges, tz).at(now);
 
     // A dose change is an entry like any other: one made before the limit
     // is left out with its note. The dose in force stays as `currentDose`.

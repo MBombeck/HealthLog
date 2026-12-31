@@ -24,6 +24,7 @@ import { checkupsPart } from "@/lib/day/checkups-part";
 import { labsPart } from "@/lib/day/labs-part";
 import { openText } from "@/lib/day/open-text";
 import { seizuresPart } from "@/lib/day/seizures-part";
+import { doseHistory, doseStepText } from "@/lib/medications/dose-on-day";
 import { namedDose } from "@/lib/medications/dose-units";
 import type {
   DayEvent,
@@ -45,6 +46,7 @@ import {
   dateOnlyKey,
   dateOnlyWindow,
   dayKeyAsUtcMidnight,
+  statedOrInstantDayKey,
 } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { visitPath } from "@/lib/encounters/visit-links";
@@ -127,95 +129,85 @@ function dateKeyOrNull(value: Date | null): string | null {
 async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
   const { userId, day } = frame;
   const dayDate = dayKeyAsUtcMidnight(day);
-  const [meds, courses, pauses, intakes, doseChanges, dosesInEffect] =
-    await Promise.all([
-      prisma.medication.findMany({
-        where: {
-          userId,
-          asNeeded: false,
-          oneShot: false,
-          // Without a start date, the day the medication was entered stands in.
-          OR: [
-            { startsOn: { lte: dayDate } },
-            { startsOn: null, createdAt: { lt: frame.dayEnd } },
-          ],
-          AND: [{ OR: [{ endsOn: null }, { endsOn: { gte: dayDate } }] }],
-        },
-        select: {
-          id: true,
-          name: true,
-          dose: true,
-          active: true,
-          startsOn: true,
-          endsOn: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
-      prisma.medicationCourse.findMany({
-        where: {
-          userId,
-          startsOn: { lte: dayDate },
-          OR: [{ endsOn: null }, { endsOn: { gte: dayDate } }],
-        },
-        select: {
-          id: true,
-          medicationId: true,
-          startsOn: true,
-          endsOn: true,
-          medication: { select: { name: true } },
-        },
-      }),
-      prisma.medicationPauseEra.findMany({
-        where: {
-          userId,
-          pausedAt: { lt: frame.dayEnd },
-          OR: [{ resumedAt: null }, { resumedAt: { gte: frame.dayStart } }],
-        },
-        select: {
-          id: true,
-          medicationId: true,
-          pausedAt: true,
-          resumedAt: true,
-          medication: { select: { name: true, endsOn: true, endedAt: true } },
-        },
-      }),
-      readTakenIntakeEvents(userId, [
-        { from: frame.dayStart, to: frame.dayEnd },
-      ]),
-      prisma.medicationDoseChange.findMany({
-        where: {
-          medication: { userId },
-          effectiveFrom: { gte: frame.dayStart, lt: frame.dayEnd },
-        },
-        select: {
-          id: true,
-          medicationId: true,
-          effectiveFrom: true,
-          doseValue: true,
-          doseUnit: true,
-          note: true,
-          noteEncrypted: true,
-          medication: { select: { name: true } },
-        },
-      }),
-      // Each medication's dose that day: its last change on or before it.
-      prisma.medicationDoseChange.findMany({
-        where: { medication: { userId }, effectiveFrom: { lt: frame.dayEnd } },
-        select: {
-          medicationId: true,
-          doseValue: true,
-          doseUnit: true,
-        },
-        orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
-        distinct: ["medicationId"],
-      }),
-    ]);
+  const [meds, courses, pauses, intakes, doseChanges] = await Promise.all([
+    prisma.medication.findMany({
+      where: {
+        userId,
+        asNeeded: false,
+        oneShot: false,
+        // Without a start date, the day the medication was entered stands in.
+        OR: [
+          { startsOn: { lte: dayDate } },
+          { startsOn: null, createdAt: { lt: frame.dayEnd } },
+        ],
+        AND: [{ OR: [{ endsOn: null }, { endsOn: { gte: dayDate } }] }],
+      },
+      select: {
+        id: true,
+        name: true,
+        dose: true,
+        active: true,
+        startsOn: true,
+        endsOn: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    }),
+    prisma.medicationCourse.findMany({
+      where: {
+        userId,
+        startsOn: { lte: dayDate },
+        OR: [{ endsOn: null }, { endsOn: { gte: dayDate } }],
+      },
+      select: {
+        id: true,
+        medicationId: true,
+        startsOn: true,
+        endsOn: true,
+        medication: { select: { name: true } },
+      },
+    }),
+    prisma.medicationPauseEra.findMany({
+      where: {
+        userId,
+        pausedAt: { lt: frame.dayEnd },
+        OR: [{ resumedAt: null }, { resumedAt: { gte: frame.dayStart } }],
+      },
+      select: {
+        id: true,
+        medicationId: true,
+        pausedAt: true,
+        resumedAt: true,
+        medication: { select: { name: true, endsOn: true, endedAt: true } },
+      },
+    }),
+    readTakenIntakeEvents(
+      userId,
+      [{ from: frame.dayStart, to: frame.dayEnd }],
+      frame.tz,
+    ),
+    prisma.medicationDoseChange.findMany({
+      where: { medication: { userId } },
+      select: {
+        id: true,
+        medicationId: true,
+        effectiveFrom: true,
+        doseValue: true,
+        doseUnit: true,
+        note: true,
+        noteEncrypted: true,
+        medication: { select: { name: true } },
+      },
+      orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
+    }),
+  ]);
 
   const out: SectionPart = { running: [], events: [] };
-  const doseThatDay = new Map(
-    dosesInEffect.map((d) => [d.medicationId, `${d.doseValue} ${d.doseUnit}`]),
-  );
+  const steps = Map.groupBy(doseChanges, (d) => d.medicationId);
+  const doseThatDay = (medicationId: string, own?: string) =>
+    namedDose(
+      doseHistory(steps.get(medicationId) ?? [], frame.tz).textOn(day, own),
+    );
   // One running entry per medication. The medication, its course and its
   // pause are three rows in three tables, and listed one by one they read
   // as three medications ("Mounjaro 7.5 mg" above "Mounjaro"). The entry is
@@ -256,7 +248,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: med.id,
         title: med.name,
-        sub: namedDose(doseThatDay.get(med.id) ?? med.dose),
+        sub: doseThatDay(med.id, med.dose),
         since,
         until,
         href,
@@ -270,7 +262,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: namedDose(med.dose),
+          meta: doseThatDay(med.id, med.dose),
           href,
         }),
       );
@@ -283,7 +275,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: namedDose(med.dose),
+          meta: doseThatDay(med.id, med.dose),
           href,
         }),
       );
@@ -300,7 +292,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: course.id,
         title: course.medication.name,
-        sub: namedDose(doseThatDay.get(course.medicationId)),
+        sub: doseThatDay(course.medicationId),
         since,
         until,
         href,
@@ -380,6 +372,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
   }
   out.events.push(...intakes);
   for (const change of doseChanges) {
+    if (statedOrInstantDayKey(change.effectiveFrom, frame.tz) !== day) continue;
     let note: string | null = null;
     if (change.noteEncrypted && change.noteEncrypted.byteLength > 0) {
       note = openText(change.noteEncrypted, "dose change note");
@@ -393,7 +386,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: change.id,
         title: change.medication.name,
-        meta: `${change.doseValue} ${change.doseUnit}`,
+        meta: doseStepText(change),
         note,
         href: recordHref("medicationHistory", change.medicationId),
       }),

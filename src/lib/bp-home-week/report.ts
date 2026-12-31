@@ -17,6 +17,7 @@ import {
   reportPauseEras,
 } from "@/lib/doctor-report/collect-medications";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
+import { doseHistory } from "@/lib/medications/dose-on-day";
 import { NBSP } from "@/lib/format/unit-join";
 import type { ReportLeafId } from "@/lib/report-selection/catalogue";
 import { dateOnlyKey, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
@@ -83,7 +84,7 @@ async function medicinesOf(
     // history, and the row holds today's dose: that is the week's only while
     // nothing on the row has changed since. Otherwise none is printed rather
     // than one the averages were not measured on.
-    const change = m.doseChanges[m.doseChanges.length - 1];
+    const change = doseHistory(m.doseChanges, week.timeZone).on(week.endDay);
     const tally = doses[m.id];
     const planned = tally ? tally.taken + tally.missed + tally.skipped : 0;
     const asNeededTaken =

@@ -34,11 +34,13 @@ import {
   resolveReorderLeadDays,
 } from "@/lib/validations/notification-prefs";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
+import { readNote, shapeDoseChangeNote } from "@/lib/crypto/note-cipher";
 import {
-  encryptNote,
-  readNote,
-  shapeDoseChangeNote,
-} from "@/lib/crypto/note-cipher";
+  createDoseStep,
+  type DoseStepWrite,
+} from "@/lib/medications/create-dose-step";
+import { overwriteDetails } from "@/lib/sharing/audit-details";
+import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { NextRequest } from "next/server";
 import type { MedicationDoseChange } from "@/generated/prisma/client";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -198,14 +200,14 @@ export const POST = apiHandler(
   withIdempotency<[NextRequest, RouteParams]>(postGlp1Update),
 );
 
-/** The answer to a create whose client id names a stored step (#169). */
+/** The answer to a create of a step that is already stored (#169, #2366). */
 function doseChangeAlreadyStored(
   medicationId: string,
   row: MedicationDoseChange,
 ): Response {
   annotate({
     action: {
-      name: "medication.glp1.doseChange.client_id_replay",
+      name: "medication.glp1.doseChange.already_stored",
       entity_type: "medication_dose_change",
       entity_id: row.id,
     },
@@ -283,24 +285,34 @@ async function postGlp1Update(
         errorCode: GLP1_DOSE_CHANGE_DELETED_ERROR_CODE,
       });
     }
-    let created: MedicationDoseChange;
+    let write: DoseStepWrite;
     try {
-      created = await prisma.medicationDoseChange.create({
-        data: {
-          medicationId: id,
-          effectiveFrom,
-          doseValue,
-          doseUnit,
-          // Encrypt the titration note at rest; the plaintext column stays null.
-          noteEncrypted: encryptNote(note),
-          note: null,
-          clientId: clientId ?? null,
-        },
-      });
+      write = await createDoseStep(
+        id,
+        { effectiveFrom, doseValue, doseUnit, note, clientId },
+        await resolveUserTimezone(user.id),
+      );
     } catch (err) {
       const raced = isP2002(err) ? await stored() : null;
       if (raced) return doseChangeAlreadyStored(id, raced);
       throw err;
+    }
+    const { row: created, outcome } = write;
+    // The same change entered twice (#2366): one step, and its note.
+    if (outcome === "repeated") return doseChangeAlreadyStored(id, created);
+    if (outcome === "noted") {
+      await auditLog("medication.glp1.update", {
+        userId: user.id,
+        ipAddress: ip,
+        details: {
+          medicationId: id,
+          kind: "doseChange.update",
+          doseChangeId: created.id,
+          ...overwriteDetails({ before: {}, after: {}, redacted: ["note"] }),
+        },
+      });
+      invalidateUserMedications(user.id);
+      return doseChangeAlreadyStored(id, created);
     }
 
     await auditLog("medication.glp1.update", {

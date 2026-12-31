@@ -146,7 +146,8 @@ export interface DoctorReportData {
     /** The medication id, the key into `compliance`. */
     id: string;
     name: string;
-    dose: string;
+    /** At the window's end; null where the record cannot say what it was. */
+    dose: string | null;
     // v1.9.0 — optional user/clinician-asserted drug-classification
     // codes. Carried here so the FHIR exporter can emit a coded
     // `medicationCodeableConcept` (ATC primary, RxNorm secondary). NULL

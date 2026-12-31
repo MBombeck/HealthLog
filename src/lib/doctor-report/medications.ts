@@ -17,6 +17,7 @@ import type {
   DoctorReportData,
 } from "@/lib/doctor-report-types";
 import { resolveMaxMedicationAdministrations } from "@/lib/doctor-report-helpers";
+import { doseHistory, plansDiffer } from "@/lib/medications/dose-on-day";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
 import type { stoppedMedications } from "./collect-medications";
@@ -27,6 +28,7 @@ export interface MedicationRowForReport {
   name: string;
   dose: string | null;
   treatmentClass: string | null;
+  schedules: Parameters<typeof plansDiffer>[0];
   doseChanges: Array<{
     effectiveFrom: Date;
     doseValue: number;
@@ -82,48 +84,25 @@ function structuredDose(text: string): { value: number; unit: string } | null {
  * did not happen.
  *
  * An amount written with the dose is what was taken, and goes before all
- * else. Then comes the medication's dose-change history (the latest change
- * effective at or before the administration, as a structured dose). No plan
- * fills in for them, today's or an archived one: an edit of an amount alone is
- * not on record, and no amount is better than a wrong one here. A skip records
- * no dose consumed.
+ * else. Then comes the step of the medication's dose history that applied on
+ * that day (`dose-on-day.ts`), as a structured dose, unless its plans take
+ * different amounts. No plan fills in for them, today's or an archived one: an
+ * edit of an amount alone is not on record, and no amount is better than a
+ * wrong one here. A skip records no dose consumed.
  */
 export function buildAdministrationLedger(
   medications: readonly MedicationRowForReport[],
   intakeEvents: readonly IntakeEventRowForReport[],
+  timeZone: string,
 ): AdministrationLedger {
-  const doseChangesByMedId = new Map<
-    string,
-    Array<{ effectiveFrom: Date; doseValue: number; doseUnit: string }>
-  >();
-  for (const m of medications) {
-    doseChangesByMedId.set(
-      m.id,
-      m.doseChanges.map((dc) => ({
-        effectiveFrom: dc.effectiveFrom,
-        doseValue: dc.doseValue,
-        doseUnit: dc.doseUnit,
-      })),
-    );
-  }
-
-  const resolveDoseInEffect = (
-    medicationId: string,
-    at: Date,
-  ): { value: number; unit: string } | null => {
-    const changes = doseChangesByMedId.get(medicationId);
-    if (!changes || changes.length === 0) return null;
-    // Loaded ordered by `effectiveFrom asc`; take the last one whose
-    // `effectiveFrom` is at or before the administration instant.
-    let inEffect: { value: number; unit: string } | null = null;
-    for (const c of changes) {
-      if (c.effectiveFrom.getTime() <= at.getTime()) {
-        inEffect = { value: c.doseValue, unit: c.doseUnit };
-      } else {
-        break;
-      }
-    }
-    return inEffect;
+  const histories = new Map(
+    medications
+      .filter((m) => !plansDiffer(m.schedules))
+      .map((m) => [m.id, doseHistory(m.doseChanges, timeZone)]),
+  );
+  const doseOf = (medicationId: string, takenAt: Date) => {
+    const step = histories.get(medicationId)?.at(takenAt);
+    return step ? { value: step.doseValue, unit: step.doseUnit } : null;
   };
 
   const all: NonNullable<DoctorReportData["medicationAdministrations"]> = [];
@@ -136,7 +115,7 @@ export function buildAdministrationLedger(
       ? null
       : written
         ? structuredDose(written)
-        : resolveDoseInEffect(event.medication.id, effectiveAt);
+        : doseOf(event.medication.id, effectiveAt);
     all.push({
       medicationName: event.medication.name,
       effectiveAt: effectiveAt.toISOString(),

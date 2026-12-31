@@ -76,6 +76,7 @@ const report = (
   const { administrations } = buildAdministrationLedger(
     [medication(over)],
     [event],
+    "Europe/Berlin",
   );
   const { dose, doseText } = administrations![0]!;
   return { dose, doseText };
@@ -121,5 +122,34 @@ describe("the amount of a past dose in the report", () => {
     for (const day of ["2026-01-09", "2026-01-11"]) {
       expect(report(taken(day))).toEqual({ doseText: null, dose: null });
     }
+  });
+
+  const step = (at: string, doseValue: number) => ({
+    effectiveFrom: new Date(at),
+    doseValue,
+    doseUnit: "mg",
+  });
+
+  it("is the step in effect that day, a step entered later that day included", () => {
+    const doseChanges = [
+      step("2026-01-05T08:00:00Z", 5),
+      step("2026-01-10T19:00:00Z", 7.5),
+    ] as MedicationRowForReport["doseChanges"];
+    const amount = (day: string) => report(taken(day), { doseChanges }).dose;
+    expect(amount("2026-01-04")).toBeNull();
+    expect(amount("2026-01-09")).toEqual({ value: 5, unit: "mg" });
+    expect(amount("2026-01-10")).toEqual({ value: 7.5, unit: "mg" });
+  });
+
+  it("is left out where the plans take different amounts", () => {
+    const [plan] = medication().schedules;
+    const over = {
+      doseChanges: [
+        step("2026-01-05T08:00:00Z", 5),
+      ] as MedicationRowForReport["doseChanges"],
+      schedules: [plan!, { ...plan!, dose: "1 tablet" }],
+    };
+    expect(report(taken("2026-01-09"), over).dose).toBeNull();
+    expect(report(taken("2026-01-09", "2 mg"), over).doseText).toBe("2 mg");
   });
 });

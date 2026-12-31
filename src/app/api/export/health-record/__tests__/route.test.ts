@@ -484,6 +484,7 @@ describe("POST /api/export/health-record — the selection reaches every format"
       pauseEras: [],
       courses: [],
       doseChanges: [],
+      _count: { doseChanges: 0 },
       intakeEvents: [],
     };
   }

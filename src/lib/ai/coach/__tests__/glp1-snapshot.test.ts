@@ -522,6 +522,26 @@ describe("buildGlp1SnapshotBlock under the lookback limit", () => {
     });
     expect(out?.medications[0].doseHistory.map((d) => d.value)).toEqual([7.5]);
   });
+
+  it("names the dose in effect, not a step planned ahead", async () => {
+    const now = new Date("2026-10-04T12:00:00.000Z");
+    const step = (day: string, doseValue: number) => ({
+      doseValue,
+      doseUnit: "mg",
+      effectiveFrom: new Date(`${day}T08:00:00.000Z`),
+      note: null,
+    });
+    prismaMock.medication.findMany.mockResolvedValue([
+      fakeMedication({
+        doseChanges: [step("2026-08-01", 5), step("2026-10-20", 7.5)],
+      }),
+    ]);
+    const out = await buildGlp1SnapshotBlock("user-1", now, "UTC");
+    expect(out?.medications[0].currentDose).toMatchObject({
+      value: 5,
+      since: "2026-08-01",
+    });
+  });
 });
 
 /**

@@ -29,6 +29,7 @@ import {
   dateOnlyKey,
   dateOnlyWindow,
   dayKeyAsUtcMidnight,
+  statedOrInstantDayKey,
 } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
@@ -117,7 +118,7 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
   const within = (day: string) => day >= w.from && day <= w.to;
   for (const row of doseChanges) {
     out.push(
-      change(userDayKey(row.effectiveFrom, w.tz), "medications", {
+      change(statedOrInstantDayKey(row.effectiveFrom, w.tz), "medications", {
         kind: "doseChange",
         id: row.id,
         title: row.medication.name,
