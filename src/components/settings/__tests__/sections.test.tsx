@@ -187,10 +187,10 @@ function renderFramed(
 }
 
 describe("settings sections — SSR smoke", () => {
-  it("<AccountSection> renders the Account heading and Profile card", () => {
+  it("<AccountSection> renders the page heading and Profile card", () => {
     const html = renderFramed("account", <AccountSection />);
     // Section title resolves via the frame + i18n provider.
-    expect(html).toContain("Account");
+    expect(html).toContain("Profile &amp; display");
     // Profile card heading is also painted.
     expect(html).toContain("Profile");
     // No raw key leaks past the i18n layer.

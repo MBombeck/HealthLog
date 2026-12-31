@@ -180,7 +180,8 @@ export function ShareLinkCreateForm({
   onCreated,
 }: {
   /**
-   * Documents-only mode (the document-launched flow). Hides the record-scope
+   * Documents-only mode (the document-launched flow, and Settings while the
+   * doctor report is switched off). Hides the record-scope
    * control — the history-range selector — and posts an empty report scope so
    * the minted link serves ONLY the attached document(s). Keeps the document
    * picker, label, expiry, and one-time passphrase reveal.
@@ -443,7 +444,9 @@ export function ShareLinkCreateForm({
             disabled={
               createMutation.isPending ||
               !label.trim() ||
-              (!documentOnly && selectedLeaves.size === 0)
+              (documentOnly
+                ? selectedDocs.length === 0
+                : selectedLeaves.size === 0)
             }
             aria-describedby={documentOnly ? undefined : scopeSummaryId}
             data-testid="share-create-submit"

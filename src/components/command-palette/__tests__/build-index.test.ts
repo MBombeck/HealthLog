@@ -158,6 +158,19 @@ describe("buildPaletteIndex — a shared record", () => {
     expect(settings.map((e) => e.id)).toEqual(["settings:anamnesis"]);
   });
 
+  it("keeps the Coach page of a managed profile whose Coach is off", () => {
+    const coachPage = (recordKind: "managed" | "shared") =>
+      ids(
+        shared({
+          modules: { coach: false },
+          settingsListed: () => true,
+          record: { recordKind, level: "manage" },
+        }),
+      ).includes("settings:coach");
+    expect(coachPage("managed")).toBe(true);
+    expect(coachPage("shared")).toBe(false);
+  });
+
   it("drops the add action when the grant cannot write", () => {
     expect(ids(shared({ canCapture: false }))).not.toContain("action:capture");
   });

@@ -479,7 +479,7 @@ describe("<SettingsShell>", () => {
 
   it("resolves every section title via the i18n provider — English", () => {
     const html = renderShell({ active: "account", locale: "en" });
-    expect(html).toContain("Account");
+    expect(html).toContain("Profile &amp; display");
     expect(html).toContain("Integrations");
     // v1.9.0 — the section label is back to the shorter "Notifications"
     // (single-line; the longer "Notification channels" wrapped). The
@@ -527,7 +527,7 @@ describe("<SettingsShell>", () => {
 
   it("resolves every section title via the i18n provider — German", () => {
     const html = renderShell({ active: "account", locale: "de" });
-    expect(html).toContain("Konto");
+    expect(html).toContain("Profil &amp; Darstellung");
     expect(html).toContain("Integrationen");
     // v1.9.0 — back to the shorter "Benachrichtigungen" (single-line; the
     // compound "Benachrichtigungs-Kanäle" wrapped). The `/notifications`

@@ -3218,7 +3218,6 @@
       "emptyTitle": "Alle kaarten zijn verborgen"
     },
     "bmiEmptyTitle": "Stel je lengte in om je BMI te zien",
-    "bmiEmptyAction": "Accountinstellingen openen",
     "heroRegenerating": "Opnieuw genereren",
     "regenerateAnalysis": "Beoordeling opnieuw uitvoeren",
     "regenerateSuccess": "Beoordeling vernieuwd",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profiel en weergave"
       },
       "integrations": {
         "title": "Koppelingen",

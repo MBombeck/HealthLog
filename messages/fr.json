@@ -3218,7 +3218,6 @@
       "emptyTitle": "Toutes les cartes sont masquées"
     },
     "bmiEmptyTitle": "Ajoutez votre taille pour l’IMC",
-    "bmiEmptyAction": "Ouvrir les paramètres du compte",
     "heroRegenerating": "Génération en cours",
     "regenerateAnalysis": "Relancer l’évaluation",
     "regenerateSuccess": "Évaluation regénérée",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Compte"
+        "title": "Profil et affichage"
       },
       "integrations": {
         "title": "Intégrations",

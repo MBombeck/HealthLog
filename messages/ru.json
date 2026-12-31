@@ -3218,7 +3218,6 @@
       "emptyTitle": "Все карточки скрыты"
     },
     "bmiEmptyTitle": "Укажите рост, чтобы увидеть ИМТ",
-    "bmiEmptyAction": "Открыть настройки аккаунта",
     "heroRegenerating": "Обновление",
     "regenerateAnalysis": "Повторить оценку",
     "regenerateSuccess": "Оценка обновлена",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Аккаунт"
+        "title": "Профиль и отображение"
       },
       "integrations": {
         "title": "Интеграции",

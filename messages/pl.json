@@ -3218,7 +3218,6 @@
       "emptyTitle": "Wszystkie karty są ukryte"
     },
     "bmiEmptyTitle": "Dodaj wzrost, aby obliczyć BMI",
-    "bmiEmptyAction": "Otwórz ustawienia konta",
     "heroRegenerating": "Generowanie",
     "regenerateAnalysis": "Uruchom ocenę ponownie",
     "regenerateSuccess": "Ocena wygenerowana ponownie",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Konto"
+        "title": "Profil i wyświetlanie"
       },
       "integrations": {
         "title": "Integracje",

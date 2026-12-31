@@ -138,17 +138,19 @@ export function useModuleToggle(options?: {
 }
 
 /**
- * Whether a module reads as on for this account, the way the Modules hub
- * shows it: coach from `!disableCoach`, cycle from `cycleTrackingEnabled`,
- * every other module default-on unless explicitly `false`.
+ * Whether a module reads as on for this account, the way its switch shows it:
+ * off when the resolved map says so (the person's own switch, or the operator
+ * for the whole server). The two delegated modules also read the setting of
+ * their own behind them: coach `!disableCoach`, cycle `cycleTrackingEnabled`.
  */
 export function useModuleEnabledState(): (key: ModuleKey) => boolean {
   const { user } = useAuth();
   const modules = user?.modules ?? {};
   return (key) => {
+    if (modules[key] === false) return false;
     const delegate = moduleDelegatesTo(key);
     if (delegate === "coach") return !(user?.disableCoach ?? false);
     if (delegate === "cycle") return user?.cycleTrackingEnabled ?? false;
-    return modules[key] !== false;
+    return true;
   };
 }

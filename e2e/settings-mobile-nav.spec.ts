@@ -18,7 +18,7 @@ test.describe("settings navigation on a phone", () => {
 
     const trigger = page.locator('[data-slot="settings-mobile-nav-trigger"]');
     await expect(trigger).toBeVisible({ timeout: 15_000 });
-    await expect(trigger).toContainText("Account");
+    await expect(trigger).toContainText("Profile & display");
 
     // The click can land before hydration; retry until the sheet opens.
     const list = page.locator('[data-slot="settings-mobile-nav-list"]');

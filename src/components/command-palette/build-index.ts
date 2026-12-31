@@ -20,7 +20,11 @@ import {
   moduleSwitchHref,
 } from "@/lib/modules/groups";
 import { MODULE_REGISTRY, type ModuleKey } from "@/lib/modules/registry";
-import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
+import {
+  isSettingsSectionOffered,
+  isSurfaceVisible,
+  type SurfaceModuleMap,
+} from "@/lib/modules/surface";
 import type { ShareDomain } from "@/lib/sharing/scope";
 
 import { SETTINGS_MODULE_PAGES } from "@/lib/command-palette/settings-cards";
@@ -178,7 +182,9 @@ export function buildPaletteIndex(input: PaletteIndexInput): PaletteEntry[] {
   for (const entry of SURFACE_REGISTRY) {
     if (entry.entry.kind !== "settings-section") continue;
     const slug = entry.entry.slug;
-    if (!isSurfaceVisible(`settings:${slug}`, modules)) continue;
+    if (!isSettingsSectionOffered(slug, modules, input.record?.recordKind)) {
+      continue;
+    }
     if (!input.settingsListed(slug)) continue;
     sectionTitle.set(slug, t(entry.labelKey));
     sectionVisible.add(slug);

@@ -3216,7 +3216,6 @@
       "emptyTitle": "Alle Karten ausgeblendet"
     },
     "bmiEmptyTitle": "Größe hinzufügen für BMI",
-    "bmiEmptyAction": "Account-Einstellungen öffnen",
     "noAnalysisYet": "Noch keine Einschätzung vorhanden.",
     "assessmentPreparing": "Einschätzung wird vorbereitet…",
     "heroRegenerating": "Wird generiert",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Konto"
+        "title": "Profil & Darstellung"
       },
       "integrations": {
         "title": "Integrationen",

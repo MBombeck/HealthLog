@@ -57,8 +57,13 @@ export function ModuleToggleRow({
           ) : undefined
         }
         checked={enabled}
-        disabled={disabledReason !== undefined || pending}
-        onCheckedChange={onToggle}
+        disabled={disabledReason !== undefined}
+        aria-busy={pending || undefined}
+        // Not disabled while a write is on its way: a disabled switch loses
+        // the keyboard focus.
+        onCheckedChange={(next) => {
+          if (!pending) onToggle(next);
+        }}
       />
     </div>
   );

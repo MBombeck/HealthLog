@@ -3218,7 +3218,6 @@
       "emptyTitle": "Todas las tarjetas están ocultas"
     },
     "bmiEmptyTitle": "Añade tu altura para calcular el IMC",
-    "bmiEmptyAction": "Abrir ajustes de cuenta",
     "heroRegenerating": "Generando",
     "regenerateAnalysis": "Volver a generar la valoración",
     "regenerateSuccess": "Valoración regenerada",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Cuenta"
+        "title": "Perfil y visualización"
       },
       "integrations": {
         "title": "Integraciones",

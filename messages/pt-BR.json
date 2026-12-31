@@ -3218,7 +3218,6 @@
       "emptyTitle": "Todos os cartões estão ocultos"
     },
     "bmiEmptyTitle": "Defina sua altura para ver o IMC",
-    "bmiEmptyAction": "Abrir configurações da conta",
     "heroRegenerating": "Regenerando",
     "regenerateAnalysis": "Executar avaliação novamente",
     "regenerateSuccess": "Avaliação atualizada",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Conta"
+        "title": "Perfil e exibição"
       },
       "integrations": {
         "title": "Integrações",

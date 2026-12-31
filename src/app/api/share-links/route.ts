@@ -16,6 +16,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 
 import { apiHandler, requireAuth, requireRecentProof } from "@/lib/api-handler";
+import { requireModuleEnabled } from "@/lib/modules/gate";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { hashToken } from "@/lib/auth/hmac";
@@ -160,6 +161,13 @@ export const POST = apiHandler(
       });
       if (!parsed.ok) return parsed.error;
       const input = parsed.data;
+
+      // With the doctor report off a link serves its documents and nothing
+      // else, so one without a document would open on an empty page.
+      if (!input.documentIds?.length) {
+        const report = await requireModuleEnabled(user.id, "doctorReport");
+        if (!report.enabled) return report.response;
+      }
 
       // v1.28.13 — a documents-only share carries NO report scope. Force it empty
       // here (not just at the client) so a document link can never serve a single

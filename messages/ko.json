@@ -3218,7 +3218,6 @@
       "emptyTitle": "모든 카드가 숨겨져 있어요"
     },
     "bmiEmptyTitle": "BMI를 보려면 키를 입력해 주세요",
-    "bmiEmptyAction": "계정 설정 열기",
     "heroRegenerating": "다시 생성 중",
     "regenerateAnalysis": "평가 다시 실행",
     "regenerateSuccess": "평가를 새로 고쳤어요",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "계정"
+        "title": "프로필 및 표시"
       },
       "integrations": {
         "title": "연동",

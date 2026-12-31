@@ -440,3 +440,19 @@ export function correlationChannelSurfaceId(channelKey: string): string {
   if (channelKey.startsWith("NUTRIENT:")) return "correlation:NUTRIENT";
   return `correlation:${channelKey}`;
 }
+
+/**
+ * Whether a Settings section is offered for the record on screen. A section
+ * goes with its module, except inside a managed profile: there the page also
+ * holds the module's switch (the Coach's), and a guardian who turned it off
+ * could not turn it on again.
+ */
+export function isSettingsSectionOffered(
+  slug: string,
+  modules: Parameters<typeof isSurfaceVisible>[1],
+  recordKind?: string | null,
+): boolean {
+  return (
+    recordKind === "managed" || isSurfaceVisible(`settings:${slug}`, modules)
+  );
+}

@@ -18,10 +18,10 @@ import { cn } from "@/lib/utils";
  * whatever holds it.
  *
  * `row` makes it one of the rows of a settings card (`SettingRows`): the 56 px
- * height, the icon and the inset of a `SettingRow`, with `value` muted on the
- * right, cut short where the row runs out and gone while the row is open.
- * What it opens are rows as well,
- * set in under the name.
+ * height, the icon and the inset of a `SettingRow`. `value` is muted: under
+ * the name on a phone, where it wraps, and on the right from `sm` on, where
+ * it is cut short when the row runs out. It is gone while the row is open.
+ * What it opens are rows as well, set in under the name.
  */
 export function Disclosure({
   summary,
@@ -54,12 +54,16 @@ export function Disclosure({
               className="text-muted-foreground size-5 shrink-0"
             />
           ) : null}
-          <span className="shrink-0 font-medium">{summary}</span>
-          <span
-            data-slot="disclosure-value"
-            className="text-muted-foreground min-w-0 flex-1 truncate text-right group-open/disclosure:invisible"
-          >
-            {value}
+          <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+            <span className="font-medium sm:shrink-0">{summary}</span>
+            {value ? (
+              <span
+                data-slot="disclosure-value"
+                className="text-muted-foreground min-w-0 text-xs group-open/disclosure:hidden sm:flex-1 sm:truncate sm:text-right sm:text-sm"
+              >
+                {value}
+              </span>
+            ) : null}
           </span>
           <ChevronDown
             aria-hidden="true"

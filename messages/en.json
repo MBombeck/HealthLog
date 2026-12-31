@@ -3218,7 +3218,6 @@
       "emptyTitle": "Every card is hidden"
     },
     "bmiEmptyTitle": "Set your height to see BMI",
-    "bmiEmptyAction": "Open account settings",
     "heroRegenerating": "Regenerating",
     "regenerateAnalysis": "Re-run assessment",
     "regenerateSuccess": "Assessment refreshed",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profile & display"
       },
       "integrations": {
         "title": "Integrations",

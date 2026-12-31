@@ -3218,7 +3218,6 @@
       "emptyTitle": "Tutte le schede sono nascoste"
     },
     "bmiEmptyTitle": "Aggiungi l’altezza per il BMI",
-    "bmiEmptyAction": "Apri impostazioni account",
     "heroRegenerating": "Generazione in corso",
     "regenerateAnalysis": "Rigenera la valutazione",
     "regenerateSuccess": "Valutazione rigenerata",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profilo e visualizzazione"
       },
       "integrations": {
         "title": "Integrazioni",

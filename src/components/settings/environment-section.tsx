@@ -253,8 +253,15 @@ export function EnvironmentSection() {
       }),
   });
 
-  // Off: the page is its switch, so the module can be turned on again here.
-  if (!enabled) return <ModuleSwitchCard modules={["environment"]} />;
+  // The same column in both states: the switch keeps its place in the tree,
+  // and with it the keyboard focus, when it is flipped.
+  if (!enabled) {
+    return (
+      <div className="space-y-4">
+        <ModuleSwitchCard modules={["environment"]} />
+      </div>
+    );
+  }
 
   const data = overview.data;
   const home = data?.home ?? null;

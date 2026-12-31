@@ -3218,7 +3218,6 @@
       "emptyTitle": "所有卡片都已隐藏"
     },
     "bmiEmptyTitle": "设置身高即可看到 BMI",
-    "bmiEmptyAction": "打开账户设置",
     "heroRegenerating": "正在重新生成",
     "regenerateAnalysis": "重新运行评估",
     "regenerateSuccess": "评估已刷新",
@@ -5648,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "账户"
+        "title": "个人资料与显示"
       },
       "integrations": {
         "title": "集成",

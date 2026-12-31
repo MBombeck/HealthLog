@@ -61,12 +61,13 @@ export function GesundheitsakteSection() {
     "/settings/health-record",
     "careCalendar",
   );
-  // With the module off the server refuses both, so only the switch stands
-  // there. Read after hydration: the account payload can arrive before it.
+  // With the record's module off the server refuses both, so only the switch
+  // stands there; inside somebody else's record, which has no switch here, a
+  // line says so. Read after hydration: the account payload can arrive before it.
   const mounted = useMounted();
   const { inSharedRecord } = useRecordCapabilities();
   const moduleOn = useModuleEnabled("doctorReport");
-  const reportOn = !mounted || inSharedRecord || moduleOn;
+  const reportOn = !mounted || moduleOn;
   const emergencyCard = useRecordSurfacePart("/emergency-card", "card");
 
   // v1.18.6 — the visible page heading + subtitle come from the shared
@@ -77,6 +78,15 @@ export function GesundheitsakteSection() {
       {doctorReport || reportSchedule ? (
         <div className="space-y-4">
           <ModuleSwitchCard modules={["doctorReport"]} />
+
+          {inSharedRecord && !reportOn ? (
+            <p
+              data-slot="report-switched-off"
+              className="text-muted-foreground text-sm"
+            >
+              {t("settings.healthRecord.errorModuleDisabled")}
+            </p>
+          ) : null}
 
           {doctorReport && reportOn ? <HealthRecordExportPanel /> : null}
 

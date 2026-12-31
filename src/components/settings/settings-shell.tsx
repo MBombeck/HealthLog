@@ -35,7 +35,7 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
-import { isSurfaceVisible } from "@/lib/modules/surface";
+import { isSettingsSectionOffered } from "@/lib/modules/surface";
 import { useDocumentTitle } from "@/lib/navigation/route-title";
 import { isSettingsDestinationListedForRecord } from "@/lib/record-settings/classification";
 import type { AccountAccessEntry } from "@/lib/sharing/account-access-view";
@@ -430,7 +430,8 @@ export function SettingsShell({
   const activeRecord = user?.accountAccess?.active ?? null;
   const allVisibleSections = SETTINGS_SECTIONS.filter(
     (section) =>
-      !hydrated || isSurfaceVisible(`settings:${section.slug}`, modules),
+      !hydrated ||
+      isSettingsSectionOffered(section.slug, modules, activeRecord?.recordKind),
   );
 
   // The server has already resolved which record is active, and which
