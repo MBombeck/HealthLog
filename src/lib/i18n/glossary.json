@@ -4326,7 +4326,8 @@
           "name": "ЧСС в покое"
         },
         "tr": {
-          "name": "Dinlenme nabzı"
+          "name": "Dinlenme nabzı",
+          "short": "Dinl. nabzı"
         },
         "zh-CN": {
           "name": "静息心率"
