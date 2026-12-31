@@ -8,8 +8,11 @@ import { buildScoreRingsBlock } from "@/lib/dashboard/score-rings";
 import { detectDerivedBriefingSignals } from "@/lib/insights/derived-briefing";
 import { loadBaselineProfile } from "@/lib/insights/derived";
 import { resolveModuleMap } from "@/lib/modules/gate";
-import { mapReadiness } from "@/lib/oura/map";
-import { mapNightlyRecharge } from "@/lib/polar/map";
+import { mapReadiness, type MappedMeasurement } from "@/lib/oura/map";
+import {
+  mapNightlyRecharge,
+  type MappedMeasurement as PolarMeasurement,
+} from "@/lib/polar/map";
 import { makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -84,16 +87,17 @@ async function ringFromMapper(
 ) {
   const user = await makeUser({ timezone });
   const days = ["2026-06-07", "2026-06-08", "2026-06-09", "2026-06-10"];
-  const rows = days.flatMap((day, i) =>
-    source === "POLAR"
-      ? mapNightlyRecharge(
-          { date: day, nightly_recharge_status: 3 + (i % 4) } as never,
-          timezone,
-        )
-      : mapReadiness(
-          { id: day, day, score: 60 + i, timestamp: stamp?.(day) } as never,
-          timezone,
-        ),
+  const rows = days.flatMap(
+    (day, i): (MappedMeasurement | PolarMeasurement)[] =>
+      source === "POLAR"
+        ? mapNightlyRecharge(
+            { date: day, nightly_recharge_status: 3 + (i % 4) } as never,
+            timezone,
+          )
+        : mapReadiness(
+            { id: day, day, score: 60 + i, timestamp: stamp?.(day) } as never,
+            timezone,
+          ),
   );
   await prisma.measurement.createMany({
     data: rows
