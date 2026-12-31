@@ -300,7 +300,9 @@ const OPEN_ROW_REACH_MS = 14 * 24 * 60 * 60 * 1000;
  *   - exactly ONE minted band contains the takenAt (a zero- or
  *     ambiguous-match take is left alone);
  *   - the band's anchor carries a live row and that row is open (a cron
- *     auto-miss flag is no answer: the take proves the miss wrong).
+ *     auto-miss flag is no answer: the take proves the miss wrong);
+ *   - the take is not one of a plan counted from the last dose beside another:
+ *     that plan has no open band here, so the one found is the other plan's.
  */
 function openRowsServedByTakes(input: {
   med: DedupMedication;
@@ -334,10 +336,19 @@ function openRowsServedByTakes(input: {
     scheduleRevisions: med.scheduleRevisions ?? [],
   };
 
+  const ofRollingPlan = new Set(
+    adhocTakes.length === 0
+      ? []
+      : [...(plansOfRows(medication, userTz, rows)?.values() ?? [])].flatMap(
+          (plan) => plan.takes.map((take) => take.getTime()),
+        ),
+  );
+
   const served: DedupIntakeRow[] = [];
   for (const adhoc of adhocTakes) {
     try {
       const takenAt = adhoc.takenAt as Date;
+      if (ofRollingPlan.has(takenAt.getTime())) continue;
       // Rolling cadences anchor their retrospective grid AT each intake;
       // build the instants from the rows already in memory, EXCLUDING the
       // candidate itself (its own ad-hoc anchor must not mint the band it

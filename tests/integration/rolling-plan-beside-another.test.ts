@@ -32,6 +32,8 @@ const { reminderSlotDose } = await import("@/lib/medications/rolling-takes");
 const { collectDoctorReportData } = await import("@/lib/doctor-report-data");
 const { selectionFromLeaves } =
   await import("@/lib/report-selection/selection");
+const { dedupeUserIntakeSlots } =
+  await import("@/lib/medications/intake-slot-dedup");
 const { runIntakeAutoTakePass } = await import("@/lib/jobs/intake-auto-take");
 
 const TZ = "Europe/Berlin";
@@ -217,6 +219,31 @@ describe("a weekly plan beside a daily one", () => {
     expect(await slotOf(6)).toEqual(at(7, "21:00"));
     // The evening's dose is taken: this is the weekly one, early.
     expect(await slotOf(7)).toBeNull();
+  });
+
+  it("leaves the daily dose open when the weekly one was taken", async () => {
+    const prisma = getPrismaClient();
+    const { userId, id: medicationId } = await medicationWith(
+      [slot("08:30"), slot("09:00", 7)],
+      [1, 2, 3, 4, 5, 6, 7]
+        .map((d) => ({ slot: at(d, "08:30"), taken: at(d, "08:40") }))
+        .concat(weekly),
+    );
+    const open = { userId, medicationId, scheduledFor: at(8, "08:30") };
+    await prisma.medicationIntakeEvent.createMany({
+      data: [
+        open,
+        // Named and taken on its minute.
+        { ...open, scheduledFor: at(8, "09:00"), takenAt: at(8, "09:00") },
+      ].map((row) => ({ ...row, source: "API" as const })),
+    });
+    vi.setSystemTime(at(8, "10:00"));
+    await dedupeUserIntakeSlots(userId);
+    expect(
+      await prisma.medicationIntakeEvent.count({
+        where: { ...open, deletedAt: null },
+      }),
+    ).toBe(1);
   });
 
   it("counts as missed in a report that begins after its last take", async () => {
