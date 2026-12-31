@@ -15,6 +15,7 @@ import {
   mayConvergeOntoSuppliedSlot,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import type { BatchState, BulkIntakeEntry } from "./batch-state";
 import type { EntryAttribution } from "./entry-attribution";
 
@@ -183,6 +184,24 @@ async function insertStandalone(
 }
 
 /**
+ * Whether the row on the entry's instant is another dose taken when needed:
+ * two in one minute are two (`isTakenAsNeeded`). An entry that has no key of
+ * its own can only be told from a repeat by its instant.
+ */
+async function isSecondDose(
+  { user, entry }: EntryWrite,
+  row: { takenAt: Date | null },
+): Promise<boolean> {
+  return (
+    row.takenAt !== null &&
+    entry.takenAt !== undefined &&
+    entry.idempotencyKey !== undefined &&
+    entry.externalId === undefined &&
+    (await isTakenAsNeeded(user.id, entry.medicationId))
+  );
+}
+
+/**
  * Write the entry. The answer is the `scheduledFor` instant the row actually
  * lands on, so the dose-day refresh keys the same day the stored row anchors
  * to. A repeat under the entry's key was answered before (`entry.ts`).
@@ -232,7 +251,7 @@ export async function writeEntry(
           externalId: entry.externalId ?? null,
         })
       : null;
-  if (existingSlotRow) {
+  if (existingSlotRow && !(await isSecondDose(write, existingSlotRow))) {
     return writeOntoSlot(write, state, incomingScheduledFor);
   }
   return insertStandalone(write, state);

@@ -8,6 +8,7 @@ import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import {
@@ -15,6 +16,7 @@ import {
   mayConvergeOntoSuppliedSlot,
   type ApplyCanonicalSlotWriteResult,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import type { AttributionSource } from "./attribution";
 
 type IntakeRow = MedicationIntakeEvent | ApplyCanonicalSlotWriteResult["row"];
@@ -82,6 +84,9 @@ type ReplayedIntake = Extract<
  * behind a success. An extra dose repeats only an extra dose, a plain take
  * only a plain take, and either only a row on its own instant (no slot).
  *
+ * A dose taken when needed repeats none: only its key says it was sent twice
+ * (`isTakenAsNeeded`). The button is locked while a request runs.
+ *
  * A repeated take answers `alreadyTaken`, like a repeat the slot write or the
  * new-take rule finds, and only while it is there (`claimTake`).
  */
@@ -111,7 +116,7 @@ export async function findReplayedIntake(
     return skip ? { kind: "existing", row: skip, slotInstant: null } : null;
   }
   const takenAt = write.resolvedTakenAt;
-  if (takenAt === null) return null;
+  if (takenAt === null || (await isTakenAsNeeded(userId, id))) return null;
   const extra = write.attributionSource === "USER_PIN";
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {
@@ -302,10 +307,14 @@ export async function writeIntake(
             scheduledFor: write.incomingScheduledFor,
             deletedAt: null,
           },
-          select: { id: true },
         })
       : null;
-  if (existingSlotRow) {
+  // Two doses taken when needed in one minute are two (`isTakenAsNeeded`).
+  const isSecondDose =
+    existingSlotRow !== null &&
+    holdsTake(existingSlotRow) &&
+    (await isTakenAsNeeded(userId, id));
+  if (existingSlotRow && !isSecondDose) {
     return writeOntoSlot(write, write.incomingScheduledFor);
   }
   return {

@@ -157,7 +157,7 @@ export async function findRowForExternalDoseAt(input: {
   medicationId: string;
   instant: Date;
   externalId: string | null;
-}): Promise<{ id: string } | null> {
+}): Promise<{ id: string; takenAt: Date | null } | null> {
   const rows = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId: input.userId,
@@ -175,5 +175,5 @@ export async function findRowForExternalDoseAt(input: {
       r.externalId === null ||
       r.externalId === input.externalId,
   );
-  return row ? { id: row.id } : null;
+  return row ?? null;
 }

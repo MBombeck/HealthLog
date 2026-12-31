@@ -19,6 +19,10 @@
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
  *
+ * Beside a plan taken when needed no take is a repeat: a second tablet minutes
+ * later is a second dose, and only a request with the same key counts once
+ * (`isTakenAsNeeded`). A take with no planned dose near it is an extra one.
+ *
  * A take that names a dose repeats only a take of that dose (`named-slot.ts`),
  * and records of Apple Health have rules of their own (`extra-dose.ts`).
  */
@@ -57,7 +61,18 @@ interface DosesAround {
   answered: Date[];
   open: Array<{ at: Date; isSlot: boolean }>;
   window: Date | null;
+  /** The slot whose window holds the take has a take of its own. */
+  isWindowHeld: boolean;
+  isBesideRolling: boolean;
 }
+
+const NO_DOSES: DosesAround = {
+  answered: [],
+  open: [],
+  window: null,
+  isWindowHeld: false,
+  isBesideRolling: false,
+};
 
 /** The doses around the take, by whether a take is recorded for them. */
 async function dosesAround(
@@ -70,7 +85,7 @@ async function dosesAround(
     userTz,
     client: prisma,
   });
-  if (!loaded) return { answered: [], open: [], window: null };
+  if (!loaded) return NO_DOSES;
   const { medication } = loaded;
   const { rollingPlans } = medication;
   const calendar = buildMedicationDayBands({
@@ -107,8 +122,11 @@ async function dosesAround(
         (id) => rollingPlans.get(id)?.anchor ?? null,
       ).filter(({ at }) => !slots.has(at.getTime()) && !held.has(at.getTime()))
     : [];
+  const inWindow = attributeIntakeToSlot(takenAt, calendar)?.band.at;
   return {
     answered,
+    isWindowHeld: inWindow !== undefined && held.has(inWindow.getTime()),
+    isBesideRolling: rollingPlans !== undefined,
     open: [
       ...openSlots.map(({ at }) => ({ at, isSlot: true })),
       ...openRolling.map(({ at }) => ({ at, isSlot: false })),
@@ -117,25 +135,32 @@ async function dosesAround(
   };
 }
 
-/** Whether the plan beside the as-needed one is counted from the last dose. */
-async function isRollingBesideAsNeeded(userId: string, medicationId: string) {
-  const asNeeded = await prisma.medicationSchedule.count({
-    where: {
-      medicationId,
-      scheduleType: "PRN",
-      medication: {
-        userId,
-        schedules: { some: { rollingIntervalDays: { not: null } } },
-      },
-    },
+async function hasAsNeededPlan(userId: string, medicationId: string) {
+  const plans = await prisma.medicationSchedule.count({
+    where: { medicationId, medication: { userId }, scheduleType: "PRN" },
   });
-  return asNeeded > 0;
+  return plans > 0;
 }
 
 /**
- * Null for a medication with one plan or none, an as-needed one aside: the
- * band decides there. Beside a plan counted from the last dose the as-needed
- * one matters: its takes must not move that plan.
+ * Whether a dose of the medication can be one taken when needed. Such a dose
+ * has no slot and no rhythm, so nothing but its key says it was sent twice: a
+ * second emergency dose after a minute was answered "already taken".
+ */
+export async function isTakenAsNeeded(
+  userId: string,
+  medicationId: string,
+): Promise<boolean> {
+  const medication = await prisma.medication.findFirst({
+    where: { id: medicationId, userId, asNeeded: true },
+    select: { id: true },
+  });
+  return medication !== null || hasAsNeededPlan(userId, medicationId);
+}
+
+/**
+ * Null for a medication with one plan or none: the band decides there. One
+ * beside an as-needed plan is decided here, whose takes are none of its doses.
  */
 export async function takeAmongPlans(
   take: NewTake,
@@ -149,8 +174,7 @@ export async function takeAmongPlans(
     },
   });
   if (plans === 0) return null;
-  const isBesideAsNeeded =
-    plans === 1 && (await isRollingBesideAsNeeded(userId, medicationId));
+  const isBesideAsNeeded = await hasAsNeededPlan(userId, medicationId);
   if (plans === 1 && !isBesideAsNeeded) return null;
 
   const takes = (
@@ -164,18 +188,26 @@ export async function takeAmongPlans(
     Math.abs((at as Date).getTime() - takenAt.getTime());
   const near = doses.open.filter(({ at }) => gap(at) <= REPEAT_WINDOW_MS);
 
-  const reach =
-    near.length > 0 || isBesideAsNeeded
-      ? UNSCHEDULED_SAME_DOSE_MS
-      : REPEAT_WINDOW_MS;
+  const reach = near.length > 0 ? UNSCHEDULED_SAME_DOSE_MS : REPEAT_WINDOW_MS;
   const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
-  if (last && gap(last.takenAt) <= reach) return { kind: "repeat", row: last };
+  if (!isBesideAsNeeded && last && gap(last.takenAt) <= reach) {
+    return { kind: "repeat", row: last };
+  }
 
   // More than an hour ahead of such a dose the take is an extra one: moving
   // the plan would silence a dose nobody named.
   const isAhead = ({ at, isSlot }: { at: Date; isSlot: boolean }) =>
     !isSlot && at > takenAt && gap(at) > ON_TIME_MINUTES * 60_000;
   const meant = near.filter((dose) => !isAhead(dose));
+  if (meant.length === 0 && isBesideAsNeeded) {
+    if (doses.window) return { kind: "dose", at: doses.window, isSlot: true };
+    const isPlannedDoseDone =
+      doses.isWindowHeld ||
+      doses.answered.some((at) => gap(at) <= REPEAT_WINDOW_MS);
+    return doses.isBesideRolling || isPlannedDoseDone || doses.open.length === 0
+      ? { kind: "extra" }
+      : { kind: "window", slot: null };
+  }
   if (meant.length === 0) {
     return doses.window === null && doses.open.some(isAhead)
       ? { kind: "extra" }
