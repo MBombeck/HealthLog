@@ -5,7 +5,8 @@
  *
  *   you        who (with the disclaimer), areas, units ("Region & units")
  *   profile    the managed profile, for "someone I look after" and "both"
- *   sources    connect where the readings come from
+ *   sources    connect where the readings come from (only while there is
+ *              something to connect)
  *   reminders  where reminders arrive
  *   ai         the Coach, yes or no (only while this server offers it)
  *
@@ -84,7 +85,8 @@ export function segmentOf(screen: OnboardingScreenId): PersonSegmentId {
 
 /**
  * The segments for an answer to "who", given whether this server offers the
- * Coach at that moment.
+ * Coach at that moment and whether the sources screen has anything to list
+ * (`sourcesOffered`); an empty screen is not a step.
  *
  *   me (or not answered yet)  you, sources, reminders, ai
  *   someone I look after      you, profile (nothing that connects or
@@ -94,9 +96,12 @@ export function segmentOf(screen: OnboardingScreenId): PersonSegmentId {
 export function computePlan(
   recordTarget: OnboardingRecordTarget | null,
   aiOffered: boolean,
+  sourcesOffered = true,
 ): PersonSegmentId[] {
   if (recordTarget === "someone-else") return ["you", "profile"];
-  const own: PersonSegmentId[] = ["you", "sources", "reminders"];
+  const own: PersonSegmentId[] = sourcesOffered
+    ? ["you", "sources", "reminders"]
+    : ["you", "reminders"];
   if (aiOffered) own.push("ai");
   if (recordTarget === "both") own.push("profile");
   return own;

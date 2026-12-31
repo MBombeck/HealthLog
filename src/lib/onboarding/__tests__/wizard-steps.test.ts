@@ -70,6 +70,15 @@ describe("computePlan", () => {
     expect(computePlan(null, false)).toEqual(["you", "sources", "reminders"]);
   });
 
+  it("leaves the sources out while there is nothing to connect", () => {
+    expect(computePlan("me", true, false)).toEqual(["you", "reminders", "ai"]);
+    expect(computePlan("both", false, false)).toEqual([
+      "you",
+      "reminders",
+      "profile",
+    ]);
+  });
+
   it("gives someone looked after the profile and nothing that connects", () => {
     expect(computePlan("someone-else", true)).toEqual(["you", "profile"]);
   });
