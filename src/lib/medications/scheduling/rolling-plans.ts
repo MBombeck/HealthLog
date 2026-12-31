@@ -65,6 +65,8 @@ interface Line {
   skips: RollingSkip[];
   /** Every dose skipped. */
   skipped: Date[];
+  /** The planned time of the dose last answered, whenever that was. */
+  answered?: number;
   /** Where the plan stands without a take of its own; null: at the course. */
   start: Date | null;
   /** The open dose, until the next answer; undefined: not worked out yet. */
@@ -169,6 +171,7 @@ export function rollingPlansOf(input: {
           line.skips.push({ scheduledFor, updatedAt });
           line.skipped.push(scheduledFor);
         }
+        line.answered = row.scheduledFor.getTime();
         line.due = undefined;
       }
     }
@@ -427,9 +430,7 @@ function ownersOf(
     const answered = near.filter(fixed.answered);
     for (const other of others) {
       if (allOpen.includes(other)) open.push(dueOf(other, ctx)!);
-      for (const dose of [other.takes.at(-1), other.skipped.at(-1)]) {
-        if (dose) answered.push(dose.getTime());
-      }
+      if (other.answered !== undefined) answered.push(other.answered);
     }
     return ![...open, ...(anyNearer ? answered : [])].some(
       (slot) =>

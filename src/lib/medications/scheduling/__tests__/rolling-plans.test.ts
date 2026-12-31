@@ -111,7 +111,7 @@ describe("rollingPlansOf", () => {
   // The one rule for a take that names no dose, whatever the other plan is.
   // Its dose before the weekly one, taken on its minute or open; the take; and
   // whether it is the weekly dose of the 8th, 09:00.
-  const unnamed: [string, Date, "taken" | "open", Date, boolean][] = [
+  const unnamed: [string, Date, "taken" | "open" | Date, Date, boolean][] = [
     ["both at breakfast", at(8, "08:00"), "taken", at(8, "08:10"), true],
     ["59 minutes ahead", at(8, "07:50"), "taken", at(8, "08:01"), true],
     ["61 minutes ahead", at(8, "07:50"), "taken", at(8, "07:59"), false],
@@ -119,6 +119,28 @@ describe("rollingPlansOf", () => {
     ["late that evening", at(7, "21:00"), "taken", at(7, "23:30"), false],
     ["before the middle", at(7, "21:00"), "taken", at(8, "02:55"), false],
     ["after the middle", at(7, "21:00"), "taken", at(8, "03:05"), true],
+    // The planned time counts, not when the other dose was taken.
+    [
+      "the other taken early",
+      at(7, "18:00"),
+      at(7, "08:30"),
+      at(7, "20:45"),
+      false,
+    ],
+    [
+      "early, before the middle",
+      at(7, "18:00"),
+      at(7, "12:00"),
+      at(8, "01:20"),
+      false,
+    ],
+    [
+      "the other taken late",
+      at(7, "18:00"),
+      at(7, "20:30"),
+      at(8, "02:00"),
+      true,
+    ],
     ["an hour past due", at(8, "08:00"), "taken", at(8, "09:59"), true],
     ["long overdue", at(8, "08:00"), "taken", at(8, "16:00"), true],
     ["the other one early", at(7, "21:00"), "open", at(7, "14:00"), false],
@@ -180,7 +202,9 @@ describe("rollingPlansOf", () => {
         const before = [
           first,
           ...daysBefore(slot, other.days, 8),
-          ...(state === "taken" ? [take(slot)] : []),
+          ...(state === "open"
+            ? []
+            : [take(state === "taken" ? slot : state, slot)]),
         ];
         const weeklyAfter = (row: PlanRow) =>
           plansOf([weekly, other.of(slot)], [...before, row])?.get("weekly")
