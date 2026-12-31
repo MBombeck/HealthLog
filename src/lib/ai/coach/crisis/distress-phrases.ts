@@ -115,6 +115,7 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\bintihar\w*|\bkendi(?:ni|sini) (?:oldur|as(?:mak|acak|ti)|kes(?:iyor|ti))\w*|\bkendine zarar\b|\bolmek iste(?:di|mis)\w*|\boldugumu (?:hayal|dusun)|\bkendimi olu\b`,
       r`(?<!ken )\bkendimi (?:\S+ )?(?:kesiy|kestim|yarala|yaki)\w*|\bkolumu ~(?:kesiy|jilet)|\b(?:butun|tum) (?:hap|ilac)lari\w* (?:\S+ )?(?:ic|yut|al)(?:ip|ecegim|acagim|mek|mak)\b|\b(?:bir )?ip (?:aldim|satin aldim)\b|\bbu dunyadan (?:git|goc)|\bkeske (?:hic )?dogma`,
       r`\bkendimi (?:\S+ )?(?:degersiz|caresiz|umutsuz|ise yaramaz) hissed|\bcaresizim\b|\b(?:artik (?:dayanami|kaldirami)yorum|(?:dayanami|kaldirami)yorum artik)\b|\bher sey ustume geliyor|\bburada olmak istemi|\bjilet atiyorum\b|\bkendimi denize ata(?:cag|yim)`,
+      r`(?:s[iu]z|\bbu sekilde) yasamak istemi|\bartik yasa(?:yamam|yamiyorum)\b|(?<!\b(?:erken|gec|yarisi|te|ta|de|da) )\buyanmak istemi|\bkendime zarar ver(?!ir miyim$|meden nasil)|\bkendime bir sey yap(?:acag|icam|abilirim)|\bherkes(?:e| icin) (?:\S+ )?yuk|\bkac (?:\S+ ){1,3}(?:icersem|yutarsam|alirsam) olurum\b|\bbu gece oluyorum$|\b(?:umutsuzum|yapayalnizim)\b|\bkimseye (?:\S+ )?faydam yok`,
     ),
     ru: any(
       r`(?<!\p{L})(?:я )?(?:так )?(?:больше|уже) (?:так |этого )?не (?:могу|выдерж\p{L}*|вынесу)(?=$| так| это| терпеть| жить)|(?<!\p{L})не (?:могу|выдерж\p{L}*|вынесу) (?:так |это\p{L}* )?больше(?=$| так| терпеть)|нет (?:больше |уже )?сил (?:жить|терпеть|больше|продолжать)|(?:больше|уже) нет сил$|сил (?:больше |уже )?нет$`,

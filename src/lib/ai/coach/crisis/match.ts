@@ -46,10 +46,11 @@ const OTHER_WORDS = ["sterbe", "streben", "streven", "sterbens"];
  */
 function keepTurkishWords(raw: string): string {
   const text = raw.normalize("NFC").toLowerCase();
-  if (!/[ğşıöüç]/u.test(text)) return raw;
+  if (!/[ğşıöüçİ]/u.test(raw.normalize("NFC") + text)) return raw;
   return text
     .replace(/(?<!\p{L})aş(?=ma|aca|ıyor|ar|sa)/gu, "gec")
-    .replace(/(?<!\p{L})ol(?=up(?!\p{L})|muş)/gu, "bul");
+    .replace(/(?<!\p{L})ol(?=up(?!\p{L})|muş)/gu, "bul")
+    .replace(/(?<!\p{L})öl(?=üp(?!\p{L})|müş)/gu, "geber");
 }
 
 /** Whether two words are at most one slip apart. */
