@@ -13490,7 +13490,6 @@
     "managedActivity": {
       "empty": "Rien n’a encore été enregistré.",
       "title": "Activité dans le profil de {name}",
-      "you": "Vous",
       "opened": "{name} a ouvert le profil {count}×",
       "acted": "{name} a modifié quelque chose dans le profil",
       "settingsUpdate": "{name} a modifié les réglages du profil"

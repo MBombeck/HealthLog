@@ -13490,7 +13490,6 @@
     "managedActivity": {
       "empty": "Nog niets vastgelegd.",
       "title": "Activiteit in het profiel van {name}",
-      "you": "Jij",
       "opened": "{name} opende het profiel {count}×",
       "acted": "{name} heeft iets gewijzigd in het profiel",
       "settingsUpdate": "{name} heeft de instellingen van het profiel gewijzigd"

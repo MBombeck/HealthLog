@@ -4,7 +4,6 @@ import { Loader2 } from "lucide-react";
 
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { useAuth } from "@/hooks/use-auth";
 import { useInstant } from "@/hooks/use-instant";
 import { useTranslations } from "@/lib/i18n/context";
 import { useManagedProfileActivity } from "@/lib/queries/use-managed-profiles";
@@ -16,7 +15,7 @@ import { accountLabel } from "@/lib/sharing/account-access-view";
  * #1403: who did what in a managed profile, from the guardian's own account.
  *
  * Nobody signs in to a managed profile, so every line here is a guardian's,
- * the reader's own included ("you"). It stands in the sheet the profile's
+ * the reader's own included. It stands in the sheet the profile's
  * menu opens, so the read runs only when somebody asks for it.
  */
 export function ManagedProfileActivity({ profileId }: { profileId: string }) {
@@ -53,12 +52,11 @@ export function ManagedProfileActivity({ profileId }: { profileId: string }) {
 function ActivityRow({ entry }: { entry: RecordActivityEntry }) {
   const { t } = useTranslations();
   const instant = useInstant();
-  const { user } = useAuth();
-  const who = !entry.actor
-    ? t("recordSharing.activity.deletedAccount")
-    : entry.actor.id === user?.id
-      ? t("recordSharing.managedActivity.you")
-      : accountLabel(entry.actor);
+  // The reader's own lines carry their name too: the sentences are written in
+  // the third person, and "you" does not fit them in most languages.
+  const who = entry.actor
+    ? accountLabel(entry.actor)
+    : t("recordSharing.activity.deletedAccount");
   return (
     <li
       data-slot="managed-profile-activity-row"

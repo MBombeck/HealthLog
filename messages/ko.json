@@ -13490,7 +13490,6 @@
     "managedActivity": {
       "empty": "아직 기록된 내용이 없습니다.",
       "title": "{name}님 프로필의 활동",
-      "you": "나",
       "opened": "{name}님이 프로필을 {count}번 열었어요",
       "acted": "{name}님이 프로필에서 무언가를 바꿨어요",
       "settingsUpdate": "{name}님이 프로필 설정을 바꿨어요"
