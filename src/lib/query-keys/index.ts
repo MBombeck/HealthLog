@@ -421,6 +421,21 @@ export const labDependentKeys = [
   ...dailyReadKeys,
 ];
 
+/**
+ * Keys invalidated when one of the person's own metrics, or an entry of one,
+ * is created, edited, deleted or restored. Besides the metric's own reads
+ * they stand on their day, on the timeline and in the discovered relations,
+ * which name a metric only while it is opted in.
+ */
+export const customMetricDependentKeys = [
+  queryKeys.customMetrics(),
+  queryKeys.customMetricEntriesRoot(),
+  queryKeys.dayRoot(),
+  queryKeys.timelineRoot(),
+  queryKeys.insightsCorrelations(),
+  queryKeys.insightsPresence(),
+];
+
 /** Keys invalidated when an allergy is created, edited or deleted. */
 export const allergyDependentKeys = [
   queryKeys.allergies(),

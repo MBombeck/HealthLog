@@ -30,6 +30,7 @@ import {
 } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
+import { MetricRelationsCard } from "@/components/insights/metric-relations-card";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 
 /**
@@ -490,11 +491,12 @@ export function HealthKitMetricPage({
           opens the ladder of the measure the strip and the assessment
           describe, not the page's first type (#2013). */}
       <SourceProvenanceLink type={effectiveType} />
-      {/* v1.17.0 — page-specific extra block (blood glucose: the clinical
-          panel). Mounted on the data-bearing branch only. */}
+      {/* The page's own block, the glucose panel for one. */}
       {afterChart}
-      {/* v1.12.0 — Einschätzung is the last block on the canonical
-          metric-detail spine. */}
+      <MetricRelationsCard
+        channels={[measurementType, fallbackMeasurementType]}
+      />
+      {/* The assessment is the last block of the spine. */}
       {statusMetric ? (
         <MetricStatusCard
           metric={statusMetric}
@@ -502,8 +504,7 @@ export function HealthKitMetricPage({
           enabled={!isEmpty}
         />
       ) : null}
-      {/* v1.30 — foot-of-spine slot, after the assessment card. The
-          resting-pulse + HRV pages mount the ECG cross-link here. */}
+      {/* Below it, the ECG link of the resting-pulse and HRV pages. */}
       {afterAssessment}
     </SubPageShell>
   );

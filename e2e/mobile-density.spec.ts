@@ -210,7 +210,7 @@ test.describe("phone-width density guard", () => {
             page.locator('[data-slot="mood-correlation-card"]'),
           ).toHaveCount(5);
           await expect(
-            page.locator('[data-slot="mood-discovered-relations"]'),
+            page.locator('[data-slot="discovered-relations"]'),
           ).toBeVisible();
         }
 

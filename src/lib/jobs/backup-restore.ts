@@ -38,15 +38,19 @@
  *     restore that failed on its checks fails the same way again.
  *   - Resuming after a restart. The job writes a heartbeat every few seconds.
  *     A worker that stops mid-restore rolls the transaction back with it, and
- *     the boot sweep finds the row whose heartbeat went stale and queues it
- *     again from the start. A job is started at most
+ *     the sweep finds the row whose heartbeat went stale and queues it
+ *     again from the start. It runs shortly after boot and every five minutes:
+ *     a restore also stops when only the database went away, and then no boot
+ *     follows. It leaves a restore alone whose transaction is still open in
+ *     the database (`isRestoreTransactionOpen`), and a worker that was taken
+ *     for gone cannot commit any more (`recordCommit` below), so an account
+ *     is never replaced by two restores at once. A job is started at most
  *     {@link BACKUP_RESTORE_MAX_ATTEMPTS} times, so an interrupted restore is
  *     restarted once; the second interruption fails it. A job whose
  *     transaction had already committed (`committedAt`) is never restarted:
  *     a second run would delete what the account gained since. The stored
- *     copy it reads is the
- *     `DataBackup` row, which stays where it is whatever happens, so no retry
- *     ever needs the file again.
+ *     copy it reads is the `DataBackup` row, which stays whatever happens, so
+ *     no retry ever needs the file again.
  */
 // account-deletion(file): restore-job bookkeeping; a restore is started by an admin, and the pending-deletion lock does not stop an admin.
 import { createHash } from "node:crypto";
@@ -70,6 +74,7 @@ import {
   STORED_BACKUP_SELECT,
   storedBackupIdentity,
 } from "@/lib/export/stored-backup";
+import { isRestoreTransactionOpen } from "@/lib/export/restore-lock";
 import {
   restoreBackup,
   RESTORE_SECTION_STEPS,
@@ -82,11 +87,9 @@ import {
   type RestoreFailureCause,
 } from "@/lib/export/restore-failure-cause";
 import { logCaught } from "@/lib/logging/signal";
+import { claimOfRestoreStart } from "./backup-restore-claim";
 import { BACKUP_RESTORE_QUEUE } from "./backup-restore-queue";
-import type {
-  BackupRestoreJobView,
-  BackupRestoreResult,
-} from "./backup-restore-view";
+import type { BackupRestoreResult } from "./backup-restore-view";
 
 /** Stable code of the 409 a second restore of the same account gets. */
 export const BACKUP_RESTORE_ACTIVE_CODE = "backup.restore.active";
@@ -178,7 +181,10 @@ export type BackupRestoreStatus = "queued" | "running" | "succeeded" | "failed";
 
 /** Every reason a job can end in `failed`, as a stable code. */
 export type BackupRestoreFailureCode =
-  RestoreFailureCode | "not_started" | "enqueue_failed" | "failed_after_commit";
+  | Exclude<RestoreFailureCode, "outcome_unknown">
+  | "not_started"
+  | "enqueue_failed"
+  | "failed_after_commit";
 
 export interface BackupRestoreFailure {
   code: BackupRestoreFailureCode;
@@ -258,6 +264,10 @@ async function releaseAbandonedJobs(userId: string, now: Date): Promise<void> {
     status: "running",
     OR: [{ heartbeatAt: { lt: staleBefore } }, { heartbeatAt: null }],
   };
+  // Slow to report, but its transaction is open: not abandoned.
+  const open =
+    (await prisma.backupRestoreJob.count({ where: stale })) > 0 &&
+    (await isRestoreTransactionOpen(prisma, userId));
   // Committed first: those changed the account and are closed as such.
   const afterCommit = await prisma.backupRestoreJob.updateMany({
     where: { ...stale, committedAt: { not: null } },
@@ -269,15 +279,17 @@ async function releaseAbandonedJobs(userId: string, now: Date): Promise<void> {
     },
   });
   if (afterCommit.count > 0) invalidateUserData(userId);
-  await prisma.backupRestoreJob.updateMany({
-    where: { ...stale, committedAt: null },
-    data: {
-      status: "failed",
-      phase: null,
-      failure: failureJson(INTERRUPTED),
-      completedAt: now,
-    },
-  });
+  if (!open) {
+    await prisma.backupRestoreJob.updateMany({
+      where: { ...stale, committedAt: null },
+      data: {
+        status: "failed",
+        phase: null,
+        failure: failureJson(INTERRUPTED),
+        completedAt: now,
+      },
+    });
+  }
   await prisma.backupRestoreJob.updateMany({
     where: { userId, status: "queued", createdAt: { lt: unclaimedBefore } },
     data: {
@@ -390,7 +402,7 @@ export async function admitBackupRestore(input: {
  * the copy of the present state.
  */
 function refusalOutcome(
-  code: RestoreFailureCode,
+  code: BackupRestoreFailureCode,
   cause: RestoreFailureCause | undefined,
 ): JobOutcome {
   if (code === "copy_failed") return jobFailed("restore_copy_failed");
@@ -400,6 +412,22 @@ function refusalOutcome(
     });
   }
   return jobDone({ refused: jobFactCode(code) });
+}
+
+/** What the job's row says about a restore that was refused. */
+function failureOfRefusal(
+  code: BackupRestoreFailureCode,
+  { message, meta }: { message: string; meta?: Record<string, unknown> },
+): BackupRestoreFailure {
+  const { sections, keyIds } = meta ?? {};
+  const cause = RESTORE_FAILURE_CAUSES.find((known) => known === meta?.cause);
+  return {
+    code,
+    message,
+    ...(Array.isArray(sections) ? { sections: sections.map(String) } : {}),
+    ...(Array.isArray(keyIds) ? { keyIds: keyIds.map(String) } : {}),
+    ...(cause ? { cause } : {}),
+  };
 }
 
 /**
@@ -414,13 +442,12 @@ export async function runBackupRestoreJob(
     where: { id: restoreJobId },
   });
   if (!row || row.status !== "queued") {
-    // Already taken by another delivery, finished, or failed by the admission
-    // check while it waited. There is nothing for this delivery to do.
+    // Taken by another delivery, finished, or failed by the admission check.
     return jobDone({ restore_claimed: false });
   }
   const startedAt = new Date();
   const claimed = await prisma.backupRestoreJob.updateMany({
-    where: { id: row.id, status: "queued" },
+    where: { id: row.id, status: "queued", attempts: row.attempts },
     data: {
       status: "running",
       phase: "validating",
@@ -430,6 +457,9 @@ export async function runBackupRestoreJob(
     },
   });
   if (claimed.count === 0) return jobDone({ restore_claimed: false });
+  // This start of the job, and no later one: once the sweep has released it,
+  // nothing this worker still writes may reach the row.
+  const own = { id: row.id, status: "running", attempts: row.attempts + 1 };
   annotate({
     meta: {
       restore_job_id: row.id,
@@ -451,7 +481,7 @@ export async function runBackupRestoreJob(
     if (writing) return;
     writing = prisma.backupRestoreJob
       .updateMany({
-        where: { id: row.id, status: "running" },
+        where: own,
         data: { phase, progress: toJson(progress), heartbeatAt: new Date() },
       })
       .catch(() => undefined)
@@ -475,7 +505,8 @@ export async function runBackupRestoreJob(
     if (writing) await writing;
     const completedAt = new Date();
     await prisma.backupRestoreJob.updateMany({
-      where: { id: row.id, status: "running" },
+      // "Nothing was changed" never lands on a row that says it committed.
+      where: committed ? own : { ...own, committedAt: null },
       data: {
         status,
         phase: null,
@@ -521,12 +552,17 @@ export async function runBackupRestoreJob(
       restoreInstanceSettings: row.restoreInstanceSettings,
       requestedAt: row.createdAt,
       deadline: options.deadline,
+      claim: claimOfRestoreStart(own),
       recordCommit: async (tx) => {
         const committedAt = new Date();
-        await tx.backupRestoreJob.updateMany({
-          where: { id: row.id, status: "running" },
+        const kept = await tx.backupRestoreJob.updateMany({
+          where: own,
           data: { committedAt, phase: "rebuilding", heartbeatAt: committedAt },
         });
+        // Released meanwhile: thrown inside the transaction, so it rolls back.
+        if (kept.count === 0) {
+          throw new Error("The restore was released and may not commit");
+        }
       },
       onCommitted: async () => {
         committed = true;
@@ -560,27 +596,14 @@ export async function runBackupRestoreJob(
       });
     }
 
-    const sections = Array.isArray(outcome.meta?.sections)
-      ? (outcome.meta.sections as unknown[]).map(String)
-      : undefined;
-    const keyIds = Array.isArray(outcome.meta?.keyIds)
-      ? (outcome.meta.keyIds as unknown[]).map(String)
-      : undefined;
-    const cause = (RESTORE_FAILURE_CAUSES as readonly unknown[]).includes(
-      outcome.meta?.cause,
-    )
-      ? (outcome.meta?.cause as RestoreFailureCause)
-      : undefined;
-    await finish("failed", {
-      failure: {
-        code: outcome.code,
-        message: outcome.message,
-        ...(sections ? { sections } : {}),
-        ...(keyIds ? { keyIds } : {}),
-        ...(cause ? { cause } : {}),
-      },
-    });
-    return refusalOutcome(outcome.code, cause);
+    // Left to the sweep, which closes or restarts it by its commit mark.
+    if (outcome.code === "outcome_unknown") {
+      return jobFailed("restore_outcome_unknown");
+    }
+
+    const failure = failureOfRefusal(outcome.code, outcome);
+    await finish("failed", { failure });
+    return refusalOutcome(outcome.code, failure.cause);
   } catch (err) {
     // After the commit the data is restored and only a step after it
     // failed, which the message has to say.
@@ -628,6 +651,12 @@ export async function sweepInterruptedRestores(
   let requeued = 0;
   let failed = 0;
   for (const row of rows) {
+    if (
+      !row.committedAt &&
+      (await isRestoreTransactionOpen(prisma, row.userId))
+    ) {
+      continue;
+    }
     // The delivery the dead worker held stays active in pg-boss until its
     // expiry and would then read as a timed-out job. It is superseded.
     if (boss && row.pgBossJobId) {
@@ -727,6 +756,19 @@ export async function enqueueBackupRestoreSweepAtBoot(
   }
 }
 
+async function sweepOutcome(): Promise<JobOutcome> {
+  const swept = await sweepInterruptedRestores();
+  return jobDone({
+    restore_requeued: swept.requeued,
+    restore_failed: swept.failed,
+  });
+}
+
+/** The five-minute look for restores whose worker is gone. */
+export async function handleBackupRestoreSweep(): Promise<JobOutcome> {
+  return withBackgroundEvent("job.backup_restore_sweep", sweepOutcome);
+}
+
 /** The queue's handler. */
 export async function handleBackupRestore(
   jobs: Job<BackupRestorePayload>[],
@@ -745,11 +787,7 @@ export async function handleBackupRestore(
             deadline: jobDeadline(job),
           });
         }
-        const swept = await sweepInterruptedRestores();
-        return jobDone({
-          restore_requeued: swept.requeued,
-          restore_failed: swept.failed,
-        });
+        return sweepOutcome();
       },
     );
     last = outcome;
@@ -757,32 +795,4 @@ export async function handleBackupRestore(
   }
   if (jobs.length === 1) return last;
   return failure ?? jobDone({ jobs: jobs.length });
-}
-
-/**
- * Evict the restored account's server caches in the process serving the
- * console.
- *
- * The job evicts them in the worker's process when the restore commits. In a
- * deployment that runs the worker apart from the web server
- * (`HEALTHLOG_PROCESS_TYPE=web` beside an `app-worker`), those are different
- * processes, and the web process would keep serving the account's pre-restore
- * dashboard until its caches aged out. The first time this process reports a
- * finished restore, it evicts them itself. Once per job per process; a second
- * eviction would only cost the next reader a cache miss.
- */
-const evictedRestoreJobs = new Set<string>();
-
-export function evictAfterRestore(job: BackupRestoreJobView): void {
-  if (job.status !== "succeeded" && job.status !== "failed") return;
-  if (evictedRestoreJobs.has(job.id)) return;
-  evictedRestoreJobs.add(job.id);
-  // A failed restore after its commit (`failed_after_commit`) changed the data
-  // too; any other failure changed nothing, and evicting costs one cache miss.
-  if (
-    job.status === "succeeded" ||
-    job.failure?.code === "failed_after_commit"
-  ) {
-    invalidateUserData(job.userId);
-  }
 }

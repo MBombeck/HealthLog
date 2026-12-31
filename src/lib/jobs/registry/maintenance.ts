@@ -38,7 +38,11 @@ import {
   AUTH_LEDGER_CLEANUP_CRON,
   AUTH_LEDGER_CLEANUP_QUEUE,
 } from "@/lib/jobs/auth-ledger-cleanup";
-import { BACKUP_RESTORE_QUEUE } from "@/lib/jobs/backup-restore-queue";
+import {
+  BACKUP_RESTORE_QUEUE,
+  BACKUP_RESTORE_SWEEP_CRON,
+  BACKUP_RESTORE_SWEEP_QUEUE,
+} from "@/lib/jobs/backup-restore-queue";
 import { COMPACTION_TOMBSTONE_PURGE_QUEUE } from "@/lib/jobs/compaction-tombstone-purge-queue";
 import {
   CYCLE_PREDICTION_REFRESH_CRON,
@@ -394,6 +398,13 @@ const jobs: readonly JobDefinition[] = [
     load: async () =>
       (await import("@/lib/jobs/backup-restore")).handleBackupRestore,
   }),
+  // A restore whose database went away stays "running" with no boot to follow.
+  prune(
+    BACKUP_RESTORE_SWEEP_QUEUE,
+    BACKUP_RESTORE_SWEEP_CRON,
+    async () =>
+      (await import("@/lib/jobs/backup-restore")).handleBackupRestoreSweep,
+  ),
   prune(
     HOST_METRIC_QUEUE,
     HOST_METRIC_CRON,

@@ -17,7 +17,7 @@ export function ServicesSection() {
   return (
     <SettingsCard flush>
       <SettingsCardHeader rows icon={Globe} title={t("admin.servicesGlobal")} />
-      <CardQueryBody flush query={settingsQuery} slot="admin-services">
+      <CardQueryBody flush rows={4} query={settingsQuery} slot="admin-services">
         {settings && (
           <SettingRows>
             <SettingsToggle

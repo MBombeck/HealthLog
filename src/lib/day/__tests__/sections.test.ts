@@ -94,7 +94,38 @@ describe("day access", () => {
     });
     expect(access.readable.has("environment")).toBe(false);
     expect(access.readable.has("lifeEvents")).toBe(false);
-    expect(access.notShared).toEqual(["environment", "lifeEvents"]);
+    expect(access.notShared).toEqual(["ecg", "environment", "lifeEvents"]);
+  });
+
+  it("opens the ECG recordings to a manager of the record and to nobody with less", () => {
+    const delegate = (manages?: boolean) =>
+      resolveDayAccessFrom({
+        modules: ALL_ON,
+        domainVisible: () => true,
+        owner: false,
+        manages,
+      });
+    expect(delegate(true).readable.has("ecg")).toBe(true);
+    expect(delegate(true).readable.has("lifeEvents")).toBe(false);
+    for (const access of [delegate(false), delegate()]) {
+      expect(access.readable.has("ecg")).toBe(false);
+      expect(access.notShared).toContain("ecg");
+    }
+  });
+
+  it("opens the imaging exams with the labs, while their own module is on", () => {
+    const labs = (modules: typeof ALL_ON) =>
+      resolveDayAccessFrom({
+        modules,
+        domainVisible: (d) => d === "labs",
+        owner: false,
+      });
+    expect(labs(ALL_ON).readable.has("imaging")).toBe(true);
+    // Lab results off does not take the exams along, and the other way round.
+    expect(labs({ ...ALL_ON, labs: false }).readable.has("imaging")).toBe(true);
+    const off = labs({ ...ALL_ON, imaging: false });
+    expect(off.readable.has("imaging")).toBe(false);
+    expect(off.moduleOff).toContain("imaging");
   });
 
   it("opens the life events to the owner", () => {
@@ -109,7 +140,7 @@ describe("day access", () => {
   it("maps every section to a real sharing domain or to the owner", () => {
     for (const section of DAY_SECTION_KEYS) {
       const domain = DAY_SECTION_SHARE_DOMAIN[section];
-      if (domain !== null && domain !== ENTIRE_RECORD) {
+      if (domain !== null && domain !== "manage" && domain !== ENTIRE_RECORD) {
         expect(SHARE_DOMAINS).toContain(domain);
       }
     }

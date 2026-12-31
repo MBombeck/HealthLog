@@ -11,6 +11,7 @@ const page = () =>
   renderWithApp(
     <ModuleGroupRows
       groups={MODULE_GROUPS}
+      isOn={() => true}
       renderRow={(key) => <p>{key}</p>}
     />,
   );

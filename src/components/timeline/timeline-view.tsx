@@ -48,6 +48,7 @@ import {
   DAY_QUERY_PARAM,
   TIMELINE_ZOOMS,
   timelineLabMarkerId,
+  timelineMetricId,
   timelineSymptomDefinitionId,
   type LifeEventDTO,
   type TimelineLaneKey,
@@ -97,9 +98,10 @@ import {
   LayersMenu,
   TimelineValuesMenu,
   labMarkerNames,
+  metricNames,
   symptomNames,
 } from "./timeline-menus";
-import { withSymptomLines } from "./series-format";
+import { withOwnLines } from "./series-format";
 import { isStringArray, useDevicePreference } from "./use-device-preference";
 import {
   useLifeEvents,
@@ -159,7 +161,8 @@ function timelineIsEmpty(data: TimelineResponse): boolean {
     data.standing.length === 0 &&
     data.series.every((s) => s.points.length === 0) &&
     data.labSeries.every((s) => s.points.length === 0) &&
-    data.symptomSeries.every((s) => s.points.length === 0)
+    data.symptomSeries.every((s) => s.points.length === 0) &&
+    data.customMetricSeries.every((s) => s.points.length === 0)
   );
 }
 
@@ -190,6 +193,8 @@ function useValueLines(
       if (timelineSymptomDefinitionId(key) !== null) {
         return modules?.illness !== false;
       }
+      // An own metric belongs to no module.
+      if (timelineMetricId(key) !== null) return true;
       if (!KNOWN_SERIES.has(key)) return false;
       const owner: ModuleKey | null | undefined =
         VALUE_OPTION_MODULE[key as keyof typeof VALUE_OPTION_MODULE];
@@ -215,20 +220,20 @@ function useValueLines(
 }
 
 /**
- * The timeline as the page draws it: symptom lines (#981) are drawn and
- * worded as value lines from here on.
+ * The timeline as the page draws it: symptom lines (#981) and the lines of
+ * the person's own metrics are drawn and worded as value lines from here on.
  */
-function useWithSymptomLines(
+function useWithOwnLines(
   raw: TimelineResponse | undefined,
 ): TimelineResponse | undefined {
-  return useMemo(() => (raw ? withSymptomLines(raw) : undefined), [raw]);
+  return useMemo(() => (raw ? withOwnLines(raw) : undefined), [raw]);
 }
 
 /**
  * Each value line's name. Blood pressure reads as its own name here; the
  * list labels ("Sys", "Dia") lean on a column header the chart does not
  * have. A lab marker reads by its own name, as on the labs list, and a
- * symptom by the name the person gave it.
+ * symptom or an own metric by the name the person gave it.
  */
 function useSeriesLabel(
   data: TimelineResponse | undefined,
@@ -236,6 +241,7 @@ function useSeriesLabel(
   const { t } = useTranslations();
   const labNames = labMarkerNames(data);
   const symptomLabels = symptomNames(data);
+  const metricLabels = metricNames(data);
   return (key: string) =>
     key === "BLOOD_PRESSURE_SYS" || key === "BLOOD_PRESSURE_DIA"
       ? t(TIMELINE_BLOOD_PRESSURE_SERIES_KEY[key])
@@ -243,7 +249,9 @@ function useSeriesLabel(
         ? t("timeline.readiness.lanes.mood")
         : timelineSymptomDefinitionId(key) !== null
           ? (symptomLabels.get(key) ?? t("timeline.symptoms.unnamed"))
-          : (labNames.get(key) ?? metricName(key, t).full);
+          : timelineMetricId(key) !== null
+            ? (metricLabels.get(key) ?? t("customMetrics.detail.title"))
+            : (labNames.get(key) ?? metricName(key, t).full);
 }
 
 /**
@@ -314,7 +322,6 @@ export function TimelineView() {
   const modules = user?.modules;
   const { values, allowed, setStoredValues, seriesColor } =
     useValueLines(modules);
-  const seriesFormat = useSeriesValueFormat();
   const hidden = useMemo(
     () => new Set(hiddenList as TimelineLaneKey[]),
     [hiddenList],
@@ -380,7 +387,8 @@ export function TimelineView() {
     }
   }
 
-  const data = useWithSymptomLines(timeline.data);
+  const data = useWithOwnLines(timeline.data);
+  const seriesFormat = useSeriesValueFormat(data?.customMetricSeries);
   // A pick outside a newly chosen range no longer counts as one.
   const chosen =
     selected !== null &&
@@ -425,6 +433,7 @@ export function TimelineView() {
   }
 
   const seriesLabel = useSeriesLabel(data);
+  const lines = { seriesLabel, seriesColor, seriesFormat };
 
   const shownWindow = data
     ? windowFor(
@@ -622,9 +631,7 @@ export function TimelineView() {
                   today={today}
                   selected={effectiveSelected}
                   hiddenLanes={hidden}
-                  seriesLabel={seriesLabel}
-                  seriesColor={seriesColor}
-                  seriesFormat={seriesFormat}
+                  {...lines}
                   onSelect={setSelected}
                   onOpenDay={openDay}
                 />
@@ -633,9 +640,7 @@ export function TimelineView() {
                   selected={effectiveSelected}
                   showHint={chosen === null}
                   today={today}
-                  seriesLabel={seriesLabel}
-                  seriesColor={seriesColor}
-                  seriesFormat={seriesFormat}
+                  {...lines}
                   onOpenDay={openDay}
                   onEditLifeEvent={canAddLifeEvent ? editLifeEvent : undefined}
                 />
@@ -704,8 +709,7 @@ export function TimelineView() {
               today={today}
               grouping={grouping}
               selected={dayParam}
-              seriesColor={seriesColor}
-              seriesFormat={seriesFormat}
+              {...lines}
               onOpenDay={openDay}
               onEditLifeEvent={canAddLifeEvent ? editLifeEvent : null}
             />

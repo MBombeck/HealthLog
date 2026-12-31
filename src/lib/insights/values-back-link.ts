@@ -6,18 +6,24 @@
  * return the user to where they drilled in from (e.g. `weight → show all
  * values → back to weight`) rather than always to the Insights overview.
  *
- * The param is sanitised to an internal `/insights/<slug>` path — a single
+ * `/insights/relations` is reached the same way, from a person's own metric
+ * (`/custom-metrics/<id>`) as well.
+ *
+ * The param is sanitised to one of those two internal paths — a single
  * leading slash, no protocol / host, no protocol-relative `//` — so a crafted
  * `?from=` value can never become an off-site or protocol-relative navigation
  * target. Anything that fails the check falls back to the Insights overview.
  */
 export const INSIGHTS_OVERVIEW = "/insights";
 
+const ORIGINS = ["/insights/", "/custom-metrics/"] as const;
+
 export function resolveValuesBackHref(from: string | null | undefined): string {
   if (
     from &&
-    from.startsWith("/insights/") &&
-    !from.startsWith("/insights//")
+    ORIGINS.some(
+      (origin) => from.startsWith(origin) && !from.startsWith(`${origin}/`),
+    )
   ) {
     return from;
   }

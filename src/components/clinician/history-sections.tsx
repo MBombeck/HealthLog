@@ -1,6 +1,6 @@
 /**
  * The `labs` and `history` groups on the clinician view: lab results, illness
- * episodes, the seizure diary, visits, the surgical history, the
+ * episodes, the symptoms, the seizure diary, visits, the surgical history, the
  * immunization record and the imaging exams.
  *
  * All four were selectable on a share link and none of them reached the page,
@@ -31,9 +31,12 @@ import {
   type LeafScope,
   type Translate,
 } from "./report-sections";
+import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import { imagingRegionLabel } from "@/lib/imaging/labels";
+import { ecgResultLabel } from "@/lib/insights/ecg-classification";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
+import { roundTo } from "@/lib/stats/central";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
 function compose(parts: Array<string | null | undefined>): string {
@@ -134,7 +137,7 @@ export function LabResultsSection({
 }
 
 /** Illness / condition episodes overlapping the window. */
-export function IllnessSection({
+function IllnessSection({
   t,
   report,
   scope,
@@ -184,13 +187,66 @@ export function IllnessSection({
   );
 }
 
+/** The person's own symptoms over the window, the most frequent first. */
+function SymptomsSection({
+  t,
+  report,
+  scope,
+  fmtDate,
+  fmtNum,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDate: (iso: string) => string;
+  fmtNum: (n: number) => string;
+}) {
+  const symptoms = report.symptoms ?? [];
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["SYMPTOMS"]}
+      title={t("doctorReport.symptomsTitle")}
+      empty={symptoms.length === 0}
+    >
+      {symptoms.map((symptom, index) => (
+        <StatRow
+          key={`${symptom.lastOccurredAt}-${index}`}
+          label={symptom.label ?? t("symptoms.unreadableLabel")}
+          value={compose([
+            `${t("doctorReport.colCount")} ${symptom.count}`,
+            `${t("doctorReport.symptomsColDays")} ${symptom.days}`,
+            `${t("doctorReport.colAvgPeriod")} ${fmtNum(roundTo(symptom.avgIntensity, 1))}`,
+            `${t("doctorReport.colMax")} ${symptom.maxIntensity}`,
+            `${t("doctorReport.symptomsColLast")} ${fmtDate(symptom.lastOccurredAt)}`,
+          ])}
+        />
+      ))}
+    </LeafSection>
+  );
+}
+
+/** Illness episodes, the symptoms and the seizure diary, in the PDF's order. */
+export function ConditionSections(
+  props: Parameters<typeof SymptomsSection>[0],
+) {
+  return (
+    <>
+      <IllnessSection {...props} />
+      <SymptomsSection {...props} />
+      <SeizuresSection {...props} />
+    </>
+  );
+}
+
 /**
  * The seizure diary over the window (#1368): the summary lines the PDF opens
  * with, then one row per seizure type with its count per month and in total.
  * The PDF carries the charts, the duration and rescue tables and the overlays;
  * this page states the counts and says what a diary is.
  */
-export function SeizuresSection({
+function SeizuresSection({
   t,
   report,
   scope,
@@ -493,11 +549,11 @@ export function ImmunizationsSection({
 }
 
 /**
- * The imaging exams (#1672). Reference data, oldest first like the surgical
- * history. The conclusion is the person's own words; the files are not on
+ * The imaging exams (#1672). Reference data, newest first like the ECG
+ * recordings below them. The conclusion is the person's own words; the files are not on
  * the page.
  */
-export function ImagingSection({
+function ImagingSection({
   t,
   report,
   scope,
@@ -533,5 +589,118 @@ export function ImagingSection({
         />
       ))}
     </LeafSection>
+  );
+}
+
+/** The ECG recordings, newest first, each with the device's own result. */
+function EcgSection({
+  t,
+  report,
+  scope,
+  fmtDateTime,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDateTime: (iso: string) => string;
+}) {
+  const ecg = report.ecg ?? null;
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["ECG_RECORDINGS"]}
+      title={t("insights.ecg.crossLink.title")}
+      empty={ecg === null}
+    >
+      {ecg?.truncation ? (
+        <p className="text-muted-foreground mb-3 text-xs">
+          {t("doctorReport.sideEffectsShowing", {
+            shown: ecg.truncation.included,
+            total: ecg.truncation.total,
+          })}
+        </p>
+      ) : null}
+      {ecg?.recordings.map((row, index) => (
+        <StatRow
+          key={`${row.recordedAt}-${index}`}
+          label={fmtDateTime(row.recordedAt)}
+          value={compose([
+            `${t("insights.ecg.meta.deviceResult")}: ${ecgResultLabel(row.result, t) ?? t("insights.ecg.result.none")}`,
+            row.averageHeartRate === null
+              ? null
+              : t("insights.ecg.meta.bpmValue", { bpm: row.averageHeartRate }),
+          ])}
+        />
+      ))}
+    </LeafSection>
+  );
+}
+
+/** The person's own metrics over the period, by name. */
+function CustomMetricsSection({
+  t,
+  report,
+  scope,
+  fmtDate,
+  fmtDigits,
+}: {
+  t: Translate;
+  report: DoctorReportData;
+  scope: LeafScope;
+  fmtDate: (iso: string) => string;
+  fmtDigits: (n: number, digits?: number) => string;
+}) {
+  const metrics = report.customMetrics ?? [];
+  const left = report.customMetricsOtherUnit ?? [];
+  return (
+    <LeafSection
+      t={t}
+      scope={scope}
+      leaves={["CUSTOM_METRICS"]}
+      title={t("customMetrics.sectionTitle")}
+      empty={metrics.length + left.length === 0}
+    >
+      {metrics.map((metric) => {
+        const { name, unit, decimals } = metric;
+        const value = (n: number) => formatMetricValue(n, decimals, fmtDigits);
+        return (
+          <StatRow
+            key={name}
+            label={`${name} (${unit})`}
+            value={compose([
+              `${t("doctorReport.colCurrent")} ${value(metric.latest)}`,
+              `${t("doctorReport.colAvgPeriod")} ${value(metric.avg)}`,
+              `${t("doctorReport.colMin")} ${value(metric.min)}`,
+              `${t("doctorReport.colMax")} ${value(metric.max)}`,
+              `${t("doctorReport.colN")} ${metric.count}`,
+              `${t("doctorReport.symptomsColLast")} ${fmtDate(metric.latestAt)}`,
+            ])}
+          />
+        );
+      })}
+      {left.map(({ name, count }) => (
+        <StatRow
+          key={`${name}:left`}
+          label={name}
+          value={t("doctorReport.otherUnitEntries", { count })}
+        />
+      ))}
+    </LeafSection>
+  );
+}
+
+/** Imaging exams, ECG recordings and own metrics, in the PDF's order. */
+export function ExamSections(
+  props: Parameters<typeof ImagingSection>[0] &
+    Parameters<typeof EcgSection>[0] &
+    Parameters<typeof CustomMetricsSection>[0],
+) {
+  return (
+    <>
+      <ImagingSection {...props} />
+      <EcgSection {...props} />
+      <CustomMetricsSection {...props} />
+    </>
   );
 }

@@ -21,6 +21,7 @@ import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { CoachReadStrip } from "@/components/insights/derived/coach-read-strip";
 import { MetricCorrelationCard } from "@/components/insights/metric-correlation-card";
 import { MetricTargetSummary } from "@/components/insights/metric-target-summary";
+import { MetricRelationsCard } from "@/components/insights/metric-relations-card";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { METRIC_BOUNDS } from "@/lib/analytics/effective-range";
 import { buildBandsFromTrafficRange } from "@/lib/analytics/value-bands";
@@ -186,6 +187,8 @@ export default function InsightsGewichtPage() {
       {/* v1.12.0 — Weight owns the weight × weekday correlation (relocated
           off the overview onto its metric page). */}
       <MetricCorrelationCard slug="weight" />
+
+      <MetricRelationsCard channels={["WEIGHT"]} />
 
       <SlugInsightStatusCard
         slug="weight"
