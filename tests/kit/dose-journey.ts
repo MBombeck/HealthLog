@@ -96,6 +96,7 @@ export async function start(plans: Plan[], taken: string[]) {
     },
   });
 
+  let zone = TZ;
   /** What became of a take: the slot it stands on, and the answer given. */
   const outcome = async (when: string, repeat: boolean) => {
     const rows = await prisma.medicationIntakeEvent.findMany({
@@ -124,6 +125,11 @@ export async function start(plans: Plan[], taken: string[]) {
   };
 
   return {
+    /** The person moves; the clock of the journey stays Berlin's. */
+    travel: async (timezone: string) => {
+      zone = timezone;
+      await prisma.user.update({ where: { id: user.id }, data: { timezone } });
+    },
     skip: (when: string, named: string) =>
       page(when, { skipped: true, scheduledFor: at(named).toISOString() }),
     extra: (when: string) =>
@@ -209,7 +215,7 @@ export async function start(plans: Plan[], taken: string[]) {
           };
         }
       ).complianceDisplay.currentDose;
-      const day = await buildMedsTodayBlock(prisma, user.id, TZ, now);
+      const day = await buildMedsTodayBlock(prisma, user.id, zone, now);
       const reminder = await loadReminderSlots(
         prisma,
         await prisma.medication.findUniqueOrThrow({
@@ -220,7 +226,7 @@ export async function start(plans: Plan[], taken: string[]) {
             pauseEras: true,
           },
         }),
-        TZ,
+        zone,
         now,
       );
       const open = ["upcoming", "due", "overdue"];

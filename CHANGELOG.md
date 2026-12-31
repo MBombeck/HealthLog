@@ -513,6 +513,7 @@
 - A plan counted from the last dose, such as an injection every seven days: the same overdue dose marked on a second phone no longer adds a second intake, and the card and the intake form record a due dose instead of refusing it. On a plan of two to four days a dose taken early is stored instead of counting as the last one again, a dose taken before its own window opens no longer stays overdue, and a screen that was not refreshed no longer hides the next dose. The history counts those early doses as taken, so the rate of a plan with its own window can rise for past weeks.
 - A dose you record under its name is recorded for that dose, also hours ahead or a minute after another one. With 07:00 and 10:15 on the plan, the 10:15 tablet taken at 07:40 was answered as "already taken" and stored nowhere, and the reminders for 10:15 went on. Up to six hours ahead it now counts for the named dose, further ahead it is an extra dose.
 - With two plans for one medication, such as a tablet every day and an injection counted from the last one, a dose recorded without naming it is no longer taken for yesterday's and dropped. It is stored for the dose that is due, or as an extra dose. Only a second record within minutes of the first, or within two hours when nothing else is due, is answered as "already taken", with the time.
+- A daily dose taken late is no longer due again when the medication also has a plan counted from the last dose. The 21:00 tablet taken at 22:30 stayed due on the list, the card and the start page although it was recorded.
 
 ### Security
 

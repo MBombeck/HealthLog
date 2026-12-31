@@ -31,6 +31,7 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
+import { placeTakes } from "@/lib/medications/scheduling/slots-of-takes";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import {
   buildBandsForSchedulesWithEras,
@@ -121,40 +122,34 @@ export function buildExpectedLedger(
     now,
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
-  // A plan counted from the last dose has a slot at every take, for that take.
-  const takes = new Set(intakeInstants.map((at) => at.getTime()));
-  const slotsOfTakes = new Set<SlotBand>();
-  const bands = groups.flatMap((g) => {
-    const own = expectedBands([g]);
-    if (g.rolling) {
-      for (const band of own) {
-        if (takes.has(band.at.getTime())) slotsOfTakes.add(band);
-      }
-    }
-    return own;
-  });
+  const rolling = expectedBands(groups.filter((g) => g.rolling));
   // A rolling plan's slot is the take itself, also when the dose was due
   // outside the range (taken at 8 for 9 o'clock, read at 8:05): without its
   // row the slot would read as due again or missed.
-  const rollingSlots = new Set(
-    expectedBands(groups.filter((g) => g.rolling)).map((b) => b.at.getTime()),
-  );
+  const rollingSlots = new Set(rolling.map((b) => b.at.getTime()));
   const inRange = (i: HistoryIntake) =>
     (i.scheduledFor >= from && i.scheduledFor <= to) ||
     (i.takenAt !== null && rollingSlots.has(i.takenAt.getTime()));
 
+  // A placeholder or an automatic miss on a paused slot records nothing;
+  // without its slot it would come back as an off-schedule row.
+  const recorded = intakes.filter(
+    (i) =>
+      inRange(i) &&
+      (i.takenAt !== null || i.skipped || !paused(i.scheduledFor)),
+  );
+  const { bands, placed } = placeTakes({
+    calendar: expectedBands(groups.filter((g) => !g.rolling)),
+    rolling,
+    takeInstants: new Set(intakeInstants.map((at) => at.getTime())),
+    intakes: recorded,
+  });
   const rows = reconstructDoseHistory(
     bands,
-    // A placeholder or an automatic miss on a paused slot records nothing;
-    // without its slot it would come back as an off-schedule row.
-    intakes.filter(
-      (i) =>
-        inRange(i) &&
-        (i.takenAt !== null || i.skipped || !paused(i.scheduledFor)),
-    ),
+    recorded,
     now,
     plan.createdAt,
-    slotsOfTakes,
+    placed,
   );
 
   return {

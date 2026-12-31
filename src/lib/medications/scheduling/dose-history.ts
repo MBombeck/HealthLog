@@ -189,8 +189,8 @@ export function reconstructDoseHistory(
    *     less than 24 hours before the creation, which bounds them.
    */
   expectedFrom: Date | null,
-  /** See {@link claimSlotsOfTakes}. */
-  slotsOfTakes: ReadonlySet<SlotBand> = new Set(),
+  /** The takes that already have their slot (`slots-of-takes.ts`). */
+  placed: ReadonlyMap<SlotBand, HistoryIntake> = new Map(),
 ): DoseHistoryRow[] {
   const expectedFromMs = expectedFrom?.getTime() ?? -Infinity;
   const beforeExpected = (at: Date): boolean => at.getTime() < expectedFromMs;
@@ -214,7 +214,15 @@ export function reconstructDoseHistory(
   // skip/miss owns its slot before a stray take could, then pins (a
   // deliberate decision beats band proximity), then band-attributed takes.
   const anchored = intakes.filter((i) => i.takenAt === null);
-  const ownSlot = claimSlotsOfTakes(slotsOfTakes, intakes, claim);
+  const ownSlot = new Set(placed.values());
+  for (const [band, intake] of placed) {
+    const at = (intake.takenAt as Date).getTime();
+    claim.set(band, {
+      intake,
+      status: isOnTimeFor(band, at) ? "taken_on_time" : "taken_late",
+      ...(intake.pinned && band.at.getTime() !== at && { pinned: true }),
+    });
+  }
   const open = intakes.filter((i) => i.takenAt !== null && !ownSlot.has(i));
   const pinnedTaken = open.filter((i) => i.pinned);
   const taken = open.filter((i) => !i.pinned);
@@ -272,10 +280,7 @@ export function reconstructDoseHistory(
     }
     const band = nearestAnchorBand(i.scheduledFor, bands);
     if (band && !claim.has(band)) {
-      const t = (i.takenAt as Date).getTime();
-      const onTime =
-        t >= (band.earlyStart ?? band.onTimeStart).getTime() &&
-        t <= band.onTimeEnd.getTime();
+      const onTime = isOnTimeFor(band, (i.takenAt as Date).getTime());
       claim.set(band, {
         intake: i,
         status: onTime ? "taken_on_time" : "taken_late",
@@ -376,28 +381,12 @@ function takesByFit(taken: readonly HistoryIntake[], bands: SlotBand[]) {
   return ranked;
 }
 
-/**
- * The slots a plan counted from the last dose has because a dose was taken
- * then: that take answers its slot however it was stored. An extra dose or
- * one pinned to the open slot bound nowhere, and the dose just taken came
- * back as due at the minute it was taken. Returns the takes placed.
- */
-function claimSlotsOfTakes(
-  slotsOfTakes: ReadonlySet<SlotBand>,
-  intakes: readonly HistoryIntake[],
-  claim: SlotClaims,
-): Set<HistoryIntake> {
-  const placed = new Set<HistoryIntake>();
-  for (const band of slotsOfTakes) {
-    const at = band.at.getTime();
-    const own = intakes.find(
-      (i) => i.takenAt?.getTime() === at && !placed.has(i),
-    );
-    if (!own) continue;
-    placed.add(own);
-    claim.set(band, { intake: own, status: "taken_on_time" });
-  }
-  return placed;
+/** Whether a take at `at` is on time for the slot, its early grace included. */
+export function isOnTimeFor(band: SlotBand, at: number): boolean {
+  return (
+    at >= (band.earlyStart ?? band.onTimeStart).getTime() &&
+    at <= band.onTimeEnd.getTime()
+  );
 }
 
 /**
