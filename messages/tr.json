@@ -13099,7 +13099,7 @@
       "overdue": "Gecikti {time}",
       "overdueNow": "Gecikti",
       "due": "Saat {time}",
-      "dueNow": "Şimdi zamanı",
+      "dueNow": "Zamanı geldi",
       "checkupDue": "Kontrol zamanı",
       "visitToday": "Bugün randevu",
       "visitTomorrow": "Yarın randevu",
