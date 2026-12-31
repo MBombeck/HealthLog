@@ -221,20 +221,24 @@ export function MoodCorrelationCards({
   bloodPressureSystolic: MoodMetricCorrelationData;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <MoodCorrelationCard kind="sleep" data={sleep} />
-      <MoodCorrelationCard kind="steps" data={steps} />
-      <MoodCorrelationCard kind="pulse" data={pulse} />
-      <MoodCorrelationCard kind="weight" data={weight} />
-      {/* Five fixed cards: on the two-up sm grid the trailing card lands
-          alone in its row, so it spans full width there; the three-up lg
+    // The columns follow the width the cards have, not the window's: beside
+    // the sidebar three of them pushed their charts out of the frame.
+    <div className="@container/pairs">
+      <div className="grid gap-3 @min-[34rem]/pairs:grid-cols-2 @min-[56rem]/pairs:grid-cols-3">
+        <MoodCorrelationCard kind="sleep" data={sleep} />
+        <MoodCorrelationCard kind="steps" data={steps} />
+        <MoodCorrelationCard kind="pulse" data={pulse} />
+        <MoodCorrelationCard kind="weight" data={weight} />
+        {/* Five fixed cards: on the two-up grid the trailing card lands
+          alone in its row, so it spans full width there; the three-up
           grid leaves it paired (row of 3 + row of 2) and it stays one
           column. */}
-      <MoodCorrelationCard
-        kind="bloodPressure"
-        data={bloodPressureSystolic}
-        className="sm:col-span-2 lg:col-span-1"
-      />
+        <MoodCorrelationCard
+          kind="bloodPressure"
+          data={bloodPressureSystolic}
+          className="@min-[34rem]/pairs:col-span-2 @min-[56rem]/pairs:col-span-1"
+        />
+      </div>
     </div>
   );
 }
