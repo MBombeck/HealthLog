@@ -98,7 +98,8 @@ describe("SettingsCardHeader — one description sentence, one text run", () => 
 
   it("keeps the title in the foreground tier at one size", () => {
     const html = render(<SettingsCardHeader icon={Bell} title="Channels" />);
-    expect(html).toMatch(/<h2[^>]*class="text-lg font-semibold"/);
+    expect(html).toMatch(/<h2[^>]*class="[^"]*\btext-lg font-semibold\b/);
+    expect(html).not.toMatch(/<h2[^>]*class="[^"]*text-muted/);
   });
 
   it("names the description slot so a browser test can target it", () => {

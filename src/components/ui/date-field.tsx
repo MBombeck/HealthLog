@@ -233,6 +233,9 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
           <input
             ref={textRef}
             type="text"
+            // A date's width instead of the default 20 characters: in a
+            // wrapping row the field was wider than its card at 320 px.
+            size={12}
             inputMode="numeric"
             autoComplete="off"
             data-testid={dataTestId}

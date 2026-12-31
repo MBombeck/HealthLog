@@ -51,3 +51,30 @@ describe("floating panels stay on the screen", () => {
     expect(file).toContain("overflow-y-auto");
   });
 });
+
+describe("shared blocks give way at 320 px", () => {
+  it.each([
+    ["components/ui/back-link.tsx", "max-w-full"],
+    ["components/ui/back-link.tsx", "truncate"],
+    ["components/ui/segmented.tsx", "max-sm:max-w-full max-sm:flex-wrap"],
+    ["components/ui/date-field.tsx", "size={12}"],
+    ["components/ui/calendar.tsx", "max-[22rem]:px-1"],
+    ["components/settings/_card-header.tsx", "break-words hyphens-auto"],
+    ["app/privacy/page.tsx", "break-words hyphens-auto"],
+  ])("%s keeps %s", (file, needle) => {
+    expect(read(file)).toContain(needle);
+  });
+
+  it("draws the three score rings small enough to stand side by side", () => {
+    expect(read("components/insights/derived/score-ring.tsx")).toContain(
+      'boxClass: "size-20 min-[22rem]:size-22"',
+    );
+  });
+
+  it("switches the scores and their placeholder to the wide row together", () => {
+    const file = read("components/dashboard/today-scores.tsx");
+    expect(file.match(/@min-\[56rem\]:grid /g)).toHaveLength(2);
+    expect(file.match(/@min-\[56rem\]:hidden/g)).toHaveLength(2);
+    expect(file).not.toContain("44.25rem");
+  });
+});

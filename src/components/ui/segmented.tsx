@@ -122,7 +122,8 @@ export function Segmented<T extends string>({
       aria-disabled={disabled || undefined}
       data-slot={slot}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1",
+        // On a phone a row wider than its card wraps instead of leaving it.
+        "inline-flex shrink-0 items-center gap-1 max-sm:max-w-full max-sm:flex-wrap",
         stretch && "flex w-full",
         className,
       )}

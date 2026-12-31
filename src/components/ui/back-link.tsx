@@ -36,11 +36,11 @@ export function BackLink({ href, label, dataSlot, className }: BackLinkProps) {
       variant="ghost"
       size="sm"
       data-slot={dataSlot}
-      className={cn("-ml-2 w-fit", className)}
+      className={cn("-ml-2 w-fit max-w-full", className)}
     >
       <Link href={href}>
         <ArrowLeft className="size-4" aria-hidden="true" />
-        {label}
+        <span className="truncate">{label}</span>
       </Link>
     </Button>
   );

@@ -279,8 +279,10 @@ export function TodayScores({
       aria-label={t("insights.scores.regionLabel")}
       className="@container"
     >
-      {/* Wide: one tile per score on the strip's six columns. */}
-      <div className="hidden gap-3 @min-[44.25rem]:grid @min-[44.25rem]:grid-cols-6">
+      {/* Wide: one tile per score on the strip's six columns. From 56rem:
+          below it the name beside the ring is cut to its first letters (an
+          iPad on its side, a foldable opened up). */}
+      <div className="hidden gap-3 @min-[56rem]:grid @min-[56rem]:grid-cols-6">
         {tiles.map((tile) => (
           <div
             key={tile.id}
@@ -310,7 +312,7 @@ export function TodayScores({
       <TrendTile
         data-slot="today-scores-compact"
         className={cn(
-          "grid gap-3 md:p-4 @min-[44.25rem]:hidden",
+          "grid gap-1 min-[22rem]:gap-3 md:p-4 @min-[56rem]:hidden",
           compactCols(tiles.length),
         )}
       >
@@ -342,12 +344,12 @@ export function TodayScoresSkeleton() {
       data-slot="today-scores-skeleton"
       className="@container"
     >
-      <div className="hidden gap-3 @min-[44.25rem]:grid @min-[44.25rem]:grid-cols-6">
+      <div className="hidden gap-3 @min-[56rem]:grid @min-[56rem]:grid-cols-6">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="col-span-2 h-34 rounded-xl" />
         ))}
       </div>
-      <Skeleton className="h-34 rounded-xl @min-[44.25rem]:hidden" />
+      <Skeleton className="h-34 rounded-xl @min-[56rem]:hidden" />
     </div>
   );
 }
