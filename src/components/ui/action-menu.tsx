@@ -55,10 +55,7 @@ export function ActionMenu({
           <MoreHorizontal className="size-4" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      {/* A gutter where the menu meets the screen's edge. */}
-      <DropdownMenuContent align="start" collisionPadding={8}>
-        {children}
-      </DropdownMenuContent>
+      <DropdownMenuContent align="start">{children}</DropdownMenuContent>
     </DropdownMenu>
   );
 }

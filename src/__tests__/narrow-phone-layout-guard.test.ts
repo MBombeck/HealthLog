@@ -54,7 +54,7 @@ describe("the chrome reaches the edges of the installed app", () => {
   it("paints the top bar across the side insets of a phone held sideways", () => {
     const file = read("components/layout/top-bar.tsx");
     for (const side of ["left", "right"]) {
-      expect(file).toContain(`[calc(-1*var(--safe-area-${side}))]`);
+      expect(file).toContain(`shell-mobile:-m${side[0]}-(--safe-area-${side})`);
       expect(file).toContain(`[calc(1rem+var(--safe-area-${side}))]`);
     }
   });

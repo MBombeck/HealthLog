@@ -76,7 +76,7 @@ export function TopBar() {
         "bg-card border-border sticky top-0 z-40 flex items-center justify-between px-4 md:px-6",
         // A phone held sideways: the shell pads its sides by the notch, and
         // the bar runs back out over that strip, as the bottom bar does.
-        "shell-mobile:mr-[calc(-1*var(--safe-area-right))] shell-mobile:ml-[calc(-1*var(--safe-area-left))] shell-mobile:pr-[calc(1rem+var(--safe-area-right))] shell-mobile:pl-[calc(1rem+var(--safe-area-left))] md:shell-mobile:pr-[calc(1.5rem+var(--safe-area-right))] md:shell-mobile:pl-[calc(1.5rem+var(--safe-area-left))]",
+        "shell-mobile:-mr-(--safe-area-right) shell-mobile:-ml-(--safe-area-left) shell-mobile:pr-[calc(1rem+var(--safe-area-right))] shell-mobile:pl-[calc(1rem+var(--safe-area-left))] md:shell-mobile:pr-[calc(1.5rem+var(--safe-area-right))] md:shell-mobile:pl-[calc(1.5rem+var(--safe-area-left))]",
         SHELL_HEADER_BAND,
       )}
       // The status-bar inset of the installed app is the shell's

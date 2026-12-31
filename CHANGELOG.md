@@ -137,6 +137,7 @@
 
 ### Fixed
 
+- On a phone held sideways, menus and calendars stay clear of the notch and the home indicator, and the banners at the top reach the edge of the screen.
 - The link back to the layout page in the settings is large enough for a finger.
 - In the Coach, New conversation is at the top beside the list of conversations, with a pen as its icon. It was a floating plus right above the plus of the bottom bar, which records a reading.
 - On a small phone, the field for an AI provider's API key keeps its width when a key is saved. The button that removes the key is an icon with a name for screen readers.

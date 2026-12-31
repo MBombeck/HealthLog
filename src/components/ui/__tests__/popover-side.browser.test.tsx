@@ -67,3 +67,21 @@ it.each([
 it("scrolls inside the window where neither side holds it", async () => {
   expect(await open(390, 180)).toMatchObject({ cut: true, inside: true });
 });
+
+it("keeps clear of the notch and the home indicator", async () => {
+  const root = document.documentElement.style;
+  root.setProperty("--safe-area-left", "47px");
+  root.setProperty("--safe-area-bottom", "21px");
+  try {
+    await open(390, 180);
+    const r = document
+      .querySelector('[data-slot="popover-content"]')!
+      .getBoundingClientRect();
+    expect(r.left).toBeGreaterThanOrEqual(47 + 8);
+    // It scrolls; its end is not under the home indicator.
+    expect(r.bottom).toBeLessThanOrEqual(390 - 21);
+  } finally {
+    root.removeProperty("--safe-area-left");
+    root.removeProperty("--safe-area-bottom");
+  }
+});
