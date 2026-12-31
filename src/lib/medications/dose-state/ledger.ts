@@ -109,12 +109,51 @@ type LedgerIntake = Pick<
 const countsFromLastDose = (medication: DoseLedgerMedication) =>
   medication.schedules.some((s) => s.rollingIntervalDays !== null);
 
+/** The columns {@link withoutAnsweredMisses} needs, for a reader that selects. */
+export const ANSWERED_MISS_SELECT = {
+  schedules: { select: { rollingIntervalDays: true } },
+  scheduleRevisions: {
+    where: { supersededByRevisionId: null },
+    select: { validUntil: true, payload: true },
+  },
+} as const;
+
+type Counted = { rollingIntervalDays?: number | null };
+
+/**
+ * The interval of the plan in force at an instant, where that plan was the
+ * only one and counted from the last dose; else null.
+ */
+function soleIntervalAt(medication: {
+  schedules: readonly Counted[];
+  scheduleRevisions?: readonly {
+    validUntil: Date;
+    payload: unknown;
+    supersededByRevisionId?: string | null;
+  }[];
+}): (at: Date) => number | null {
+  const past = (medication.scheduleRevisions ?? [])
+    .filter((r) => !r.supersededByRevisionId)
+    .sort((a, b) => a.validUntil.getTime() - b.validUntil.getTime());
+  return (at) => {
+    const plans =
+      past.find((r) => at < r.validUntil)?.payload ?? medication.schedules;
+    return Array.isArray(plans) && plans.length === 1
+      ? ((plans[0] as Counted | null)?.rollingIntervalDays ?? null)
+      : null;
+  };
+}
+
 /**
  * The rows without a miss that was none. On a plan counted from the last dose
  * the reminder's row for the planned time stays open beside the take or skip
  * that answered it, and the nightly pass stamps it missed. Only a miss close
  * to an answer is dropped: one on another day was a dose nobody took. The
  * take or skip N days before, which the dose is counted from, is no answer.
+ *
+ * Beside another plan nothing is dropped, nor from the time of a plan on
+ * fixed days: the take may have been the other plan's, and a dose nobody took
+ * must not vanish.
  */
 export function withoutAnsweredMisses<
   R extends {
@@ -124,29 +163,27 @@ export function withoutAnsweredMisses<
     autoMissed: boolean;
   },
 >(
-  schedules: readonly { rollingIntervalDays: number | null }[],
+  medication: Parameters<typeof soleIntervalAt>[0],
   rows: readonly R[],
   timeZone: string,
 ): R[] {
-  const intervals = schedules.flatMap((s) => s.rollingIntervalDays ?? []);
-  if (intervals.length === 0) return [...rows];
-  const reach = Math.min(Math.min(...intervals) / 2, 1) * DAY_MS;
+  const intervalAt = soleIntervalAt(medication);
   const day = (at: Date) =>
     dayKeyAsUtcMidnight(userDayKey(at, timeZone)).getTime() / DAY_MS;
   const answers = rows.flatMap((r) =>
     r.takenAt ? [r.takenAt] : r.skipped ? [r.scheduledFor] : [],
   );
-  return rows.filter(
-    (r) =>
-      !r.autoMissed ||
-      r.takenAt !== null ||
-      r.skipped ||
-      !answers.some(
-        (at) =>
-          Math.abs(at.getTime() - r.scheduledFor.getTime()) < reach &&
-          !intervals.includes(day(r.scheduledFor) - day(at)),
-      ),
-  );
+  return rows.filter((r) => {
+    if (!r.autoMissed || r.takenAt !== null || r.skipped) return true;
+    const interval = intervalAt(r.scheduledFor);
+    if (!interval) return true;
+    const reach = Math.min(interval / 2, 1) * DAY_MS;
+    return !answers.some(
+      (at) =>
+        Math.abs(at.getTime() - r.scheduledFor.getTime()) < reach &&
+        day(r.scheduledFor) - day(at) !== interval,
+    );
+  });
 }
 
 /** What the window read selects of each intake row. */
@@ -421,11 +458,7 @@ function composeDoseLedger(input: {
   rollingAnchor?: Date | null;
 }): DoseLedger {
   const { medication, userTz, from, to, now, anchorBefore } = input;
-  const events = withoutAnsweredMisses(
-    medication.schedules,
-    input.events,
-    userTz,
-  );
+  const events = withoutAnsweredMisses(medication, input.events, userTz);
 
   const mapped = events.map((e) => ({
     id: e.id,

@@ -11,7 +11,10 @@
  * complete tracked cycles, and only ever as a reference to Herzog's
  * twofold criterion, never as a finding.
  */
-import { withoutAnsweredMisses } from "@/lib/medications/dose-state/ledger";
+import {
+  ANSWERED_MISS_SELECT,
+  withoutAnsweredMisses,
+} from "@/lib/medications/dose-state/ledger";
 import { prisma } from "@/lib/db";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { dateOnlyKey } from "@/lib/tz/date-only";
@@ -487,14 +490,12 @@ async function loadMissedDoseOverlay(
       takenAt: true,
       skipped: true,
       autoMissed: true,
-      medication: {
-        select: { schedules: { select: { rollingIntervalDays: true } } },
-      },
+      medication: { select: ANSWERED_MISS_SELECT },
     },
   });
   const times = [...Map.groupBy(rows, (r) => r.medicationId).values()].flatMap(
     (own) =>
-      withoutAnsweredMisses(own[0]!.medication.schedules, own, tz)
+      withoutAnsweredMisses(own[0]!.medication, own, tz)
         // A dose taken after the miss was stamped is a taken one.
         .filter((r) => r.skipped || (r.autoMissed && r.takenAt === null))
         .map((r) => r.scheduledFor.getTime()),
