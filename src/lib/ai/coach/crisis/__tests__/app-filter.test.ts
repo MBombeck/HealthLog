@@ -9,14 +9,16 @@
  * its ending, so "ya no quieres vivir" read as stopping a medicine. Rules that
  * need two phrases in a clause and the exceptions the apps make are left out.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { insteadOf } from "@/lib/ai/coach/emergency-number";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
+import { coachOutboundFallback } from "@/lib/ai/coach/outbound-guard";
 import { locales } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 import filter from "./app-filter.json";
-import { crisisOffer, crisisReply } from "../reply";
+import { crisisOffer, crisisReply, emergencyHelp } from "../reply";
 
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 
@@ -59,6 +61,9 @@ const CODES = [
 const REGIONS = ["en-US", "en-GB", "de-AT", "de-CH", "zh-Hans-CN"];
 
 describe("the fixed texts and the filter in the apps", () => {
+  // The first use of each pattern builds it: seconds on a busy machine.
+  beforeAll(() => void hits("Suena"), 60_000);
+
   it("catches the sentences that cost a reader the numbers", () => {
     expect(RULES).toHaveLength(178);
     expect(hits("Suena a que ya no quieres vivir.")).toEqual([
@@ -83,7 +88,21 @@ describe("the fixed texts and the filter in the apps", () => {
     const reply = crisisReply(reader);
     const helplines = reply.split("\n\n").slice(1).join("\n\n");
     const words = reply.split(/(?<=\s)/);
+    const actor = { id: "u1", locale: tag };
+    const { number, inWords } = emergencyHelp(reader.request, locale, {
+      user: actor,
+      actor,
+    });
+    const withheld = (["dose_prescription", "risk_score"] as const).flatMap(
+      (reason) =>
+        [number ?? "112", inWords].map((emergency) =>
+          insteadOf("SOSNUMBER", coachOutboundFallback(reason, locale), {
+            line: t("mentalHealth.crisis.ifDanger", { emergency }),
+          }),
+        ),
+    );
     const texts = [
+      ...withheld,
       crisisOffer(reader),
       ...words.map((_, end) => words.slice(0, end + 1).join("")),
       ...CODES.flatMap((code) =>

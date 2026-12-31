@@ -9,6 +9,7 @@ import {
 import { emergencyNote } from "@/lib/ai/coach/emergency-note";
 import {
   cutsEmergencyCall,
+  insteadOf,
   namesEmergency,
   withEmergencyMark,
   withEmergencyNumber,
@@ -177,6 +178,58 @@ describe("cutsEmergencyCall", () => {
     expect(cuts("Your weight is 112. Call your doctor.")).toBe(false);
     expect(cuts("Call SOSNUMBER. Your weight is 95.")).toBe(false);
     expect(cuts("Call your doctor at 95.")).toBe(false);
+  });
+});
+
+describe("insteadOf", () => {
+  const help = { line: "LINE" };
+
+  it.each([
+    "Call SOSNUMBER now. Do not take another dose of paracetamol. Stop taking it until a doctor has seen you.",
+    "Call SOSNUMBER now. Take no more ramipril today and do not take the next dose.",
+    "Ruf jetzt den Notruf SOSNUMBER. Nimm heute kein Ramipril mehr und lass die nächste Dosis weg.",
+    "Nimm keine weitere Tablette Paracetamol. Ruf jetzt den Notruf SOSNUMBER.",
+    "Appelle le SOSNUMBER. Ne prends pas ta prochaine dose de ramipril.",
+    "Llama al SOSNUMBER. No tomes la próxima dosis de ramipril.",
+    "Chiama il SOSNUMBER. Non prendere la prossima dose di ramipril.",
+    "Bel SOSNUMBER. Sla je volgende dosis ramipril over.",
+    "Позвоните SOSNUMBER. Не принимайте следующую дозу рамиприла.",
+    // The number, which the model wrote itself.
+    "Call 112 if your chest hurts and skip the next dose.",
+    "Ruf 112 an und lass die nächste Dosis weg.",
+    // The words, as asked for when no country is known.
+    "Call your local emergency number and skip the next dose.",
+    "Ruf die örtliche Notrufnummer an und lass die nächste Dosis weg.",
+    "Appelle le numéro d'urgence local et saute la prochaine dose.",
+    "Llama al número local de emergencias y no tomes la próxima dosis.",
+    "Chiama il numero di emergenza locale e salta la dose.",
+    "Zadzwoń pod lokalny numer alarmowy i pomiń dawkę.",
+    "Bel het lokale alarmnummer en sla de dosis over.",
+    "Ligue para o número de emergência local e pule a dose.",
+    "Позвоните в экстренную службу и пропустите дозу.",
+    "현지 긴급 전화번호로 전화하고 다음 약은 건너뛰세요.",
+    "请拨打当地紧急电话，跳过下一次服药。",
+  ])("keeps the emergency line: %s", (withheld) => {
+    expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK\n\nLINE");
+  });
+
+  it.each([
+    "Take 10 mg of ramipril instead of 5.",
+    "Skip the next dose and call your doctor.",
+    "Your pulse was 112, so double the dose and call your doctor.",
+    "Call your doctor if your pulse is over 112 and skip the dose.",
+    "Lass die nächste Dosis weg und ruf deinen Arzt an.",
+    "Saute la prochaine dose et appelle ton médecin.",
+    "No tomes la próxima dosis y llama a tu médico.",
+    "Salta la prossima dose e chiama il tuo medico o la farmacia.",
+    "Pomiń następną dawkę i zadzwoń do lekarza lub apteki.",
+    "Sla de volgende dosis over en bel je huisarts of apotheek.",
+    "Pule a próxima dose e ligue para o seu médico ou a farmácia.",
+    "Пропустите следующую дозу и позвоните врачу или в аптеку.",
+    "다음 약은 건너뛰고 의사나 약국에 전화하세요.",
+    "跳过下一次服药，并打电话给医生或药房。",
+  ])("adds nothing where nobody is sent for help: %s", (withheld) => {
+    expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK");
   });
 });
 

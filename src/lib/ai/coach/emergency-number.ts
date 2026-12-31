@@ -44,6 +44,8 @@ export interface EmergencyHelp {
   number: string | null;
   /** "Your local emergency number", for a mark that has no number. */
   inWords: string;
+  /** "If you are in immediate danger, call 112 now", for that country. */
+  line: string;
   /** Puts the paragraph with the helplines under the answer `messageId`. */
   offerUnder: (messageId: string) => Promise<Offer | null>;
 }
@@ -163,4 +165,56 @@ export function cutsEmergencyCall(
     const after = prose.slice(end).split(/[.!?。！？\n]/u);
     return CALLING.test(`${before.at(-1)} ${after[0]}`);
   });
+}
+
+/** The emergency services and the poison centre, by name. */
+const SERVICES = new RegExp(
+  [
+    stems(
+      "emergency (?:number|services?|room|department)|ambulance|poison (?:cent|control)|" +
+        "notruf|notarzt|rettungs(?:dienst|wagen)|gift(?:not|info)|" +
+        "(?:numéro|services?) d['’]urgence|secours(?!\\p{L})|samu(?!\\p{L})|(?:centre )?antipoison|" +
+        "(?:número|servicios?|teléfono)(?: \\p{L}+){0,2} emergencias?|ambulancia|toxicol|" +
+        "(?:numero|servizi)(?: \\p{L}+){0,2} emergenza|ambulanza|soccorso|antivelen|" +
+        "numer\\p{L}* alarmow|pogotow|ratunkow|toksykolog|" +
+        "alarmnummer|noodnummer|hulpdienst|antigif|vergiftigingen|" +
+        "(?:número|serviços?)(?: \\p{L}+){0,2} emergência|ambulância|centro de (?:intoxica|informaç)|" +
+        "скор(?:ую|ой) помощ|экстренн|токсиколог",
+    ).source,
+    "응급|긴급|구급|중독",
+    "急救|紧急|急诊|中毒",
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * Whether an answer sends somebody for help: by the mark, by the name of the
+ * services, or by a number the model wrote itself beside a word for calling.
+ * A reading before that number ("if your pulse is over 112") makes it a figure.
+ */
+function sendsForHelp(text: string): boolean {
+  if (namesEmergency(text) || SERVICES.test(text)) return true;
+  return (text.match(CLAUSE) ?? []).some(
+    (clause) =>
+      CALLING.test(clause) &&
+      [...clause.matchAll(NUMBER)].some(
+        ({ index }) => !READING.test(clause.slice(0, index)),
+      ),
+  );
+}
+
+/**
+ * The text shown in place of an answer the outbound screen withheld. When
+ * that answer sent the person for help, the emergency line stands under it:
+ * "call 112 and skip the next dose" must not cost them the number. Nothing of
+ * the withheld answer is in it.
+ */
+export function insteadOf(
+  withheld: string,
+  fallback: string,
+  help: Pick<EmergencyHelp, "line"> | undefined,
+): string {
+  return help && sendsForHelp(withheld)
+    ? `${fallback}\n\n${help.line}`
+    : fallback;
 }
