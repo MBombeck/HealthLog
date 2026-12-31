@@ -101,7 +101,7 @@
         "missing": "Ten plik wymaga klucza szyfrowania, którego ten serwer nie ma. Dodaj stary klucz do ENCRYPTION_KEYS. Nic nie zapisano."
       },
       "upload": {
-        "too_large": "Ten plik kopii zapasowej jest za duży. Zwiększ BACKUP_MAX_STORED_MB w .env. Jeśli przed HealthLog stoi proxy, zwiększ też jego limit przesyłania.",
+        "too_large": "Ten plik kopii zapasowej jest za duży do przesłania. Jeśli kopia nadal jest na tym serwerze, przywróć ją z listy. W przeciwnym razie użyj zrzutu całej bazy danych.",
         "unreadable": "Ten plik jest uszkodzony, niekompletny albo nie jest kopią zapasową HealthLog. Nic nie zapisano.",
         "newer_version": "Ten plik pochodzi z nowszej wersji HealthLog. Najpierw zaktualizuj ten serwer. Nic nie zapisano."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Prześlij kopię zapasową",
         "uploadDescription": "Sprawdza kopię konta i zapisuje ją obok kopii tego serwera.",
         "uploadButton": "Prześlij plik",
-        "uploadHelp": ".json lub .json.gz",
+        "uploadHelp": ".json lub .json.gz, do 512 MB",
         "uploadSuccess": "Przesłano kopię zapasową ({count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}})",
         "uploadFailed": "Przesyłanie nie powiodło się",
         "restore": "Przywróć",

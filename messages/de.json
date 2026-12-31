@@ -101,7 +101,7 @@
         "missing": "Diese Datei braucht einen Schlüssel, den dieser Server nicht hat. Trage den alten Schlüssel in ENCRYPTION_KEYS ein. Nichts wurde gespeichert."
       },
       "upload": {
-        "too_large": "Diese Sicherungsdatei ist zu groß. Erhöhe in der .env BACKUP_MAX_STORED_MB. Steht ein Proxy vor HealthLog, erhöhe auch dessen Upload-Grenze.",
+        "too_large": "Diese Sicherungsdatei ist zu groß zum Hochladen. Liegt die Kopie noch auf diesem Server, stelle sie aus der Liste wieder her. Sonst nimm einen Dump der ganzen Datenbank.",
         "unreadable": "Diese Datei ist beschädigt, unvollständig oder keine HealthLog-Sicherung. Nichts wurde gespeichert.",
         "newer_version": "Diese Datei stammt aus einer neueren HealthLog-Version. Aktualisiere zuerst diesen Server. Nichts wurde gespeichert."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Backup hochladen",
         "uploadDescription": "Prüft eine Kontokopie und speichert sie neben den Kopien dieses Servers.",
         "uploadButton": "Datei hochladen",
-        "uploadHelp": ".json oder .json.gz",
+        "uploadHelp": ".json oder .json.gz, bis 512 MB",
         "uploadSuccess": "Backup hochgeladen ({count, plural, one {# Datensatz} other {# Datensätze}})",
         "uploadFailed": "Upload fehlgeschlagen",
         "restore": "Wiederherstellen",

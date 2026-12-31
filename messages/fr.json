@@ -101,7 +101,7 @@
         "missing": "Ce fichier a besoin d'une clé de chiffrement que ce serveur n'a pas. Ajoutez l'ancienne clé à ENCRYPTION_KEYS. Rien n'a été enregistré."
       },
       "upload": {
-        "too_large": "Ce fichier de sauvegarde est trop volumineux. Augmentez BACKUP_MAX_STORED_MB dans .env. Si un proxy se trouve devant HealthLog, augmentez aussi sa limite d'envoi.",
+        "too_large": "Ce fichier de sauvegarde est trop volumineux pour être envoyé. Si la copie est encore sur ce serveur, restaurez-la depuis la liste. Sinon, utilisez un dump de toute la base de données.",
         "unreadable": "Ce fichier est endommagé, incomplet ou n'est pas une sauvegarde HealthLog. Rien n'a été enregistré.",
         "newer_version": "Ce fichier provient d'une version plus récente de HealthLog. Mettez d'abord ce serveur à jour. Rien n'a été enregistré."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Téléverser une sauvegarde",
         "uploadDescription": "Vérifiez une copie de compte et stockez-la à côté des copies de ce serveur.",
         "uploadButton": "Téléverser un fichier",
-        "uploadHelp": ".json ou .json.gz",
+        "uploadHelp": ".json ou .json.gz, jusqu’à 512 Mo",
         "uploadSuccess": "Sauvegarde téléversée ({count, plural, one {# enregistrement} other {# enregistrements}})",
         "uploadFailed": "Échec du téléversement",
         "restore": "Restaurer",

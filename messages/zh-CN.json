@@ -101,7 +101,7 @@
         "missing": "此文件需要此服务器没有的加密密钥。请将旧密钥添加到 ENCRYPTION_KEYS。未保存任何内容。"
       },
       "upload": {
-        "too_large": "此备份文件过大。请在 .env 中调高 BACKUP_MAX_STORED_MB。如果 HealthLog 前面有代理，也请调高代理的上传限制。",
+        "too_large": "此备份文件过大，无法上传。如果副本仍在此服务器上，请从列表中恢复。否则请使用整个数据库的转储。",
         "unreadable": "此文件已损坏、不完整，或不是 HealthLog 备份。未保存任何内容。",
         "newer_version": "此文件来自更新版本的 HealthLog。请先更新此服务器。未保存任何内容。"
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "上传备份",
         "uploadDescription": "校验一份账户副本，并将其与此服务器的副本存放在一起。",
         "uploadButton": "上传文件",
-        "uploadHelp": ".json 或 .json.gz",
+        "uploadHelp": ".json 或 .json.gz，最大 512 MB",
         "uploadSuccess": "备份已上传（{count, plural, other {#条记录}}）",
         "uploadFailed": "上传失败",
         "restore": "恢复",

@@ -24,7 +24,6 @@ import {
 } from "@/__tests__/helpers/legacy-backup-blob";
 import {
   BackupBlobTooLargeError,
-  backupUploadLimit,
   defaultBackupStoreLimit,
   packBackupBlob,
   packBackupChunks,
@@ -144,16 +143,6 @@ describe("the copy in sealed pieces", () => {
   afterEach(() => {
     if (savedLimit === undefined) delete process.env.BACKUP_MAX_STORED_MB;
     else process.env.BACKUP_MAX_STORED_MB = savedLimit;
-  });
-
-  it("lets an upload be as large as the largest copy this server stores", () => {
-    delete process.env.BACKUP_MAX_STORED_MB;
-    expect(backupUploadLimit()).toBe(defaultBackupStoreLimit());
-    process.env.BACKUP_MAX_STORED_MB = "4096";
-    expect(backupUploadLimit()).toBe(4096 * 1024 * 1024);
-    // A host that stores less still takes the file of another one.
-    process.env.BACKUP_MAX_STORED_MB = "100";
-    expect(backupUploadLimit()).toBe(512 * 1024 * 1024);
   });
 
   /** JSON that gzip cannot shrink much, so the copy spans several pieces. */

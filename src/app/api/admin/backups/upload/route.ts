@@ -6,7 +6,7 @@
  * body with a single `file` field. The route:
  *
  *   1. Authenticates the caller as an admin (cookie session only).
- *   2. Reads the file (size capped, see `backupUploadLimit`).
+ *   2. Reads the file (size capped, see `MAX_RAW_UPLOAD_BYTES`).
  *   3. Parses and validates the JSON against the canonical schema.
  *   4. Rejects files written by a future schema version (incompatible).
  *   5. Encrypts the file as it arrives and inserts a new `DataBackup` row
@@ -84,7 +84,6 @@ import {
   BACKUP_UPLOAD_TOO_LARGE_CODE,
   BACKUP_UPLOAD_UNREADABLE_CODE,
   BackupBlobTooLargeError,
-  backupUploadLimit,
 } from "@/lib/export/backup-blob";
 import {
   checkRestoreTarget,
@@ -125,6 +124,15 @@ export const dynamic = "force-dynamic";
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 /** Room for the multipart boundaries and part headers around the file. */
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+
+/**
+ * Cap on a file sent as the raw request body, compressed or not, counted
+ * while the body streams. The route is left out of the proxy matcher
+ * (`src/lib/http/proxy-bypass-routes.ts`), so this is the only ceiling. A
+ * disaster-recovery file of 1.25 million measurements is 662 MB as plain
+ * JSON and 64 MB compressed, so large files go up compressed.
+ */
+const MAX_RAW_UPLOAD_BYTES = 512 * 1024 * 1024;
 
 function uploadTooLarge(limit: number) {
   return apiError(
@@ -482,10 +490,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
 
   const contentType = request.headers.get("content-type") ?? "";
   const multipart = contentType.startsWith("multipart/form-data");
-  // The raw body is counted while it streams. The route is left out of the
-  // proxy matcher (`src/lib/http/proxy-bypass-routes.ts`), so this is the
-  // only ceiling.
-  const limit = multipart ? MAX_UPLOAD_BYTES : backupUploadLimit();
+  const limit = multipart ? MAX_UPLOAD_BYTES : MAX_RAW_UPLOAD_BYTES;
 
   // Cheap pre-flight on the declared content length. The byte count while
   // reading is the hard limit; this just rejects obvious abuse early.

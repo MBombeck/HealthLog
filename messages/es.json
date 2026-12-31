@@ -101,7 +101,7 @@
         "missing": "Este archivo necesita una clave de cifrado que este servidor no tiene. Añade la clave antigua a ENCRYPTION_KEYS. No se guardó nada."
       },
       "upload": {
-        "too_large": "Este archivo de copia es demasiado grande. Aumenta BACKUP_MAX_STORED_MB en .env. Si hay un proxy delante de HealthLog, aumenta también su límite de subida.",
+        "too_large": "Este archivo de copia es demasiado grande para subirlo. Si la copia sigue en este servidor, restáurala desde la lista. Si no, usa un volcado de toda la base de datos.",
         "unreadable": "Este archivo está dañado, incompleto o no es una copia de seguridad de HealthLog. No se guardó nada.",
         "newer_version": "Este archivo procede de una versión más reciente de HealthLog. Actualiza primero este servidor. No se guardó nada."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Subir copia de seguridad",
         "uploadDescription": "Comprueba una copia de cuenta y la guarda junto a las copias de este servidor.",
         "uploadButton": "Subir archivo",
-        "uploadHelp": ".json o .json.gz",
+        "uploadHelp": ".json o .json.gz, hasta 512 MB",
         "uploadSuccess": "Copia de seguridad subida ({count, plural, one {# registro} other {# registros}})",
         "uploadFailed": "La subida falló",
         "restore": "Restaurar",

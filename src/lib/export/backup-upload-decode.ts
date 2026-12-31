@@ -20,8 +20,7 @@ export const MIN_INFLATED_ALLOWANCE = 256 * 1024 * 1024;
 /**
  * The largest file an upload may inflate to. A disaster-recovery backup of
  * 1.25 million readings is 662 MB of JSON; this leaves room for several times
- * that record and stops a bomb long before memory does. A host that takes
- * larger files as sent (`backupUploadLimit`) takes twice that inflated.
+ * that record and stops a bomb long before memory does.
  */
 export const MAX_INFLATED_BYTES = 4 * 1024 * 1024 * 1024;
 
@@ -54,9 +53,7 @@ export async function* decodeBackupUpload(
 ): AsyncGenerator<Uint8Array> {
   const ratio = limits.ratio ?? INFLATION_RATIO;
   const minAllowance = limits.minAllowance ?? MIN_INFLATED_ALLOWANCE;
-  const maxInflated =
-    limits.maxInflated ??
-    Math.max(MAX_INFLATED_BYTES, 2 * limits.compressedLimit);
+  const maxInflated = limits.maxInflated ?? MAX_INFLATED_BYTES;
   let seen = 0;
   async function* counted() {
     for await (const chunk of source) {

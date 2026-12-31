@@ -101,7 +101,7 @@
         "missing": "Dit bestand heeft een versleutelingssleutel nodig die deze server niet heeft. Voeg de oude sleutel toe aan ENCRYPTION_KEYS. Er is niets opgeslagen."
       },
       "upload": {
-        "too_large": "Dit back-upbestand is te groot. Verhoog BACKUP_MAX_STORED_MB in .env. Staat er een proxy voor HealthLog, verhoog dan ook de uploadlimiet daarvan.",
+        "too_large": "Dit back-upbestand is te groot om te uploaden. Staat de kopie nog op deze server, zet haar dan terug vanuit de lijst. Gebruik anders een dump van de hele database.",
         "unreadable": "Dit bestand is beschadigd, onvolledig of geen HealthLog-back-up. Er is niets opgeslagen.",
         "newer_version": "Dit bestand komt uit een nieuwere versie van HealthLog. Werk eerst deze server bij. Er is niets opgeslagen."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Back-up uploaden",
         "uploadDescription": "Controleert een accountkopie en bewaart die naast de kopieën van deze server.",
         "uploadButton": "Bestand uploaden",
-        "uploadHelp": ".json of .json.gz",
+        "uploadHelp": ".json of .json.gz, tot 512 MB",
         "uploadSuccess": "Back-up geüpload ({count, plural, one {# record} other {# records}})",
         "uploadFailed": "Uploaden mislukt",
         "restore": "Terugzetten",

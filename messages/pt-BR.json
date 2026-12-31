@@ -101,7 +101,7 @@
         "missing": "Este arquivo precisa de uma chave de criptografia que este servidor não tem. Adicione a chave antiga a ENCRYPTION_KEYS. Nada foi salvo."
       },
       "upload": {
-        "too_large": "Este arquivo de backup é grande demais. Aumente BACKUP_MAX_STORED_MB no .env. Se houver um proxy na frente do HealthLog, aumente também o limite de envio dele.",
+        "too_large": "Este arquivo de backup é grande demais para envio. Se a cópia ainda estiver neste servidor, restaure-a pela lista. Caso contrário, use um dump de todo o banco de dados.",
         "unreadable": "Este arquivo está danificado, incompleto ou não é um backup do HealthLog. Nada foi salvo.",
         "newer_version": "Este arquivo vem de uma versão mais nova do HealthLog. Atualize primeiro este servidor. Nada foi salvo."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Enviar backup",
         "uploadDescription": "Verifica uma cópia de conta e a guarda junto às cópias deste servidor.",
         "uploadButton": "Enviar arquivo",
-        "uploadHelp": ".json ou .json.gz",
+        "uploadHelp": ".json ou .json.gz, até 512 MB",
         "uploadSuccess": "Backup enviado ({count, plural, one {# registro} other {# registros}})",
         "uploadFailed": "Falha no envio",
         "restore": "Restaurar",

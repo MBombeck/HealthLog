@@ -101,7 +101,7 @@
         "missing": "This file needs an encryption key this server does not have. Add the old key to ENCRYPTION_KEYS. Nothing was stored."
       },
       "upload": {
-        "too_large": "This backup file is too large. In .env, raise BACKUP_MAX_STORED_MB. If a proxy sits in front of HealthLog, raise its upload limit too.",
+        "too_large": "This backup file is too large to upload. If the copy is still on this server, restore it from the list. Otherwise use a dump of the whole database.",
         "unreadable": "This file is damaged, incomplete or not a HealthLog backup. Nothing was stored.",
         "newer_version": "This file comes from a newer HealthLog version. Update this server first. Nothing was stored."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Upload backup",
         "uploadDescription": "Check an account copy and store it beside this server's copies.",
         "uploadButton": "Upload file",
-        "uploadHelp": ".json or .json.gz",
+        "uploadHelp": ".json or .json.gz, up to 512 MB",
         "uploadSuccess": "Backup uploaded ({count, plural, one {# record} other {# records}})",
         "uploadFailed": "Upload failed",
         "restore": "Restore",

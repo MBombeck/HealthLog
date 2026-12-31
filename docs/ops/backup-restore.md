@@ -204,9 +204,8 @@ BACKUP_ENCRYPTION_KEY=<the key the object was written under> \
 pnpm dlx tsx scripts/restore-backup.ts 2026-05-08/user-<id>.json.enc /tmp/restored.json
 ```
 
-Then upload `/tmp/restored.json` in Admin > Backups (up to
-`BACKUP_MAX_STORED_MB` after compression, 2 GB by default) and restore it from
-its row. When the account `<id>` no longer exists on this server, the upload
+Then upload `/tmp/restored.json` in Admin > Backups (up to 512 MB after
+compression) and restore it from its row. When the account `<id>` no longer exists on this server, the upload
 offers to put the copy into another account (next section).
 
 Every restore, preview and upload checks first that this server holds every
@@ -343,12 +342,16 @@ as it is kept on this server or in the bucket. Off-host objects also need
 
 Writing, reading and restoring a copy streams: the record goes through a page
 at a time, documents one at a time, and a stored copy is kept as sealed pieces
-of about a megabyte. Memory does not grow with the record. Give the app
-container at least 1 GB.
+of about a megabyte. Memory does not grow with the record. An app
+container of 1024 MB was enough in the test, but it is tight for an account with
+about 1 GB of documents and millions of readings: use the default of 1536 MB or
+more there.
 
-An upload takes a file as large as the stored-copy limit below, so every copy
-downloaded here can be uploaded again. The browser compresses the file on the
-way. A reverse proxy in front of HealthLog has its own limit for uploads
+A copy downloaded here can be uploaded again as long as the file is no larger
+than 512 MB compressed; the browser compresses it on the way. An account with
+more documents than that comes back from the copy on the server, or from a dump
+of the whole database ([disaster-recovery.md](disaster-recovery.md)), so keep
+such a dump for it. A reverse proxy in front of HealthLog has its own limit for uploads
 (`client_max_body_size` in nginx, 100 MB on Cloudflare's free plan); where it
 is lower, upload past the proxy, for example over the local network.
 

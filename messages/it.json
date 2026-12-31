@@ -101,7 +101,7 @@
         "missing": "Questo file richiede una chiave di cifratura che questo server non ha. Aggiungi la vecchia chiave a ENCRYPTION_KEYS. Non è stato salvato nulla."
       },
       "upload": {
-        "too_large": "Questo file di backup è troppo grande. Aumenta BACKUP_MAX_STORED_MB in .env. Se davanti a HealthLog c'è un proxy, aumenta anche il suo limite di caricamento.",
+        "too_large": "Questo file di backup è troppo grande per il caricamento. Se la copia è ancora su questo server, ripristinala dall'elenco. Altrimenti usa un dump dell'intero database.",
         "unreadable": "Questo file è danneggiato, incompleto o non è un backup di HealthLog. Non è stato salvato nulla.",
         "newer_version": "Questo file proviene da una versione più recente di HealthLog. Aggiorna prima questo server. Non è stato salvato nulla."
       }
@@ -8538,7 +8538,7 @@
         "uploadTitle": "Carica backup",
         "uploadDescription": "Controlla una copia dell’account e la conserva accanto alle copie di questo server.",
         "uploadButton": "Carica file",
-        "uploadHelp": ".json o .json.gz",
+        "uploadHelp": ".json o .json.gz, fino a 512 MB",
         "uploadSuccess": "Backup caricato ({count, plural, one {# record} other {# record}})",
         "uploadFailed": "Caricamento non riuscito",
         "restore": "Ripristina",
