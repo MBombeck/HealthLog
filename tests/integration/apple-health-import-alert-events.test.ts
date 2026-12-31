@@ -2,7 +2,8 @@
  * Heart alerts of an Apple Health export, against real Postgres: they are
  * stored as the iPhone app's sync stores them, an alert both deliver is one
  * row in either order, importing twice adds nothing, and a type HealthLog
- * does not map stays reported.
+ * does not map stays reported. A walking steadiness warning stored under the
+ * wrong severity takes the one its sample states when it arrives again.
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -73,11 +74,11 @@ const EXPORT = `<?xml version="1.0" encoding="UTF-8"?>
           value="HKCategoryValueNotApplicable"/>
 </HealthData>`;
 
-async function importExport(userId: string) {
+async function importExport(userId: string, xml = EXPORT) {
   const dir = mkdtempSync(join(tmpdir(), "healthlog-alert-events-"));
   try {
     const xmlPath = join(dir, "export.xml");
-    writeFileSync(xmlPath, EXPORT);
+    writeFileSync(xmlPath, xml);
     return await streamParseExportXml({
       xmlPath,
       userId,
@@ -202,5 +203,114 @@ describe("heart alerts of an Apple Health export", () => {
     await importExport(userId);
     expect(await sync()).toEqual(["updated", "updated", "updated"]);
     expect(await stored(userId)).toEqual(ALERTS);
+  });
+});
+
+describe("the severity of a stored walking steadiness warning", () => {
+  const STEADINESS = "HKCategoryValueAppleWalkingSteadinessEvent";
+  const SAMPLE_ID = "6F1C2D3E-0000-4000-8000-00000000C001";
+  const AT = new Date("2026-05-14T06:00:00Z");
+  const warning = (value?: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+  <Record type="${HK}AppleWalkingSteadinessEvent" sourceName="iPhone"
+          startDate="2026-05-14 08:00:00 +0200" endDate="2026-05-14 08:00:00 +0200"
+          ${value ? `value="${STEADINESS}${value}"` : ""}/>
+</HealthData>`;
+
+  async function resend(categoryValue?: number): Promise<string> {
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const response = await POST(
+      new NextRequest("http://localhost/api/measurements/batch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          entries: [
+            {
+              hkIdentifier: `${HK}AppleWalkingSteadinessEvent`,
+              value: 1,
+              unit: "event",
+              categoryValue,
+              startDate: AT.toISOString(),
+              endDate: AT.toISOString(),
+              externalId: SAMPLE_ID,
+            },
+          ],
+        }),
+      }),
+    );
+    const body = (await response.json()) as {
+      data: { entries: Array<{ status: string }> };
+    };
+    return body.data.entries[0]!.status;
+  }
+
+  const rows = (userId: string) =>
+    getPrismaClient().measurement.findMany({ where: { userId } });
+
+  /** As the swapped table stored it. */
+  async function misread(userId: string, verdict: "LOW" | "VERY_LOW") {
+    await getPrismaClient().measurement.updateMany({
+      where: { userId },
+      data: { rhythmClassification: verdict },
+    });
+  }
+
+  it.each([
+    [2, "InitialVeryLow", "LOW", "VERY_LOW"],
+    [3, "RepeatLow", "VERY_LOW", "LOW"],
+  ] as const)(
+    "is corrected for code %i when the phone or an export brings it again",
+    async (code, name, wrong, right) => {
+      const userId = await signIn();
+      expect(await resend(code)).toBe("inserted");
+      await misread(userId, wrong);
+      const [before] = await rows(userId);
+
+      expect(await resend(code)).toBe("duplicate");
+      const [resent, ...others] = await rows(userId);
+      expect(others).toEqual([]);
+      expect(resent?.rhythmClassification).toBe(right);
+      // The phone's delta read has to see the change.
+      expect(resent!.syncVersion).toBe(before!.syncVersion + 1);
+      // Sent once more, there is nothing left to correct.
+      await resend(code);
+      expect((await rows(userId))[0]!.syncVersion).toBe(resent!.syncVersion);
+
+      // A row under the phone's id, then the same row under the export's.
+      for (let run = 0; run < 2; run += 1) {
+        await misread(userId, wrong);
+        await importExport(userId, warning(name));
+        const imported = await rows(userId);
+        expect(imported).toHaveLength(1);
+        expect(imported[0]!.rhythmClassification).toBe(right);
+      }
+    },
+  );
+
+  it("is kept when the sample names none", async () => {
+    const userId = await signIn();
+    await resend(2);
+    expect(await resend()).toBe("duplicate");
+    expect((await rows(userId))[0]!.rhythmClassification).toBe("VERY_LOW");
+    await importExport(userId, warning());
+    const kept = await rows(userId);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]!.rhythmClassification).toBe("VERY_LOW");
+  });
+
+  it("leaves a deleted warning as it was", async () => {
+    const userId = await signIn();
+    const prisma = getPrismaClient();
+    await resend(2);
+    const deletedAt = new Date();
+    await misread(userId, "LOW");
+    await prisma.measurement.updateMany({
+      where: { userId },
+      data: { deletedAt, deletedByPersonAt: deletedAt },
+    });
+    await resend(2);
+    const [gone] = await rows(userId);
+    expect(gone?.deletedAt).toEqual(deletedAt);
+    expect(gone?.rhythmClassification).toBe("LOW");
   });
 });

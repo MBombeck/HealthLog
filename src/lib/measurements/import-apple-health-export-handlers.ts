@@ -14,6 +14,7 @@ import {
   CUMULATIVE_HK_TYPES,
   HK_QUANTITY_TYPE_DEFERRED,
   mapAppleHealthEntry,
+  statedEventVerdict,
 } from "@/lib/measurements/apple-health-mapping";
 import { categoryCodepoint } from "@/lib/measurements/apple-health-category-values";
 import { isHealthLogOriginEntry } from "@/lib/apple-health/own-origin";
@@ -487,6 +488,10 @@ function pendingQuantityRecord(
           externalSourceVersion: attrs.sourceVersion ?? null,
           sleepStage: mapped.sleepStage ?? null,
           rhythmClassification: mapped.rhythmClassification ?? null,
+          statedVerdict: statedEventVerdict({
+            hkIdentifier: hkType,
+            categoryValue: categoryCodepoint(attrs.value),
+          }),
           deviceType: null,
         };
         writer.queueSpot(row, healthLogId, marked);

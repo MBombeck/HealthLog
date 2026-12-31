@@ -48,6 +48,7 @@ import {
 import {
   adoptNaturalKeyTwin,
   readStoredImportRows,
+  statedVerdictColumn,
 } from "@/lib/measurements/import-unchanged-rows";
 import { keptAppleHealthOrigin } from "@/lib/measurements/reading-origin";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
@@ -95,6 +96,8 @@ export interface PreparedMeasurement {
   sleepStage: Prisma.MeasurementCreateInput["sleepStage"];
   /** The device's verdict on an alert event; null on every other reading. */
   rhythmClassification: RhythmClassification | null;
+  /** That verdict where the sample names it; it corrects a stored row's. */
+  statedVerdict: RhythmClassification | null;
   deviceType: string | null;
 }
 
@@ -534,6 +537,7 @@ export class ExportImportWriter {
             row.externalSourceVersion,
           ),
           sleepStage: row.sleepStage ?? null,
+          ...statedVerdictColumn(row),
           deviceType: row.deviceType,
           // The person's own export brings a reading they deleted back
           // (`personDeletionHolds`); on a live row this changes nothing.
