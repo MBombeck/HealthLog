@@ -24,6 +24,7 @@ import {
   answer,
   complete,
   expectScreen,
+  offerASource,
   type SetupScreen,
 } from "./setup-flow-helpers";
 
@@ -149,6 +150,7 @@ test.describe("setup flow — axe on every screen", () => {
     test(`every screen is clean at ${vp.label}`, async ({ page }) => {
       test.setTimeout(180_000);
       await resetSetupFlow(E2E_SETUP_A11Y.username);
+      await offerASource(page);
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.emulateMedia({ colorScheme: vp.scheme });
 

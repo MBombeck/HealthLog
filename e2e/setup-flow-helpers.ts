@@ -80,7 +80,7 @@ export async function acknowledge(page: Page): Promise<void> {
  */
 async function sessionCall(
   page: Page,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT",
   path: string,
   body?: unknown,
 ): Promise<{ status: number; json: unknown }> {
@@ -101,6 +101,19 @@ async function sessionCall(
     },
     { method, path, body },
   );
+}
+
+/**
+ * Gives the account an app of its own for one service. Over plain HTTP a
+ * fresh account has nothing to connect and the setup leaves the sources
+ * screen out; a spec that looks at that screen calls this before "who".
+ */
+export async function offerASource(page: Page): Promise<void> {
+  const res = await sessionCall(page, "PUT", "/api/strava/credentials", {
+    clientId: "12345",
+    clientSecret: "e2e-not-a-secret",
+  });
+  expect(res.status, "storing the service credentials").toBe(200);
 }
 
 /** The account payload, as the browser's session sees it. */

@@ -260,6 +260,9 @@ export function FitImportSource() {
   const isFailed = job?.status === "failed";
   const busy = batchRunning || isRunning;
   const showJob = batch.length === 0;
+  const failed = showJob
+    ? isFailed
+    : batch.some((row) => row.state.status === "failed");
   const summary = summarizeFitResult(job?.result ?? null);
 
   const failureText = (() => {
@@ -333,17 +336,7 @@ export function FitImportSource() {
       icon={Activity}
       title={t("settings.sections.export.import.fit.title")}
       meta={rowMeta}
-      status={
-        busy
-          ? "running"
-          : (
-                showJob
-                  ? isFailed
-                  : batch.some((row) => row.state.status === "failed")
-              )
-            ? "failed"
-            : null
-      }
+      status={busy ? "running" : failed ? "failed" : null}
       open={open}
       onOpenChange={setOpen}
       query={statusQuery}

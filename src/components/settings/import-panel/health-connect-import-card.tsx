@@ -339,18 +339,7 @@ export function HealthConnectImportSource() {
           ))}
         </ImportDetails>
       )}
-      {isDone && (
-        <AreaOffRows
-          types={summary.types.map(({ type }) => type)}
-          modules={[
-            ...(workouts > 0 ? (["workouts"] as const) : []),
-            ...(job?.result?.nutrients?.moduleOff
-              ? (["nutrients"] as const)
-              : []),
-            ...(job?.result?.cycle?.moduleOff ? (["cycle"] as const) : []),
-          ]}
-        />
-      )}
+      {isDone && <HealthConnectAreas job={job} />}
       {/* The same export fetched from a WebDAV folder on a schedule is a
           connection, set up under Integrations; this row leads there. */}
       <ListGroup>
@@ -362,5 +351,22 @@ export function HealthConnectImportSource() {
         />
       </ListGroup>
     </ImportSource>
+  );
+}
+
+/** The switched-off areas this export brought values for. */
+function HealthConnectAreas({ job }: { job: HealthConnectJob }) {
+  const { result } = job;
+  return (
+    <AreaOffRows
+      types={summarizeHealthConnectResult(result).types.map((row) => row.type)}
+      modules={[
+        ...((result?.workouts?.inserted ?? 0) > 0
+          ? (["workouts"] as const)
+          : []),
+        ...(result?.nutrients?.moduleOff ? (["nutrients"] as const) : []),
+        ...(result?.cycle?.moduleOff ? (["cycle"] as const) : []),
+      ]}
+    />
   );
 }

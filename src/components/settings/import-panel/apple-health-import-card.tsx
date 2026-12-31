@@ -564,25 +564,9 @@ export function AppleHealthImportSource() {
       {isDone && (
         <AppleHealthDetails
           skips={skips}
-          cycle={cycleStats}
-          ecg={ecg}
-          labs={labs}
+          result={status?.result}
           ownRecordsSkipped={ownRecordsSkipped}
           estimateDays={estimateDays}
-        />
-      )}
-      {isDone && (
-        <AreaOffRows
-          types={Object.keys(status?.result?.perType ?? {})}
-          modules={[
-            ...((status?.result?.workouts?.rowsUpserted ?? 0) > 0
-              ? (["workouts"] as const)
-              : []),
-            ...((labs?.imported ?? 0) > 0 ? (["labs"] as const) : []),
-            ...((cycleStats?.samplesSkippedModuleDisabled ?? 0) > 0
-              ? (["cycle"] as const)
-              : []),
-          ]}
         />
       )}
     </ImportSource>
@@ -592,19 +576,30 @@ export function AppleHealthImportSource() {
 /** What a finished import adds under the picker row, at the meta size. */
 function AppleHealthDetails({
   skips,
-  cycle,
-  ecg,
-  labs,
+  result,
   ownRecordsSkipped,
   estimateDays,
 }: {
   skips: AppleHealthSkipSummary;
-  cycle: NonNullable<JobStatus["result"]>["cycle"] | undefined;
-  ecg: AppleHealthEcgCounts | undefined;
-  labs: AppleHealthLabCounts | undefined;
+  result: JobStatus["result"] | undefined;
   ownRecordsSkipped: number;
   estimateDays: number;
 }) {
+  const { cycle, ecg, labs } = result ?? {};
+  const areas = (
+    <AreaOffRows
+      types={Object.keys(result?.perType ?? {})}
+      modules={[
+        ...((result?.workouts?.rowsUpserted ?? 0) > 0
+          ? (["workouts"] as const)
+          : []),
+        ...((labs?.imported ?? 0) > 0 ? (["labs"] as const) : []),
+        ...((cycle?.samplesSkippedModuleDisabled ?? 0) > 0
+          ? (["cycle"] as const)
+          : []),
+      ]}
+    />
+  );
   const hasSkips =
     skips.unsupported > 0 ||
     skips.refused > 0 ||
@@ -614,15 +609,18 @@ function AppleHealthDetails({
     (cycle?.daysFailed ?? 0) > 0;
   const hasAux = (ecg?.discovered ?? 0) > 0 || (labs?.discovered ?? 0) > 0;
   if (!hasSkips && !hasAux && ownRecordsSkipped === 0 && estimateDays === 0)
-    return null;
+    return areas;
   return (
-    <ImportDetails>
-      <AppleHealthSkipLines skips={skips} cycle={cycle} />
-      <AppleHealthAuxiliaryLines ecg={ecg} labs={labs} />
-      {ownRecordsSkipped > 0 && (
-        <AppleHealthOwnRecordsNote count={ownRecordsSkipped} />
-      )}
-      {estimateDays > 0 && <AppleHealthEstimateWarning days={estimateDays} />}
-    </ImportDetails>
+    <>
+      <ImportDetails>
+        <AppleHealthSkipLines skips={skips} cycle={cycle} />
+        <AppleHealthAuxiliaryLines ecg={ecg} labs={labs} />
+        {ownRecordsSkipped > 0 && (
+          <AppleHealthOwnRecordsNote count={ownRecordsSkipped} />
+        )}
+        {estimateDays > 0 && <AppleHealthEstimateWarning days={estimateDays} />}
+      </ImportDetails>
+      {areas}
+    </>
   );
 }
