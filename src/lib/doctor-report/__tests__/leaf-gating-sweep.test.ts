@@ -107,9 +107,10 @@ const RANGE = {
   days: 60,
 };
 
-function moduleMap() {
+/** Every module on, but for `off`. */
+function moduleMap(off?: string) {
   const out: Record<string, boolean> = {};
-  for (const key of MODULE_KEYS) out[key] = true;
+  for (const key of MODULE_KEYS) out[key] = key !== off;
   return out as never;
 }
 
@@ -291,6 +292,36 @@ function seed() {
       facilityEncrypted: null,
       requestingDoctorEncrypted: null,
       conclusionEncrypted: null,
+    },
+  ];
+  rows.ecgRecording = [
+    {
+      recordedAt: new Date("2026-02-04T07:00:00.000Z"),
+      rhythmClassification: "NOT_DETECTED",
+      averageHeartRate: 64,
+    },
+  ];
+  rows.customMetric = [
+    {
+      id: "grip",
+      name: "Grip strength",
+      unit: "kg",
+      decimals: null,
+      entries: [
+        {
+          value: 41,
+          unit: "kg",
+          measuredAt: new Date("2026-02-04T07:00:00.000Z"),
+        },
+      ],
+    },
+  ];
+  rows.symptomEvent = [
+    {
+      definitionId: "headache",
+      occurredAt: new Date("2026-02-04T07:00:00.000Z"),
+      intensity: 6,
+      definition: { labelEncrypted: encryptToBytes("Headache") },
     },
   ];
   rows.seizureEvent = [
@@ -648,6 +679,9 @@ describe("zero read for unchosen leaves", () => {
     ["IMMUNIZATIONS", "vaccinationRecord"],
     ["IMAGING_EXAMS", "imagingExam"],
     ["SEIZURES", "seizureEvent"],
+    ["SYMPTOMS", "symptomEvent"],
+    ["ECG_RECORDINGS", "ecgRecording"],
+    ["CUSTOM_METRICS", "customMetric"],
     ["MEDICATION_SIDE_EFFECTS", "medicationSideEffect"],
     ["ANAMNESIS", "userHealthProfile"],
     ["EMERGENCY", "userHealthProfile"],
@@ -696,6 +730,18 @@ describe("zero read for unchosen leaves", () => {
       expect(calls).toContain(model);
     },
   );
+
+  it("never queries the symptoms while the illness module is off", async () => {
+    calls.length = 0;
+    const payload = await collectDoctorReportData(
+      "u1",
+      RANGE,
+      selectionFromLeaves(ALL_LEAF_IDS),
+      { moduleMap: moduleMap("illness") },
+    );
+    expect(calls).not.toContain("symptomEvent");
+    expect(payload.symptoms).toBeNull();
+  });
 
   it("reads no medication row when no medication leaf was chosen", async () => {
     calls.length = 0;

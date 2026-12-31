@@ -84,7 +84,7 @@ import {
   loadLabResults,
 } from "./clinical-records";
 import { loadReportEmergency } from "./emergency";
-import { loadSeizureReport } from "@/lib/seizures/report";
+import { loadSelfRecorded } from "./self-recorded";
 import { dateOfBirthKey } from "@/lib/tz/date-only";
 import { PATIENT_NAME_SELECT, patientName } from "@/lib/account-name";
 import { readingsMean } from "@/lib/measurements/day-mean";
@@ -521,7 +521,7 @@ export async function collectDoctorReportData(
     cycle,
     labResults,
     illnessEpisodes,
-    seizureDiary,
+    selfRecorded,
     visits,
     treatmentSeries,
     bpHomeWeeks,
@@ -569,15 +569,7 @@ export async function collectDoctorReportData(
     gate.admits("ILLNESS_EPISODES")
       ? loadIllnessEpisodes(userId, start, end)
       : Promise.resolve(null),
-    gate.admits("SEIZURES")
-      ? loadSeizureReport(userId, start, end, reportTz, {
-          missedDose: gate.admits("MEDICATION_COMPLIANCE"),
-          cycle: gate.admits("CYCLE"),
-          sleep: gate.admits("SLEEP_DURATION"),
-          illness: gate.admits("ILLNESS_EPISODES"),
-          medicationMarkers: gate.admits("MEDICATION_LIST"),
-        })
-      : Promise.resolve(null),
+    loadSelfRecorded(userId, start, end, reportTz, gate),
     gate.admits("VISITS")
       ? loadVisits(userId, start, end)
       : Promise.resolve(null),
@@ -644,7 +636,7 @@ export async function collectDoctorReportData(
     cycle,
     labResults,
     illnessEpisodes,
-    seizureDiary,
+    ...selfRecorded,
     visitQuestions: gate.admits("VISIT_QUESTIONS")
       ? await loadVisitQuestions(userId, reportTz, options.encounterId)
       : null,

@@ -17,7 +17,7 @@ import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
-import { queryKeys } from "@/lib/query-keys";
+import { customMetricDependentKeys, invalidateKeys } from "@/lib/query-keys";
 
 import type { CustomMetricDto, CustomMetricEntryDto } from "./types";
 import { instantFromField, nowFieldValue } from "@/lib/tz/instant-field";
@@ -84,13 +84,7 @@ export function CustomMetricEntryForm({
         body,
       );
       toast.success(t("customMetrics.entry.savedToast"));
-      queryClient.invalidateQueries({ queryKey: queryKeys.customMetrics() });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.customMetricDetail(customMetricId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.customMetricEntriesPrefix(customMetricId),
-      });
+      void invalidateKeys(queryClient, customMetricDependentKeys);
       onSuccess?.();
     } catch (err) {
       setError(localizedApiError(err, t, "customMetrics.entry.saveError"));

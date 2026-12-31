@@ -36,7 +36,11 @@ import {
  */
 export function useModuleSwitches(options?: {
   onToggled?: (vars: { key: ModuleKey; enabled: boolean }) => void;
-}): { row: (key: ModuleKey) => ReactNode; dialog: ReactNode } {
+}): {
+  row: (key: ModuleKey) => ReactNode;
+  isOn: (key: ModuleKey) => boolean;
+  dialog: ReactNode;
+} {
   const { t } = useTranslations();
   const { user } = useAuth();
   const coach = useAiCapability("coach");
@@ -86,7 +90,7 @@ export function useModuleSwitches(options?: {
     );
   };
 
-  return { row, dialog: reportOff.dialog };
+  return { row, isOn: isEnabled, dialog: reportOff.dialog };
 }
 
 /**

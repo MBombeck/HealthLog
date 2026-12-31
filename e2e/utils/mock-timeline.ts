@@ -519,6 +519,8 @@ export function fullTimeline(today: string) {
     availableLabs: [],
     symptomSeries: [],
     availableSymptoms: [],
+    customMetricSeries: [],
+    availableCustomMetrics: [],
     notable: [{ date: "2026-01-04", kind: "extremeHigh" }],
   };
 }
@@ -785,6 +787,8 @@ export function readyTimeline(today: string) {
     availableLabs: [],
     symptomSeries: [],
     availableSymptoms: [],
+    customMetricSeries: [],
+    availableCustomMetrics: [],
     notable: [],
   };
 }

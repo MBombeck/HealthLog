@@ -172,7 +172,10 @@ describe("logMcpMeasurement", () => {
     // externalId is namespaced + hashed (never the raw key).
     expect(data.externalId).toMatch(/^mcp:measure:[0-9a-f]{64}$/);
     expect(data.externalId).not.toContain("key-1");
-    expect(invalidateUserMeasurements).toHaveBeenCalledWith("u-1");
+    expect(invalidateUserMeasurements).toHaveBeenCalledWith("u-1", {
+      touchedFrom: expect.any(Date),
+      types: ["WEIGHT"],
+    });
     expect(auditLog).toHaveBeenCalledWith(
       "mcp.write.measurement",
       expect.objectContaining({ userId: "u-1" }),

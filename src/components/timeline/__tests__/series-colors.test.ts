@@ -71,6 +71,12 @@ describe("assignSeriesColors", () => {
     }
   });
 
+  it("keeps own metrics apart from the types while a colour is free", () => {
+    const keys = ["WEIGHT", "metric:a", "RESTING_HEART_RATE", "metric:b"];
+    const colours = assignSeriesColors(keys, VALUE_OPTIONS);
+    expect(new Set(colours.values()).size).toBe(4);
+  });
+
   it("is the same whatever order the lines were picked in", () => {
     const keys = [
       "BLOOD_PRESSURE_SYS",

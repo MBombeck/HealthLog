@@ -632,7 +632,11 @@
     "imagingColDate": "日期",
     "imagingColExam": "检查",
     "imagingColFacility": "机构",
-    "imagingColConclusion": "结论"
+    "imagingColConclusion": "结论",
+    "symptomsTitle": "症状（强度 0 至 10）",
+    "symptomsColDays": "天数",
+    "symptomsColLast": "最近一次",
+    "otherUnitEntries": "{count, plural, other {#条记录使用其他单位}}"
   },
   "errorBoundary": {
     "title": "出了问题",
@@ -3123,7 +3127,7 @@
         "above": "高于",
         "below": "低于"
       },
-      "channelFactor": "评定的{factor}",
+      "channelFactor": "“{factor}”评分",
       "channel": {
         "WEIGHT": "体重",
         "BLOOD_GLUCOSE": "血糖",
@@ -3134,42 +3138,42 @@
         "HEART_RATE_VARIABILITY": "心率变异性（SDNN）",
         "RESTING_HEART_RATE": "静息心率",
         "TIME_IN_DAYLIGHT": "日照时长",
-        "MOOD": "心情",
+        "MOOD": "心情评分",
         "MEDICATION_COMPLIANCE": "服药依从性",
         "SYMPTOM_SEVERITY": "症状严重程度",
         "ENV_TEMP_MEAN": "日平均气温",
         "ENV_TEMP_MIN": "夜间最低气温",
-        "ENV_SUNSHINE": "日照",
+        "ENV_SUNSHINE": "日照时数",
         "ENV_DAYLIGHT": "白昼时长",
         "ENV_PRECIP": "降水量",
         "ENV_PRESSURE_MEAN": "气压",
         "ENV_PRESSURE_DELTA": "日内气压变化",
-        "ENV_PM25": "细颗粒物（PM2.5）",
-        "ENV_OZONE_8H": "臭氧",
-        "ENV_POLLEN_MAX": "花粉",
+        "ENV_PM25": "细颗粒物（PM2.5）浓度",
+        "ENV_OZONE_8H": "臭氧浓度",
+        "ENV_POLLEN_MAX": "花粉浓度",
         "HRV_RMSSD": "心率变异性（RMSSD）",
         "HYDRATION": "饮水量",
-        "CAFFEINE": "咖啡因摄入",
+        "CAFFEINE": "咖啡因摄入量",
         "ENERGY_BALANCE": "每日能量平衡",
-        "ALCOHOL": "饮酒",
+        "ALCOHOL": "饮酒量",
         "WORKOUT_MINUTES": "运动分钟数",
         "TRAINING_LOAD": "训练负荷",
         "EXERCISE_MINUTES": "锻炼分钟数",
         "STAND_MINUTES": "站立分钟数",
         "MINDFUL_MINUTES": "正念分钟数",
-        "STATE_OF_MIND_VALENCE": "记录的心境",
-        "INDOOR_CO2": "室内 CO₂",
+        "STATE_OF_MIND_VALENCE": "记录的心境评分",
+        "INDOOR_CO2": "室内 CO₂ 浓度",
         "INDOOR_TEMPERATURE": "室温",
         "INDOOR_HUMIDITY": "室内湿度",
         "SCREEN_TIME": "屏幕使用时间",
-        "SCREEN_TIME_EVENING": "21:00 后的屏幕使用时间",
-        "MOVEMENT_AWAY": "离家在外的时间",
+        "SCREEN_TIME_EVENING": "晚上 9 点后的屏幕使用时间",
+        "MOVEMENT_AWAY": "外出时间",
         "MOVEMENT_DISTANCE": "出行距离"
       },
       "daily": {
-        "high": "在你的数据中，较高的{behaviour}往往伴随次日{direction}的{outcome}。这是值得留意的规律，不是因果。",
-        "moderate": "就目前的证据看，较高的{behaviour}看起来伴随次日{direction}的{outcome}。这是值得留意的规律，不是因果。",
-        "faint": "较高的{behaviour}最多只显示出次日{direction}{outcome}的微弱迹象。它太小，不足以依赖，也绝不是因果。"
+        "high": "在{behaviour}较高的日子之后，{outcome}往往{direction}。",
+        "moderate": "在{behaviour}较高的日子之后，{outcome}目前看来往往{direction}。",
+        "faint": "在{behaviour}较高的日子之后，{outcome}有{direction}的微弱迹象。"
       },
       "lab": {
         "default": "在你的数据中，较高的{lab}读数与同期{direction}的{outcome}相吻合；这是一个值得与临床医生一起留意的关联，绝非因果。",
@@ -3189,16 +3193,18 @@
         "weightWeekday": "{weekday}的体重比其他日子的平均{direction} {delta} {unit}，值得留意。"
       },
       "dailySameDay": {
-        "high": "当天与前一天的较高{behaviour}往往伴随{direction}的{outcome}。这是值得留意的规律，不是因果。",
-        "moderate": "就目前的证据看，当天与前一天的较高{behaviour}看起来伴随{direction}的{outcome}。这是值得留意的规律，不是因果。",
-        "faint": "当天与前一天的较高{behaviour}最多只显示出{direction}{outcome}的微弱迹象。它太小，不足以依赖，也绝不是因果。"
+        "high": "当天和前一天的{behaviour}较高时，{outcome}往往{direction}。",
+        "moderate": "当天和前一天的{behaviour}较高时，{outcome}目前看来往往{direction}。",
+        "faint": "当天和前一天的{behaviour}较高时，{outcome}有{direction}的微弱迹象。"
       },
-      "channelNutrient": "{nutrient}摄入",
+      "channelNutrient": "{nutrient}摄入量",
       "dailyOvernight": {
-        "high": "夜间的较高{behaviour}往往伴随当晚{direction}的{outcome}。这是值得留意的规律，不是因果。",
-        "moderate": "就目前的证据看，夜间的较高{behaviour}看起来伴随当晚{direction}的{outcome}。这是值得留意的规律，不是因果。",
-        "faint": "夜间的较高{behaviour}最多只显示出当晚{direction}{outcome}的微弱迹象。它太小，不足以依赖，也绝不是因果。"
-      }
+        "high": "在{behaviour}较高的夜晚，{outcome}往往{direction}。",
+        "moderate": "在{behaviour}较高的夜晚，{outcome}目前看来往往{direction}。",
+        "faint": "在{behaviour}较高的夜晚，{outcome}有{direction}的微弱迹象。"
+      },
+      "caution": "这是规律，不是因果。",
+      "channelCustom": "“{name}”数值"
     },
     "noAnalysisYet": "还没有评估。",
     "assessmentPreparing": "正在准备你的评估……",
@@ -4676,19 +4682,7 @@
         "title": "值得注意的地方",
         "subheading": "发现的关系",
         "footer": "从全部指标上检验的 {tested, plural, other {#个日间配对}}中，经多重检验校正后浮现的结果。",
-        "moodUp": "在你的数据中，较高的{factor}往往伴随次日心情更好。",
-        "moodDown": "较高的{factor}往往伴随次日心情更差。",
-        "outcomeUp": "心情较好往往伴随次日{factor}更高。",
-        "outcomeDown": "心情较好往往伴随次日{factor}更低。",
-        "stat": "{n, plural, other {#个配对日}}，r = {r}，q = {q}",
-        "statLabel": "这是如何计算的",
-        "explainerLabel": "这是如何计算的",
-        "channel": {
-          "ALCOHOL": "饮酒",
-          "WORKOUT_MINUTES": "运动分钟数",
-          "TRAINING_LOAD": "训练负荷",
-          "SYMPTOM_SEVERITY": "症状严重程度"
-        }
+        "stat": "{n, plural, other {#个配对日}}，r = {r}，{q}"
       },
       "inTargetTitle": "处于你的区间",
       "dimensions": {
@@ -5176,6 +5170,7 @@
       },
       "meta": {
         "recorded": "记录于",
+        "deviceResult": "设备结果",
         "duration": "时长",
         "lead": "导联",
         "averageHeartRate": "平均心率",
@@ -6245,6 +6240,8 @@
           "wellbeing": "心情与身心健康",
           "rest": "其他功能"
         },
+        "partOff": "{name}已关闭",
+        "partsOff": "{count}项已关闭",
         "doctorReportOff": {
           "title": "关闭医生报告？",
           "body": "已打开的分享链接将只显示附加的文档。重新开启后，它们会再次显示报告。",
@@ -12377,10 +12374,6 @@
       "mugwort": "艾蒿",
       "olive": "橄榄",
       "ragweed": "豚草"
-    },
-    "movement": {
-      "awayFromHome": "离家在外的时间",
-      "distance": "出行距离"
     }
   },
   "documents": {
@@ -13379,7 +13372,8 @@
     "leafMedicationSideEffects": "各药物的副作用",
     "leafWorkouts": "运动（按运动类型汇总）",
     "leafSeizures": "癫痫日记",
-    "leafImagingExams": "影像检查"
+    "leafImagingExams": "影像检查",
+    "leafSymptoms": "症状及强度"
   },
   "recordSharing": {
     "banner": {
@@ -14526,7 +14520,13 @@
         "empty": "暂无",
         "seizuresOne": "{count}天有癫痫发作",
         "seizuresFew": "{count}天有癫痫发作",
-        "seizuresOther": "{count}天有癫痫发作"
+        "seizuresOther": "{count}天有癫痫发作",
+        "imagingOne": "{count}项检查",
+        "imagingFew": "{count}项检查",
+        "imagingOther": "{count}项检查",
+        "ecgOne": "{count}条记录",
+        "ecgFew": "{count}条记录",
+        "ecgOther": "{count}条记录"
       },
       "gap": {
         "valuesEmpty": "连接来源",
@@ -14645,7 +14645,10 @@
       "seizuresFew": "{count}次发作",
       "seizuresOther": "{count}次发作",
       "pregnancy": "妊娠",
-      "postpartum": "产后"
+      "postpartum": "产后",
+      "ecgRecordingsOne": "{count}条记录",
+      "ecgRecordingsFew": "{count}条记录",
+      "ecgRecordingsOther": "{count}条记录"
     },
     "labs": {
       "menuTitle": "化验结果",
@@ -14673,7 +14676,8 @@
       "daysFew": "{count}天的均值",
       "daysOther": "{count}天的均值"
     },
-    "pregnancyWeek": "妊娠第 {week}周"
+    "pregnancyWeek": "妊娠第 {week}周",
+    "metricsFull": "一次最多 {max, plural, other {#个指标}}。移除一个才能添加另一个。"
   },
   "lifeEvents": {
     "title": "生活事件",

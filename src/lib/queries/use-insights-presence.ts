@@ -37,6 +37,8 @@ export interface InsightsPresence {
     | "medications"
     | "allergies"
     | "illness"
+    | "symptoms"
+    | "customMetrics"
     | "seizures"
     | "visits"
     | "visitQuestions"

@@ -15,24 +15,10 @@
  * person's own entry and that is where it is changed.
  */
 import { useState } from "react";
-import {
-  BrainCircuit,
-  CalendarHeart,
-  ChevronDown,
-  FileText,
-  Flag,
-  FlaskConical,
-  Pill,
-  Shield,
-  Sparkles,
-  Stethoscope,
-  Syringe,
-  Thermometer,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, Flag, Sparkles } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
-import type { TimelineItemKind, TimelineResponse } from "@/lib/day/contract";
+import type { TimelineResponse } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -54,6 +40,7 @@ import {
   formatMonthLong,
   formatMonthYear,
 } from "./timeline-dates";
+import { KIND_ICON } from "./lane-icons";
 import { LANE_COLOR } from "./timeline-geometry";
 import { MEAN_PARTS_ROW, MeanPartsLine, laneDotStyle } from "./mean-parts-line";
 import { bucketText } from "./timeline-tables";
@@ -62,25 +49,6 @@ import {
   meanParts,
   type SeriesValueFormat,
 } from "./series-format";
-
-const KIND_ICON: Partial<Record<TimelineItemKind, LucideIcon>> = {
-  lifeEvent: Flag,
-  travel: Flag,
-  episode: Thermometer,
-  chronic: Thermometer,
-  allergy: Shield,
-  medication: Pill,
-  course: Pill,
-  doseChange: Pill,
-  pause: Pill,
-  vaccination: Syringe,
-  visit: Stethoscope,
-  procedure: Stethoscope,
-  labDay: FlaskConical,
-  seizureDay: BrainCircuit,
-  document: FileText,
-  cycle: CalendarHeart,
-};
 
 const RAIL_X: Record<(typeof RAIL_LANES)[number], number> = {
   illness: 6,
@@ -181,12 +149,30 @@ function entryText(
   return { title: label, meta: meta || null };
 }
 
+/**
+ * The means ride on the month headers, each bucket on the newest month it
+ * overlaps; the year view lists none.
+ */
+function headerMeans(
+  timeline: TimelineResponse,
+  grouping: ChronicleGrouping,
+  rows: ReturnType<typeof buildChronicle>,
+): ReturnType<typeof chronicleMeans> {
+  if (grouping !== "month") return new Map();
+  return chronicleMeans(
+    timeline.series,
+    timeline.bucket,
+    rows.flatMap((r) => (r.type === "header" ? [r.group] : [])),
+  );
+}
+
 export function TimelineChronicle({
   timeline,
   today,
   grouping,
   selected,
   seriesColor,
+  seriesLabel,
   seriesFormat,
   onOpenDay,
   onEditLifeEvent,
@@ -197,6 +183,8 @@ export function TimelineChronicle({
   selected: string | null;
   /** The colour of each value line, as on the chart (`series-colors.ts`). */
   seriesColor: (key: string) => string;
+  /** The name of a value line, for the ones the person named. */
+  seriesLabel: (key: string) => string;
   /** How a value reads (`useSeriesValueFormat`). */
   seriesFormat: SeriesValueFormat;
   onOpenDay: (date: string) => void;
@@ -208,16 +196,7 @@ export function TimelineChronicle({
   const [standingOpen, setStandingOpen] = useState(true);
   const chips = standingChips(timeline, (item) => words(item).label);
   const rows = buildChronicle(timeline, today, grouping);
-  // The means ride on the month headers, each bucket on the newest month it
-  // overlaps; the year view lists none.
-  const means =
-    grouping === "month"
-      ? chronicleMeans(
-          timeline.series,
-          timeline.bucket,
-          rows.flatMap((r) => (r.type === "header" ? [r.group] : [])),
-        )
-      : new Map<string, never>();
+  const means = headerMeans(timeline, grouping, rows);
 
   const groupLabel = (group: string) =>
     grouping === "month" ? formatMonthYear(group, intl) : group.slice(0, 4);
@@ -301,7 +280,7 @@ export function TimelineChronicle({
           if (row.type === "header") {
             const bucketMeans = means.get(row.group);
             const parts = bucketMeans
-              ? meanParts(bucketMeans.values, seriesFormat)
+              ? meanParts(bucketMeans.values, seriesFormat, seriesLabel)
               : [];
             return (
               <li

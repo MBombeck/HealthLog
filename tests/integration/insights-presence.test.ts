@@ -156,6 +156,25 @@ describe("GET /api/insights/presence", () => {
     expect(records?.labs).toBe(false);
   });
 
+  it("names own symptoms once one was logged", async () => {
+    const user = await makeUser();
+    const auth = await makeSession(user);
+    const definition = await prisma.symptomDefinition.create({
+      data: { userId: user.id, labelEncrypted: Buffer.from([0]) },
+    });
+    // A symptom nobody has logged yet is no entry.
+    expect((await presence(auth, true)).records?.symptoms).toBe(false);
+    await prisma.symptomEvent.create({
+      data: {
+        userId: user.id,
+        definitionId: definition.id,
+        occurredAt: new Date(Date.now() - DAY_MS),
+        intensity: 4,
+      },
+    });
+    expect((await presence(auth, true)).records?.symptoms).toBe(true);
+  });
+
   it("names mood in the record sections at any age", async () => {
     // The report picker reads this, not the overview's 90-day `hasMood`.
     const user = await makeUser();

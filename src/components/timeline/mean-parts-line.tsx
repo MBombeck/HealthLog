@@ -47,7 +47,14 @@ export function MeanPartsLine({
         style={{ background: seriesColor(part.key) }}
         aria-hidden="true"
       />
-      <span className="min-w-0 truncate">{part.text}</span>
+      {part.name ? (
+        <>
+          <span className="min-w-0 truncate">{part.name}</span>{" "}
+        </>
+      ) : null}
+      <span className={part.name ? "shrink-0" : "min-w-0 truncate"}>
+        {part.text}
+      </span>
       {part.detail ? (
         <span className="sr-only" data-slot="timeline-mean-detail">
           {`, ${part.detail}`}

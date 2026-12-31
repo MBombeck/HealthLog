@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsFetching,
+  useQueryClient,
+  type Query,
+} from "@tanstack/react-query";
 
 /**
  * Scroll to the element the URL's hash names, when it sits inside
@@ -24,6 +28,12 @@ export function scrollToHashTarget(
   target.scrollIntoView({ block: "start" });
   return true;
 }
+
+/** A read marked `meta: { holdsReveal: false }` is slow and has its own
+ *  placeholder; the page does not wait for it. */
+export const HOLDING = {
+  predicate: (query: Query) => query.meta?.holdsReveal !== false,
+};
 
 /**
  * Holds a page body out of layout until its first reads have settled, then
@@ -63,7 +73,7 @@ export function RevealWhenSettled({
   maxWaitMs?: number;
 }) {
   const queryClient = useQueryClient();
-  const fetching = useIsFetching();
+  const fetching = useIsFetching(HOLDING);
   const [revealed, setRevealed] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -80,7 +90,7 @@ export function RevealWhenSettled({
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        if (queryClient.isFetching() === 0) setRevealed(true);
+        if (queryClient.isFetching(HOLDING) === 0) setRevealed(true);
       });
     });
     return () => {

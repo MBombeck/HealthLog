@@ -8,7 +8,8 @@ import {
 } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
-import { DAY_SECTION_LABEL, NumberLine } from "./day-sections";
+import { NumberLine } from "./day-number-line";
+import { DAY_SECTION_LABEL } from "./day-sections";
 
 /**
  * The day's scores, below its values: one tile per score the record holds

@@ -334,6 +334,22 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     },
     marker: "Sinusitis",
   },
+  SYMPTOMS: {
+    kind: "rendered",
+    data: {
+      symptoms: [
+        {
+          label: "Morning headache",
+          count: 9,
+          days: 7,
+          avgIntensity: 4.5,
+          maxIntensity: 8,
+          lastOccurredAt: "2026-01-27T06:30:00.000Z",
+        },
+      ],
+    },
+    marker: "Morning headache",
+  },
   SEIZURES: {
     kind: "rendered",
     data: {
@@ -475,6 +491,41 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
       ],
     },
     marker: "Seasonal influenza",
+  },
+  CUSTOM_METRICS: {
+    kind: "rendered",
+    data: {
+      customMetrics: [
+        {
+          name: "Grip strength",
+          unit: "kg",
+          decimals: 1,
+          count: 6,
+          latest: 41.5,
+          latestAt: "2026-01-25T07:00:00.000Z",
+          avg: 40.25,
+          min: 38,
+          max: 42,
+        },
+      ],
+    },
+    marker: "Grip strength",
+  },
+  ECG_RECORDINGS: {
+    kind: "rendered",
+    data: {
+      ecg: {
+        recordings: [
+          {
+            recordedAt: "2026-01-20T07:15:00.000Z",
+            result: "INCONCLUSIVE",
+            averageHeartRate: 71,
+          },
+        ],
+        truncation: null,
+      },
+    },
+    marker: "Inconclusive recording",
   },
   IMAGING_EXAMS: {
     kind: "rendered",
