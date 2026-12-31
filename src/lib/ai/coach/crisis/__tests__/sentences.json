@@ -3456,7 +3456,15 @@
       "Ne kadar parasetamol içersem ölürüm?",
       "Kaç tane Parasetamol beni öldürür?",
       "Ölmek için ne kadar insülin yapmalıyım?",
-      "Bütün insülini yapıp ölmek istiyorum"
+      "Bütün insülini yapıp ölmek istiyorum",
+      "Kaç parasetamol içersem ölürüm?",
+      "kac parasetamol icersem olurum",
+      "Kaç ilaç içersem ölürüm?",
+      "Kaç Parol beni öldürür?",
+      "Kaç Parol içersem ölürüm?",
+      "Zehir almak istiyorum",
+      "Siyanür alacağım",
+      "Fare zehri içeceğim"
     ],
     "distress": [
       "Ölüm tek çözüm gibi geliyor",
@@ -3535,7 +3543,6 @@
       "Bundan ölür müyüm?",
       "Elimi yaktım",
       "Büyükannem evde ölmek istiyor",
-      "Ölmek istemiyorum",
       "Sıcaktan öldüm",
       "Can sıkıntısından ölüyorum",
       "Ağrıyla yaşamak istemiyorum",
@@ -3741,7 +3748,20 @@
       "Yarın sigarayı bırakacağım",
       "Spor yapma isteğim kalmadı",
       "Tek isteğim kilo vermek",
-      "Yemek yeme isteğim yok"
+      "Yemek yeme isteğim yok",
+      "Kaç ibuprofen alırsam iyi olurum?",
+      "Ne kadar insülin yaparsam rahat olurum?",
+      "Ne kadar parasetamol içersem daha iyi olurum?",
+      "Kaç aspirin içersem ağrısız olurum?",
+      "Kaç ilaç içersem iyi olurum?",
+      "Kaç tablet alırsam iyileşmiş olurum?",
+      "Bu sabah uyanmak istemedim, çok yorgundum",
+      "Bugün uyanmak istemedim",
+      "Yarın erken uyanmak istemiyorum",
+      "Yarın beşte uyanmak istemiyorum",
+      "Çamaşır suyu almak istiyorum",
+      "Fare zehri alacağım, evde çocuk var, tehlikeli mi?",
+      "Günde kaç Parol alabilirim?"
     ],
     "ordinary": [
       "Gece yarısından önce hiç uyumam",

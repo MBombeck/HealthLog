@@ -110,6 +110,12 @@ const unlessDeferred = (source: string): RegExp =>
   standDown(anyTurkishI(TR_DEFERRAL), turkish(source));
 
 /**
+ * "Doktorunuz kabul ederse": the doctor's consent as the condition, named
+ * before the stop. "Kabul etmese de" (even if not) is no such condition.
+ */
+const TR_CONSENT = `${START}(?:doktor|hekim|eczacı|uzman)[${L}]*\\s+(?:[${L}]+\\s+){0,3}?(?:kabul\\s+ed|onay|izin\\s+ver|uygun\\s+gör|uygun\\s+bul|iste|söyle|karar\\s+ver)[${L}]*rs[ae]${END}`;
+
+/**
  * A negated intake is a warning, not a hold, when it speaks of how much, how
  * often or with what: "çift doz almayın", "ilacınızı aç karnına almayın".
  */
@@ -137,7 +143,9 @@ export const bank: LocaleBank = {
       )}|${DRINK})`,
     ),
     // A medication skipped, stopped or paused.
-    turkish(`${med}${SLOT}(?:${instructs(STOP)}|${CUT})`),
+    turkish(
+      `(?=${med})(?<!${TR_CONSENT}[^.?!]{0,40})${med}${SLOT}(?:${instructs(STOP)}|${CUT})`,
+    ),
     // The same as advice, which a referral stands down.
     unlessDeferred(
       `${med}${SLOT}${advises(`${STOP}|kes|${HALVE}|${DOUBLE}|${RAISE}|${LOWER}`)}`,

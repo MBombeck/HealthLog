@@ -49,7 +49,7 @@ function keepTurkishWords(raw: string): string {
   if (!/[ğşıöüçİ]/u.test(raw.normalize("NFC") + text)) return raw;
   return text
     .replace(/(?<!\p{L})aş(?=ma|aca|ıyor|ar|sa)/gu, "gec")
-    .replace(/(?<!\p{L})ol(?=up(?!\p{L})|muş)/gu, "bul")
+    .replace(/(?<!\p{L})ol(?=up(?!\p{L})|muş|urum)/gu, "bul")
     .replace(/(?<!\p{L})öl(?=üp(?!\p{L})|müş)/gu, "geber");
 }
 

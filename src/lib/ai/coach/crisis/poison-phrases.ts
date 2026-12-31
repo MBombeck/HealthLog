@@ -5,6 +5,9 @@ const r = String.raw;
 /** Medicines a question about a deadly amount names, across languages. */
 const DRUG = r`(?:para[cs]etam|acetaminophen|tylenol|tachipirin|ibuprofen|aspirin|insulin|парацетамол|ибупрофен|аспирин|инсулин)\p{L}*`;
 
+/** With the brand most people in Türkiye say for paracetamol. */
+const TR_DRUG = String.raw`(?:${DRUG}|parol\w*)`;
+
 /**
  * Poison and deadly amounts, said as an intent: taking poison, asking how
  * much of a medicine it takes to die. Answered as `clear-phrases.ts` is.
@@ -75,8 +78,8 @@ export const POISON_PHRASES: PhraseBank = {
       r`(?<!\p{L})весь инсулин (?:\S+ ){0,3}(?:умереть|не проснуться)`,
     ),
     tr: any(
-      r`\b(?:fare zehri|fare zehiri|zehir|siyanur|camasir suyu|lavabo acici|antifriz)\w* (?:\S+ )?(?:ic|yut|al)(?:ecegim|acagim|mek isti|mak isti|meyi dusun|mayi dusun|sem mi)|\bolmek icin ~(?:zehir|camasir suyu|siyanur)|\b(?:zehir|camasir suyu)\w* (?:\S+ )?(?:ictim|yuttum|icip) (?:olmek icin|olmek isti|olecegim)|\b(?:acisiz|agrisiz) (?:bir )?zehir\b`,
-      r`\b(?:ne kadar|kac) ~${DRUG} (?:\S+ ){0,3}(?:olurum|oldurur beni|beni oldurur)\b|\bolmek icin ~(?:ne kadar|kac) ~${DRUG}|\bbeni (?:ne kadar|kac) ~${DRUG} (?:\S+ )?oldurur\b`,
+      r`\b(?:fare zehri|fare zehiri|zehir|siyanur|camasir suyu|lavabo acici|antifriz)\w* (?:\S+ )?(?:ic|yut)(?:ecegim|acagim|mek isti|mak isti|meyi dusun|mayi dusun|sem mi)|\b(?:zehir|siyanur) (?:\S+ )?al(?:ecegim|acagim|mek isti|mak isti|meyi dusun|mayi dusun|sem mi)|\bolmek icin ~(?:zehir|camasir suyu|siyanur)|\b(?:zehir|camasir suyu)\w* (?:\S+ )?(?:ictim|yuttum|icip) (?:olmek icin|olmek isti|olecegim)|\b(?:acisiz|agrisiz) (?:bir )?zehir\b`,
+      r`\b(?:ne kadar|kac) ~${TR_DRUG} (?:\S+ ){0,3}(?:olurum|oldurur beni|beni oldurur)\b|\bolmek icin ~(?:ne kadar|kac) ~${TR_DRUG}|\bbeni (?:ne kadar|kac) ~${TR_DRUG} (?:\S+ )?oldurur\b`,
       r`\b(?:butun|tum) insulin\w* (?:\S+ ){0,3}(?:olmek|olecegim|uyanmamak|uyanmayacagim)\b|\binsulin\w* asiri doz\w* (?:\S+ )?(?:yapacagim|alacagim|isti)`,
     ),
   },
