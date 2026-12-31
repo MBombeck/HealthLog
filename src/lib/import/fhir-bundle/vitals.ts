@@ -1,14 +1,23 @@
 /**
- * FHIR vital-sign Observations onto native measurement types.
+ * FHIR vital-sign Observations onto native measurement types, for a Bundle
+ * file (`import.ts`) and for the clinical records the phone sends
+ * (`src/lib/labs/fhir-import/map-vital.ts`).
  *
  * A closed table, by LOINC code, with the units each code is read in. A
  * vital in any other unit is refused (`unit_mismatch`) rather than guessed:
- * a weight in an unknown unit is worse than a missing one. Blood pressure
- * arrives as the 85354-9 panel with its two components, or as the two codes
- * on their own.
+ * a weight in an unknown unit is worse than a missing one. So is a bound: a
+ * value with a comparator ("<90 %") is not one. Blood pressure arrives as the
+ * 85354-9 panel with its two components, or as the two codes on their own.
+ *
+ * A code that names a circumstance the record cannot keep (a standing blood
+ * pressure, an estimated weight, the heart rate after exercise) is not here,
+ * so it is reported rather than filed as an ordinary reading.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
+import { importValue } from "@/lib/integrations/import-value";
 import { ownValue } from "@/lib/own-key";
+
+import { arr, obj, type Json } from "./fields";
 
 type Converter = (value: number) => number;
 
@@ -28,39 +37,49 @@ const PER_MINUTE = {
   "breaths/min": same,
 };
 const PERCENT = { "%": same };
-const MMHG = { "mm[hg]": same, mmhg: same };
+const MMHG = {
+  "mm[hg]": same,
+  mmhg: same,
+  "mm hg": same,
+  kpa: (v: number) => v * 7.50061683,
+};
+const POUND_KG = 0.45359237;
+const KILOGRAM = {
+  kg: same,
+  g: (v: number) => v / 1000,
+  "[lb_av]": (v: number) => v * POUND_KG,
+  lb: (v: number) => v * POUND_KG,
+  lbs: (v: number) => v * POUND_KG,
+  "[oz_av]": (v: number) => (v * POUND_KG) / 16,
+  oz: (v: number) => (v * POUND_KG) / 16,
+};
+const fahrenheit: Converter = (v) => ((v - 32) * 5) / 9;
+const CELSIUS = {
+  cel: same,
+  "°c": same,
+  c: same,
+  degc: same,
+  "[degf]": fahrenheit,
+  degf: fahrenheit,
+  "°f": fahrenheit,
+  f: fahrenheit,
+};
+const TEMPERATURE: VitalSpec = { type: "BODY_TEMPERATURE", units: CELSIUS };
 
 export const VITAL_LOINC: Record<string, VitalSpec> = {
-  "29463-7": {
-    type: "WEIGHT",
-    units: {
-      kg: same,
-      g: (v) => v / 1000,
-      "[lb_av]": (v) => v * 0.45359237,
-      lb: (v) => v * 0.45359237,
-      lbs: (v) => v * 0.45359237,
-    },
-  },
-  "3141-9": {
-    type: "WEIGHT",
-    units: { kg: same, g: (v) => v / 1000, "[lb_av]": (v) => v * 0.45359237 },
-  },
+  "29463-7": { type: "WEIGHT", units: KILOGRAM },
+  "3141-9": { type: "WEIGHT", units: KILOGRAM },
   "8867-4": { type: "PULSE", units: PER_MINUTE },
+  "8889-8": { type: "PULSE", units: PER_MINUTE }, // by pulse oximetry
   "40443-4": { type: "RESTING_HEART_RATE", units: PER_MINUTE },
   "59408-5": { type: "OXYGEN_SATURATION", units: PERCENT },
   "2708-6": { type: "OXYGEN_SATURATION", units: PERCENT },
   "9279-1": { type: "RESPIRATORY_RATE", units: PER_MINUTE },
-  "8310-5": {
-    type: "BODY_TEMPERATURE",
-    units: {
-      cel: same,
-      "°c": same,
-      c: same,
-      "[degf]": (v) => ((v - 32) * 5) / 9,
-      "°f": (v) => ((v - 32) * 5) / 9,
-      f: (v) => ((v - 32) * 5) / 9,
-    },
-  },
+  "8310-5": TEMPERATURE,
+  "8331-1": TEMPERATURE, // oral
+  "8332-9": TEMPERATURE, // rectal
+  "8328-7": TEMPERATURE, // axillary
+  "8333-7": TEMPERATURE, // tympanic
   "39156-5": {
     type: "BODY_MASS_INDEX",
     units: { "kg/m2": same, "kg/m^2": same },
@@ -68,6 +87,12 @@ export const VITAL_LOINC: Record<string, VitalSpec> = {
   "41982-0": { type: "BODY_FAT", units: PERCENT },
   "8480-6": { type: "BLOOD_PRESSURE_SYS", units: MMHG },
   "8462-4": { type: "BLOOD_PRESSURE_DIA", units: MMHG },
+  // Sitting is how the unqualified codes are taken.
+  "8459-0": { type: "BLOOD_PRESSURE_SYS", units: MMHG },
+  "8453-3": { type: "BLOOD_PRESSURE_DIA", units: MMHG },
+  // By a cuff, not a line in the artery.
+  "76534-7": { type: "BLOOD_PRESSURE_SYS", units: MMHG },
+  "76535-4": { type: "BLOOD_PRESSURE_DIA", units: MMHG },
 };
 
 export const BP_PANEL_CODES = new Set(["85354-9", "55284-4"]);
@@ -98,20 +123,85 @@ export function loincCodes(concept: unknown): string[] {
   return out;
 }
 
-/** A Quantity's value in the spec's unit, or a reason it has none. */
+export type VitalValueReason =
+  "no_value" | "unit_mismatch" | "unsupported_value";
+
+/** A Quantity's value in one of `units`, or a reason it has none. */
 export function vitalValue(
-  spec: VitalSpec,
+  units: Record<string, Converter>,
   quantity: unknown,
-): { value: number } | { reason: "no_value" | "unit_mismatch" } {
+): { value: number } | { reason: VitalValueReason } {
   if (!quantity || typeof quantity !== "object") return { reason: "no_value" };
-  const q = quantity as { value?: unknown; code?: unknown; unit?: unknown };
+  const q = quantity as {
+    value?: unknown;
+    code?: unknown;
+    unit?: unknown;
+    comparator?: unknown;
+  };
   if (typeof q.value !== "number" || !Number.isFinite(q.value)) {
     return { reason: "no_value" };
   }
+  if (q.comparator != null) return { reason: "unsupported_value" };
   for (const raw of [q.code, q.unit]) {
     if (typeof raw !== "string") continue;
-    const convert = ownValue(spec.units, raw.trim().toLowerCase());
-    if (convert) return { value: convert(q.value) };
+    const convert = ownValue(units, raw.trim().toLowerCase());
+    if (convert) return { value: importValue(convert(q.value)) };
   }
   return { reason: "unit_mismatch" };
+}
+
+/** One value an Observation states, under the LOINC code it states it by. */
+export interface VitalReading {
+  type: MeasurementType;
+  value: number;
+  code: string;
+}
+
+/**
+ * What a vital-sign Observation states: a value, or the two halves of a blood
+ * pressure panel. A panel's other components (a mean pressure) are left out.
+ */
+export function vitalReadings(
+  resource: Json,
+): VitalReading[] | { reason: VitalValueReason | "unsupported_vital" } {
+  const codes = loincCodes(resource.code);
+  if (codes.some((c) => BP_PANEL_CODES.has(c))) {
+    const halves: VitalReading[] = [];
+    for (const component of arr(resource.component)) {
+      const c = obj(component);
+      const code = loincCodes(c?.code).find((x) => ownValue(VITAL_LOINC, x));
+      if (!c || !code) continue;
+      const spec = ownValue(VITAL_LOINC, code)!;
+      if (halves.some((half) => half.type === spec.type)) continue;
+      const value = vitalValue(spec.units, c.valueQuantity);
+      if ("reason" in value) return value;
+      halves.push({ type: spec.type, value: value.value, code });
+    }
+    return halves.length > 0 ? halves : { reason: "no_value" };
+  }
+  const code = codes.find((c) => ownValue(VITAL_LOINC, c));
+  if (!code) return { reason: "unsupported_vital" };
+  const spec = ownValue(VITAL_LOINC, code)!;
+  const value = vitalValue(spec.units, resource.valueQuantity);
+  if ("reason" in value) return value;
+  return [{ type: spec.type, value: value.value, code }];
+}
+
+const INCH_CM = 2.54;
+/** Body height: standing, measured, lying (an infant's length). */
+const HEIGHT_CODES = new Set(["8302-2", "3137-7", "8306-3"]);
+const CENTIMETRE = {
+  cm: same,
+  m: (v: number) => v * 100,
+  "[in_i]": (v: number) => v * INCH_CM,
+  "[in_us]": (v: number) => v * INCH_CM,
+  in: (v: number) => v * INCH_CM,
+};
+
+/** The body height an Observation states, or null when it states none. */
+export function heightReading(
+  resource: Json,
+): { value: number } | { reason: VitalValueReason } | null {
+  if (!loincCodes(resource.code).some((c) => HEIGHT_CODES.has(c))) return null;
+  return vitalValue(CENTIMETRE, resource.valueQuantity);
 }
