@@ -128,14 +128,14 @@ describe("<SidebarNav> account identity", () => {
   it("names the account by its display name when one is set", () => {
     mockUserRef.value = { ...mockUserRef.value, displayName: "Jane Doe" };
     const html = render();
-    expect(html).toContain(">Jane Doe</p>");
+    expect(html).toContain(">Jane Doe</span>");
     expect(html).toContain(">JD</span>");
-    expect(html).not.toContain(">testuser</p>");
+    expect(html).not.toContain(">testuser</span>");
   });
 
   it("falls back to the username without a display name", () => {
     const html = render();
-    expect(html).toContain(">testuser</p>");
+    expect(html).toContain(">testuser</span>");
   });
 });
 
@@ -399,7 +399,7 @@ describe("<SidebarNav> collapse control sits at the bottom, above the footer ent
    *     admin ordering case goes red;
    *   - moving it back into the `<nav>` above the first entry → both ordering
    *     cases go red on the main-nav bound;
-   *   - dropping `sr-only` from the collapsed label → the rail case goes red.
+   *   - unmounting the label while folded → the rail case goes red.
    */
   const TOGGLE = 'data-slot="sidebar-collapse-toggle"';
   const SETTINGS = 'data-slot="nav-settings-link"';
@@ -443,8 +443,8 @@ describe("<SidebarNav> collapse control sits at the bottom, above the footer ent
     expect(button).toBeDefined();
     expect(button).toContain('aria-label="Collapse sidebar"');
     expect(button).toContain('aria-expanded="true"');
-    expect(button).toContain("<span>Collapse</span>");
-    expect(button).not.toContain("sr-only");
+    expect(button).toMatch(/data-slot="rail-label"[^>]*>Collapse</);
+    expect(button).not.toContain("opacity-0");
   });
 
   function renderToggle(collapsed: boolean) {
@@ -457,11 +457,13 @@ describe("<SidebarNav> collapse control sits at the bottom, above the footer ent
     );
   }
 
-  it("switches its labels and keeps the text for screen readers only in the rail", () => {
+  it("names the next action and fades its word out in the rail", () => {
     const html = renderToggle(true);
     expect(html).toContain('aria-label="Expand sidebar"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('<span class="sr-only">Expand</span>');
+    expect(html).toMatch(
+      /data-slot="rail-label" class="[^"]*opacity-0[^"]*">Collapse</,
+    );
     expect(html).toContain('type="button"');
   });
 
@@ -524,7 +526,6 @@ describe("<SidebarNav> collapse preference persistence", () => {
     mockMountedRef.value = true;
     const html = render({ role: "ADMIN" });
     expect(html).toContain('aria-label="Expand sidebar"');
-    expect(html).toContain('<span class="sr-only">Expand</span>');
     // Still at the bottom, above Admin, in the rail.
     const toggle = html.indexOf('data-slot="sidebar-collapse-toggle"');
     expect(toggle).toBeGreaterThan(html.indexOf("</nav>"));
@@ -540,7 +541,10 @@ describe("<SidebarNav> collapse preference persistence", () => {
     const html = render({ role: "ADMIN" });
     const links = html.match(/<a\b[^>]*>/g) ?? [];
     expect(links.length).toBeGreaterThan(5);
-    const unnamed = links.filter((tag) => !/aria-label="[^"]+"/.test(tag));
+    // The avatar's link is inert there: the menu trigger under it answers.
+    const unnamed = links.filter(
+      (tag) => !/aria-label="[^"]+"|\binert\b/.test(tag),
+    );
     expect(unnamed).toEqual([]);
     expect(links.find((tag) => tag.includes('href="/admin"'))).toContain(
       'aria-label="Admin console"',
@@ -605,6 +609,57 @@ describe("<SidebarNav> width transition never overflows the nav", () => {
     expect(columnClass(html).split(" ")).not.toContain(
       SIDEBAR_EXPANDED_CONTENT_WIDTH,
     );
+  });
+});
+
+/**
+ * Folding used to take the labels out of the tree in the first frame, which
+ * centred every icon in the still open rail and dragged it back to the left
+ * with the closing edge. Now only the box moves.
+ */
+describe("<SidebarNav> folds without rearranging anything", () => {
+  const KEY = "healthlog-sidebar-collapsed";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockMountedRef.value = false;
+  });
+
+  function renderAt(collapsed: boolean): string {
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => (k === KEY ? String(collapsed) : null),
+      setItem: () => {},
+    });
+    mockMountedRef.value = true;
+    return render({ role: "ADMIN" });
+  }
+  const labels = (html: string) =>
+    [...html.matchAll(/data-slot="rail-label" class="([^"]*)"/g)].map((m) =>
+      m[1].split(" "),
+    );
+
+  it("keeps every label mounted, on one line, and only fades it", () => {
+    const open = labels(renderAt(false));
+    const folded = labels(renderAt(true));
+    expect(open.length).toBeGreaterThan(8);
+    expect(folded).toHaveLength(open.length);
+    for (const c of [...open, ...folded]) {
+      expect(c).toContain("whitespace-nowrap");
+      expect(c).toContain("motion-reduce:transition-none");
+    }
+    expect(open.some((c) => c.includes("opacity-0"))).toBe(false);
+    expect(folded.every((c) => c.includes("opacity-0"))).toBe(true);
+  });
+
+  it("centres nothing in the moving width", () => {
+    const html = renderAt(true);
+    const rail = html.slice(html.indexOf("<aside"), html.indexOf("</aside>"));
+    // The avatar's initials centre inside their own circle.
+    const centred = [...rail.matchAll(/<(\w+)[^>]*\bjustify-center\b[^>]*>/g)]
+      .map((m) => m[0])
+      .filter((tag) => !tag.includes('data-slot="avatar-fallback"'));
+    expect(centred).toEqual([]);
   });
 });
 
