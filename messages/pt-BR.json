@@ -7861,7 +7861,7 @@
     "deleteAccountConfirmDescriptionGrace": "Você sai da sessão e sua conta é bloqueada na hora. Depois de {days, plural, one {# dia} other {# dias}}, ela é apagada de vez, com todos os dados de saúde, chaves de acesso, sessões e registros de auditoria. Até lá, um administrador deste servidor pode desfazer a exclusão. As cópias nos backups do banco de dados inteiro expiram depois do período de retenção.",
     "deleteAccountScheduled": "Sua conta está bloqueada e será apagada em {date}. Saindo da sessão.",
     "dangerZoneSuccessGrace": "Seu registro de saúde foi excluído. Um administrador deste servidor pode restaurá-lo até {date}.",
-    "dangerZoneRestoreLimits": "O acesso também termina: o que você compartilha com outras pessoas, o que elas compartilham com você e qualquer papel de responsável. Uma restauração traz o registro de volta como está agora. O que for adicionado depois da exclusão é substituído, e conexões de integração, compartilhamentos, papéis de responsável e links de compartilhamento não voltam; precisam ser configurados de novo.",
+    "dangerZoneRestoreLimits": "O acesso também termina: o que você compartilha com outras pessoas, o que elas compartilham com você e qualquer papel de responsável. Uma restauração traz o registro de volta como está agora, mas sem as rotas de GPS e as amostras dos treinos. O que for adicionado depois da exclusão é substituído, e conexões de integração, compartilhamentos, papéis de responsável e links de compartilhamento não voltam; precisam ser configurados de novo.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sono, VFC, estresse, frequência cardíaca, passos, peso e atividades.",
@@ -8532,7 +8532,7 @@
         "restore": "Restaurar",
         "restoreAria": "Restaurar do backup para {username}",
         "restoreTitle": "Restaurar do backup",
-        "restoreDescription": "Isso substituirá TODOS os dados atuais de {username} pelo instantâneo de {when}. Medições, medicamentos, eventos de tomada e registros de humor serão excluídos.",
+        "restoreDescription": "Isso substituirá TODOS os dados atuais de {username} pelo instantâneo de {when}. Medições, medicamentos, eventos de tomada e registros de humor serão excluídos. Os treinos adicionados desde então também são excluídos, e nenhuma cópia contém as rotas de GPS e as amostras deles.",
         "restoreInstanceSettingsLabel": "Restaurar também as configurações da instância",
         "restoreInstanceSettingsHint": "Registro, exigência de MFA, idioma padrão, disponibilidade de módulos e configuração de notificações e IA, extraídos do instantâneo e aplicados a todos nesta instalação. Deixe em branco para restaurar apenas esta conta.",
         "restorePromptLabel": "Digite RESTORE para continuar",
@@ -8683,7 +8683,7 @@
           "offhostLastUpload": "O dump mais recente no bucket é de {when}.",
           "offhostNeverUploaded": "Nenhum dump do banco de dados chegou ao bucket ainda."
         },
-        "restorePreWipeLimits": "Esta cópia foi feita antes de os dados da conta serem excluídos, e restaurá-la desfaz essa exclusão até onde uma cópia consegue: o que a conta adicionou desde então é substituído, e conexões de integração, compartilhamentos, acesso de responsáveis e links de compartilhamento não voltam.",
+        "restorePreWipeLimits": "Esta cópia foi feita antes de os dados da conta serem excluídos, e restaurá-la desfaz essa exclusão até onde uma cópia consegue: o que a conta adicionou desde então é substituído, e conexões de integração, compartilhamentos, acesso de responsáveis e links de compartilhamento não voltam. Ela também não contém as rotas de GPS e as amostras dos treinos.",
         "target": {
           "title": "Restaurar em outra conta",
           "description": "{file} pertence a uma conta que não está mais neste servidor. Escolha a conta para onde vão os registros. Uma restauração substitui os registros de uma conta, então só uma conta sem registros pode recebê-los. O arquivo é enviado mais uma vez.",

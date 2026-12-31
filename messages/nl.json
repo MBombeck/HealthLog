@@ -7861,7 +7861,7 @@
     "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountScheduled": "Je account is vergrendeld en wordt op {date} gewist. Je wordt uitgelogd.",
     "dangerZoneSuccessGrace": "Je gezondheidsdossier is verwijderd. Een beheerder van deze server kan het tot {date} terugzetten.",
-    "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
+    "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is, maar zonder de GPS-routes en sensorgegevens van trainingen. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Slaap, HRV, stress, hartslag, stappen, gewicht en activiteiten.",
@@ -8532,7 +8532,7 @@
         "restore": "Terugzetten",
         "restoreAria": "Back-up van {username} terugzetten",
         "restoreTitle": "Back-up terugzetten",
-        "restoreDescription": "Hiermee worden ALLE huidige gegevens van {username} vervangen door de snapshot van {when}. Bestaande metingen, medicatie, innamegebeurtenissen en stemmingsregistraties worden verwijderd.",
+        "restoreDescription": "Hiermee worden ALLE huidige gegevens van {username} vervangen door de snapshot van {when}. Bestaande metingen, medicatie, innamegebeurtenissen en stemmingsregistraties worden verwijderd. Trainingen die sindsdien zijn toegevoegd, worden ook verwijderd, en geen enkele kopie bevat de GPS-routes en sensorgegevens daarvan.",
         "restoreInstanceSettingsLabel": "Ook instellingen van de instantie terugzetten",
         "restoreInstanceSettingsHint": "Registratie, MFA-verplichting, standaardtaal, beschikbaarheid van modules, configuratie van meldingen en AI, overgenomen uit de snapshot en toegepast op iedereen op deze installatie. Laat dit uit om alleen dit account terug te zetten.",
         "restorePromptLabel": "Typ RESTORE om door te gaan",
@@ -8683,7 +8683,7 @@
           "offhostLastUpload": "De nieuwste dump in de bucket is van {when}.",
           "offhostNeverUploaded": "Er is nog geen databasedump in de bucket aangekomen."
         },
-        "restorePreWipeLimits": "Deze kopie is gemaakt voordat de gegevens van het account werden verwijderd, en terugzetten maakt dat verwijderen ongedaan voor zover een kopie dat kan: wat het account sindsdien heeft toegevoegd, wordt vervangen, en koppelingen, delen, verzorgerstoegang en deellinks komen niet terug.",
+        "restorePreWipeLimits": "Deze kopie is gemaakt voordat de gegevens van het account werden verwijderd, en terugzetten maakt dat verwijderen ongedaan voor zover een kopie dat kan: wat het account sindsdien heeft toegevoegd, wordt vervangen, en koppelingen, delen, verzorgerstoegang en deellinks komen niet terug. Ook de GPS-routes en sensorgegevens van trainingen zitten er niet in.",
         "target": {
           "title": "In een ander account terugzetten",
           "description": "{file} hoort bij een account dat niet meer op deze server staat. Kies het account waar de records naartoe gaan. Terugzetten vervangt de records van een account, dus alleen een account zonder records kan ze opnemen. Het bestand wordt nog een keer geüpload.",

@@ -127,6 +127,7 @@
 
 ### Fixed
 
+- Restoring an account copy no longer costs the account its workout GPS routes and sample series. No copy holds them, and the restore deleted them with the workouts it replaced and reported success. They now stay with every workout the copy brings back. So do the documents on a share link, the paragraph written about a workout, a rating given to a Coach answer, the time a running snooze was set, and the record that a dose step was removed. What a copy cannot bring back is named before the restore and before deleting all data.
 - Values that arrive for an area you switched off no longer vanish without a word. An import result, and the sheet of a connected source, name the area and offer the switch to turn it on. Nothing is switched on by itself.
 - The setup leaves out the page about sources when there is nothing to connect: no sources configured on the server, and no HTTPS address for the iPhone app. "Connect a data source" on the setup card opens the list where the services and the file import stand together, and a finished file import counts as done there.
 - Internal names such as `BLOOD_PRESSURE_DIA` or `HKQuantityTypeIdentifier…` no longer show up in sentences and lists. The mood page's findings, the import results and the charts name every measurement in your language, and a type HealthLog has no name for reads as plain words. The German sentences about mood also read correctly with every measurement now.

@@ -60,6 +60,10 @@ import {
 import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
+  putBackKeptRows,
+  setAsideKeptRows,
+} from "@/lib/export/restore-set-aside";
+import {
   checkBackupBeforeRestore,
   copyFailedRefusal,
   keepLateChanges,
@@ -339,8 +343,12 @@ async function replaceAccount(
           tracker.report("measurements");
         },
       };
+      // Routes, sample series and the like: in no copy, and gone with their
+      // parents' delete unless they are set aside first.
+      await setAsideKeptRows(tx, ownerId);
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
+      await putBackKeptRows(tx, ownerId, ctx.links.medicationIdBySourceId);
 
       const cleared = orderedCleared(ctx.cleared);
       assertNoNewForeignReferences(

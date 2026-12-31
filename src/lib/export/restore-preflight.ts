@@ -67,17 +67,23 @@ export const RESTORE_AFTER_TRANSACTION_ALLOWANCE_MS = 10 * 60 * 1000;
  * A document adds a quarter of a second: its stored bytes are read and written
  * back, and its text is opened, hashed into search tokens and indexed. A guess
  * on the generous side, not a measurement.
+ *
+ * A workout the account holds adds a tenth of a second: its route and sample
+ * series, up to about a megabyte, are set aside and put back
+ * (`restore-set-aside.ts`). A guess as well.
  */
 export function restoreTransactionTimeoutMs(
   fileMeasurements: number,
   currentMeasurements: number,
   fileDocuments: number,
+  currentWorkouts: number,
 ): number {
   return (
     120_000 +
     fileMeasurements +
     Math.ceil(currentMeasurements / 10) +
-    fileDocuments * 250
+    fileDocuments * 250 +
+    currentWorkouts * 100
   );
 }
 
@@ -544,10 +550,14 @@ async function checkTimeBudget(
   const currentMeasurements = await prisma.measurement.count({
     where: { userId: ownerId },
   });
+  const currentWorkouts = await prisma.workout.count({
+    where: { userId: ownerId },
+  });
   const transactionTimeoutMs = restoreTransactionTimeoutMs(
     streamed.measurementCount,
     currentMeasurements,
     payload.documents.length,
+    currentWorkouts,
   );
   if (!fitsDeadline(input, transactionTimeoutMs)) {
     await auditRefusal(input, {

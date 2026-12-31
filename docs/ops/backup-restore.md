@@ -28,8 +28,14 @@ the person to keep and read. A restore refuses it when the file lists any
 document, because it carries no document content to put back.
 
 Two kinds of data are not in any account copy: workout GPS routes and sample
-series. Credentials, devices, share links and account grants are left out on
-purpose (see "What a restore does not touch").
+series (heart rate, pace, power over the session). A restore leaves the ones of
+every workout that is in the copy where they are, so they are lost only with
+their workout: when it was added after the copy was taken, and after
+**Delete all data** or the erasure of the account, whose copy brings the
+workouts back without them. The only backup that holds them is a dump of the
+whole database ([disaster-recovery.md](disaster-recovery.md)); take one first
+if they matter. Credentials, devices, share links and account grants are left
+out on purpose (see "What a restore does not touch").
 
 The JSON import in Settings > Export & import is not a restore. It adds
 measurements and mood entries, up to 16 MB and 10,000 entries per list.
@@ -68,7 +74,8 @@ in the background and replaces the account's data tables: every row the copy
 holds comes back under its original id, and every row the account gained
 after the copy was taken is deleted. The account's current state is stored
 first, as a copy of its own (shown as "Before a restore"), so a restore of the
-wrong copy can be undone the same way. What is entered or synced while the
+wrong copy can be undone the same way, except for the GPS routes and sample
+series of workouts added since: no copy holds those. What is entered or synced while the
 restore runs is in that copy too. If the copy cannot be written, or the account
 keeps changing under it, the restore stops and nothing is changed; try again
 when nothing is syncing. **Backup now** beforehand is not needed; it copies
@@ -277,6 +284,16 @@ links and account grants are not in any copy. Neither are notification channels,
 their per-event choices and push subscriptions. A restore on this server leaves
 all of them as they are, so shared access and reminders carry on. The reasoning
 per model is in `src/lib/export/backup-plan.ts`.
+
+Some rows that are in no copy hang off a row the restore replaces. They stay
+too, as long as what they belong to is in the copy: the GPS route and sample
+series of a workout, the paragraph written about a workout whose figures come
+back the same, the documents a share link shows, a rating given to a Coach
+answer, the time a running snooze was set, and the record that a dose step was
+removed. A document that was deleted since the copy comes back, but not on the
+share links that showed it. Previews, import job records and the like are
+dropped and written again when needed; the list with the reasons is in
+`src/lib/export/restore-set-aside.ts`.
 
 ## Off-host copies
 
