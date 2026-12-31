@@ -752,6 +752,19 @@ describe("morning cards", () => {
     ]);
   });
 
+  it("names no part whose value lies within the person's usual range", () => {
+    const usual = readiness({
+      components: [
+        { key: "rhr", value: 20, weight: 0.4, withinUsual: true },
+        { key: "mood", value: 60, weight: 0.1 },
+      ],
+    });
+    const { lead, cards } = buildDailyMorning(input({ readiness: usual }), t);
+    const said = JSON.stringify([lead, cards]).toLowerCase();
+    expect(said).toContain("mood");
+    expect(said).not.toContain("resting");
+  });
+
   it("links a readiness part to the measure it read", () => {
     // Since 1.51 the resting heart rate part reads the night's pulse; its
     // line leads to that metric, not to the resting-pulse page.

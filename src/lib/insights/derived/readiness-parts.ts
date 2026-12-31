@@ -1,5 +1,7 @@
 import type { ModuleKey } from "@/lib/modules/registry";
 
+import type { UsualRangeMark } from "./types";
+
 /**
  * Transparent component weights (renormalised over present components).
  * HRV leads, as in every published recovery method (WHOOP, Athlytic weigh
@@ -44,4 +46,16 @@ export function readinessPartsFor(
       return owner === null || modules[owner] !== false;
     },
   );
+}
+
+/**
+ * Whether a text may say that a part pulls readiness down. The one rule for
+ * the Coach, the score texts, the start page and the briefing: a part at full
+ * marks never does, and neither does a value within the person's usual range,
+ * so no text says "as usual" and "unfavourable" about the same value.
+ */
+export function countsAgainst<
+  T extends UsualRangeMark & { value: number | null },
+>(part: T): part is T & { value: number } {
+  return part.value !== null && part.value < 100 && !part.withinUsual;
 }

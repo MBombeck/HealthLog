@@ -37,9 +37,11 @@ import {
   buildMetricSignal,
   type MetricSignal,
 } from "@/lib/insights/metric-signal";
+import { SCORE_GREEN_FLOOR } from "@/lib/analytics/score/shared";
 import { standsForNow } from "@/lib/scores/shown";
 import type { GradedSeries } from "@/lib/insights/graded-series";
 import type { ReadinessValue } from "./readiness";
+import { countsAgainst } from "./readiness-parts";
 import type { SleepScoreValue } from "./sleep-score";
 import type { WellnessScoreValue } from "./wellness-scores";
 import type { Derived } from "./types";
@@ -137,9 +139,15 @@ export function buildScoreSignal(
       graded: singlePointGraded(v.score, null),
     });
     if (!signal) return null;
-    // A damper only takes points off: one that takes none did nothing.
+    // A damper only takes points off: one that takes none did nothing. A value
+    // within its usual range holds nothing back; it may carry a good score.
+    const favourableFrom = v.band === "green" ? SCORE_GREEN_FLOOR : 100;
     signal.contributors = v.components
       .filter((c) => c.weight > 0 || c.value !== 100)
+      .filter(
+        (c) =>
+          c.value === null || c.value >= favourableFrom || countsAgainst(c),
+      )
       .map((c) => ({ key: c.key, value: c.value, weight: c.weight }));
     return signal;
   }
@@ -266,7 +274,7 @@ export function buildDeterministicScoreAssessment(
         sentences.push(say(`step.${ranked[0].key}`));
       }
     }
-  } else {
+  } else if (!signal.contributors) {
     // No contributor breakdown (recovery/stress/strain): use the trend. The
     // word carries the direction, so the number carries no sign.
     const points = Math.round(signal.delta ?? 0);

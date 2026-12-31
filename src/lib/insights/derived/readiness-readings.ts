@@ -5,7 +5,7 @@
  * 7-day load against the 42-day load, the sleep debt alone, the night's
  * sleep score against the window's mean, the mood stability alone. Pure.
  */
-import type { ScoreObserved, ScoreUsual } from "./types";
+import type { ScoreObserved, ScoreUsual, UsualRangeMark } from "./types";
 
 type PartKey =
   | "rhr"
@@ -51,6 +51,7 @@ type Reading = { value: number; asOf: string; usual: number | null } | null;
 interface PartRead {
   value: number | null;
   reading: { today: number; lastAt: Date; center: number | null } | null;
+  withinUsual?: boolean;
 }
 
 function partReading(part: PartRead | undefined): Reading {
@@ -89,11 +90,20 @@ function sleepReading(inputs: ReadinessReadingInputs): Reading {
   };
 }
 
-/** Each part with its `observed` and `usual`; a part without a value gets none. */
+/**
+ * Each part with its `observed` and `usual`, and the mark of a value within
+ * the usual range; a part without a value gets none.
+ */
 export function withReadings<T extends { key: PartKey; value: number | null }>(
   components: T[],
   inputs: ReadinessReadingInputs,
-): Array<T & { observed: ScoreObserved | null; usual: ScoreUsual | null }> {
+): Array<
+  T &
+    UsualRangeMark & {
+      observed: ScoreObserved | null;
+      usual: ScoreUsual | null;
+    }
+> {
   const readingOf = (key: PartKey): Reading => {
     if (key === "sleep") return sleepReading(inputs);
     if (key === "mood") {
@@ -106,8 +116,11 @@ export function withReadings<T extends { key: PartKey; value: number | null }>(
   return components.map((c) => {
     const reading =
       c.value === null || c.key === "temperature" ? null : readingOf(c.key);
+    const read =
+      c.key === "sleep" || c.key === "mood" ? undefined : inputs.reads[c.key];
     return {
       ...c,
+      ...(c.value !== null && read?.withinUsual ? { withinUsual: true } : {}),
       observed: reading
         ? {
             value: roundReading(c.key, reading.value),

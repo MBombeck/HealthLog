@@ -75,6 +75,17 @@ export interface ScorePartReading {
   usual?: ScoreUsual | null;
 }
 
+/**
+ * The server's own mark on a readiness component whose value lies within the
+ * person's usual range (or on the good side of it): however few points the
+ * part has, no text calls it unfavourable (`countsAgainst`). Absent on a part
+ * outside the range and on one without a range (sleep, mood, load, sleep
+ * debt). Never sent to a client.
+ */
+export interface UsualRangeMark {
+  withinUsual?: true;
+}
+
 export interface DerivedCoverage {
   /** Inputs the metric WANTS (its full input set). */
   requiredInputs: number;

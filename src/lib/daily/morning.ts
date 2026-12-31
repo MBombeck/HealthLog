@@ -43,7 +43,7 @@ import {
   type SignalFamily,
 } from "@/lib/insights/derived/coincident-deviation";
 import type { ModuleKey } from "@/lib/modules/registry";
-import type { ReadinessComponentKey } from "@/lib/insights/derived/readiness";
+import type { ReadinessComponent } from "@/lib/insights/derived/readiness";
 import type { MorningFloor } from "@/lib/daily/morning-floor";
 import { pageHref } from "@/lib/links/hrefs";
 import { metricHref } from "@/lib/links/metric-hrefs";
@@ -229,10 +229,10 @@ export interface MorningQuietSource {
   sinceDay: string;
 }
 
-export interface MorningReadinessComponent {
-  key: ReadinessComponentKey;
-  value: number | null;
-  weight: number;
+export interface MorningReadinessComponent extends Pick<
+  ReadinessComponent,
+  "key" | "value" | "weight" | "withinUsual"
+> {
   /** The measurement the part read, when it is one; its line links there. */
   measure?: string;
 }

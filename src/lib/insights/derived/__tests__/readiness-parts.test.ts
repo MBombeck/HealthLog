@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { SleepNight } from "@/lib/analytics/sleep-night";
 import { getBpTargets } from "@/lib/analytics/bp-targets";
+import type { MeasurementType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { minimumBandHalfWidth } from "@/lib/measurements/value-domain";
 
 import {
   damperDeduction,
@@ -17,6 +19,7 @@ import {
   scoreSleepDebt,
   scoreVital,
   sleepDebtFactor,
+  TEMPERATURE_DAMPER_LADDER,
 } from "../readiness-factors";
 import {
   nightWindowsOf,
@@ -147,11 +150,29 @@ describe("a vital against the usual range", () => {
     expect(scoreVital(55, 50, 10, "lower-better", "PULSE")).toBe(50);
   });
 
-  it("does not make a single beat dramatic after a run of identical nights", () => {
-    // No measured spread, or next to none: the range is never narrower than
-    // the measurement's own wobble (3 bpm).
-    expect(scoreVital(51, 50, 0, "lower-better", "PULSE")).toBe(67);
-    expect(scoreVital(51, 50, 0.1, "lower-better", "PULSE")).toBe(67);
+  it("does not make the smallest wobble dramatic after a run of identical nights", () => {
+    // No measured spread, or next to none: the measurement's own wobble
+    // (3 bpm at night, 2 by day, half a breath, 3 ms) costs half, never all.
+    for (const spread of [0, 0.1, 3]) {
+      expect(scoreVital(51, 50, spread, "lower-better", "PULSE")).toBe(83);
+    }
+    const one = (today: number, center: number, type: MeasurementType) =>
+      scoreVital(today, center, 0, "lower-better", type);
+    expect(one(53, 50, "PULSE")).toBe(50);
+    expect(one(52, 50, "RESTING_HEART_RATE")).toBe(50);
+    expect(one(14.5, 14, "RESPIRATORY_RATE")).toBe(50);
+    expect(scoreVital(49, 50, 0, "higher-better", "HRV_RMSSD")).toBe(83);
+  });
+
+  it("knows the wobble of every measure readiness reads", () => {
+    // A measure without its own takes one step of its display precision, and
+    // a very steady person would lose everything for one millisecond.
+    expect(minimumBandHalfWidth("HRV_RMSSD")).toBe(
+      minimumBandHalfWidth("HEART_RATE_VARIABILITY"),
+    );
+    for (const type of TEMPERATURE_DAMPER_LADDER) {
+      expect(minimumBandHalfWidth(type), type).toBe(0.2);
+    }
   });
 
   it("lets a night well below the usual show in the blend", () => {
@@ -229,12 +250,20 @@ describe("load, sleep debt and dampers", () => {
 
   it("takes points off outside the band and never adds any", () => {
     // Inside the band (one half-width): nothing.
-    expect(scoreDamper(36.4, 36.0, 0.5, "lower-better")).toBe(100);
+    const wrist = (today: number, spread: number) =>
+      scoreDamper(today, 36.0, spread, "lower-better", "WRIST_TEMPERATURE");
+    expect(wrist(36.4, 0.5)).toBe(100);
     // A drop in temperature is not the outlier.
-    expect(scoreDamper(35.0, 36.0, 0.5, "lower-better")).toBe(100);
+    expect(wrist(35.0, 0.5)).toBe(100);
     // Twice the half-width above: the full deduction.
-    expect(scoreDamper(37.0, 36.0, 0.5, "lower-better")).toBe(0);
-    expect(scoreDamper(93, 97, 2, "higher-better")).toBe(0);
+    expect(wrist(37.0, 0.5)).toBe(0);
+    const oxygen = (today: number, spread: number) =>
+      scoreDamper(today, 97, spread, "higher-better", "OXYGEN_SATURATION");
+    expect(oxygen(93, 2)).toBe(0);
+    // The band is never narrower than the measurement's own wobble.
+    expect(wrist(36.1, 0.02)).toBe(100);
+    expect(oxygen(96, 0.1)).toBe(100);
+    expect(oxygen(95, 0)).toBe(0);
     expect(damperDeduction([100, null])).toBe(0);
     expect(damperDeduction([0, 50])).toBe(READINESS_DAMPER_MAX_POINTS * 1.5);
   });

@@ -364,6 +364,27 @@ describe("the reader's language", () => {
 });
 
 describe("buildScoreSignal", () => {
+  it("leaves out a readiness part its usual range explains", () => {
+    const within = (band: ReadinessValue["band"]) =>
+      buildScoreSignal(
+        "READINESS",
+        {
+          ...readiness,
+          band,
+          components: readiness.components.map((c) =>
+            c.key === "rhr" || c.key === "hrv"
+              ? { ...c, withinUsual: true as const }
+              : c,
+          ),
+        },
+        "en",
+      )?.contributors?.map((c) => c.key);
+    // A soft score is not held back by a value that is as usual.
+    expect(within("yellow")).toEqual(["sleep", "respiratory", "mood"]);
+    // A good one may still be carried by it.
+    expect(within("green")).toEqual(["hrv", "sleep", "respiratory", "mood"]);
+  });
+
   it("carries contributors for READINESS", () => {
     const signal = buildScoreSignal("READINESS", readiness, "en");
     expect(signal!.current).toBe(64);

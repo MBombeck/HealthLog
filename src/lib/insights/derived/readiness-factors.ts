@@ -54,6 +54,8 @@ function clamp100(v: number): number {
   return Math.max(0, Math.min(100, Math.round(v)));
 }
 
+type Direction = "lower-better" | "higher-better";
+
 /**
  * Map a today-vs-baseline deviation to a 0..100 score: one `spread` in the
  * "bad" direction lands near 50, two spreads near 0. On-baseline or in the
@@ -91,24 +93,56 @@ export const READINESS_HALF_SCORE_AT = 0.5;
 /**
  * Resting pulse, HRV and respiratory rate as readiness parts: 100 at the
  * usual value or on the good side of it, 50 half way to the edge of the usual
- * range, 0 from the edge on. The range is never narrower than the
- * measurement's own wobble (`minimumBandHalfWidth`), as on every page that
- * draws it, so one beat after a run of identical nights costs little.
+ * range, 0 from the edge on. The step that costs half the points is never
+ * smaller than the measurement's own wobble (`minimumBandHalfWidth`), so
+ * after a run of identical nights the smallest change never costs them all.
  */
 export function scoreVital(
   today: number,
   center: number,
   spread: number,
-  direction: "lower-better" | "higher-better",
+  direction: Direction,
   type: MeasurementType,
 ): number {
-  const halfWidth = Math.max(spread, minimumBandHalfWidth(type));
-  return scoreDeviation(
-    today,
-    center,
-    halfWidth * READINESS_HALF_SCORE_AT,
-    direction,
+  const halfStep = Math.max(
+    spread * READINESS_HALF_SCORE_AT,
+    minimumBandHalfWidth(type),
   );
+  return scoreDeviation(today, center, halfStep, direction);
+}
+
+/**
+ * Whether a value lies within the usual range the pages draw for it, or on
+ * the good side of that range.
+ */
+function withinUsualRange(
+  today: number,
+  center: number,
+  spread: number,
+  direction: Direction,
+  type: MeasurementType,
+): boolean {
+  const worseDelta =
+    direction === "lower-better" ? today - center : center - today;
+  return worseDelta <= Math.max(spread, minimumBandHalfWidth(type));
+}
+
+/** A night vital as a scored part. */
+export function nightPart(
+  v: NightVital,
+  direction: Direction,
+  score: typeof scoreVital = scoreVital,
+): FactorRead {
+  const args = [v.today, v.center, v.spread, direction, v.measure] as const;
+  return {
+    value: score(...args),
+    withinUsual: withinUsualRange(...args),
+    day: v.day,
+    reading: { today: v.today, lastAt: v.lastAt, center: v.center },
+    type: v.measure,
+    source: "live",
+    historyDays: v.historyNights,
+  };
 }
 
 /** The 7:42-day load ratio as a part: 100 up to 1, 50 at 1.5, 0 from 2. */
@@ -123,18 +157,22 @@ export function scoreSleepDebt(debtMinutes: number): number {
   return clamp100(100 - (Math.max(0, debtMinutes) / 240) * 100);
 }
 
-/** A damper: 100 inside the band, 0 at twice its half-width outside. */
+/**
+ * A damper: 100 inside the usual range, 0 at twice its half-width outside.
+ * The range is never narrower than the measurement's own wobble.
+ */
 export function scoreDamper(
   today: number,
   center: number,
   spread: number,
-  direction: "lower-better" | "higher-better",
+  direction: Direction,
+  type: MeasurementType,
 ): number {
-  if (!(spread > 0)) return 100;
+  const halfWidth = Math.max(spread, minimumBandHalfWidth(type));
   const worseDelta =
     direction === "lower-better" ? today - center : center - today;
-  if (worseDelta <= spread) return 100;
-  return clamp100(100 - ((worseDelta - spread) / spread) * 100);
+  if (worseDelta <= halfWidth) return 100;
+  return clamp100(100 - ((worseDelta - halfWidth) / halfWidth) * 100);
 }
 
 /** Points the dampers take off a blend. */
@@ -155,6 +193,8 @@ export interface FactorRead {
   type?: MeasurementType;
   source?: DerivedProvenanceSource;
   historyDays?: number;
+  /** The value lies within the person's usual range, or better than it. */
+  withinUsual?: boolean;
 }
 
 const NONE: FactorRead = { value: null, day: null, reading: null };
@@ -263,7 +303,8 @@ export async function scoreVitalAgainstBaseline(
     coverage: RollupCoverageMap;
     tz: string;
     untilNow: boolean;
-    score: (today: number, center: number, spread: number) => number;
+    direction: Direction;
+    score: typeof scoreVital;
   },
 ): Promise<
   FactorRead & { source: DerivedProvenanceSource; historyDays: number }
@@ -302,13 +343,17 @@ export async function scoreVitalAgainstBaseline(
   ) {
     return gated;
   }
+  const args = [
+    latest.value,
+    baseline.value.center,
+    baseline.value.spread,
+    opts.direction,
+    type,
+  ] as const;
   return {
     ...gated,
-    value: opts.score(
-      latest.value,
-      baseline.value.center,
-      baseline.value.spread,
-    ),
+    value: opts.score(...args),
+    withinUsual: withinUsualRange(...args),
     day: latest.day,
     reading: {
       today: latest.value,
@@ -387,14 +432,7 @@ export async function readDampers(
   ): Promise<FactorRead> => {
     const v = night.get(type);
     if (isCurrentNight(v, today.todayKey, today.hour)) {
-      return {
-        value: scoreDamper(v.today, v.center, v.spread, direction),
-        day: v.day,
-        reading: { today: v.today, lastAt: v.lastAt, center: v.center },
-        type,
-        source: "live",
-        historyDays: v.historyNights,
-      };
+      return nightPart(v, direction, scoreDamper);
     }
     // A type whose newest reading is as quiet as its night has no day value
     // the blend would keep, so it is not read.
@@ -411,7 +449,8 @@ export async function readDampers(
     }
     return scoreVitalAgainstBaseline(userId, profile, type, {
       ...opts,
-      score: (t, c, s) => scoreDamper(t, c, s, direction),
+      direction,
+      score: scoreDamper,
     });
   };
   let temperature: FactorRead = NONE;

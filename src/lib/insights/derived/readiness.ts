@@ -80,6 +80,7 @@ import {
   readinessInputAge,
   readNativeSleepDebt,
   TEMPERATURE_DAMPER_LADDER,
+  nightPart,
   scoreDeviation,
   scoreVital,
   scoreVitalAgainstBaseline,
@@ -106,6 +107,7 @@ import {
   type Derived,
   type DerivedProvenanceSource,
   type ScorePartReading,
+  type UsualRangeMark,
 } from "./types";
 
 export { scoreDeviation, READINESS_WEIGHTS, readinessPartsFor };
@@ -122,7 +124,7 @@ export type ReadinessDamperKey = (typeof READINESS_DAMPER_KEYS)[number];
 export type ReadinessComponentKey = ReadinessBlendKey | ReadinessDamperKey;
 
 /** One readiness contributor the anatomy view ranks by impact. */
-export interface ReadinessComponent extends ScorePartReading {
+export interface ReadinessComponent extends ScorePartReading, UsualRangeMark {
   key: ReadinessComponentKey;
   /** 0..100, or null when the input is missing (drops from the blend). */
   value: number | null;
@@ -228,23 +230,6 @@ export function blendReadinessComponents(
     if (c.value !== null) composite += c.value * c.weight;
   }
   return { score: clamp100(composite), components };
-}
-
-// ── helpers ─────────────────────────────────────────────────────────────
-
-/** A night vital as a scored part. */
-function nightPart(
-  v: NightVital,
-  direction: "lower-better" | "higher-better",
-): FactorRead {
-  return {
-    value: scoreVital(v.today, v.center, v.spread, direction, v.measure),
-    day: v.day,
-    reading: { today: v.today, lastAt: v.lastAt, center: v.center },
-    type: v.measure,
-    source: "live",
-    historyDays: v.historyNights,
-  };
 }
 
 // ── compute ─────────────────────────────────────────────────────────────
@@ -461,7 +446,8 @@ async function readReadinessParts(
         coverage,
         tz,
         untilNow,
-        score: (t, c, s) => scoreVital(t, c, s, direction, type),
+        direction,
+        score: scoreVital,
       });
   // The account's one HRV measure (`hrv-measure.ts`): the night and the day
   // read only that one, so an account with RMSSD never scores SDNN.
