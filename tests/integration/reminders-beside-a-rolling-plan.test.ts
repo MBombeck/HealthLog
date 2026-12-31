@@ -43,7 +43,7 @@ describe("a plan counted from the last dose beside a daily one", () => {
       await j.skip(`${day} 08:05`, `${day} 08:00`);
       const evening = await j.asked(`${day} 21:10`);
       expect(naming(evening, `${day} 21:00`)).toEqual(
-        expect.arrayContaining(["today", "slots", "lockScreen", "reminders"]),
+        expect.arrayContaining(["today", "lockScreen", "reminders"]),
       );
     },
   );

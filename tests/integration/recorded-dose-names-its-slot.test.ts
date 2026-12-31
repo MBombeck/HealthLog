@@ -400,11 +400,10 @@ describe("a weekly dose counted from the last one", () => {
     const records: [string, (w: World) => Promise<unknown>, boolean][] = [
       ...Object.entries(TAKES)
         .filter(([by]) => by !== "the today list")
-        // A box opened twice is one dose: it is told so, nothing is stored.
         .map(([by, take]): [string, typeof take, boolean] => [
           by,
           take,
-          weeklyToo && by !== "an ingest token",
+          weeklyToo,
         ]),
       ["Apple Health, the same dose again", fromAppleHealth, false],
     ];
