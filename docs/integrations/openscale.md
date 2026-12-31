@@ -60,28 +60,22 @@ weigh-in is stored.
 
 ## Corrections and deletions
 
-| What happens                                 | In HealthLog                                                      |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| You change a weigh-in in openScale           | The reading follows, unless you corrected it in HealthLog         |
-| You delete a weigh-in in openScale           | The readings this webhook wrote go too, unless you corrected them |
-| You correct or delete a reading in HealthLog | It stays that way at that time, whatever openScale sends later    |
-| openScale-sync sends everything again        | Nothing changes, nothing is stored twice                          |
-| You clear a user in openScale                | Your readings stay                                                |
-| The weigh-in is here from the CSV import     | It stays as imported; later changes in openScale do not reach it  |
+| What happens                                 | In HealthLog                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| You change a weigh-in in openScale           | The reading follows, unless you corrected it in HealthLog                                                              |
+| You delete a weigh-in in openScale           | It goes here too if HealthLog hears of it while the weigh-in is less than 24 hours old; delete older ones in HealthLog |
+| You correct or delete a reading in HealthLog | It stays that way at that time, whatever openScale sends later                                                         |
+| openScale-sync sends everything again        | Nothing changes, nothing is stored twice                                                                               |
+| You clear a user in openScale                | Your readings stay; at most those of the last 24 hours can go                                                          |
+| The weigh-in is here from the CSV import     | It stays as imported; later changes in openScale do not reach it                                                       |
 
-When the phone cannot report a cleared user, it sends one deletion per weigh-in
-instead, and HealthLog cannot tell those from single ones. So it follows three
-deleted weigh-ins a day. At the fourth, or when the last of several would go,
-it keeps the rest and brings back what openScale deleted in the week before.
-To remove more, delete the readings in HealthLog.
+A changed time arrives as a deletion and a new weigh-in. Where HealthLog keeps
+the old one, because it is older than 24 hours, came from the CSV import, or
+you corrected or deleted it here, the new time appears as a second weigh-in.
+Delete the one you do not want in HealthLog.
 
-A changed time arrives as a deletion and a new weigh-in, with nothing that links
-the two. Where HealthLog keeps the old one, because it came from the CSV import,
-you corrected or deleted it here, or it was the fourth that day, the new time
-appears as a second weigh-in. Delete the one you do not want in HealthLog.
-
-After reinstalling openScale and importing its history again, weigh-ins can go
-missing here. **Sync with Webhook** brings them back.
+If weigh-ins of the last day are missing here after reinstalling openScale, tap
+**Sync with Webhook**.
 
 ## Webhook or Health Connect
 

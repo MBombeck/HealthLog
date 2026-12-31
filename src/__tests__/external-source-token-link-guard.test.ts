@@ -42,7 +42,6 @@ const NOT_MEASUREMENT_WRITES: Record<string, string> = {
   "app/api/measurements/[id]/route.ts":
     "marks a person's correction on a row openScale wrote",
   "lib/import/openscale-csv.ts": "finds the weigh-ins openScale already sent",
-  "lib/ingest/openscale/delete.ts": "finds the weigh-ins a deletion hid",
   "lib/ingest/openscale/user.ts": "reads which openScale user a token takes",
   "lib/measurements/reconcile-rules.ts":
     "keeps one token's row from being overwritten by another token",

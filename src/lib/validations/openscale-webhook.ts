@@ -80,7 +80,7 @@ export const openscaleWebhookResponseSchema = z.object({
     "Values the record holds from a CSV import, Health Connect or another source, left as they are.",
   ),
   kept: count().describe(
-    "Values the person corrected or deleted in HealthLog, and values kept because openScale's deletions look like a cleared user.",
+    "Values the person corrected or deleted in HealthLog, and a deleted weigh-in that is older than 24 hours.",
   ),
   deleted: count().describe("Values removed because openScale removed them."),
   skipped: count().describe(

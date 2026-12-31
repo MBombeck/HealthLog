@@ -33095,9 +33095,8 @@ paths:
         CSV import or Health Connect brought already, or a value another source holds within a minute, is not stored
         twice (`duplicates`). A value the person corrected or deleted in HealthLog stays (`kept`). `delete`, and an
         `update` that lists a weigh-in without a value it had, remove only what this webhook wrote. `clear` removes
-        nothing. The app repeats a failed `clear` as one `delete` per weigh-in, so three deleted weigh-ins a day are
-        followed; from the fourth, or when the last of several would go, they are kept (`kept`) and the ones deleted in
-        the week before come back (`inserted`).
+        nothing. A `delete` is followed only while the weigh-in is less than 24 hours old, by its own time; an older one
+        stays (`kept`).
 
 
         The app keeps a refused change and sends it again, whatever the status, so a value that can never be stored is
@@ -123769,8 +123768,7 @@ components:
               type: integer
               minimum: 0
               maximum: 9007199254740991
-              description: Values the person corrected or deleted in HealthLog, and values kept because openScale's deletions look
-                like a cleared user.
+              description: Values the person corrected or deleted in HealthLog, and a deleted weigh-in that is older than 24 hours.
             deleted:
               type: integer
               minimum: 0

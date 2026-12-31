@@ -285,7 +285,6 @@ export async function removeWeighIns(
             source: EXTERNAL_SOURCE,
             type: { in: [...OPENSCALE_TYPES] },
             externalId: { startsWith: OPENSCALE_ID_PREFIX },
-            externalSourceVersion: openscaleUserMark(bridge.openscaleUser),
             deletedAt: null,
             measuredAt: { in: [...chunk.keys()].map((t) => new Date(t)) },
           },
