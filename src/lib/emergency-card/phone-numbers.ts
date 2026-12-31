@@ -125,13 +125,27 @@ function atPlusAndBracket(piece: Piece): Piece[] {
   return [piece];
 }
 
-/** "1980 0170 1234567": a whole number after digits that are none of it. */
-function afterStrayDigits(piece: Piece): Piece {
-  const stray = /^\(?[1-9]\d{0,5}\)?[ \t\u00a0\u202f]+(?=\(?0\d{2})/.exec(
-    piece.text,
+/**
+ * "1980 0170 1234567", "2 - 0170 1234567": a whole number after digits that
+ * are none of it. Before a number without a zero they cannot be told from a
+ * prefix, so "2 212-555-3004" is no number.
+ */
+function afterStrayDigits(piece: Piece): Piece[] {
+  const { text } = piece;
+  const stray =
+    /^\(?[1-9]\d{0,5}\)?[ \t\u00a0\u202f]+(?:[-\u2013/][ \t\u00a0\u202f]*)?(?=\(?0\d{2})|^[1-9]\d?[-\u2013/.](?=\(?0\d{2})/.exec(
+      text,
+    );
+  const rest = stray && sliced(piece, stray[0].length, text.length);
+  if (rest && digitsIn(rest.text) >= 9) return [rest];
+  const front = /^(\d{1,2})[ \t\u00a0\u202f][ \t\u00a0\u202f\-\u2013/]*/.exec(
+    text,
   );
-  const rest = stray && sliced(piece, stray[0].length, piece.text.length);
-  return rest && digitsIn(rest.text) >= 9 ? rest : piece;
+  return front &&
+    !/^[178]$/.test(front[1]) &&
+    NORTH_AMERICAN.test(text.slice(front[0].length))
+    ? []
+    : [piece];
 }
 
 /** Takes a date or a time out of a run, unless it is part of the number. */
@@ -160,6 +174,10 @@ function besideDates(piece: Piece): Piece[] {
 /** After a number, these say that the digits before them are none of it. */
 const UNIT =
   /^(?:uhr|h|hrs?|hours|std|am|pm|min|mins|minutes|minuten|minuti|minutos|minut|мин|km|км|jahre?|years?|ans|años|anni|jaar|lat|anos|лет|года?)$/iu;
+/** A short group behind a slash or a dash that stands apart. */
+const UNCLEAR_END =
+  /(?:\/[ \t\u00a0\u202f]*|[ \t\u00a0\u202f][-\u2010\u2011\u2013][ \t\u00a0\u202f]*)\d{1,3}$/;
+
 /** "9 bis 17": a word between two hours. */
 const UNTIL = /^ ?(?:bis|to|till|until|à|a|tot|do|до) ?\d{1,2}(?!\d)/iu;
 
@@ -195,6 +213,9 @@ function withoutNote(piece: Piece, after: string): Piece | null {
     /[ (]24\/7$|(?<=\d{7}) (?:19|20)\d{2}$/.exec(piece.text) ??
     yearAfterWhole(piece.text);
   if (always) return sliced(piece, 0, always.index);
+  // "/ 8", "/68", " - 2": another ending, a floor, an extension.
+  const end = UNCLEAR_END.exec(piece.text);
+  const unclear = end && digitsIn(piece.text.slice(0, end.index)) >= 7;
   const group = new RegExp(
     `^(.*?(\\d+))${SEP}*${SPACE}${SEP}*(\\d{1,4})$`,
     "u",
@@ -205,17 +226,21 @@ function withoutNote(piece: Piece, after: string): Piece | null {
       `\\d{5}${SPACE}+${CLOCK} ?[\\-\\u2013] ?${CLOCK}$`,
       "u",
     ).test(piece.text);
-    return hours ? null : piece;
+    return hours || unclear ? null : piece;
   }
   const [, before, block, note] = group;
   const cut = sliced(piece, 0, before.length);
   const ordinal = /^\. ?\p{L}/u.test(after);
   const word = /^ ?(\p{L}+)/u.exec(after)?.[1];
-  if (!ordinal && !word) return piece;
   if (word && (UNIT.test(word) || (note.length <= 2 && UNTIL.test(after)))) {
     return cut;
   }
   if (ordinal && note.length === 1) return cut;
+  // One more group after a whole number, with nothing that says what it is.
+  if (unclear || (!after.trim() && (note.length === 1 || isWhole(before)))) {
+    return null;
+  }
+  if (!ordinal && !word) return piece;
   // A lone digit, or two after a longer group, may count something ("80
   // guests"): not to be told. Groups of one length go on: "... 67 89 Sam".
   const odd =
@@ -308,7 +333,7 @@ export function phoneNumbersIn(line: string): PhoneInText[] {
       /\u0000[^\p{L}\d]*$/u.test(masked.slice(0, m.index)) ||
       /^[^\p{L}\d]*\u0000/u.test(masked.slice(end));
     return atPlusAndBracket({ text: m[0], start: m.index, cut })
-      .map(afterStrayDigits)
+      .flatMap(afterStrayDigits)
       .flatMap(besideDates)
       .flatMap((piece) => {
         const read = withoutNote(
