@@ -137,6 +137,11 @@ describe("the newer workouts an undo does not bring back whole", () => {
     expect(answered(0)).not.toContain("GPS");
   });
 
+  it("warns without a number while the answer is still on its way", () => {
+    const loading = render({ isLoading: true, error: null });
+    expect(loading).toContain("no copy holds their GPS routes");
+  });
+
   it("still warns, without a number, when the copy could not be read", () => {
     const failed = (error: unknown) => render({ isError: true, error });
     expect(failed(new ApiError("boom", 500))).toContain(

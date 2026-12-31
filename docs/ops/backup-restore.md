@@ -79,8 +79,10 @@ holds comes back under its original id, and every row the account gained
 after the copy was taken is deleted. The account's current state is stored
 first, as a copy of its own (shown as "Before a restore"), so a restore of the
 wrong copy can be undone the same way, except for the GPS routes and sample
-series of workouts added since: no copy holds those, and the dialog says how
-many there are. What is entered or synced while the
+series of workouts added since: no copy holds those. The dialog
+says how many workouts with a route or series are newer than the copy. A file
+that names its workouts by neither id nor source key costs older workouts
+theirs as well; the result after the restore counts what was lost. What is entered or synced while the
 restore runs is in that copy too. If the copy cannot be written, or the account
 keeps changing under it, the restore stops and nothing is changed; try again
 when nothing is syncing. **Backup now** beforehand is not needed; it copies

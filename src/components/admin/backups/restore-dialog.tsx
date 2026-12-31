@@ -212,7 +212,7 @@ export function RestorePreview({
           })}
         </p>
       )}
-      {preview.isError && previewFailure !== "keyMissing" && (
+      {!preview.isSuccess && previewFailure !== "keyMissing" && (
         <p className="mt-1.5">
           {t("admin.section.backups.previewNewerTracksUnknown")}
         </p>
