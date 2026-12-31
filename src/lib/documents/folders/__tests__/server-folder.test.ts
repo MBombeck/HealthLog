@@ -108,17 +108,17 @@ describe("listServerFolder", () => {
     if (!got.ok) throw new Error("unresolved");
     const files = await listServerFolder(got);
     expect(files.map((f) => [f.name, f.role])).toEqual([
-      ["Health Connect.zip", "healthConnectExport"],
       ["lab.pdf", "document"],
       ["photo.JPG", "document"],
       ["same.pdf", "document"],
+      ["Health Connect.zip", "archive"],
     ]);
   });
 
   it("holds the cap on the opened file and keys a file by its place", async () => {
     const got = await resolveServerFolder("inbox", root);
     if (!got.ok) throw new Error("unresolved");
-    const [, lab] = await listServerFolder(got);
+    const [lab] = await listServerFolder(got);
     expect(await readServerFile(lab, 4)).toEqual({ kind: "tooLarge" });
     const read = await readServerFile(lab, 1024);
     expect(read.kind).toBe("bytes");

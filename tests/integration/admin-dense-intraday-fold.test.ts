@@ -126,6 +126,7 @@ describe("who may read and write the fold setting", () => {
         name: "fold",
         tokenHash: hashToken(raw),
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     headerJar.set("authorization", `Bearer ${raw}`);

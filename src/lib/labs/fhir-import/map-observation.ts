@@ -37,11 +37,13 @@ import { LAB_TEXT_LIMITS } from "@/lib/labs/reading-keys";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 
 import { fhirBase, fhirLabExternalId } from "./external-id";
-import type {
-  FhirLabFailureReason,
-  FhirLabRecordInput,
-  FhirLabSkipReason,
-  MappedFhirLab,
+import {
+  OBSERVATION_FINAL,
+  OBSERVATION_WITHDRAWN,
+  type FhirLabFailureReason,
+  type FhirLabRecordInput,
+  type FhirLabSkipReason,
+  type MappedFhirLab,
 } from "./types";
 import { isDimensionlessLoinc, labUnitFromFhirQuantity } from "./units";
 import { ownValue } from "@/lib/own-key";
@@ -369,10 +371,6 @@ function noteOf(resource: Json): string | null {
     : joined;
 }
 
-const FINAL = new Set(["final", "amended", "corrected", "missing"]);
-const NOT_YET = new Set(["preliminary", "registered", "unknown"]);
-const WITHDRAWN = new Set(["entered-in-error", "cancelled"]);
-
 export function mapFhirLabRecord(
   input: FhirLabRecordInput,
   now: Date = new Date(),
@@ -403,8 +401,8 @@ export function mapFhirLabRecord(
   }
 
   const status = str(resource.status)?.toLowerCase() ?? "";
-  if (WITHDRAWN.has(status)) return skip("withdrawn");
-  if (NOT_YET.has(status) || !FINAL.has(status)) return skip("not_final");
+  if (OBSERVATION_WITHDRAWN.has(status)) return skip("withdrawn");
+  if (!OBSERVATION_FINAL.has(status)) return skip("not_final");
 
   // No category is taken only from a record typed as a lab result; one handed
   // on for its FHIR resource type alone may be a vital sign or a survey.

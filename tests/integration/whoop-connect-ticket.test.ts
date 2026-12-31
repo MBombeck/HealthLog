@@ -78,6 +78,7 @@ beforeEach(async () => {
       name: "native",
       tokenHash: hashToken(RAW_BEARER),
       permissions: ["*"],
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
 

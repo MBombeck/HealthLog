@@ -10,6 +10,7 @@ import type { BpHomeWeek, PrismaClient } from "@/generated/prisma/client";
 import { sourceLadderOfType } from "@/lib/analytics/source-rank-sql";
 import { pregnancyDayTest } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
+import { CLINIC_SOURCE } from "@/lib/measurements/sources";
 import { readPulseForReadings } from "@/lib/measurements/series/read-bp-time-of-day";
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { ageInYears, dateOnlyKey } from "@/lib/tz/date-only";
@@ -64,6 +65,8 @@ async function readRows(
     where: {
       userId,
       deletedAt: null,
+      // Taken in an office, not at home (`CLINIC_SOURCE`).
+      source: { not: CLINIC_SOURCE },
       measuredAt: {
         gte: new Date(start.getTime() - READING_ZONE_SLACK_MS),
         lt: new Date(end.getTime() + READING_ZONE_SLACK_MS),

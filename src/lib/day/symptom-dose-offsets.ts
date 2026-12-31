@@ -70,6 +70,7 @@ export async function symptomDoseOffsets(args: {
   const intakes = await readTakenIntakeEvents(
     userId,
     mergedWindows([...symptomsByDay.keys()], tz),
+    tz,
   );
   const intakesByDay = new Map<string, DayEvent[]>();
   for (const intake of intakes) {

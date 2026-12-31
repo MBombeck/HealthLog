@@ -113,8 +113,11 @@ export interface FhirObservation {
   status: "final" | "preliminary";
   /** The tally count on a seizure Observation standing for several. */
   extension?: FhirIntegerExtension[];
-  /** Who recorded it (a carer as `RelatedPerson`, else the Patient). */
-  performer?: FhirReference[];
+  /**
+   * Who recorded it: a carer as `RelatedPerson` or the Patient on a seizure,
+   * a clinic by name on a vital sign from its records.
+   */
+  performer?: Array<FhirReference | { display: string }>;
   /** The ED or admission Encounter a seizure led to. */
   encounter?: FhirReference;
   /** A cluster Observation's member seizures. */

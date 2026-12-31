@@ -1,5 +1,6 @@
 import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
 import { prisma } from "@/lib/db";
+import { countLiveTokens } from "@/lib/auth/live-tokens";
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
@@ -48,12 +49,7 @@ export const GET = apiHandler(async () => {
     prisma.measurement.count({ where: { deletedAt: null } }),
     prisma.medication.count(),
     prisma.medicationIntakeEvent.count(),
-    prisma.apiToken.count({
-      where: {
-        revoked: false,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-    }),
+    countLiveTokens(prisma, now),
     prisma.session.count({ where: { expiresAt: { gt: now } } }),
     prisma.appSettings.findUnique({ where: { id: "singleton" } }),
     // Switched-on Telegram channels Telegram cannot reach back
