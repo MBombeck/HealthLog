@@ -44,10 +44,6 @@ vi.mock("@/lib/logging/context", () => ({
   getEvent: () => ({ addMeta: vi.fn(), addWarning: vi.fn() }),
 }));
 
-vi.mock("@/lib/modules/gate", () => ({
-  isModuleEnabled: vi.fn().mockResolvedValue(false),
-}));
-
 vi.mock("@/lib/notifications/dispatch-localised", () => ({
   dispatchLocalisedNotification: (...a: unknown[]) => dispatchMock(...a),
 }));
