@@ -58,7 +58,7 @@ export function TopBar() {
       : null,
   });
   const logout = useLogout();
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const avatarUrl = user?.avatarUrl ?? null;
   const isAdmin = user?.role === "ADMIN";
 
@@ -129,7 +129,7 @@ export function TopBar() {
                   <AvatarImage src={avatarUrl} alt={accountName(user)} />
                 )}
                 <AvatarFallback className="bg-primary/15 text-primary text-xs font-medium">
-                  {nameInitials(accountName(user))}
+                  {nameInitials(accountName(user), locale)}
                 </AvatarFallback>
               </Avatar>
               <span className="hidden sm:inline">{accountName(user)}</span>

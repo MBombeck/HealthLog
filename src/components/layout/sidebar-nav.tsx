@@ -142,7 +142,7 @@ function FooterIdentity({
 function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
   const { user } = useAuth();
   const logout = useLogout();
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const avatarUrl = user?.avatarUrl ?? null;
   // v1.36.0 — while this browser is acting on somebody else's record the
   // account surfaces are unreachable, so the avatar stops being a door into
@@ -163,7 +163,7 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
       <Avatar className="h-9 w-9 shrink-0">
         {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
         <AvatarFallback className="bg-primary/15 text-primary text-xs font-medium">
-          {nameInitials(name)}
+          {nameInitials(name, locale)}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
@@ -269,7 +269,7 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
               <Avatar className="h-8 w-8" aria-hidden="true">
                 {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
                 <AvatarFallback className="bg-primary/15 text-primary text-xs font-medium">
-                  {nameInitials(name)}
+                  {nameInitials(name, locale)}
                 </AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
@@ -296,7 +296,7 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
           <Avatar className="h-8 w-8 shrink-0" aria-hidden="true">
             {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
             <AvatarFallback className="bg-primary/15 text-primary text-xs font-medium">
-              {nameInitials(name)}
+              {nameInitials(name, locale)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">

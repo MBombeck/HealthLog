@@ -243,7 +243,7 @@ function ChatBubbleImpl({
   activity,
   memoryNote,
 }: ChatBubbleProps) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { user } = useAuth();
   const coachErrorText = useCoachErrorText();
   if (role === "user") {
@@ -252,7 +252,9 @@ function ChatBubbleImpl({
     // Falls back to the display name's initials, as the top bar does, when
     // the user has not uploaded an avatar.
     const avatarUrl = user?.avatarUrl ?? null;
-    const initials = user ? nameInitials(accountName(user)) || null : null;
+    const initials = user
+      ? nameInitials(accountName(user), locale) || null
+      : null;
     return (
       <div
         data-slot="coach-bubble-user"
