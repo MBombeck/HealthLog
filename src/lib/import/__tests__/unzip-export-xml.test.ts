@@ -108,6 +108,17 @@ describe("readCentralDirectory", () => {
     expect(entries[0].compressionMethod).toBe(8);
     expect(entries[0].uncompressedSize).toBe(payload.length);
   });
+
+  it("reads the same members from the archive's end alone", () => {
+    const zip = buildMinimalZip("a/b.xml", Buffer.from("<HealthData/>"));
+    const start = zip.length - (46 + "a/b.xml".length + 22);
+    expect(readCentralDirectory(zip.subarray(start), start)).toEqual(
+      readCentralDirectory(zip),
+    );
+    expect(() =>
+      readCentralDirectory(zip.subarray(start + 1), start + 1),
+    ).toThrow(/not in the buffer/);
+  });
 });
 
 describe("extractExportXml", () => {

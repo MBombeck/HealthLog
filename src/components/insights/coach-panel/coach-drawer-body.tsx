@@ -42,7 +42,7 @@ import { useTranslations } from "@/lib/i18n/context";
 export interface CoachDrawerBodyProps {
   thread: React.ReactNode;
   composer: React.ReactNode;
-  /** The New conversation button, floating above the composer. */
+  /** The New conversation button, in the strip above the thread. */
   newChat?: React.ReactNode;
   /**
    * Inline conversation list (page surface only). When set, it renders
@@ -163,7 +163,7 @@ export function CoachDrawerBody({
             below lg; the drawer keeps the plain conversations button. */}
         <div
           data-slot="coach-drawer-rail-tray-strip"
-          className="border-border/70 flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-4"
+          className="border-border/70 @container/strip flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-4"
         >
           {/* Left control(s). On the page surface (inline rail) the
               affordance forks by breakpoint: below lg a tray trigger
@@ -213,9 +213,13 @@ export function CoachDrawerBody({
               className="text-muted-foreground hover:text-foreground min-h-11 gap-1.5 text-xs"
             >
               <MessagesSquare className="size-4" aria-hidden="true" />
-              {t("insights.coach.historyTitle")}
+              {/* Three labels do not fit a 320 px phone. */}
+              <span className="@max-[22rem]/strip:hidden">
+                {t("insights.coach.historyTitle")}
+              </span>
             </Button>
           )}
+          {newChat}
           {/* Sources toggle — the rail is hidden by default on every
               viewport and opens as the right-edge tray. */}
           <Button
@@ -237,10 +241,9 @@ export function CoachDrawerBody({
         {/* Composer pinned to the bottom. */}
         <div
           data-slot="coach-drawer-composer"
-          className="border-border/70 @container/composer relative flex flex-col gap-2 border-t p-3 pb-[calc(var(--safe-area-bottom)+0.75rem)] sm:p-4 sm:pb-[calc(var(--safe-area-bottom)+1rem)]"
+          className="border-border/70 flex flex-col gap-2 border-t p-3 pb-[calc(var(--safe-area-bottom)+0.75rem)] sm:p-4 sm:pb-[calc(var(--safe-area-bottom)+1rem)]"
         >
           {composer}
-          {newChat}
         </div>
       </main>
     </div>

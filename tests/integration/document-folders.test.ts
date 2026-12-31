@@ -16,7 +16,8 @@
  *      here stays deleted; changed content is a new document.
  *   5. A read stops at the per-pass cap and is due again in an hour.
  *   6. A server folder is an administrator's, held inside the root.
- *   7. A Health Connect export goes to its import once per version.
+ *   7. A Health Connect export goes to its import once per version, whatever
+ *      its name; any other archive is remembered and left alone.
  *   8. A backup carries the folder without the key, and a restore onto the
  *      same host keeps the stored key for the same folder.
  */
@@ -152,6 +153,7 @@ import {
   makeServiceAccount,
   PDF,
 } from "@/lib/documents/folders/__tests__/fake-drive";
+import { fakeZip } from "@/lib/documents/folders/__tests__/fake-zip";
 import {
   FOLDER_IMPORTS_PER_PASS,
   FOLDER_SOURCE_SELECT,
@@ -687,8 +689,8 @@ describe("a folder on this server", () => {
     await mkdir(join(base, "elsewhere"), { recursive: true });
     await writeFile(join(base, "root", "inbox", "lab.pdf"), PDF("lab"));
     await writeFile(
-      join(base, "root", "inbox", "Health Connect.zip"),
-      "PK zip",
+      join(base, "root", "inbox", "Health Connect (1).zip"),
+      fakeZip("server export"),
     );
     await writeFile(join(base, "elsewhere", "secret.pdf"), PDF("secret"));
     await symlink(
@@ -730,9 +732,10 @@ describe("a folder on this server", () => {
     );
     expect((await save("server", { folder: "inbox" })).status).toBe(200);
 
+    // The document and the export.
     expect(await read("SERVER_FOLDER")).toMatchObject({
       outcome: "ok",
-      imported: 1,
+      imported: 2,
     });
     const docs = await vault();
     expect(docs.map((d) => [d.filename, d.sourceSystem])).toEqual([
@@ -898,19 +901,54 @@ describe("a Health Connect export in a Drive folder", () => {
     await storeDrive();
     const exportFile = {
       id: "exportAAAAAAAA",
-      name: "Health Connect.zip",
+      name: "Health Connect 2026-03-01.zip",
       mimeType: "application/zip",
-      bytes: Buffer.from("PK export v1"),
+      bytes: fakeZip("export v1"),
+      modifiedTime: "2026-03-01T04:00:00.000Z",
     };
     drive.state.files = [exportFile];
+    expect(await read()).toMatchObject({ outcome: "ok", imported: 1 });
+    expect(hc.queued).toHaveLength(1);
+    expect(await row()).toMatchObject({
+      lastOutcome: "ok",
+      lastImportedCount: 1,
+    });
     await read();
     expect(hc.queued).toHaveLength(1);
-    await read();
-    expect(hc.queued).toHaveLength(1);
-    drive.state.files = [{ ...exportFile, bytes: Buffer.from("PK export v2") }];
+    drive.state.files = [
+      {
+        ...exportFile,
+        bytes: fakeZip("export v2"),
+        modifiedTime: "2026-03-02T04:00:00.000Z",
+      },
+    ];
     await read();
     expect(hc.queued).toHaveLength(2);
     expect(await vault()).toHaveLength(0);
+  });
+
+  it("remembers any other archive and opens it once", async () => {
+    await seedUser();
+    await storeDrive();
+    drive.state.files = [
+      {
+        id: "holidayAAAAAAA",
+        name: "Health Connect.zip",
+        mimeType: "application/zip",
+        bytes: fakeZip("photos", { member: "beach.jpg" }),
+        modifiedTime: "2026-03-01T04:00:00.000Z",
+      },
+    ];
+    for (let pass = 0; pass < 2; pass++) {
+      expect(await read()).toEqual({
+        outcome: "ok",
+        imported: 0,
+        filesFailed: 0,
+      });
+      expect(drive.downloads()).toBe(1);
+    }
+    expect(hc.queued).toHaveLength(0);
+    expect(await getPrismaClient().documentImportKey.count()).toBe(1);
   });
 });
 

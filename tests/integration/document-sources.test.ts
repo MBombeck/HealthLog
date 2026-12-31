@@ -403,6 +403,7 @@ describe("only the owner's browser session", () => {
         name: "native",
         tokenHash: hashToken(raw),
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     cookieJar.clear();

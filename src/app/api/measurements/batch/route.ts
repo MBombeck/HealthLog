@@ -232,9 +232,13 @@ async function postBatch(request: NextRequest): Promise<Response> {
   // (500 rows/batch × N batches/sec) and degrade the database for
   // every other user on the host. 60 batches/min/user is generous
   // for healthy iOS sync and tight enough that a misbehaving client
-  // bottoms out within a minute.
+  // bottoms out within a minute. All bridge tokens of one account share a
+  // bucket of their own, so a bridge stuck in a retry loop cannot use up the
+  // allowance the phone needs to sync.
   const rl = await checkRateLimit(
-    `measurements:batch:${user.id}`,
+    scoped
+      ? `measurements:batch:bridge:${user.id}`
+      : `measurements:batch:${user.id}`,
     BATCH_RATE_LIMIT_MAX,
     BATCH_RATE_LIMIT_WINDOW_MS,
   );

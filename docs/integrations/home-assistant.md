@@ -18,9 +18,12 @@ when you decide whether to revoke it.
 The token is shown **once**. It is stored as an HMAC, so there is no page that
 can show it to you again — if you lose it, mint another and revoke the old one.
 
-Tokens expire after a year by default. They appear in the API Tokens list on
-the same page alongside every other credential on the account, and are revoked
-there.
+Tokens expire after a year by default. For something that runs unattended,
+choose **No expiry** under **Valid for**: the token then works until you revoke
+it. It appears in the token list on the same page alongside every other
+credential on the account, with when it was last used, and is revoked there. So
+a token you no longer need is one to revoke, because nothing else ends it but
+changing your password, signing out everywhere or deleting the account.
 
 An account can hold at most ten live measurement tokens at once — across every
 automation platform combined, not ten per platform. Past that, minting another

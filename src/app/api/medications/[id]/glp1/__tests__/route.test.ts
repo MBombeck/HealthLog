@@ -13,6 +13,8 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
     medication: { findUnique: vi.fn() },
     // v1.17.0 — the GET reads the caller's notificationPrefs to resolve
     // the reorder-lead-aware low-stock trigger. Default null = the
@@ -20,7 +22,7 @@ vi.mock("@/lib/db", () => ({
     user: {
       findUnique: vi.fn().mockResolvedValue({ notificationPrefs: null }),
     },
-    medicationDoseChange: { create: vi.fn() },
+    medicationDoseChange: { create: vi.fn(), findMany: vi.fn() },
     medicationInventoryEvent: { create: vi.fn() },
   },
 }));
@@ -87,6 +89,9 @@ beforeEach(() => {
     resetAt: Date.now() + 60_000,
   });
   vi.mocked(assertMedicationOwnership).mockResolvedValue(null);
+  vi.mocked(prisma.$transaction).mockImplementation((async (write: unknown) =>
+    (write as (tx: unknown) => unknown)(prisma)) as typeof prisma.$transaction);
+  vi.mocked(prisma.medicationDoseChange.findMany).mockResolvedValue([]);
 });
 
 describe("POST /api/medications/[id]/glp1", () => {

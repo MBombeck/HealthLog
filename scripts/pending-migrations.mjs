@@ -13,7 +13,7 @@
  * saying so and exits 0, because a notice is never a reason to keep the app
  * from starting. `migrate deploy` right after it is what decides.
  */
-import { readdirSync, existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -26,16 +26,23 @@ export function shippedMigrations(migrationsDir) {
     .sort();
 }
 
+/** Whether a migration folder carries no `migration.sql` (Prisma's P3015). */
+function hasIncompleteFolder(migrationsDir) {
+  return readdirSync(migrationsDir, { withFileTypes: true }).some(
+    (entry) =>
+      entry.isDirectory() &&
+      !existsSync(join(migrationsDir, entry.name, "migration.sql")),
+  );
+}
+
 /**
- * How the image and the database stand to each other. `pending`: shipped, not
- * finished applying. `newer`: applied, and later than anything this image
- * ships, so a newer image was here; names below the image's own newest one
- * (a file renamed long ago) do not count. `fresh`: no migration table yet.
- * Reads `_prisma_migrations` in the schema the connection string names
- * (Prisma's `?schema=` parameter, `public` when absent).
+ * A client for the short reads of the boot, and the schema the Prisma URL
+ * names. A connection that is lost rejects the query under way and nothing
+ * more: without the listener `pg` would end the process. A query that gets
+ * no answer gives up after ten seconds. That limit is the client's own,
+ * because PgBouncer refuses `statement_timeout` as a startup parameter.
  */
-export async function migrationState({ connectionString, migrationsDir }) {
-  const shipped = shippedMigrations(migrationsDir);
+export async function bootClient(connectionString) {
   const { default: pg } = await import("pg");
   const url = new URL(connectionString);
   const schema = url.searchParams.get("schema") || "public";
@@ -43,28 +50,77 @@ export async function migrationState({ connectionString, migrationsDir }) {
   const client = new pg.Client({
     connectionString: url.toString(),
     connectionTimeoutMillis: 5_000,
-    statement_timeout: 5_000,
+    query_timeout: 10_000,
   });
-  await client.connect();
+  client.on("error", () => {});
+  return { client, schema };
+}
+
+/** How long the whole look at the database may take, connecting included. */
+const CHECK_LIMIT_MS = 10_000;
+
+/**
+ * How the image and the database stand to each other. `pending`: shipped, not
+ * finished applying. `newer`: applied, and later than anything this image
+ * ships, so a newer image was here; names below the image's own newest one
+ * (a file renamed long ago) do not count. `fresh`: no migration table yet.
+ * `settled`: `migrate deploy` has nothing to do or to refuse. Every shipped
+ * migration is on record as finished, none is on record as failed, and no
+ * folder lacks its file. A file that was edited after it was applied does not
+ * count, as it does not for Prisma.
+ * Reads `_prisma_migrations` in the schema the connection string names
+ * (Prisma's `?schema=` parameter, `public` when absent).
+ */
+export async function migrationState({
+  connectionString,
+  migrationsDir,
+  limitMs = CHECK_LIMIT_MS,
+}) {
+  const shipped = shippedMigrations(migrationsDir);
+  const { client, schema } = await bootClient(connectionString);
+  // Closing the socket fails whatever is waiting on it, the goodbye included.
+  const limit = setTimeout(() => client.connection.stream.destroy(), limitMs);
+  let connected = false;
   try {
+    await client.connect();
+    connected = true;
+    await client.query("BEGIN READ ONLY");
+    await client.query("SET LOCAL statement_timeout = '5s'");
     const table = await client.query(
       "SELECT to_regclass(format('%I._prisma_migrations', $1::text)) AS t",
       [schema],
     );
-    if (!table.rows[0]?.t) return { pending: shipped, newer: [], fresh: true };
-    const applied = await client.query(
-      `SELECT migration_name FROM ${table.rows[0].t}
-       WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`,
+    if (!table.rows[0]?.t) {
+      return { pending: shipped, newer: [], fresh: true, settled: false };
+    }
+    const recorded = await client.query(
+      `SELECT migration_name, finished_at IS NOT NULL AS finished
+         FROM ${table.rows[0].t}
+        WHERE rolled_back_at IS NULL`,
     );
-    const done = new Set(applied.rows.map((row) => row.migration_name));
+    const done = new Set(
+      recorded.rows
+        .filter((row) => row.finished)
+        .map((row) => row.migration_name),
+    );
     const newest = shipped.at(-1) ?? "";
+    const pending = shipped.filter((name) => !done.has(name));
     return {
-      pending: shipped.filter((name) => !done.has(name)),
+      pending,
       newer: [...done].filter((name) => name > newest).sort(),
       fresh: false,
+      settled:
+        shipped.length > 0 &&
+        pending.length === 0 &&
+        recorded.rows.every((row) => row.finished) &&
+        !hasIncompleteFolder(migrationsDir),
     };
   } finally {
+    // Never leave inside the transaction: PgBouncer then closes the server
+    // connection, and with it the migration lock another start may hold there.
+    if (connected) await client.query("ROLLBACK").catch(() => {});
     await client.end().catch(() => {});
+    clearTimeout(limit);
   }
 }
 

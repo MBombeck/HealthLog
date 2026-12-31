@@ -12,6 +12,12 @@ import { localeLanguageNames as LANGUAGE_NAMES } from "@/lib/i18n/config";
 import type { CoachScope } from "@/lib/ai/coach/types";
 import { enqueueCoachMemoryRefresh } from "@/lib/ai/coach/coach-memory-shared";
 import { instructionLocale } from "@/lib/ai/prompts/output-language";
+import {
+  emergencyNote,
+  marked,
+  withEmergencyMark,
+  type EmergencyHelp,
+} from "@/lib/ai/coach/emergency-number";
 import { storeDeterministicFacts } from "@/lib/ai/coach/facts";
 import {
   buildCoachTurnNotes,
@@ -151,7 +157,7 @@ export async function assembleTurnContext(args: {
    * are read here, as `get_labs` would have read them.
    */
   toolMode?: boolean;
-  emergencyNote?: string;
+  emergency?: EmergencyHelp;
 }): Promise<TurnContext> {
   const { userId, locale, message, scope, guidedQuestion, workoutId } = args;
   const { conversationId, priorTurns, priorSummary } = args.conversation;
@@ -237,12 +243,13 @@ export async function assembleTurnContext(args: {
   // provider's cached prefix survives from one turn to the next.
   const baseSystemPrompt = [
     getCoachSystemPrompt(locale, coachPrefs, aboutMe),
-    ...(args.emergencyNote ? [args.emergencyNote] : []),
+    ...(args.emergency ? [emergencyNote(locale, args.emergency)] : []),
   ].join("\n\n");
   const turnNotes = buildCoachTurnNotes(locale, coachPersonalization);
   const turnContext = buildCoachTurnContext({
-    priorTurns,
-    priorSummary,
+    priorTurns: priorTurns.map((turn) => marked(turn, args.emergency)),
+    priorSummary:
+      priorSummary && withEmergencyMark(priorSummary, args.emergency),
     message,
     guidedQuestion,
   });

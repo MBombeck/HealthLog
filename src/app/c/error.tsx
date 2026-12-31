@@ -20,7 +20,7 @@ export default function ClinicianShareError({
   const { t } = useTranslations();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
       <div className="border-border bg-card space-y-4 rounded-lg border p-6 text-center">
         <h1 className="text-lg font-semibold">
           {t("clinicianView.loadError.title")}

@@ -96,6 +96,16 @@
     "shownOnce": "Yalnızca şimdi gösteriliyor."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Bu dosya için bu sunucuda olmayan bir şifreleme anahtarı gerekiyor. Eski anahtarı ENCRYPTION_KEYS içine ekleyin. Hiçbir şey kaydedilmedi."
+      },
+      "upload": {
+        "too_large": "Bu yedek dosyası yüklenemeyecek kadar büyük. Kopya hâlâ bu sunucudaysa listeden geri yükleyin. Değilse tüm veri tabanının dökümünü kullanın.",
+        "unreadable": "Bu dosya bozuk, eksik veya bir HealthLog yedeği değil. Hiçbir şey kaydedilmedi.",
+        "newer_version": "Bu dosya daha yeni bir HealthLog sürümünden geliyor. Önce bu sunucuyu güncelleyin. Hiçbir şey kaydedilmedi."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL ayarlanmamış, bu yüzden Telegram bu sunucuya ulaşamıyor.",
@@ -277,10 +287,10 @@
     },
     "http": {
       "unauthenticated": "Oturumunuz sona erdiği için hiçbir şey değiştirilmedi. Devam etmek için yeniden giriş yapın.",
+      "payload_too_large": "Dosya, sunucunun veya önündeki proxy’nin kabul ettiğinden büyük.",
       "rate_limited": "Şu anda çok fazla istek var, bu yüzden hiçbir şey değiştirilmedi. Biraz bekleyip tekrar deneyin.",
       "forbidden": "Bunun için izniniz yok, bu yüzden hiçbir şey değiştirilmedi.",
-      "invalid": "Bazı bilgiler kabul edilmedi, bu yüzden hiçbir şey değiştirilmedi. Kontrol edip tekrar deneyin.",
-      "payload_too_large": "Dosya, sunucunun veya önündeki proxy’nin kabul ettiğinden büyük."
+      "invalid": "Bazı bilgiler kabul edilmedi, bu yüzden hiçbir şey değiştirilmedi. Kontrol edip tekrar deneyin."
     },
     "ai_provider": {
       "private_host": "Bu adres özel bir ağda. Kullanılabilmesi için sunucu işletmecisinin tam adresi AI_PRIVATE_ORIGINS içinde izinli olarak belirtmesi gerekir."
@@ -384,16 +394,6 @@
       "notActive": "Bu tansiyon haftası sona erdi.",
       "notFound": "Bu tansiyon haftası artık yok.",
       "invalid": "Başlangıç gününü ve hatırlatma saatlerini kontrol edin."
-    },
-    "backup": {
-      "key": {
-        "missing": "Bu dosya için bu sunucuda olmayan bir şifreleme anahtarı gerekiyor. Eski anahtarı ENCRYPTION_KEYS içine ekleyin. Hiçbir şey kaydedilmedi."
-      },
-      "upload": {
-        "newer_version": "Bu dosya daha yeni bir HealthLog sürümünden geliyor. Önce bu sunucuyu güncelleyin. Hiçbir şey kaydedilmedi.",
-        "too_large": "Bu yedek dosyası yüklenemeyecek kadar büyük. Kopya hâlâ bu sunucudaysa listeden geri yükleyin. Değilse tüm veri tabanının dökümünü kullanın.",
-        "unreadable": "Bu dosya bozuk, eksik veya bir HealthLog yedeği değil. Hiçbir şey kaydedilmedi."
-      }
     }
   },
   "doctorReport": {
@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Antrenman hazırlığı",
     "typeAcuteTrainingLoad": "Akut antrenman yükü",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Klinik",
     "valueOutOfRange": "{min} ile {max} {unit} arasında bir değer girin.",
     "valueOutOfRangeNoUnit": "{min} ile {max} arasında bir değer girin.",
     "lastValueDeviates": "Son ölçümünüzden oldukça farklı. Doğru mu?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Harici cihaz",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Klinik"
         },
         "deviceLabels": {
           "watch": "Saat",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Apple Health'e yazmak ne demek",
       "revoked": "İptal edildi",
       "hideRevoked": "İptal edilenleri gizle",
+      "noExpiry": "Süresiz",
+      "validUntil": "{date} tarihine kadar geçerli",
       "menuLabel": "{name} için işlemler",
       "scope": {
         "all": "Tam erişim",
@@ -8009,8 +8013,8 @@
         "homes": "Ev konumu değiştirme"
       },
       "scopeInfo": {
-        "measurements": "Dosyanıza ölçümler, özel ölçüt değerleri ve günlük besin toplamları ekler. Hiçbir şeyi okuyamaz, değiştiremez veya silemez.",
-        "workouts": "Dosyanıza yeni antrenmanlar ekler. Hiçbir şeyi okuyamaz, değiştiremez veya silemez.",
+        "measurements": "Dosyanıza ölçümler, özel ölçüt değerleri ve günlük besin toplamları ekler. Hiçbir şeyi okumaz; yalnızca bir token üzerinden gelenleri değiştirebilir veya kaldırabilir.",
+        "workouts": "Dosyanıza yeni antrenmanlar ekler. Hiçbir şeyi okuyamaz veya silemez; yalnızca bir token üzerinden gelenleri değiştirebilir.",
         "documents": "Belgelerinize yeni belgeler ekler. Hiçbir şeyi listeleyemez, açamaz, değiştiremez veya silemez.",
         "homes": "Etkin ev konumunuzu, kaydettiklerinizden biriyle değiştirir. Ev konumlarınızı veya başka bir şeyi okuyamaz."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Tüm sunucudaki verileri sil",
     "deleteAllDescription": "Tüm hesaplardaki bütün kayıtları siler; hesaplar ve giriş bilgileri korunur.",
     "deleteAllConfirm": "Tüm veriler gerçekten silinsin mi?",
-    "deleteAllConfirmDescription": "Tüm hesapların kayıtları, seçilmiş tablolar değil, veri tabanının tamamında kalıcı olarak silinir. Korunanlar: kullanıcı hesapları ve giriş bilgileri, sunucu yapılandırması ve yönetilen profillere ulaşılmasını sağlayan yetkiler. Silmenin ardından denetim kaydına bir makbuz yazılır; önceki denetim geçmişi diğer her şeyle birlikte silinir.",
+    "deleteAllConfirmDescription": "Tüm hesapların bütün kayıtlarını kalıcı olarak siler. Hesaplar ve giriş bilgileri, sunucu ayarları ve yönetilen profillere erişim korunur.",
     "deleteButton": "Tüm verileri sil",
     "deleteAllPromptLabel": "Devam etmek için {token} yazın",
     "finalDelete": "Kalıcı olarak sil",
@@ -8518,6 +8522,7 @@
         "scheduleStaleTitle": "Haftalık yedekleme durdu",
         "scheduleStaleDescription": "Planlı en yeni kopya {days, plural, one {# günlük} other {# günlük}}. Çalışan bir haftalık yedekleme, hiçbir zaman {threshold, plural, one {# günden} other {# günden}} eski bir kopya bırakmaz.",
         "scheduleFailedTitle": "Son planlı yedekleme başarısız oldu",
+        "scheduleIncompleteTitle": "Son yedekleme bir hesabı dışarıda bıraktı",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "neden kaydedilmedi",
         "scheduleRemedy": "Şimdi bir yedekleme başlatın ve yeni bir satırın göründüğünü kontrol edin. Yine başarısız olursa arka plan işleminin günlüğü, hangi hesapta durduğunu yazar.",
@@ -8541,6 +8546,8 @@
         "restoreAria": "{username} için yedekten geri yükle",
         "restoreTitle": "Yedekten geri yükle",
         "restoreDescription": "{username} hesabının mevcut TÜM verilerinin yerine {when} tarihli kopya geçer. Mevcut ölçümler, ilaçlar, alım kayıtları ve ruh hâli kayıtları silinir.",
+        "previewNewerTracks": "Geri yüklemeyi geri almak, {count, plural, one {# yeni antrenmanın} other {# yeni antrenmanın}} GPS rotalarını ve örnek verilerini geri getirmez.",
+        "previewNewerTracksUnknown": "O zamandan beri eklenen antrenmanlar da silinir; bunların GPS rotaları ve örnek verileri hiçbir kopyada yoktur.",
         "restoreInstanceSettingsLabel": "Sunucu ayarlarını da geri yükle",
         "restoreInstanceSettingsHint": "Kayıt olma, MFA zorunluluğu, varsayılan dil, modüllerin durumu, bildirim ve yapay zekâ yapılandırması; kopyadan alınır ve bu sunucudaki herkese uygulanır. Yalnızca bu hesabı geri yüklemek için işaretlemeyin.",
         "restorePromptLabel": "Devam etmek için RESTORE yazın",
@@ -8590,6 +8597,13 @@
         "restoreSkippedMedicationTarget": "İlacın hedef biyobelirteci",
         "restoreSkippedScheduleRevisionLink": "Plan dönemlerinin sırası",
         "restoreSkippedAccountSetting": "Hesap ayarı",
+        "restoreLostWorkoutRoute": "Eşleşen antrenmanı olmayan GPS rotaları",
+        "restoreLostWorkoutSamples": "Eşleşen antrenmanı olmayan örnek veriler",
+        "restoreLostWorkoutInsight": "Eşleşen antrenmanı olmayan yazılı paragraflar",
+        "restoreLostSharedDocument": "Paylaşım bağlantılarındaki, kopyada bulunmayan belgeler",
+        "restoreLostCoachRating": "Koç yanıtlarına verilen, kopyada bulunmayan değerlendirmeler",
+        "restoreLostMedicationSnooze": "Eşleşen ilacı olmayan erteleme zamanları",
+        "restoreLostRemovedDoseStep": "Eşleşen ilacı olmayan silinmiş doz basamakları",
         "restoreMissingTitle": "Geri yükleme reddedildi: dosya eksik",
         "restoreMissingDescription": "Dosyanın kendi içindekiler listesi aşağıdaki bölümü içerdiğini söylüyor, ama bölüm dosyada yok. Hiçbir şey değiştirilmedi: geri yükleme, bir kayıt türünün tamamının yerine geçer; dosyada olmayan bir bölümü geri yüklemek o bölümü boşaltırdı.",
         "restoreMissingRemedy": "Bu sunucunun hesap kopyalarından birini veya dış bir kopyayı kullanın ya da hesabı yeniden dışa aktarıp yeni dosyayı yükleyin. İçindekiler listesinde atlandığı belirtilen bir bölüm farklı bir durumdur ve normal şekilde geri yüklenir.",
@@ -8723,19 +8737,9 @@
         "restoreSkippedSeizureIntakeReference": "Dosyada bulunmayan bir ilaç alımına bağlı nöbet kurtarıcı dozu (bağlantısı olmadan korundu)",
         "restoreSkippedMealCiphertext": "Bu sunucuda olmayan bir anahtarla kapatılmış öğün adı (öğün, adı olmadan korundu)",
         "restoreSkippedImagingCiphertext": "Bu sunucuda olmayan bir anahtarla kapatılmış tetkik metni (tetkik, metin olmadan korundu)",
-        "restoreSkippedScreenTimeCiphertext": "Bu sunucuda olmayan bir anahtarla kapatılmış ekran süresi uygulama listesi (gün, liste olmadan korundu)",
-        "localTitle": "Bu sunucuda",
-        "previewNewerTracks": "Geri yüklemeyi geri almak, {count, plural, one {# yeni antrenmanın} other {# yeni antrenmanın}} GPS rotalarını ve örnek verilerini geri getirmez.",
-        "previewNewerTracksUnknown": "O zamandan beri eklenen antrenmanlar da silinir; bunların GPS rotaları ve örnek verileri hiçbir kopyada yoktur.",
-        "restoreLostCoachRating": "Koç yanıtlarına verilen, kopyada bulunmayan değerlendirmeler",
-        "restoreLostMedicationSnooze": "Eşleşen ilacı olmayan erteleme zamanları",
-        "restoreLostRemovedDoseStep": "Eşleşen ilacı olmayan silinmiş doz basamakları",
-        "restoreLostSharedDocument": "Paylaşım bağlantılarındaki, kopyada bulunmayan belgeler",
-        "restoreLostWorkoutInsight": "Eşleşen antrenmanı olmayan yazılı paragraflar",
-        "restoreLostWorkoutRoute": "Eşleşen antrenmanı olmayan GPS rotaları",
-        "restoreLostWorkoutSamples": "Eşleşen antrenmanı olmayan örnek veriler",
         "restoreSkippedUnknownSection": "Bu sürümün tanımadığı, muhtemelen daha yeni bir sürümden gelen bölüm (dışarıda bırakıldı)",
-        "scheduleIncompleteTitle": "Son yedekleme bir hesabı dışarıda bıraktı"
+        "restoreSkippedScreenTimeCiphertext": "Bu sunucuda olmayan bir anahtarla kapatılmış ekran süresi uygulama listesi (gün, liste olmadan korundu)",
+        "localTitle": "Bu sunucuda"
       },
       "danger-zone": {
         "title": "Tehlikeli bölge"
@@ -9047,10 +9051,10 @@
         "weekly_copy": {
           "no_accounts": "Henüz kopyalanacak hesap yok.",
           "stale": "En eski haftalık kopya {days, plural, one {# günlük} other {# günlük}}. Geride kalan hesaplar: {accounts}.",
+          "last_failed": "Son çalıştırma her hesabı kopyalayamadı. Yeni kopyası olmayan hesaplar: {accounts}.",
           "never": "Bir hesabın {days, plural, one {# gündür} other {# gündür}} haftalık kopyası yok. Geride kalan hesaplar: {accounts}.",
           "first_pending": "İlk haftalık kopya pazar günü erken saatlerde alınır.",
-          "fresh": "Her hesabın son bir haftadan bir kopyası var.",
-          "last_failed": "Son çalıştırma her hesabı kopyalayamadı. Yeni kopyası olmayan hesaplar: {accounts}."
+          "fresh": "Her hesabın son bir haftadan bir kopyası var."
         },
         "offhost_copies": {
           "not_configured": "Dış depolama alanı ayarlanmamış.",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
       "talk": "Lütfen şimdi biriyle konuşun.",
-      "offer": "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:"
+      "offer": "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:",
+      "localNumber": "yerel acil yardım numarası"
     },
     "noRecordedData": "Sorduğunuz konuda kayıtlı ölçümünüz yok, bu yüzden size bir değer veremem. Ölçüm kaydettiğinizde yeniden sorun; kendi değerlerinizle yanıtlayayım.",
     "step": {

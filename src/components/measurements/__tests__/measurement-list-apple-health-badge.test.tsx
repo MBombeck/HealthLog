@@ -56,13 +56,13 @@ vi.mock("@/hooks/use-auth", () => ({
 // v1.28.42 — the list now mounts only the active layout (desktop table
 // OR mobile card list), not both CSS-hidden copies. Drive the breakpoint hook
 // so each branch can be asserted independently.
-vi.mock("@/hooks/use-is-mobile", () => ({
-  useIsMobile: vi.fn(() => false),
+vi.mock("@/hooks/use-has-room", () => ({
+  useHasRoom: vi.fn(() => [() => {}, true]),
 }));
 
 import { I18nProvider } from "@/lib/i18n/context";
 import { MeasurementList } from "../measurement-list";
-import { useIsMobile } from "@/hooks/use-is-mobile";
+import { useHasRoom } from "@/hooks/use-has-room";
 
 function render(locale: "en" | "de" = "en") {
   return renderToStaticMarkup(
@@ -77,7 +77,7 @@ describe("MeasurementList — APPLE_HEALTH badge", () => {
   // before every test so the chip assertions always see the desktop
   // table, whatever order the tests run in.
   beforeEach(() => {
-    vi.mocked(useIsMobile).mockReturnValue(false);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, true]);
   });
 
   it("renders the localised Apple Health label, never the raw enum", () => {
@@ -112,13 +112,13 @@ describe("MeasurementList — APPLE_HEALTH badge", () => {
     //
     // v1.28.42 — only the active layout mounts now, so assert the
     // badge appears once in each branch (rather than twice in one render).
-    vi.mocked(useIsMobile).mockReturnValue(false);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, true]);
     const desktop = render("en").match(
       /data-testid="measurement-source-badge"/g,
     );
     expect(desktop?.length ?? 0).toBe(1);
 
-    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(useHasRoom).mockReturnValue([() => {}, false]);
     const mobile = render("en").match(
       /data-testid="measurement-source-badge"/g,
     );

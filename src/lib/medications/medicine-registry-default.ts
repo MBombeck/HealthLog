@@ -110,7 +110,8 @@ const ZONE_PREFIX_REGISTRY: ReadonlyArray<
   ["Brazil/", "BR"],
 ];
 
-function registryOfZone(
+/** The country of a time zone, for the countries of the table. */
+export function registryOfZone(
   timezone: string | null | undefined,
 ): MedicineRegistry | null {
   if (!timezone) return null;

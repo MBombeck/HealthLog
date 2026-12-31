@@ -882,6 +882,33 @@ body,
         var(--safe-area-top) - 0.5rem
     ) !important;
   }
+  /*
+   * A centred dialog (`Dialog`, `AlertDialog` and the dialog form of
+   * `ResponsiveSheet`) moves to the middle of what is visible and gives up the
+   * height the keyboard takes. It scrolls inside, and its footer stays at its
+   * bottom edge. The air around its content shrinks with the height, or a
+   * phone held sideways (about 190 px left) would show padding and no field.
+   * (`!important`: the utilities on the panel come from a later layer.)
+   */
+  html[data-keyboard="open"] [data-dialog-panel] {
+    --dialog-pad: min(
+      1.5rem,
+      calc(var(--keyboard-viewport-height) * 0.05)
+    ) !important;
+    --dialog-gap: min(
+      1rem,
+      calc(var(--keyboard-viewport-height) * 0.03)
+    ) !important;
+    top: calc(
+      var(--keyboard-viewport-top) + var(--keyboard-viewport-height) / 2
+    ) !important;
+    max-height: calc(var(--keyboard-viewport-height) - 0.5rem) !important;
+  }
+  /* The command palette hangs from the top, so it does not jump as results
+     come and go. */
+  html[data-keyboard="open"] [data-dialog-panel="top"] {
+    top: calc(var(--keyboard-viewport-top) + 0.25rem) !important;
+  }
   html[data-keyboard="open"] [data-keyboard-hide] {
     display: none !important;
   }
@@ -1549,7 +1576,7 @@ html [data-sonner-toaster][data-y-position="bottom"] {
  * whole day". Near the right edge of a chart at the bottom of the window,
  * the floating Coach button sat on top of that action. While the action is
  * on screen the button hides, as it does for the on-screen keyboard. */
-:root:has([data-slot="chart-tooltip-open-day"]) [data-slot="coach-fab"] {
+:root[data-chart-day-open] [data-slot="coach-fab"] {
   opacity: 0;
   pointer-events: none;
 }

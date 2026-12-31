@@ -179,7 +179,7 @@ async function readSetupPresence(
           WHERE d.user_id = ${userId}
             AND d.platform = ${HC_DEVICE_PLATFORM}
             AND NOT t.revoked
-            AND (t.expires_at IS NULL OR t.expires_at > ${now})
+            AND t.expires_at > ${now}
         )
       ) AS "connection",
       EXISTS (

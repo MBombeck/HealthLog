@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Disponibilité à l'entraînement",
     "typeAcuteTrainingLoad": "Charge d'entraînement aiguë",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinique",
     "valueOutOfRange": "Saisissez une valeur entre {min} et {max} {unit}.",
     "valueOutOfRangeNoUnit": "Saisissez une valeur entre {min} et {max}.",
     "lastValueDeviates": "Très différent de votre dernière mesure. Est-ce correct ?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Appareil externe",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinique"
         },
         "deviceLabels": {
           "watch": "Montre",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Ce que signifie l’écriture dans Apple Santé",
       "revoked": "Révoqué",
       "hideRevoked": "Masquer les révoqués",
+      "noExpiry": "Sans expiration",
+      "validUntil": "Valable jusqu'au {date}",
       "menuLabel": "Actions pour {name}",
       "scope": {
         "all": "Accès complet",
@@ -8009,8 +8013,8 @@
         "homes": "Changement de lieu"
       },
       "scopeInfo": {
-        "measurements": "Ajoute des mesures, des valeurs de métriques personnalisées et les totaux quotidiens de nutriments à votre dossier. Il ne peut rien lire, modifier ni supprimer.",
-        "workouts": "Ajoute de nouveaux entraînements à votre dossier. Il ne peut rien lire, modifier ni supprimer.",
+        "measurements": "Ajoute des mesures, des valeurs de métriques personnalisées et les totaux quotidiens de nutriments à votre dossier. Il ne peut rien lire et ne peut remplacer ou supprimer que ce qui est arrivé par un jeton.",
+        "workouts": "Ajoute de nouveaux entraînements à votre dossier. Il ne peut rien lire ni supprimer et ne peut modifier que ce qui est arrivé par un jeton.",
         "documents": "Ajoute de nouveaux documents à votre coffre. Il ne peut rien lister, ouvrir, modifier ni supprimer.",
         "homes": "Change votre lieu actif pour un lieu enregistré. Il ne peut lire ni vos lieux ni rien d'autre."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Supprimer toutes les données globalement",
     "deleteAllDescription": "Supprime tous les enregistrements de tous les comptes ; les comptes et leurs identifiants de connexion sont conservés.",
     "deleteAllConfirm": "Vraiment supprimer toutes les données ?",
-    "deleteAllConfirmDescription": "Cette action supprime définitivement tous les enregistrements de tous les comptes dans l'ensemble de la base de données, et non une sélection de tables. Sont conservés : les comptes utilisateurs et leurs identifiants de connexion, la configuration de l'instance et les délégations qui gardent les profils gérés accessibles. Un reçu de cet effacement est ensuite écrit dans le journal d'audit ; l'historique antérieur part avec le reste.",
+    "deleteAllConfirmDescription": "Supprime définitivement tous les enregistrements de tous les comptes. Les comptes et leurs identifiants, la configuration de l'instance et l'accès aux profils gérés sont conservés.",
     "deleteButton": "Supprimer toutes les données",
     "deleteAllPromptLabel": "Tapez {token} pour continuer",
     "finalDelete": "Supprimer définitivement",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "Ce que vous écrivez laisse penser que vous pourriez vous faire du mal ou que vous ne voulez plus vivre. Je suis un programme et je ne peux pas être là pour vous comme une personne.",
       "talk": "Parlez à quelqu’un maintenant, s’il vous plaît.",
-      "offer": "Si ça ne va pas en ce moment, vous pouvez joindre quelqu’un ici :"
+      "offer": "Si ça ne va pas en ce moment, vous pouvez joindre quelqu’un ici :",
+      "localNumber": "le numéro d'urgence local"
     },
     "noRecordedData": "Aucune mesure n'est enregistrée pour ce que vous demandez, je ne peux donc vous donner aucun chiffre. Dès que vous en aurez saisi, reposez-moi la question et je partirai de vos propres valeurs.",
     "step": {

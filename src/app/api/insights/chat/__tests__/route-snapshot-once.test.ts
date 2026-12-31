@@ -17,7 +17,10 @@ const GROUNDING = "REFERENCE RANGES\nBP optimal < 120/80.";
 
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
-  requireAuth: vi.fn(async () => ({ user: { id: "u1", locale: "en" } })),
+  requireAuth: vi.fn(async () => ({
+    user: { id: "u1", locale: "en" },
+    actor: { id: "u1", locale: "en" },
+  })),
   HttpError: class HttpError extends Error {
     status: number;
     constructor(status: number, message: string) {
@@ -239,7 +242,7 @@ describe("coach chat — stateless no-tools snapshot grounding", () => {
       user: createHash("sha256").update(request.user).digest("hex"),
     }).toEqual({
       system:
-        "af01480eff5efcf94708812d55adacd1d197382112ada9f21150d841969c670a",
+        "670022c0f0af7f9eba272230d48b9129ae1a937a6a2f127eec3e10db50800962",
       user: "8f33d9d501db243e630ae88ca1680b426892520674b22547a17b9740b758d5b5",
     });
   });

@@ -42,7 +42,7 @@ function token(permissions: string[]): ApiToken {
     permissions,
     // Used before: this file is about the device stamp, not a first use.
     lastUsedAt: new Date(),
-    expiresAt: null,
+    expiresAt: new Date("2099-01-01T00:00:00Z"),
     createdAt: new Date(),
     revoked: false,
     mcpConnectionId: null,

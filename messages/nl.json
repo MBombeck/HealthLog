@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Trainingsgereedheid",
     "typeAcuteTrainingLoad": "Acute trainingsbelasting",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Kliniek",
     "valueOutOfRange": "Vul een waarde in tussen {min} en {max} {unit}.",
     "valueOutOfRangeNoUnit": "Vul een waarde in tussen {min} en {max}.",
     "lastValueDeviates": "Flink anders dan je vorige meting. Klopt dat?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Extern apparaat",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Kliniek"
         },
         "deviceLabels": {
           "watch": "Horloge",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Wat schrijven naar Apple Gezondheid betekent",
       "revoked": "Ingetrokken",
       "hideRevoked": "Ingetrokken verbergen",
+      "noExpiry": "Zonder vervaldatum",
+      "validUntil": "Geldig tot {date}",
       "menuLabel": "Acties voor {name}",
       "scope": {
         "all": "Volledige toegang",
@@ -8009,8 +8013,8 @@
         "homes": "Thuislocatie wisselen"
       },
       "scopeInfo": {
-        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
-        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen, wijzigen of verwijderen.",
+        "measurements": "Voegt meetwaarden, waarden van eigen metrieken en dagtotalen van voedingsstoffen toe aan je dossier. Het kan niets lezen en alleen vervangen of verwijderen wat via een token is binnengekomen.",
+        "workouts": "Voegt nieuwe trainingen toe aan je dossier. Het kan niets lezen of verwijderen en alleen wijzigen wat via een token is binnengekomen.",
         "documents": "Voegt nieuwe documenten toe aan je kluis. Het kan niets tonen, openen, wijzigen of verwijderen.",
         "homes": "Wisselt je actieve thuislocatie naar een opgeslagen locatie. Het kan je locaties en verder niets lezen."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Alle gegevens wereldwijd verwijderen",
     "deleteAllDescription": "Verwijdert alle gegevens van elk account; de accounts en hun inloggegevens blijven behouden.",
     "deleteAllConfirm": "Echt alle gegevens verwijderen?",
-    "deleteAllConfirmDescription": "Hiermee worden de gegevens van elk account in de hele database permanent verwijderd, niet een selectie van tabellen. Behouden blijven: de gebruikersaccounts en de inloggegevens waarmee daarop wordt ingelogd, de configuratie van de instantie en de delegatierechten die beheerde profielen bereikbaar houden. Na afloop wordt een bewijs van deze wisactie in het auditlog geschreven; de audithistorie van daarvoor verdwijnt samen met al het andere.",
+    "deleteAllConfirmDescription": "Verwijdert alle gegevens van elk account definitief. De accounts met hun inloggegevens, de instellingen van de instantie en de toegang tot beheerde profielen blijven behouden.",
     "deleteButton": "Alle gegevens verwijderen",
     "deleteAllPromptLabel": "Typ {token} om door te gaan",
     "finalDelete": "Definitief verwijderen",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan.",
       "talk": "Praat alsjeblieft nu met iemand.",
-      "offer": "Als je het nu moeilijk hebt, kun je hier iemand bereiken:"
+      "offer": "Als je het nu moeilijk hebt, kun je hier iemand bereiken:",
+      "localNumber": "het lokale alarmnummer"
     },
     "noRecordedData": "Ik heb geen vastgelegde metingen voor waar je naar vraagt, dus ik kan je geen cijfer geven. Zodra je er een paar hebt vastgelegd, kun je het me opnieuw vragen en ga ik uit van je eigen cijfers.",
     "step": {

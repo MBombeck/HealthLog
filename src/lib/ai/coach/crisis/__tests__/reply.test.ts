@@ -24,11 +24,11 @@ import {
   asCrisisReply,
   crisisOffer,
   crisisReply,
-  emergencyNote,
+  emergencyHelp,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
-import { locales } from "@/lib/i18n/config";
+import { locales, type Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
 
@@ -50,24 +50,107 @@ beforeEach(() => {
   takesOffer.mockResolvedValue(true);
 });
 
-describe("emergencyNote", () => {
-  it.each([...locales, "de-AT", "en-US", "zh-Hans-CN"])(
-    "%s: gives the model the emergency number and names the poison centre",
-    (tag) => {
-      const locale = locales.find((l) => l === tag) ?? "en";
-      const userLocale = tag;
-      const text = emergencyNote({
-        request: chat(CRISIS),
-        locale:
-          tag === "de-AT" ? "de" : tag.startsWith("zh") ? "zh-CN" : locale,
-        userLocale,
-      });
-      const { emergencyNumber } = crisisResourcesForLocale(tag);
-      expect(text).toMatch(/poison centre|Giftnotrufzentrale/);
-      // No other number: none is on file for a poison centre.
-      expect(new Set(text.match(/\d+/g))).toEqual(new Set([emergencyNumber]));
+describe("emergencyHelp", () => {
+  const helpFor = (
+    locale: Locale,
+    actor: { locale?: string; timezone?: string } = {},
+    headers = {},
+  ) => {
+    const user = { id: "u1", locale, ...actor };
+    return emergencyHelp(chat(CRISIS, headers), locale, { user, actor: user });
+  };
+
+  it.each([
+    ["de", "112"],
+    ["fr", "112"],
+    ["it", "112"],
+    ["pl", "112"],
+    ["nl", "112"],
+    ["ko", "119"],
+    ["tr", "112"],
+    ["en", null],
+    ["es", null],
+    ["pt-BR", null],
+    ["ru", null],
+    ["zh-CN", null],
+  ] as const)("a bare %s account gets %s", (locale, number) => {
+    expect(helpFor(locale).number).toBe(number);
+  });
+
+  it.each([
+    ["en", "en-US", "911"],
+    ["en", "en-CA", "911"],
+    ["en", "en-GB", "112"],
+    ["en", "en-AU", null],
+    ["es", "es-MX", "911"],
+    ["es", "es-ES", "112"],
+    ["zh-CN", "zh-Hans-CN", "120"],
+  ] as const)("%s with %s gets %s", (locale, tag, number) => {
+    expect(helpFor(locale, { locale: tag }).number).toBe(number);
+  });
+
+  it.each([
+    ["en", "America/New_York", "911"],
+    ["es", "America/Chicago", "911"],
+    ["en", "America/Toronto", "911"],
+    ["pt-BR", "America/Sao_Paulo", "192"],
+    ["en", "Europe/London", "112"],
+    ["en", "Australia/Sydney", null],
+    // Every account starts with a zone in Germany, so it says nothing.
+    ["en", "Europe/Berlin", null],
+    ["de", "Europe/Berlin", "112"],
+  ] as const)("%s in %s gets %s", (locale, timezone, number) => {
+    expect(helpFor(locale, { timezone }).number).toBe(number);
+  });
+
+  it.each([
+    ["en", "en-GB", "112"],
+    ["en", "en-AU", null],
+    ["de", "de-AT", "112"],
+    ["en", "en-US", "911"],
+  ] as const)(
+    "%s with %s keeps its region on a journey",
+    (locale, tag, number) => {
+      for (const timezone of ["America/New_York", "Europe/London"]) {
+        const actor = { locale: tag, timezone };
+        expect(helpFor(locale, actor).number).toBe(number);
+        const reader = { request: chat(CRISIS), locale, userLocale: tag };
+        expect(crisisReply({ ...reader, timezone })).toBe(crisisReply(reader));
+      }
     },
   );
+
+  it("gives a reader in the United States the card of that country", () => {
+    const card = (timezone?: string) =>
+      crisisReply({
+        request: chat(CRISIS),
+        locale: "en",
+        userLocale: "en",
+        timezone,
+      });
+    expect(card("America/New_York")).toContain("988");
+    expect(card("America/New_York")).toContain("911");
+    expect(card("America/New_York")).not.toContain("112");
+    expect(card()).toContain("112");
+  });
+
+  it("asks for the paragraph whatever the thread showed, and stores none in a managed profile", async () => {
+    const help = emergencyHelp(chat(CRISIS), "de", {
+      user: { id: "kid" },
+      actor: { id: "u1", locale: "de" },
+    });
+    expect(await help.offerUnder("m1")).toEqual({
+      text: crisisOffer({
+        request: chat(CRISIS),
+        locale: "de",
+        userLocale: "de",
+      }),
+      kept: false,
+    });
+    expect(takesOffer).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "kid", keep: false, always: true }),
+    );
+  });
 });
 
 describe("crisisReply", () => {
@@ -385,7 +468,47 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       messageId: "m1",
       offer: OFFER.trim(),
       keep: true,
+      always: false,
     });
+  });
+
+  it("leaves an answer alone that has them already", async () => {
+    const done = frame({ ...FINISHED, fixedFrom: 4 });
+    const body = token("Ja") + token(OFFER) + EVIDENCE + done;
+    const route = withCrisisReply(async () => new Response(body));
+    expect(await (await route(chat(VAGUE))).text()).toBe(body);
+    expect(takesOffer).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing for a person who has left", async () => {
+    let finish = () => {};
+    const slow = new ReadableStream({
+      start: (controller) => {
+        controller.enqueue(new TextEncoder().encode(token("Ja")));
+        finish = () => {
+          controller.enqueue(new TextEncoder().encode(DONE));
+          controller.close();
+        };
+      },
+      // A model that answers to the end although nobody reads it.
+      cancel: () => new Promise(() => {}),
+    });
+    // The cancel must not close the source, or the end never arrives.
+    const source = slow.getReader();
+    vi.spyOn(source, "cancel").mockResolvedValue(undefined);
+    const response = {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: { getReader: () => source },
+    } as unknown as Response;
+    const route = withCrisisReply(async () => response);
+    const reader = (await route(chat(VAGUE))).body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(takesOffer).not.toHaveBeenCalled();
   });
 
   it("changes nothing about an answer that does not take them", async () => {

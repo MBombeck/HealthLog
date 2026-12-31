@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Disposición para entrenar",
     "typeAcuteTrainingLoad": "Carga de entrenamiento aguda",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clínica",
     "valueOutOfRange": "Introduce un valor entre {min} y {max} {unit}.",
     "valueOutOfRangeNoUnit": "Introduce un valor entre {min} y {max}.",
     "lastValueDeviates": "Muy distinto de tu última medición. ¿Es correcto?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Dispositivo externo",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clínica"
         },
         "deviceLabels": {
           "watch": "Reloj",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Qué significa escribir en Apple Salud",
       "revoked": "Revocado",
       "hideRevoked": "Ocultar revocados",
+      "noExpiry": "Sin caducidad",
+      "validUntil": "Válido hasta el {date}",
       "menuLabel": "Acciones para {name}",
       "scope": {
         "all": "Acceso total",
@@ -8009,8 +8013,8 @@
         "homes": "Cambio de ubicación"
       },
       "scopeInfo": {
-        "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer, cambiar ni borrar nada.",
-        "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer, cambiar ni borrar nada.",
+        "measurements": "Añade valores medidos, valores de métricas propias y totales diarios de nutrientes a tu historial. No puede leer nada y solo puede reemplazar o borrar lo que llegó mediante un token.",
+        "workouts": "Añade entrenamientos nuevos a tu historial. No puede leer ni borrar nada y solo puede cambiar lo que llegó mediante un token.",
         "documents": "Añade documentos nuevos a tu archivo. No puede listar, abrir, cambiar ni borrar nada.",
         "homes": "Cambia tu ubicación activa a una que hayas guardado. No puede leer tus ubicaciones ni nada más."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Eliminar todos los datos globalmente",
     "deleteAllDescription": "Elimina todos los registros de todas las cuentas; las cuentas y sus credenciales de inicio de sesión se conservan.",
     "deleteAllConfirm": "¿Eliminar realmente todos los datos?",
-    "deleteAllConfirmDescription": "Esto elimina permanentemente todos los registros de todas las cuentas en toda la base de datos, no una selección de tablas. Se conservan: las cuentas de usuario y sus credenciales de inicio de sesión, la configuración de la instancia y las concesiones de acceso que mantienen accesibles los perfiles gestionados. Después se escribe un comprobante de este borrado en el registro de auditoría; el historial anterior se va con todo lo demás.",
+    "deleteAllConfirmDescription": "Elimina para siempre todos los registros de todas las cuentas. Se conservan las cuentas y sus credenciales, la configuración de la instancia y el acceso a los perfiles gestionados.",
     "deleteButton": "Eliminar todos los datos",
     "deleteAllPromptLabel": "Escribe {token} para continuar",
     "finalDelete": "Eliminar permanentemente",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "Lo que escribes suena a que podrías hacerte daño o a que no quieres seguir con vida. Soy un programa y no puedo acompañarte como lo haría una persona.",
       "talk": "Por favor, habla con alguien ahora.",
-      "offer": "Si no estás pasando un buen momento, aquí puedes hablar con alguien:"
+      "offer": "Si no estás pasando un buen momento, aquí puedes hablar con alguien:",
+      "localNumber": "número local de emergencias"
     },
     "noRecordedData": "No tienes ninguna medición registrada sobre lo que preguntas, así que no puedo darte ninguna cifra. Cuando registres algo, vuelve a preguntarme y trabajaré con tus propios datos.",
     "step": {

@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Gotowość do treningu",
     "typeAcuteTrainingLoad": "Ostre obciążenie treningowe",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Klinika",
     "valueOutOfRange": "Wpisz wartość od {min} do {max} {unit}.",
     "valueOutOfRangeNoUnit": "Wpisz wartość od {min} do {max}.",
     "lastValueDeviates": "Wyraźnie inaczej niż ostatni pomiar. Czy to się zgadza?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Urządzenie zewnętrzne",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Klinika"
         },
         "deviceLabels": {
           "watch": "Zegarek",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Co oznacza zapis do Apple Zdrowie",
       "revoked": "Unieważniony",
       "hideRevoked": "Ukryj unieważnione",
+      "noExpiry": "Bez terminu ważności",
+      "validUntil": "Ważny do {date}",
       "menuLabel": "Akcje dla {name}",
       "scope": {
         "all": "Pełny dostęp",
@@ -8009,8 +8013,8 @@
         "homes": "Zmiana lokalizacji"
       },
       "scopeInfo": {
-        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
-        "workouts": "Dodaje nowe treningi do Twojej dokumentacji. Nie może niczego odczytać, zmienić ani usunąć.",
+        "measurements": "Dodaje pomiary, wartości własnych metryk i dzienne sumy składników do Twojej dokumentacji. Nie może niczego odczytać, a zastąpić lub usunąć może tylko to, co dotarło przez token.",
+        "workouts": "Dodaje nowe treningi do Twojej dokumentacji. Nie może niczego odczytać ani usunąć, a zmienić może tylko to, co dotarło przez token.",
         "documents": "Dodaje nowe dokumenty do Twojego archiwum. Nie może niczego wyświetlić, otworzyć, zmienić ani usunąć.",
         "homes": "Zmienia aktywną lokalizację domową na jedną z zapisanych. Nie może odczytać Twoich lokalizacji ani niczego innego."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Usuń wszystkie dane globalnie",
     "deleteAllDescription": "Usuwa wszystkie rekordy wszystkich kont; konta i dane logowania zostają zachowane.",
     "deleteAllConfirm": "Na pewno usunąć wszystkie dane?",
-    "deleteAllConfirmDescription": "Ta operacja trwale usuwa wszystkie rekordy wszystkich kont w całej bazie danych, a nie wybrane tabele. Zachowane zostają: konta użytkowników i ich dane logowania, konfiguracja instancji oraz uprawnienia, dzięki którym profile zarządzane pozostają dostępne. Po zakończeniu do dziennika audytu trafia potwierdzenie tego usunięcia; wcześniejsza historia znika razem z resztą.",
+    "deleteAllConfirmDescription": "Trwale usuwa wszystkie rekordy wszystkich kont. Zostają konta i ich dane logowania, konfiguracja instancji oraz dostęp do profili zarządzanych.",
     "deleteButton": "Usuń wszystkie dane",
     "deleteAllPromptLabel": "Wpisz {token}, aby kontynuować",
     "finalDelete": "Usuń trwale",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "To, co piszesz, brzmi tak, jakby groziło Ci, że zrobisz sobie krzywdę, albo jakby nie chciało Ci się już żyć. Jestem programem i nie mogę być przy Tobie tak jak człowiek.",
       "talk": "Porozmawiaj z kimś teraz, proszę.",
-      "offer": "Jeśli jest Ci teraz ciężko, tutaj możesz z kimś porozmawiać:"
+      "offer": "Jeśli jest Ci teraz ciężko, tutaj możesz z kimś porozmawiać:",
+      "localNumber": "lokalny numer alarmowy"
     },
     "noRecordedData": "Nie masz zapisanych żadnych pomiarów dla tego, o co pytasz, więc nie mogę podać Ci żadnej liczby. Gdy coś zapiszesz, zapytaj ponownie, a wtedy oprę się na Twoich własnych wartościach.",
     "step": {

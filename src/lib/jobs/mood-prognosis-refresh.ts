@@ -28,7 +28,7 @@
  *
  * Runs at 04:35 Europe/Berlin. The 03:xx block is retention; 04:10 is the
  * document purge, 04:20 the cycle forecast, 04:25 the achievement sweep, 04:30
- * the insight pre-generation, and 04:45/50/55 the recovery, stress and strain
+ * the insight pre-generation, and 04:45/50/55 the strain, stress and recovery
  * scores. 04:35 is free, and it sits after the inputs this job reads have
  * settled. (04:40 is not free: the geo backfill runs at `40 * * * *`.)
  */

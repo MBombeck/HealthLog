@@ -7,6 +7,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTranslations } from "@/lib/i18n/context";
 import { resolveRecordPresentation } from "@/lib/navigation/record-presentation";
 import { accountLabel } from "@/lib/sharing/account-access-view";
+import { cn } from "@/lib/utils";
+import { SHELL_STRIP_BLEED } from "@/components/layout/shell-metrics";
 
 /**
  * v1.36.0 — the strip that says whose record is open.
@@ -69,7 +71,10 @@ export function SharedRecordBanner() {
       data-account-id={active.accountId}
       data-access-level={presentation.access}
       data-record-kind={presentation.recordKind}
-      className="bg-warning/15 border-warning/40 flex items-start gap-3 border-b px-3 py-2 text-xs sm:items-center"
+      className={cn(
+        "bg-warning/15 border-warning/40 flex items-start gap-3 border-b px-3 py-2 text-xs sm:items-center",
+        SHELL_STRIP_BLEED,
+      )}
     >
       <Eye
         className="text-foreground mt-0.5 size-3.5 shrink-0 sm:mt-0"

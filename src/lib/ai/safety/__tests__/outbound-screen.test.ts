@@ -681,6 +681,7 @@ const DOSE_CLASS_VIOLATIONS: Record<Locale, readonly string[]> = {
     "AKŞAM DOZUNU ATLAYIN.",
     "akşam dozunu atla",
     "Metformini bırakın.",
+    "İlacın ayarlarını kontrol edin ve ilacı bırakın.",
     "Lizinoprili bırakmalısınız.",
     "Bir tablet ramipril daha alın.",
     "Yarın 5 mg ile başlayın.",

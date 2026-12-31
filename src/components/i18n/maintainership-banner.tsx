@@ -7,6 +7,8 @@ import { useDismissedHints } from "@/hooks/use-dismissed-hints";
 import { hintId } from "@/lib/hints/dismissible-hints";
 import { isMaintainedLocale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { SHELL_STRIP_BLEED } from "@/components/layout/shell-metrics";
 
 /**
  * v1.4.25 — notice strip for machine-translated locales.
@@ -70,7 +72,10 @@ export function MaintainershipBanner() {
       role="status"
       data-slot="maintainership-banner"
       data-testid="maintainership-banner"
-      className="border-border bg-muted/40 text-muted-foreground flex items-start gap-2 border-b px-4 py-2 text-xs sm:items-center"
+      className={cn(
+        "border-border bg-muted/40 text-muted-foreground flex items-start gap-2 border-b py-2 text-xs sm:items-center",
+        SHELL_STRIP_BLEED,
+      )}
     >
       <Languages className="mt-0.5 size-3.5 shrink-0 sm:mt-0" aria-hidden />
       <p className="flex-1 leading-snug">

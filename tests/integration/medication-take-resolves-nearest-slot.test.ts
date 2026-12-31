@@ -300,7 +300,10 @@ describe("a take outside every window answers the most recent open slot", () => 
     it("comes back whole to a full token", async () => {
       const { raw, medId } = await setup();
       await getPrismaClient().apiToken.updateMany({
-        data: { permissions: ["*"] },
+        data: {
+          permissions: ["*"],
+          expiresAt: new Date("2099-01-01T00:00:00Z"),
+        },
       });
       expect((await ingest(raw, "box-1")).status).toBe(201);
       await changedByHand(medId);

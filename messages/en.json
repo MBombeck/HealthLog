@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Training readiness",
     "typeAcuteTrainingLoad": "Acute training load",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinic",
     "valueOutOfRange": "Enter a value between {min} and {max} {unit}.",
     "valueOutOfRangeNoUnit": "Enter a value between {min} and {max}.",
     "lastValueDeviates": "Quite different from your last reading. Is that right?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "External device",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinic"
         },
         "deviceLabels": {
           "watch": "Watch",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "What writing to Apple Health means",
       "revoked": "Revoked",
       "hideRevoked": "Hide revoked",
+      "noExpiry": "No expiry",
+      "validUntil": "Valid until {date}",
       "menuLabel": "Actions for {name}",
       "scope": {
         "all": "Full access",
@@ -8009,8 +8013,8 @@
         "homes": "Home switch"
       },
       "scopeInfo": {
-        "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It cannot read, change or delete anything.",
-        "workouts": "Adds new workouts to your record. It cannot read, change or delete anything.",
+        "measurements": "Adds readings, custom metric values and daily nutrient totals to your record. It reads nothing, and can replace or remove only what came in through a token.",
+        "workouts": "Adds new workouts to your record. It cannot read or delete anything, and can change only what came in through a token.",
         "documents": "Adds new documents to your vault. It cannot list, open, change or delete anything.",
         "homes": "Switches your active home to one you saved. It cannot read your homes or anything else."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Delete all data globally",
     "deleteAllDescription": "Deletes every record every account holds; the accounts and their sign-in credentials are kept.",
     "deleteAllConfirm": "Really delete all data?",
-    "deleteAllConfirmDescription": "This permanently deletes every account's records across the whole database, not a selection of tables. Kept: the user accounts and the credentials that sign into them, the instance configuration, and the delegation grants that keep managed profiles reachable. A receipt for this wipe is written to the audit log afterwards; the audit history before it goes with everything else.",
+    "deleteAllConfirmDescription": "Permanently deletes every record of every account. The accounts and their sign-in credentials, the instance settings and access to managed profiles are kept.",
     "deleteButton": "Delete all data",
     "deleteAllPromptLabel": "Type {token} to continue",
     "finalDelete": "Delete permanently",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "What you wrote sounds as if you might hurt yourself or no longer want to live. I am a program and cannot be there for you the way a person can.",
       "talk": "Please talk to someone now.",
-      "offer": "If things are hard right now, you can reach someone here:"
+      "offer": "If things are hard right now, you can reach someone here:",
+      "localNumber": "your local emergency number"
     },
     "noRecordedData": "I don't have any recorded readings for what you asked about, so there is nothing I can give you a figure from. Once you log some, ask me again and I'll work from your own numbers.",
     "step": {

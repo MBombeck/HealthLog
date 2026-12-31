@@ -12,7 +12,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
-import { getPrismaClient, truncateAllTables } from "./setup";
+import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
 
 vi.mock("next/headers", async () => {
   const { cookieJar, headerJar } = await import("./mock-next-headers");
@@ -401,5 +401,141 @@ describe("putting a dose back the way it was", () => {
     expect(await liveRows()).toMatchObject([
       { takenAt: at(0), autoRecorded: false, takenVia: "WEB" },
     ]);
+  });
+});
+
+describe("the amount of a recorded dose", () => {
+  /** A take at 08:05 with "half a pen" written on it. */
+  async function takenWithAmount() {
+    await taken(5);
+    expect(await edit({ doseTaken: "half a pen" })).toMatchObject({
+      status: 200,
+      data: {
+        id: rowId,
+        doseTaken: "half a pen",
+        takenAt: at(5).toISOString(),
+      },
+    });
+  }
+  const move = { scheduledFor: at(300).toISOString() };
+
+  it("is set, corrected and taken off, and the stock stays", async () => {
+    await takenWithAmount();
+    expect(await unitsLeft()).toBe(STOCK - 1);
+    await edit({ doseTaken: " 2 mg " });
+    expect(await liveRows()).toMatchObject([{ doseTaken: "2 mg" }]);
+    await edit({ doseTaken: null });
+    expect(await liveRows()).toMatchObject([
+      { doseTaken: null, takenAt: at(5) },
+    ]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+
+  it("takes the same stock on a new dose with another amount", async () => {
+    const { POST } = await import("@/app/api/medications/[id]/intake/route");
+    const res = await POST(
+      request(`/api/medications/${medicationId}/intake`, "POST", {
+        takenAt: at(5).toISOString(),
+        skipped: false,
+        doseTaken: "2 mg",
+      }),
+      { params: Promise.resolve({ id: medicationId }) },
+    );
+    expect(res.status).toBe(201);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+
+  it.each([
+    ["in place", {}],
+    ["onto another slot", move],
+  ])("stays when an older app corrects the time %s", async (_name, more) => {
+    await takenWithAmount();
+    const answer = await edit({
+      takenAt: at(20).toISOString(),
+      skipped: false,
+      ...more,
+    });
+    expect(answer.status).toBe(200);
+    expect(await liveRows()).toMatchObject([
+      { doseTaken: "half a pen", takenAt: at(20) },
+    ]);
+    expect(await unitsLeft()).toBe(STOCK - 1);
+  });
+
+  it.each([["2 mg"], [null]])(
+    "is written as %s when the same edit moves the dose",
+    async (doseTaken) => {
+      await takenWithAmount();
+      expect((await edit({ ...move, doseTaken })).status).toBe(200);
+      expect(await liveRows()).toMatchObject([
+        { doseTaken, scheduledFor: at(300), takenAt: at(5) },
+      ]);
+      expect(await unitsLeft()).toBe(STOCK - 1);
+    },
+  );
+
+  it("belongs to a taken dose only", async () => {
+    await edit({ takenAt: null, skipped: true, doseTaken: "2 mg" });
+    expect(await liveRows()).toMatchObject([
+      { skipped: true, doseTaken: null },
+    ]);
+    // Taken after all, with its amount, in one edit.
+    await edit({
+      takenAt: at(5).toISOString(),
+      skipped: false,
+      doseTaken: "2 mg",
+    });
+    expect(await liveRows()).toMatchObject([{ doseTaken: "2 mg" }]);
+    await edit({ takenAt: null, skipped: true });
+    expect(await liveRows()).toMatchObject([
+      { skipped: true, doseTaken: null },
+    ]);
+  });
+
+  it("refuses an empty or overlong text, and a version it was not read at", async () => {
+    const { syncVersion } = (await taken(5)).data;
+    for (const doseTaken of ["", "  ", "x".repeat(51), 2]) {
+      expect((await edit({ doseTaken })).status).toBe(422);
+    }
+    await edit({ takenAt: at(20).toISOString() });
+    expect(
+      await edit({ doseTaken: "2 mg", expectedSyncVersion: syncVersion }),
+    ).toEqual(CHANGED);
+    expect(await liveRows()).toMatchObject([{ doseTaken: null }]);
+  });
+
+  it.each([
+    ["READ", 403],
+    ["WRITE", 403],
+    ["MANAGE", 200],
+  ] as const)("with %s access answers %i", async (access, status) => {
+    await takenWithAmount();
+    const helper = await prisma().user.create({
+      data: { username: "helper", email: "helper@example.test" },
+    });
+    const { inviteGrant, acceptGrant } = await import("@/lib/sharing/grants");
+    const { id: grantId } = await inviteGrant({
+      grantorId: USER,
+      granteeId: helper.id,
+      access,
+      scope: null,
+    });
+    await acceptGrant({ grantId, granteeId: helper.id });
+    const session = await prisma().session.create({
+      data: { userId: helper.id, expiresAt: new Date(Date.now() + 3_600_000) },
+    });
+    await switchSessionTo(session.id, USER);
+    cookieJar.set("healthlog_session", session.id);
+
+    expect((await edit({ doseTaken: "2 mg" })).status).toBe(status);
+    expect(await liveRows()).toMatchObject([
+      { userId: USER, doseTaken: status === 200 ? "2 mg" : "half a pen" },
+    ]);
+    if (status !== 200) return;
+    const log = await prisma().auditLog.findFirstOrThrow({
+      where: { action: "medication.intake.update", actorUserId: helper.id },
+    });
+    expect(log.userId).toBe(USER);
+    expect(JSON.stringify(log.details)).toContain("half a pen");
   });
 });

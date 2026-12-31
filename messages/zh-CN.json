@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "训练准备度",
     "typeAcuteTrainingLoad": "急性训练负荷",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "医疗机构",
     "valueOutOfRange": "请输入 {min} 到 {max} {unit} 之间的数值。",
     "valueOutOfRangeNoUnit": "请输入 {min} 到 {max} 之间的数值。",
     "lastValueDeviates": "与你上次的读数差别较大，确认无误吗？",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "外部设备",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "医疗机构"
         },
         "deviceLabels": {
           "watch": "手表",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "写入 Apple 健康意味着什么",
       "revoked": "已撤销",
       "hideRevoked": "隐藏已撤销",
+      "noExpiry": "永不过期",
+      "validUntil": "有效期至 {date}",
       "menuLabel": "{name} 的操作",
       "scope": {
         "all": "完全访问",
@@ -8009,8 +8013,8 @@
         "homes": "切换家庭位置"
       },
       "scopeInfo": {
-        "measurements": "向你的记录添加测量值、自定义指标值和每日营养素总量。它不能读取、更改或删除任何内容。",
-        "workouts": "向你的记录添加新的训练。它不能读取、更改或删除任何内容。",
+        "measurements": "向你的记录添加测量值、自定义指标值和每日营养素总量。它不能读取任何内容，只能替换或删除通过令牌传入的内容。",
+        "workouts": "向你的记录添加新的训练。它不能读取或删除任何内容，只能更改通过令牌传入的内容。",
         "documents": "向你的文档库添加新文档。它不能列出、打开、更改或删除任何内容。",
         "homes": "把当前家庭位置切换为你保存的某一个。它不能读取你的家庭位置或其他任何内容。"
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "全局删除所有数据",
     "deleteAllDescription": "删除每个账户的全部记录；账户与登录凭据保留。",
     "deleteAllConfirm": "确实要删除所有数据？",
-    "deleteAllConfirmDescription": "这会永久删除整个数据库中每个账户的记录，而不是某几张表。保留：用户账户及其登录凭据、实例配置，以及使受管档案仍可访问的委托授权。此次清空之后会向审计日志写入一条回执；此前的审计历史会与其他内容一同删除。",
+    "deleteAllConfirmDescription": "永久删除每个账户的全部记录。账户与登录凭据、实例配置以及对受管档案的访问权限会保留。",
     "deleteButton": "删除所有数据",
     "deleteAllPromptLabel": "输入 {token} 以继续",
     "finalDelete": "永久删除",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "从你写的内容来看，你可能会伤害自己，或者不想再活下去。我只是一个程序，无法像人一样陪在你身边。",
       "talk": "请现在就找人谈谈。",
-      "offer": "如果你现在不太好受，可以在这里找人聊聊："
+      "offer": "如果你现在不太好受，可以在这里找人聊聊：",
+      "localNumber": "当地紧急电话"
     },
     "noRecordedData": "关于你询问的内容，我没有已记录的读数，因此没有任何数值可以用来作答。等你记录一些之后再来问我，我会基于你自己的数字来回答。",
     "step": {

@@ -229,6 +229,7 @@ async function runTurn(
       ctx,
       toolMode,
       model,
+      emergency: input.emergency,
     });
     if (!guarded.ok) return guarded;
     const reply = guarded.reply;
@@ -310,6 +311,9 @@ async function runTurn(
       followUps: dialog.followUps,
       clarification: dialog.clarification,
       messageId,
+      offer: reply.emergencyCut
+        ? await input.emergency?.offerUnder(messageId)
+        : null,
       totalTokens: model.totalTokens,
       model: model.result.model ?? null,
       memoryNote: dialog.memoryNote,

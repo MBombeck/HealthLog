@@ -10,6 +10,9 @@
  * app's parts on their own is no way out either: the same person would read
  * two different scores for one day.
  *
+ * The server's own mark on a part within the usual range stays here
+ * (`UsualRangeMark`): it steers the server's texts and is no contract field.
+ *
  * Applied per request, after the caches: they hold what every client shares.
  */
 import type {
@@ -105,7 +108,11 @@ export function derivedForClient<
   if (value?.components) {
     shown.value = {
       ...value,
-      components: named("READINESS", value.components, client),
+      components: named(
+        "READINESS",
+        value.components.map(({ withinUsual: _own, ...part }) => part),
+        client,
+      ),
     };
   }
   return shown;

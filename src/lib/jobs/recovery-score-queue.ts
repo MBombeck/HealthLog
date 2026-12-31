@@ -6,9 +6,7 @@
 export const RECOVERY_SCORE_QUEUE = "recovery-score-compute";
 
 /**
- * Daily at 04:45 Europe/Berlin — inside the existing 03:xx–04:xx maintenance
- * window, after the cumulative drain (03:45) + the daily-mean consolidation
- * and the insight pre-generation (04:30) so the nightly signals it reads are
- * already folded into the rollup tier by the time it runs.
+ * Daily at 04:55 Europe/Berlin, the last of the three score passes: the
+ * training load in the blend reads the strain the 04:45 pass stored.
  */
-export const RECOVERY_SCORE_CRON = "45 4 * * *";
+export const RECOVERY_SCORE_CRON = "55 4 * * *";

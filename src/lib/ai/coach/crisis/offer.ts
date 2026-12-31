@@ -23,6 +23,28 @@ const inEveryLanguage = (key: string) =>
 const OFFER_LINES = inEveryLanguage("coach.crisis.offer");
 const CRISIS_OPENINGS = inEveryLanguage("coach.crisis.heard");
 
+/** The paragraph under an answer, and whether the thread holds it too. */
+export interface Offer {
+  text: string;
+  kept: boolean;
+}
+
+/**
+ * What `done` says about a fixed text, for an app that screens or stores
+ * answers: where in the streamed text it begins, and that the thread does
+ * not hold it.
+ */
+export interface FixedText {
+  fixedFrom: number;
+  fixedUnsaved?: true;
+}
+
+/** That, for the paragraph under an answer of `spoken` characters. */
+export const fixedUnder = (spoken: number, offer: Offer): FixedText => ({
+  fixedFrom: spoken + underAnswer("").length,
+  ...(offer.kept ? {} : { fixedUnsaved: true }),
+});
+
 /** The answer with the paragraph under it, as it is streamed and stored. */
 export const underAnswer = (offer: string) => `\n\n${offer}`;
 
@@ -61,7 +83,8 @@ function read(bytes: Uint8Array): string | null {
 /**
  * Whether the answer `messageId` gets the paragraph `offer`, which is then
  * already kept with it. Not under an answer no model gave, and not when the
- * thread showed the numbers within `OFFER_AGAIN_MS`.
+ * thread showed the numbers within `OFFER_AGAIN_MS`, unless this very answer
+ * lost the emergency number (`always`).
  *
  * In a managed profile (`keep: false`) it is shown and not kept: the
  * profile's threads are read by others, and it would tell them.
@@ -71,6 +94,7 @@ export async function takesOffer(args: {
   messageId: string;
   offer: string;
   keep: boolean;
+  always?: boolean;
 }): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const answer = await tx.coachMessage.findFirst({
@@ -101,7 +125,10 @@ export async function takesOffer(args: {
       },
       select: { encryptedContent: true },
     });
-    if (recent.some((m) => showsNumbers(read(m.encryptedContent) ?? ""))) {
+    if (
+      !args.always &&
+      recent.some((m) => showsNumbers(read(m.encryptedContent) ?? ""))
+    ) {
       return false;
     }
     const content =

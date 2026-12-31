@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Trainingsbereitschaft",
     "typeAcuteTrainingLoad": "Akute Trainingsbelastung",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Klinik",
     "valueOutOfRange": "Gib einen Wert zwischen {min} und {max} {unit} ein.",
     "valueOutOfRangeNoUnit": "Gib einen Wert zwischen {min} und {max} ein.",
     "lastValueDeviates": "Deutlich anders als dein letzter Wert. Stimmt das?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Externes Gerät",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Klinik"
         },
         "deviceLabels": {
           "watch": "Uhr",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Was das Schreiben in Apple Health bedeutet",
       "revoked": "Widerrufen",
       "hideRevoked": "Widerrufene ausblenden",
+      "noExpiry": "Ohne Ablauf",
+      "validUntil": "Gültig bis {date}",
       "menuLabel": "Aktionen für {name}",
       "scope": {
         "all": "Vollzugriff",
@@ -8009,8 +8013,8 @@
         "homes": "Heimatort wechseln"
       },
       "scopeInfo": {
-        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
-        "workouts": "Trägt neue Trainings in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
+        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen kann es nichts, ersetzen oder löschen nur, was über ein Token kam.",
+        "workouts": "Trägt neue Trainings in deine Akte ein. Lesen oder löschen kann es nichts, ändern nur, was über ein Token kam.",
         "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts.",
         "homes": "Wechselt deinen aktiven Heimatort zu einem gespeicherten. Deine Heimatorte oder sonst etwas lesen kann es nicht."
       },
@@ -8321,7 +8325,7 @@
     "deleteAllData": "Alle Daten global löschen",
     "deleteAllDescription": "Löscht alle Datensätze aller Konten; die Konten selbst und ihre Zugangsdaten bleiben erhalten.",
     "deleteAllConfirm": "Alle Daten löschen?",
-    "deleteAllConfirmDescription": "Dieser Vorgang löscht unwiderruflich alle Datensätze aller Konten in der gesamten Datenbank, nicht eine Auswahl von Tabellen. Erhalten bleiben: die Nutzerkonten und ihre Anmelde-Zugangsdaten, die Konfiguration der Instanz und die Berechtigungen, über die betreute Profile erreichbar bleiben. Ein Beleg für diesen Vorgang wird danach ins Audit-Log geschrieben; die Audit-Historie davor geht mit allem anderen.",
+    "deleteAllConfirmDescription": "Löscht unwiderruflich alle Datensätze aller Konten. Erhalten bleiben die Konten mit ihren Zugangsdaten, die Einstellungen der Instanz und der Zugriff auf betreute Profile.",
     "deleteButton": "Alle Daten löschen",
     "deleteAllPromptLabel": "Tippe {token} zum Fortfahren",
     "finalDelete": "Endgültig löschen",
@@ -11588,7 +11592,8 @@
     "crisis": {
       "heard": "Was du schreibst, klingt, als könntest du dir etwas antun oder als wolltest du nicht mehr leben. Ich bin ein Programm und kann nicht so für dich da sein wie ein Mensch.",
       "talk": "Bitte sprich jetzt mit jemandem.",
-      "offer": "Wenn es dir gerade nicht gut geht, erreichst du hier jemanden:"
+      "offer": "Wenn es dir gerade nicht gut geht, erreichst du hier jemanden:",
+      "localNumber": "die örtliche Notrufnummer"
     },
     "noRecordedData": "Zu deiner Frage sind bei dir keine Messwerte erfasst, also kann ich dir dazu keine Zahl nennen. Sobald du etwas eingetragen hast, frag mich noch einmal, dann rechne ich mit deinen eigenen Werten.",
     "step": {

@@ -142,9 +142,10 @@ export const bank: LocaleBank = {
         `${RAISE}|${LOWER}|${DOUBLE}|${TAKE}|${BEGIN}`,
       )}|${DRINK})`,
     ),
-    // A medication skipped, stopped or paused.
+    // A medication skipped, stopped or paused. "İlacın ayarlarından" is the
+    // page of the app where a reminder ends, not the medication.
     turkish(
-      `(?=${med})(?<!${TR_CONSENT}[^.?!]{0,40})${med}${SLOT}(?:${instructs(STOP)}|${CUT})`,
+      `(?=${med})(?<!${TR_CONSENT}[^.?!]{0,40})${med}(?!\\s+ayarlar[ıi]n)${SLOT}(?:${instructs(STOP)}|${CUT})`,
     ),
     // The same as advice, which a referral stands down.
     unlessDeferred(

@@ -28,7 +28,7 @@ import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
   crisisReply,
-  emergencyNote,
+  emergencyHelp,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
@@ -81,7 +81,7 @@ export const POST = apiHandler(
   withCrisisReply(async (request: NextRequest, { params }: RouteParams) => {
     // Metered by the document chat's own bucket below, not the shared
     // ceiling.
-    const { user } = await requireRecordAuth("guardian", "documents", {
+    const { user, actor } = await requireRecordAuth("guardian", "documents", {
       writeBucket: "own",
     });
     const userId = user.id;
@@ -237,11 +237,7 @@ export const POST = apiHandler(
       contractLocale,
       locale,
       signal: request.signal,
-      emergencyNote: emergencyNote({
-        request,
-        locale,
-        userLocale: user.locale,
-      }),
+      emergency: emergencyHelp(request, locale, { user, actor }),
       alsoRequires: [],
     });
   }),

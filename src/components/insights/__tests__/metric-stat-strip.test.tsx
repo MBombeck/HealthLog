@@ -341,3 +341,12 @@ describe("<MetricStatStrip> keeps a value and its unit on one line", () => {
     expect(html).not.toMatch(/(^|[\s"])sm:grid-cols-4/);
   });
 });
+
+describe("<MetricStatStrip> lets a long unit take the next line", () => {
+  it("joins a short unit to its value and leaves a long one free to wrap", () => {
+    const strip = (unit: string) =>
+      render(<MetricStatStrip summary={populated} unit={unit} />);
+    expect(strip("Schritte")).toMatch(/\d\u00A0Schritte/);
+    expect(strip("mL/min/1.73m²")).toMatch(/\d mL\/min\/1\.73m²/);
+  });
+});

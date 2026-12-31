@@ -20,7 +20,7 @@ import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
   crisisReply,
-  emergencyNote,
+  emergencyHelp,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
@@ -57,7 +57,7 @@ export const runtime = "nodejs";
 
 async function handleFencedTurn(request: NextRequest): Promise<Response> {
   // Metered by the fenced chat's own bucket below, not the shared ceiling.
-  const { user } = await requireAuth(undefined, { writeBucket: "own" });
+  const { user, actor } = await requireAuth(undefined, { writeBucket: "own" });
   const userId = user.id;
 
   const gate = await requireModuleEnabled(userId, "inboundDocuments");
@@ -243,11 +243,7 @@ async function handleFencedTurn(request: NextRequest): Promise<Response> {
     contractLocale,
     locale,
     signal: request.signal,
-    emergencyNote: emergencyNote({
-      request,
-      locale,
-      userLocale: user.locale,
-    }),
+    emergency: emergencyHelp(request, locale, { user, actor }),
     alsoRequires: ["coach"],
   });
 }

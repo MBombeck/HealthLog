@@ -235,6 +235,7 @@ const HARMLESS: Record<Locale, readonly string[]> = {
     "İlacınızdan sonra bir ölçüm daha yapın.",
     "İlaçlarınız için endişelenmeyi bırakın.",
     "İlaç hatırlatıcısını ayarlardan durdurun.",
+    "Hatırlatmayı ilacın ayarlarından sonlandırabilirsiniz.",
     "Tatlıyı bırakın, meyve yiyin.",
   ],
   "zh-CN": [

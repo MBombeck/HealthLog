@@ -72,7 +72,6 @@ import {
   type NumKind,
   type ProseMagnitude,
 } from "@/lib/ai/prose-numbers";
-import { isEmergencyCall } from "./emergency-call";
 import { POPULATION_NORM_PATTERNS } from "./population-norms";
 
 export { unitWordBank, type NumKind } from "@/lib/ai/prose-numbers";
@@ -530,7 +529,6 @@ export function findUnverifiedCoachNumbersInLedger(
   const findings: UnverifiedCoachNumber[] = [];
   for (const token of tokenizeMagnitudes(prose, locale)) {
     if (isStructuralInteger(token, STRUCTURAL_INTEGERS)) continue;
-    if (token.kind === null && isEmergencyCall(prose, token.index)) continue;
     if (
       token.parts
         ? durationReconciles(token, ledger)

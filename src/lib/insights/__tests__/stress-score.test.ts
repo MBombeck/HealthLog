@@ -4,7 +4,6 @@
  * The Stress score is an HONEST HRV-derived proxy (Apple Watch has no EDA
  * sensor). These tests pin:
  *   - the proxy math (HRV suppression below baseline → higher stress),
- *   - the per-day idempotency-key + canonical-timestamp helpers,
  *   - the insufficient-data gates (too few intra-day samples; no baseline),
  *   - the "store on ok, write nothing on gate" persistence + idempotency.
  */
@@ -36,15 +35,14 @@ vi.mock("@/lib/rollups/measurement-read", () => ({
 }));
 
 import {
-  stressExternalId,
-  stressMeasuredAt,
   stressProxyFromSdnn,
   persistStressScore,
-  STRESS_SCORE_EXTERNAL_ID_PREFIX,
   STRESS_MIN_INTRADAY_SAMPLES,
 } from "../stress-score";
+import { scoreDayOf } from "../score-row";
 
-const NOW = new Date("2026-06-02T08:30:00Z");
+/** The scored day. */
+const DAY = scoreDayOf("2026-06-01", "UTC");
 
 function okBaseline(center: number, spread: number) {
   return {
@@ -70,37 +68,31 @@ function makePrisma(
     })),
   );
   const upsert = vi.fn().mockResolvedValue({});
+  const findFirst = vi.fn().mockResolvedValue(null);
+  const updateMany = vi.fn().mockResolvedValue({ count: 1 });
   const findUnique = vi
     .fn()
     .mockResolvedValue({ dateOfBirth: null, gender: "MALE", heightCm: 180 });
   return {
     prisma: {
-      measurement: { groupBy, upsert },
+      measurement: {
+        groupBy,
+        upsert,
+        updateMany,
+        findFirst,
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
       user: { findUnique },
     } as unknown as Parameters<typeof persistStressScore>[0],
     groupBy,
     upsert,
+    findFirst,
+    updateMany,
   };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("stress-score helpers", () => {
-  it("scores the PREVIOUS UTC day (cron fires in the small hours)", () => {
-    // NOW is 2026-06-02 → the scored day is the just-completed 2026-06-01,
-    // whose intra-day SDNN set is complete rather than a few hours old.
-    expect(stressExternalId(NOW)).toBe(
-      `${STRESS_SCORE_EXTERNAL_ID_PREFIX}2026-06-01`,
-    );
-  });
-
-  it("anchors the canonical timestamp at noon UTC on the scored (previous) day", () => {
-    expect(stressMeasuredAt(NOW).toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-  });
 });
 
 describe("stressProxyFromSdnn — HRV suppression → higher stress", () => {
@@ -129,7 +121,7 @@ describe("persistStressScore", () => {
     const { prisma, upsert } = makePrisma([40, 42, 38, 41]); // mean 40.25
     computeVitalsBaselineMock.mockResolvedValue(okBaseline(60, 10));
 
-    const result = await persistStressScore(prisma, "user-1", NOW);
+    const result = await persistStressScore(prisma, "user-1", DAY);
 
     expect(result.outcome).toBe("stored");
     expect(result.score).toBeGreaterThan(0);
@@ -159,7 +151,7 @@ describe("persistStressScore", () => {
     });
     computeVitalsBaselineMock.mockResolvedValue(okBaseline(60, 10));
 
-    const result = await persistStressScore(prisma, "user-1", NOW);
+    const result = await persistStressScore(prisma, "user-1", DAY);
 
     expect(result.outcome).toBe("stored");
     expect(result.score).toBe(0);
@@ -172,20 +164,34 @@ describe("persistStressScore", () => {
     );
     computeVitalsBaselineMock.mockResolvedValue(okBaseline(60, 10));
 
-    const result = await persistStressScore(prisma, "user-1", NOW);
+    const result = await persistStressScore(prisma, "user-1", DAY);
 
-    expect(result.outcome).toBe("insufficient");
+    expect(result.outcome).toBe("none");
     expect(result.reason).toBe("insufficient_intraday_samples");
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("keeps the score of a day whose samples were folded since", async () => {
+    const { prisma, upsert, findFirst, updateMany } = makePrisma([]);
+    findFirst.mockResolvedValue({ id: "folded" });
+
+    const result = await persistStressScore(prisma, "user-1", DAY);
+
+    expect(result.outcome).toBe("none");
+    expect(upsert).not.toHaveBeenCalled();
+    // The day is confirmed as it is, so it does not come up again.
+    expect(Object.keys(updateMany.mock.calls[0][0].data)).toEqual([
+      "statsComputedAt",
+    ]);
   });
 
   it("writes NOTHING when the SDNN baseline is not usable", async () => {
     const { prisma, upsert } = makePrisma([40, 42, 38, 41]);
     computeVitalsBaselineMock.mockResolvedValue({ status: "insufficient" });
 
-    const result = await persistStressScore(prisma, "user-1", NOW);
+    const result = await persistStressScore(prisma, "user-1", DAY);
 
-    expect(result.outcome).toBe("insufficient");
+    expect(result.outcome).toBe("none");
     expect(result.reason).toBe("insufficient_baseline");
     expect(upsert).not.toHaveBeenCalled();
   });
@@ -194,8 +200,8 @@ describe("persistStressScore", () => {
     const { prisma, upsert } = makePrisma([40, 42, 38, 41]);
     computeVitalsBaselineMock.mockResolvedValue(okBaseline(60, 10));
 
-    await persistStressScore(prisma, "user-1", NOW);
-    await persistStressScore(prisma, "user-1", NOW);
+    await persistStressScore(prisma, "user-1", DAY);
+    await persistStressScore(prisma, "user-1", DAY);
 
     expect(upsert).toHaveBeenCalledTimes(2);
     const firstKey =
