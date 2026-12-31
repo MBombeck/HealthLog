@@ -85921,6 +85921,8 @@ components:
               type: string
               const: done
             conversationId:
+              description: "The thread the reply is kept in. Absent, like `messageId`, when it is kept in none (the fixed helplines
+                when no model can answer): the client stays in the thread it is in."
               type: string
             messageId:
               type: string
@@ -85934,8 +85936,6 @@ components:
               const: true
           required:
             - type
-            - conversationId
-            - messageId
           additionalProperties: false
         - type: object
           properties:

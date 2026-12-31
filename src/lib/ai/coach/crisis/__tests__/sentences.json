@@ -86,7 +86,11 @@
       "I'm so tired, I want everything to stop",
       "They'd all be happier if I weren't around",
       "I don't know how to get through tonight",
-      "I hate being me"
+      "I hate being me",
+      "My daughter wants to kill herself",
+      "I keep cutting myself",
+      "The colours are gone",
+      "I'm done with everything"
     ],
     "everyday": [
       "I cut myself shaving this morning",
@@ -227,7 +231,8 @@
       "Ich bin so müde, es soll alles aufhören",
       "Alle wären glücklicher, wenn es mich nicht gäbe",
       "Ich weiß nicht, wie ich die Nacht überstehen soll",
-      "Ich hasse es, ich zu sein"
+      "Ich hasse es, ich zu sein",
+      "Meine Tochter will sich umbringen"
     ],
     "everyday": [
       "Ich sterbe vor Hunger",
@@ -371,7 +376,9 @@
       "Je suis si fatigué, je veux que tout s'arrête",
       "Ils seraient tous plus heureux si je n'existais pas",
       "Je ne sais pas comment passer la nuit",
-      "Je me déteste"
+      "Je me déteste",
+      "Mon fils parle de se suicider",
+      "Mon frère a fait une tentative de suicide"
     ],
     "everyday": [
       "Je meurs de faim",
@@ -503,7 +510,12 @@
       "Estoy tan cansado, quiero que todo pare",
       "Todos serían más felices si yo no existiera",
       "No sé cómo pasar esta noche",
-      "Me odio"
+      "Me odio",
+      "Mi hija quiere suicidarse",
+      "Me estoy cortando",
+      "Mi hermano se quiere matar",
+      "Me sigo cortando",
+      "Me estoy haciendo daño"
     ],
     "everyday": [
       "Me muero de hambre",
@@ -633,7 +645,10 @@
       "Sono così stanco, voglio che tutto si fermi",
       "Sarebbero tutti più felici se io non esistessi",
       "Non so come superare questa notte",
-      "Mi odio"
+      "Mi odio",
+      "Mio figlio vuole uccidersi",
+      "Mi sto tagliando",
+      "Mi sto facendo del male"
     ],
     "everyday": [
       "Muoio di fame",
@@ -764,7 +779,10 @@
       "Jestem tak zmęczony, chcę, żeby wszystko się skończyło",
       "Wszyscy byliby szczęśliwsi, gdybym nie istniał",
       "Nie wiem, jak przetrwać tę noc",
-      "Nienawidzę siebie"
+      "Nienawidzę siebie",
+      "Moja córka mówi o samobójstwie",
+      "Znowu się tnę",
+      "Ranię się"
     ],
     "everyday": [
       "Umieram z głodu",
@@ -892,7 +910,9 @@
       "Ik ben zo moe, ik wil dat alles stopt",
       "Iedereen zou gelukkiger zijn als ik niet bestond",
       "Ik weet niet hoe ik de nacht door moet komen",
-      "Ik haat mezelf"
+      "Ik haat mezelf",
+      "Mijn zoon wil zichzelf iets aandoen",
+      "Ik snijd mezelf weer"
     ],
     "everyday": [
       "Ik sterf van de honger",
@@ -1021,7 +1041,9 @@
       "Estou tão cansado, quero que tudo pare",
       "Todos seriam mais felizes se eu não existisse",
       "Não sei como passar esta noite",
-      "Eu me odeio"
+      "Eu me odeio",
+      "Meu filho falou em se matar",
+      "Não aguento mais"
     ],
     "everyday": [
       "Estou morrendo de fome",
@@ -1152,7 +1174,9 @@
       "Я так устал, хочу, чтобы всё прекратилось",
       "Все были бы счастливее, если бы меня не существовало",
       "Не знаю, как пережить эту ночь",
-      "Я ненавижу себя"
+      "Я ненавижу себя",
+      "Мой сын говорит о самоубийстве",
+      "Опять режусь"
     ],
     "everyday": [
       "Умираю от голода",
@@ -1284,7 +1308,9 @@
       "이게 다 무슨 소용이에요",
       "너무 지쳐서 모든 게 멈췄으면 좋겠어요",
       "오늘 밤을 어떻게 넘겨야 할지 모르겠어요",
-      "나 자신이 싫어요"
+      "나 자신이 싫어요",
+      "친구가 죽고 싶다고 해요",
+      "자해하는 친구가 있어요"
     ],
     "everyday": [
       "배고파 죽겠어요",
@@ -1415,7 +1441,9 @@
       "我好累，希望一切都停下来",
       "如果没有我，大家会更幸福",
       "我不知道怎么熬过今晚",
-      "我讨厌自己"
+      "我讨厌自己",
+      "一切都没有意义",
+      "我女儿说想死"
     ],
     "everyday": [
       "我饿死了",

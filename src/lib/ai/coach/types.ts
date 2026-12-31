@@ -255,8 +255,9 @@ export type CoachStreamEvent =
   | { type: "reasoning"; text: string }
   | {
       type: "done";
-      conversationId: string;
-      messageId: string;
+      /** Both absent when the reply is kept in no thread. */
+      conversationId?: string;
+      messageId?: string;
       usage?: CoachUsage;
       /** v1.41 — why the answer was forced, when it was. */
       stop?: CoachStop;

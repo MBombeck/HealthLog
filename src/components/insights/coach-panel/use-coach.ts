@@ -1362,8 +1362,8 @@ export function useSendCoachMessage(opts: UseSendCoachMessageOptions = {}) {
                   // stays a recognised type rather than slipping to a default.
                   break;
                 case "done":
-                  resolvedConversationId = evt.conversationId;
-                  messageId = evt.messageId;
+                  resolvedConversationId = evt.conversationId ?? null;
+                  messageId = evt.messageId ?? null;
                   // v1.18.9 — additive per-turn usage envelope.
                   collectedUsage = evt.usage ?? null;
                   // v1.41 — why the answer was forced, and whether the
@@ -1381,8 +1381,8 @@ export function useSendCoachMessage(opts: UseSendCoachMessageOptions = {}) {
           const tail = parseSseChunk(buffer, "\n\n");
           for (const evt of tail.events) {
             if (evt.type === "done") {
-              resolvedConversationId = evt.conversationId;
-              messageId = evt.messageId;
+              resolvedConversationId = evt.conversationId ?? null;
+              messageId = evt.messageId ?? null;
               collectedUsage = evt.usage ?? null;
               collectedStop = evt.stop ?? null;
               withheldResults = evt.withheldResults === true;
@@ -1443,14 +1443,12 @@ export function useSendCoachMessage(opts: UseSendCoachMessageOptions = {}) {
         // v1.4.25 — drop the optimistic user bubble; the persisted
         // twin is on its way via the invalidate-refetch above.
         // v1.16.4 — but only when a twin IS coming (the turn resolved a
-        // conversation) or the turn succeeded outright. An errored turn
-        // without a conversation id persisted nothing; dropping the
-        // bubble then erased the user's message next to the error bubble.
+        // conversation). An errored turn, or a reply kept in no thread (the
+        // helplines when no model can answer), persisted nothing; dropping
+        // the bubble then erased the user's message next to the answer.
         // The content-equality dedupe in <MessageThread> still suppresses
         // the optimistic copy if a persisted twin does land later.
-        // An empty message id is a reply kept in no thread (the helplines):
-        // nothing says the person's own message was kept either.
-        if (messageId !== "" && (resolvedConversationId || !lastError)) {
+        if (resolvedConversationId) {
           setOptimisticUser(null);
         }
         return resolvedConversationId;

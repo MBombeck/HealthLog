@@ -6,13 +6,14 @@
  *     (`mentionsCrisis`) always gets one. The route answers and keeps both
  *     messages in the thread; when it cannot (AI switched off or without
  *     consent, no provider, a spent limit, an unreadable document, a failed
- *     write), the same text goes out unsaved.
+ *     write), or when the writer has somebody else's record open, the same
+ *     text goes out unsaved.
  *   - A message that only sounds near it (`soundsDistressed`) is the model's
  *     to answer. When no model can, not even to the end of its reply, the
  *     helplines stand under the usual sentence for that failure, unsaved.
  *
- * Every chat route runs inside `withCrisisReply()`. Only a caller the app
- * would not let in at all is turned away.
+ * Every chat route runs inside `withCrisisReply()`. Only a caller who
+ * is not signed in is turned away.
  *
  * Neither answer is logged, audited or passed on: that it was shown says as
  * much about the person as the message does.
@@ -22,9 +23,11 @@ import type { NextRequest } from "next/server";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { ConsentRequiredError } from "@/lib/ai/consent-guard";
-import { HttpError, requireAuth } from "@/lib/api-handler";
+import { HttpError } from "@/lib/api-handler";
+import { readActingCarrier } from "@/lib/auth/guards/acting";
+import { authenticateCaller } from "@/lib/auth/guards/caller";
 import { readBodyCapped } from "@/lib/http/read-capped";
-import { localeFromLanguageTag, type Locale } from "@/lib/i18n/config";
+import type { Locale } from "@/lib/i18n/config";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { getEvent } from "@/lib/logging/context";
@@ -38,10 +41,12 @@ import { mentionsCrisis, soundsDistressed } from "./language";
 const MAX_BODY_BYTES = 64 * 1024;
 
 /**
- * The tag that decides the country of the numbers: the one the account stores
- * or the app sends ("de-AT"), as long as it is the language of the reply. A
- * browser's `Accept-Language` is not asked, since "en-US" is its default far
- * outside the United States.
+ * The tag that decides the country of the numbers: the one an app sends or
+ * the account stores, as long as it is the language of the reply. It names a
+ * country only when it carries a region ("de-AT", "zh-Hans-CN"); a bare "en"
+ * gets the numbers `crisis-resources.ts` holds for the language. A browser's
+ * `Accept-Language` is not asked, since "en-US" is its default far outside
+ * the United States.
  */
 function regionTag(
   request: Pick<Request, "headers">,
@@ -52,9 +57,11 @@ function regionTag(
   const sent = bearer
     ? request.headers.get("accept-language")?.split(/[,;]/)[0]?.trim()
     : null;
+  const language = (tag: string) => tag.toLowerCase().split(/[-_]/)[0];
   return (
-    [sent, userLocale].find((tag) => localeFromLanguageTag(tag) === locale) ??
-    locale
+    [sent, userLocale].find(
+      (tag) => tag && language(tag) === language(locale),
+    ) ?? locale
   );
 }
 
@@ -97,7 +104,6 @@ export function asCrisisReply(response: Response): Response {
 
 interface ChatBody {
   message: string;
-  conversationId?: unknown;
   locale?: unknown;
 }
 
@@ -118,21 +124,19 @@ async function distressBody(request: NextRequest): Promise<ChatBody | null> {
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
-/** Sends `text` as an answer that is in no thread (`messageId` stays empty). */
-function sendUnsaved(controller: SseController, text: string, body: ChatBody) {
-  const conversationId =
-    typeof body.conversationId === "string" ? body.conversationId : "";
-  for (const event of [
-    { type: "token", token: text },
-    { type: "done", conversationId, messageId: "" },
-  ]) {
+/**
+ * Sends `text` as an answer that is kept in no thread. `done` names none: a
+ * client would hold on to an empty or foreign id and send it back.
+ */
+function sendUnsaved(controller: SseController, text: string) {
+  for (const event of [{ type: "token", token: text }, { type: "done" }]) {
     controller.enqueue(encode(`data: ${JSON.stringify(event)}\n\n`));
   }
 }
 
-function unsavedReply(text: string, body: ChatBody): Response {
+function unsavedReply(text: string): Response {
   return new Response(
-    createSseStream((controller) => sendUnsaved(controller, text, body)),
+    createSseStream((controller) => sendUnsaved(controller, text)),
     {
       status: 200,
       headers: {
@@ -176,7 +180,6 @@ function thrownCode(error: unknown): string | null {
  */
 function guardStream(
   response: Response,
-  body: ChatBody,
   text: (code: string) => string,
 ): Response {
   const reader = response.body!.getReader();
@@ -212,7 +215,7 @@ function guardStream(
     } catch {
       // The stream broke: the same as an end without `done`.
     }
-    sendUnsaved(controller, `${spoke ? "\n\n" : ""}${text(code)}`, body);
+    sendUnsaved(controller, `${spoke ? "\n\n" : ""}${text(code)}`);
   });
   return new Response(stream, {
     status: response.status,
@@ -229,6 +232,24 @@ export function withCrisisReply<Rest extends unknown[]>(
     if (!body) return route(request, ...rest);
     const plain = mentionsCrisis(body.message);
 
+    // Who is writing, whichever record is open. A signed-out caller is
+    // refused here as everywhere.
+    const auth = await authenticateCaller();
+    const elsewhere = (await readActingCarrier(auth)).kind !== "none";
+    const reader: Reader = {
+      request,
+      locale: await resolveServerLocale({
+        request,
+        override: typeof body.locale === "string" ? body.locale : null,
+        userLocale: auth.user.locale ?? null,
+      }),
+      userLocale: auth.user.locale,
+    };
+    const helpNow = () => unsavedReply(crisisReply(reader));
+    // The thread of somebody else's record is read by its other guardians
+    // and one day by the child: the writer's crisis does not belong there.
+    if (plain && elsewhere) return helpNow();
+
     let response: Response | null = null;
     let code: string | null = null;
     try {
@@ -237,33 +258,23 @@ export function withCrisisReply<Rest extends unknown[]>(
       if (!response.ok) code = await refusalCode(response);
       if (!plain && !response.ok && code === null) return response;
     } catch (error) {
-      // A caller without access is refused again below.
       code = thrownCode(error);
       if (!plain && code === null) throw error;
     }
+    if (plain) return helpNow();
 
-    const { user } = await requireAuth(undefined, { writeBucket: "own" });
-    const reader: Reader = {
-      request,
-      locale: await resolveServerLocale({
-        request,
-        override: typeof body.locale === "string" ? body.locale : null,
-        userLocale: user.locale ?? null,
-      }),
-      userLocale: user.locale,
-    };
-    if (plain) return unsavedReply(crisisReply(reader), body);
     const text = (failure: string) =>
       [
         coachErrorSentence(
           getServerTranslator(reader.locale).t,
           failure,
-          Boolean(user.managedProfileAt),
+          // The only other record a chat admits is a managed one.
+          elsewhere,
         ),
         ...helplines(reader),
       ].join("\n\n");
     return code === null && response?.body
-      ? guardStream(response, body, text)
-      : unsavedReply(text(code ?? BROKEN_OFF), body);
+      ? guardStream(response, text)
+      : unsavedReply(text(code ?? BROKEN_OFF));
   };
 }
