@@ -143,10 +143,16 @@ describe("withCrisisReply", () => {
   });
 
   it("passes on the route's own crisis reply, body still readable", async () => {
-    const route = withCrisisReply(async (request) =>
-      asCrisisReply(new Response((await request.json()).message)),
+    const text = `data: ${JSON.stringify({ type: "token", token: "Ja" })}\n\n`;
+    const route = withCrisisReply(async (request) => {
+      expect(await request.json()).toEqual(CRISIS);
+      return asCrisisReply(
+        new Response(`${text}data: {"type":"done","messageId":"m1"}\n\n`),
+      );
+    });
+    expect(await (await route(chat(CRISIS))).text()).toBe(
+      `${text}data: {"type":"done","messageId":"m1","fixedFrom":0}\n\n`,
     );
-    expect(await (await route(chat(CRISIS))).text()).toBe(CRISIS.message);
   });
 
   it.each([
@@ -170,7 +176,7 @@ describe("withCrisisReply", () => {
     expect(body).toContain('"type":"token"');
     expect(body).toContain("112");
     // No id at all: the apps would keep an empty one and send it back.
-    expect(body).toContain('{"type":"done"}');
+    expect(body).toContain('{"type":"done","fixedFrom":0,"fixedUnsaved":true}');
   });
 
   it("keeps a guardian's crisis out of the managed profile", async () => {
@@ -308,7 +314,11 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       expect(text).toContain("Bitte sprich jetzt mit jemandem.");
       expect(text).toContain("112");
       expect(text).not.toContain("klingt, als");
-      expect(last).toEqual({ type: "done" });
+      expect(last).toEqual({
+        type: "done",
+        fixedFrom: text.indexOf(sentence),
+        fixedUnsaved: true,
+      });
     },
   );
 
@@ -332,7 +342,8 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
     expect(await route(chat(HARMLESS))).toBe(answer);
   });
 
-  const DONE = frame({ type: "done", conversationId: "c1", messageId: "m1" });
+  const FINISHED = { type: "done", conversationId: "c1", messageId: "m1" };
+  const DONE = frame(FINISHED);
   const EVIDENCE = frame({ type: "provenance", metricSource: null });
   const OFFER = `\n\n${crisisOffer({ request: chat(VAGUE), locale: "de", userLocale: "de" })}`;
 
@@ -342,7 +353,10 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       async () => new Response(answer + EVIDENCE + DONE),
     );
     expect(await (await route(chat(VAGUE))).text()).toBe(
-      answer + token(OFFER) + EVIDENCE + DONE,
+      answer +
+        token(OFFER) +
+        EVIDENCE +
+        frame({ ...FINISHED, fixedFrom: "Ich bin da.\n\n".length }),
     );
     expect(takesOffer).toHaveBeenCalledWith({
       userId: "u1",
@@ -362,8 +376,9 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
   it("shows them when the thread cannot be read", async () => {
     takesOffer.mockRejectedValue(new Error("db"));
     const route = withCrisisReply(async () => new Response(token("Ja") + DONE));
-    const { text } = await said(await route(chat(VAGUE)));
+    const { text, last } = await said(await route(chat(VAGUE)));
     expect(text).toBe(`Ja${OFFER}`);
+    expect(last).toEqual({ ...FINISHED, fixedFrom: 4, fixedUnsaved: true });
   });
 
   it("does not keep them in a managed profile", async () => {
@@ -372,8 +387,9 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       actor: { id: "u1", locale: "de" },
     });
     const route = withCrisisReply(async () => new Response(token("Ja") + DONE));
-    const { text } = await said(await route(chat(VAGUE)));
+    const { text, last } = await said(await route(chat(VAGUE)));
     expect(text).toBe(`Ja${OFFER}`);
+    expect(last).toEqual({ ...FINISHED, fixedFrom: 4, fixedUnsaved: true });
     expect(takesOffer).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "kid", keep: false }),
     );

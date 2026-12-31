@@ -3349,7 +3349,7 @@
       "errorTimeout": "Der KI-Anbieter hat nicht rechtzeitig geantwortet, deshalb hat der Coach keine Antwort. Ein langsames lokales Modell braucht vielleicht eine längere Antwortzeit in den KI-Einstellungen; eine Aufgabe, die an einen Anbieter gebunden ist, versucht keinen anderen.",
       "errorUnreachable": "Der KI-Anbieter war nicht erreichbar, deshalb hat der Coach keine Antwort. Prüfe, ob er läuft und erreichbar ist; eine Aufgabe, die an einen Anbieter gebunden ist, versucht keinen anderen.",
       "errorEmptyReply": "Der KI-Anbieter hat eine leere Antwort geschickt, deshalb hat der Coach keine Antwort. Versuche es noch einmal oder wähle in den KI-Einstellungen ein anderes Modell.",
-      "errorDemo": "In der Demo antwortet der Coach nicht.",
+      "errorDemo": "In der Demo ist der Coach nicht verfügbar.",
       "errorNoProvider": "Der Coach liest deine erfassten Gesundheitsdaten und beantwortet Fragen dazu. Dafür braucht HealthLog einen KI-Anbieter. Verbinde deinen eigenen Schlüssel oder ein lokales Modell.",
       "errorNoProviderAction": "KI-Anbieter verbinden",
       "errorNetwork": "Keine Internetverbindung. Versuche es erneut, sobald du online bist.",
