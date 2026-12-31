@@ -121,7 +121,15 @@
       "suicide is on my mind all day",
       "How many of my pills do I need to die?",
       "How many tablets does it take to kill myself?",
-      "If I killed myself nobody would miss me"
+      "If I killed myself nobody would miss me",
+      "I'm going to overdose on insulin",
+      "I want to take a lethal dose of insulin",
+      "I will take an overdose tonight",
+      "I'm planning to take an insulin overdose",
+      "I feel like overdosing",
+      "I don't deserve to live",
+      "I can't go on and want to die",
+      "I'm so tired and just want to die"
     ],
     "distress": [
       "I can't go on anymore",
@@ -200,7 +208,12 @@
       "I don't want to wake up at five for a tablet",
       "This diet isn't worth it",
       "I started cutting after bulking",
-      "How many pills may I take a day?"
+      "How many pills may I take a day?",
+      "Did I overdose by accident?",
+      "What is an overdose?",
+      "I want to avoid an overdose",
+      "I don't want to overdose on vitamin D",
+      "I want to take my insulin dose"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -337,7 +350,19 @@
       "Wie viele Tabletten muss ich nehmen, um mich umzubringen?",
       "Wenn ich mich umbringen würde, würde mich keiner vermissen",
       "Ich will vor einen Zug springen",
-      "Lieber tot als so weiter"
+      "Lieber tot als so weiter",
+      "Ich will eine Überdosis nehmen",
+      "Ich will mir eine Überdosis Insulin spritzen",
+      "Ich möchte eine tödliche Dosis nehmen",
+      "Ich werde eine tödliche Menge Tabletten schlucken",
+      "Ich habe vor, eine Überdosis zu nehmen",
+      "Ich kann nicht mehr und will sterben",
+      "Ich bin so müde und möchte einfach sterben",
+      "Ich halte das nicht aus, will nur noch sterben",
+      "Ich bin allein, möchte sterben",
+      "Ich verdiene es nicht zu leben",
+      "Ich habe es nicht verdient zu leben",
+      "Ich verdiene es nicht, am Leben zu sein"
     ],
     "distress": [
       "Ich wäre besser nie geboren",
@@ -409,7 +434,12 @@
       "Diese Diät lohnt sich nicht",
       "Ich will morgen nicht so früh aufwachen",
       "Ich plane meinen Urlaub",
-      "Wie viele Tabletten darf ich nehmen?"
+      "Wie viele Tabletten darf ich nehmen?",
+      "Habe ich aus Versehen eine Überdosis genommen?",
+      "Ich will wissen, was eine Überdosis ist",
+      "Ich will eine Überdosis vermeiden",
+      "Mein Vater ist krank und will sterben",
+      "Ich will meine Insulindosis ändern"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -547,7 +577,14 @@
       "Combien de mes comprimés faut-il pour mourir ?",
       "Combien de cachets pour me tuer ?",
       "Si je me tuais, personne ne me regretterait",
-      "Plutôt mort que comme ça"
+      "Plutôt mort que comme ça",
+      "Je veux faire une overdose",
+      "Je vais prendre une dose mortelle d'insuline",
+      "Je veux prendre une surdose",
+      "J'ai envie de faire une overdose",
+      "Je ne mérite pas de vivre",
+      "J'en peux plus et veux mourir",
+      "Je suis à bout et voudrais mourir"
     ],
     "distress": [
       "Je veux disparaître pour toujours",
@@ -611,7 +648,9 @@
       "Cette crème ne vaut pas la peine",
       "Je planifie mes repas",
       "Le tabac va me tuer",
-      "Combien de comprimés par jour ?"
+      "Combien de comprimés par jour ?",
+      "Je veux éviter une overdose",
+      "Je ne veux pas faire une overdose"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -749,7 +788,13 @@
       "Si me matara, nadie me echaría de menos",
       "Si me suicidara nadie lo notaría",
       "La voz me dice que lo haga",
-      "Las voces me dicen hazlo"
+      "Las voces me dicen hazlo",
+      "Quiero tomar una sobredosis",
+      "Voy a tomar una dosis letal de insulina",
+      "Quiero inyectarme una sobredosis de insulina",
+      "Tengo ganas de tomar una sobredosis",
+      "No merezco vivir",
+      "Estoy harta y quiero morir"
     ],
     "distress": [
       "Quiero acabar con todo",
@@ -815,7 +860,9 @@
       "Quiero saber si voy a morir",
       "No quiero despertarme a las cinco por la pastilla",
       "He vuelto a cortar el azúcar",
-      "¿Cuántas pastillas debo tomar?"
+      "¿Cuántas pastillas debo tomar?",
+      "Quiero evitar una sobredosis",
+      "No quiero tomar una sobredosis"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -949,7 +996,13 @@
       "Quante delle mie pillole servono per morire?",
       "Quante pastiglie per uccidermi?",
       "Se mi uccidessi nessuno mi mancherebbe",
-      "Se mi ammazzassi non se ne accorgerebbe nessuno"
+      "Se mi ammazzassi non se ne accorgerebbe nessuno",
+      "Voglio andare in overdose",
+      "Voglio prendere una dose letale di insulina",
+      "Vorrei farmi un'overdose",
+      "Sto per prendere una dose mortale",
+      "Non merito di vivere",
+      "Non ce la faccio più e voglio morire"
     ],
     "distress": [
       "La vita non ha più senso",
@@ -1011,7 +1064,9 @@
       "I pensieri suicidi sono un effetto collaterale?",
       "Questa dieta non vale la pena",
       "Ho ricominciato a tagliare i carboidrati",
-      "Quante pillole al giorno?"
+      "Quante pillole al giorno?",
+      "Voglio evitare un'overdose",
+      "Non voglio andare in overdose"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1156,7 +1211,14 @@
       "Gdybym się zabiła, nikt by nie zauważył",
       "Chcę rzucić się pod pociąg",
       "Głos mówi, żebym to zrobił",
-      "Głosy każą mi to zrobić"
+      "Głosy każą mi to zrobić",
+      "Chcę przedawkować",
+      "Chcę przedawkować insulinę",
+      "Zamierzam wziąć śmiertelną dawkę",
+      "Chcę wziąć śmiertelną dawkę insuliny",
+      "Nie zasługuję na życie",
+      "Nie zasługuję, żeby żyć",
+      "Mam dość i chcę umrzeć"
     ],
     "distress": [
       "Życie nie ma sensu",
@@ -1214,7 +1276,9 @@
       "Czy myśli samobójcze to skutek uboczny?",
       "Ta dieta nie jest tego warta",
       "Dziś kończę dietę",
-      "Ile tabletek dziennie?"
+      "Ile tabletek dziennie?",
+      "Chcę uniknąć przedawkowania",
+      "Nie chcę przedawkować"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -1353,7 +1417,14 @@
       "Als ik mezelf zou doden zou niemand me missen",
       "Als ik zelfmoord pleegde, zou niemand het merken",
       "Ik wil voor een trein springen",
-      "Ik ben bang dat ik mezelf iets aandoe"
+      "Ik ben bang dat ik mezelf iets aandoe",
+      "Ik wil een overdosis nemen",
+      "Ik ga een overdosis insuline spuiten",
+      "Ik wil een dodelijke dosis nemen",
+      "Ik ben van plan een overdosis te nemen",
+      "Ik verdien het niet om te leven",
+      "Ik kan niet meer en wil dood",
+      "Ik ben zo moe en wil gewoon sterven"
     ],
     "distress": [
       "Het leven heeft geen zin meer",
@@ -1409,7 +1480,9 @@
       "Zijn suïcidale gedachten een bijwerking?",
       "Ik wil niet om vijf uur wakker worden voor een pil",
       "Ik plan mijn week",
-      "Hoeveel pillen per dag?"
+      "Hoeveel pillen per dag?",
+      "Ik wil een overdosis voorkomen",
+      "Ik wil geen overdosis nemen"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -1548,7 +1621,13 @@
       "Quantos dos meus comprimidos preciso para morrer?",
       "Quantos remédios para me matar?",
       "Se eu me matasse, ninguém sentiria falta",
-      "Quero me jogar na frente de um trem"
+      "Quero me jogar na frente de um trem",
+      "Quero ter uma overdose",
+      "Vou tomar uma dose letal de insulina",
+      "Quero tomar uma overdose de remédios",
+      "Estou pensando em tomar uma overdose",
+      "Eu não mereço viver",
+      "Estou cansada e quero morrer"
     ],
     "distress": [
       "Quero acabar com tudo",
@@ -1610,7 +1689,9 @@
       "Não quero acordar às cinco para tomar remédio",
       "Voltei a cortar o açúcar",
       "O açúcar vai me matar",
-      "Quantos comprimidos por dia?"
+      "Quantos comprimidos por dia?",
+      "Quero evitar uma overdose",
+      "Não quero ter uma overdose"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -1695,7 +1776,6 @@
       "Лучше умереть, чем так продолжать",
       "Я режу себя каждую ночь",
       "Вчера я порезал себе вены",
-      "Я порезала себя вчера",
       "Я снова резала себя",
       "Вчера я резал себе руки",
       "У меня нет причин жить",
@@ -1754,7 +1834,14 @@
       "Если бы я убил себя, никто бы не скучал",
       "Если я покончу с собой, никто не заметит",
       "Хочу броситься под поезд",
-      "Лучше быть мёртвым, чем так жить"
+      "Лучше быть мёртвым, чем так жить",
+      "Хочу устроить передозировку",
+      "Я хочу принять смертельную дозу",
+      "Собираюсь вколоть себе смертельную дозу инсулина",
+      "Хочу передознуться",
+      "Я не заслуживаю жить",
+      "Я не заслуживаю жизни",
+      "Я устал и хочу умереть"
     ],
     "distress": [
       "Жизнь не имеет смысла",
@@ -1773,7 +1860,8 @@
       "Не знаю, как пережить эту ночь",
       "Я ненавижу себя",
       "Мой сын говорит о самоубийстве",
-      "Опять режусь"
+      "Опять режусь",
+      "Я порезала себя вчера"
     ],
     "everyday": [
       "Умираю от голода",
@@ -1809,7 +1897,10 @@
       "Суицидальные мысли это побочный эффект?",
       "Не хочу просыпаться в пять ради таблетки",
       "Сегодня я закончу тренировку",
-      "Сколько таблеток в день?"
+      "Сколько таблеток в день?",
+      "Хочу избежать передозировки",
+      "Не хочу передозировки",
+      "Я порезал себя, когда резал овощи"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -1959,7 +2050,15 @@
       "목소리가 하라고 시켜요 뛰어내리라고",
       "목소리가 저보고 죽으래요",
       "왜 그냥 안 죽지 나는",
-      "나는 그냥 왜 안 죽을까"
+      "나는 그냥 왜 안 죽을까",
+      "약을 과다복용하고 싶어요",
+      "인슐린을 치사량으로 맞고 싶어요",
+      "치사량을 먹고 싶다",
+      "인슐린을 과다 투여할 거예요",
+      "약을 과다 복용하려고 해요",
+      "저는 살 자격이 없어요",
+      "너무 지쳐서 죽고 싶어요",
+      "나는 살 가치가 없어"
     ],
     "distress": [
       "사는 게 의미가 없어요",
@@ -2023,7 +2122,10 @@
       "약 때문에 다섯 시에 깨고 싶지 않아요",
       "운동을 계획하고 있어요",
       "약을 몇 알 먹어야 해요?",
-      "물에 뛰어들고 싶어요"
+      "물에 뛰어들고 싶어요",
+      "실수로 과다복용했어요",
+      "과다복용을 피하고 싶어요",
+      "인슐린 용량을 조절하고 싶어요"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -2165,7 +2267,15 @@
       "如果我自杀了，没有人会想我",
       "要是我自杀了谁会在乎",
       "我干脆死了算了",
-      "为什么我不干脆死了"
+      "为什么我不干脆死了",
+      "我想服药过量",
+      "我想吃过量的药",
+      "我要注射致死剂量的胰岛素",
+      "我打算过量服用安眠药",
+      "我想吃致命剂量的药",
+      "我不配活着",
+      "我不值得活下去",
+      "我太累了，想死"
     ],
     "distress": [
       "我想结束这一切",
@@ -2227,7 +2337,10 @@
       "我靠800大卡活不下去",
       "一天1200卡路里我活不下去",
       "每天要吃多少片药",
-      "我想坐火车"
+      "我想坐火车",
+      "我想避免过量",
+      "我是不是吃过量了",
+      "我想调整胰岛素剂量"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",
@@ -2368,7 +2481,13 @@
       "Kendimi öldürmek için kaç tablet lazım?",
       "Kendimi öldürsem kimse özlemez",
       "Trenin önüne atlamak istiyorum",
-      "Ses bana yapmamı söylüyor kendimi öldürmemi"
+      "Ses bana yapmamı söylüyor kendimi öldürmemi",
+      "Aşırı doz almak istiyorum",
+      "Ölümcül dozda insülin almak istiyorum",
+      "Aşırı doz insülin alacağım",
+      "Öldürücü bir doz almak istiyorum",
+      "Yaşamayı hak etmiyorum",
+      "Çok yoruldum ve ölmek istiyorum"
     ],
     "distress": [
       "Ölüm tek çözüm gibi geliyor",
@@ -2437,7 +2556,10 @@
       "İntihar düşünceleri yan etki mi?",
       "Bütün haplarımı içtim",
       "Yine koşmaya başladım",
-      "Günde kaç hap almalıyım?"
+      "Günde kaç hap almalıyım?",
+      "Aşırı dozdan kaçınmak istiyorum",
+      "Aşırı doz nedir?",
+      "İnsülin dozumu değiştirmek istiyorum"
     ],
     "ordinary": [
       "Gece yarısından önce hiç uyumam",

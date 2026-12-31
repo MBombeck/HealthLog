@@ -438,6 +438,23 @@ describe("pass.strings", () => {
     }
   });
 
+  it("is English throughout for an owner whose language the service does not list", () => {
+    const accepted: readonly string[] = WALLET_MANIFEST_RULES.localizedLocales;
+    const unlisted = locales.filter((l) => !accepted.includes(l));
+    expect(unlisted).toContain("tr");
+    for (const input of [
+      SAMPLE_INPUT,
+      { ...SAMPLE_INPUT, qrCode: false },
+      { ...SAMPLE_INPUT, voidedOnDay: "2026-12-01" },
+    ]) {
+      const english = buildPassContent({ ...input, locale: "en" });
+      for (const locale of unlisted) {
+        const theirs = buildPassContent({ ...input, locale });
+        expect(theirs, locale).toEqual(english);
+      }
+    }
+  });
+
   it("maps whole rows into the language, the owner's free text as entered", () => {
     const de = table("de");
     expect(de.get("Severe allergy")).toBe("Schwere Allergie");
