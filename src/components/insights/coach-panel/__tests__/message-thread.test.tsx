@@ -405,6 +405,25 @@ describe("<MessageThread>", () => {
     expect(html).toContain("fresh persisted");
   });
 
+  it("keeps a last paragraph that was shown and not stored", () => {
+    const stored = baseConversation.messages.at(-1)!;
+    const html = (messageId: string) =>
+      render(
+        <MessageThread
+          conversation={baseConversation}
+          streaming={streaming({
+            content: `${stored.content}\n\nHelplines stay on screen`,
+            messageId,
+          })}
+        />,
+      );
+    expect(stored.role).toBe("assistant");
+    expect(html(stored.id).match(/Helplines stay on screen/g)).toHaveLength(1);
+    expect(
+      html(stored.id).match(/data-slot="coach-bubble-assistant"/g),
+    ).toEqual(['data-slot="coach-bubble-assistant"']);
+  });
+
   it("renders a streaming turn and a persisted one in the same wrapper", () => {
     // The persisted copy replaces the streamed one under the same key; for
     // React to keep the bubble, both must sit in the same element chain.

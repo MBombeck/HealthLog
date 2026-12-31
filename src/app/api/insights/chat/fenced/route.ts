@@ -15,6 +15,7 @@
  */
 import { type NextRequest } from "next/server";
 
+import { forModel } from "@/lib/ai/coach/crisis/offer";
 import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
@@ -133,7 +134,7 @@ async function handleFencedTurn(request: NextRequest): Promise<Response> {
     documentIds = (existing.attachments ?? []).map((a) => a.documentId);
     priorTurns = existing.messages.map((m) => ({
       role: m.role,
-      content: m.content,
+      content: forModel(m),
     }));
   } else {
     if (!attachmentIds || attachmentIds.length === 0) {

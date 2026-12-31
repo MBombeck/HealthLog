@@ -11587,7 +11587,8 @@
     },
     "crisis": {
       "heard": "Wat je schrijft klinkt alsof je jezelf iets zou kunnen aandoen of niet meer wilt leven. Ik ben een programma en kan er niet voor je zijn zoals een mens dat kan.",
-      "talk": "Praat alsjeblieft nu met iemand."
+      "talk": "Praat alsjeblieft nu met iemand.",
+      "offer": "Als het nu even niet goed met je gaat, kun je hier iemand bereiken:"
     },
     "noRecordedData": "Ik heb geen vastgelegde metingen voor waar je naar vraagt, dus ik kan je geen cijfer geven. Zodra je er een paar hebt vastgelegd, kun je het me opnieuw vragen en ga ik uit van je eigen cijfers.",
     "step": {

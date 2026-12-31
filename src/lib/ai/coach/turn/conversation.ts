@@ -14,6 +14,7 @@ import {
   createConversation,
   fetchConversationWithMessages,
 } from "@/lib/ai/coach/persistence";
+import { forModel } from "@/lib/ai/coach/crisis/offer";
 import { detectRefusal } from "@/lib/ai/coach/refusal";
 import type { CoachTurn } from "@/lib/ai/coach/chat-request-builder";
 import { collectPriorResults } from "@/lib/ai/coach/results/refs";
@@ -95,7 +96,7 @@ export async function resolveTurnConversation(args: {
     .filter((m) => m.providerType !== "cancelled")
     .map((m) => ({
       role: m.role,
-      content: m.content,
+      content: forModel(m),
     }));
   // Ledger cross-turn sources (D3-safe): user-authored numbers + the
   // persisted tool figures of prior turns. Assistant PROSE is never read.

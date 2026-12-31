@@ -11587,7 +11587,8 @@
     },
     "crisis": {
       "heard": "O que você escreveu soa como se você pudesse se machucar ou não quisesse mais viver. Sou um programa e não posso estar ao seu lado como uma pessoa.",
-      "talk": "Por favor, fale com alguém agora."
+      "talk": "Por favor, fale com alguém agora.",
+      "offer": "Se você não estiver bem agora, aqui pode falar com alguém:"
     },
     "noRecordedData": "Não tenho leituras registradas sobre o que você perguntou, então não há nada de que eu possa tirar um número. Quando registrar algumas, pergunte novamente e eu trabalharei com seus próprios números.",
     "step": {

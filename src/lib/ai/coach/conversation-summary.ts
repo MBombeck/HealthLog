@@ -22,6 +22,7 @@
  * Fail-closed crypto: an undecryptable prior summary is treated as absent
  * (regenerate from scratch) and never allowed to throw into the caller.
  */
+import { forModel } from "@/lib/ai/coach/crisis/offer";
 import { proseFromModelReply } from "@/lib/ai/prose-reply";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma as defaultPrisma } from "@/lib/db";
@@ -176,7 +177,10 @@ export async function refreshConversationSummary(
     .flatMap((m) => {
       let content: string;
       try {
-        content = decryptFromBytes(m.encryptedContent);
+        content = forModel({
+          role: m.role,
+          content: decryptFromBytes(m.encryptedContent),
+        });
       } catch {
         // Skip an undecryptable message (e.g. a row mid key-rotation) instead
         // of throwing and permanently stalling this conversation's summary —

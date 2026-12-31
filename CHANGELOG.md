@@ -137,7 +137,7 @@
 
 ### Fixed
 
-- The Coach and the document chat answer a message that plainly speaks of suicide or of hurting oneself with the emergency number and the helplines of your country, in all languages. The answer is a fixed text: it needs no AI provider and also comes when AI is switched off, a limit is spent or the provider fails. A message that only sounds like distress goes to the model, which is told to put the person first; when no model can answer, the helplines stand under the error message.
+- The Coach and the document chat answer a message that plainly speaks of suicide or of hurting oneself with the emergency number and the helplines of your country, in all languages. The answer is a fixed text: it needs no AI provider and also comes when AI is switched off, a limit is spent or the provider fails. A message that only sounds like distress goes to the model, which is told to put the person first, and the helplines stand under its answer, once a day in a conversation; when no model can answer, they stand under the error message.
 - The Coach no longer turns a message away because of a word in it, such as "election" or "film". The model reads every message and declines another topic itself.
 - Restoring an account with many documents works again. From about 400 MB of documents on, a restore stopped the server for lack of memory or failed outright, whatever memory the container had. Nothing was lost, but the copy could not be brought back either.
 - A restore that lost its database connection no longer stays "running" until the next restart, and no longer keeps the account from its backups. The server notices within minutes and starts the restore once more.
