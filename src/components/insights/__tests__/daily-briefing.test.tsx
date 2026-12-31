@@ -221,8 +221,10 @@ describe("<DailyBriefing>", () => {
       const html = render(
         <DailyBriefing briefing={baseBriefing} updatedAt={fiveMinutesAgo} />,
       );
-      expect(html).toMatch(/data-slot="daily-briefing-updated"/);
+      expect(html).toMatch(/data-slot="updated-stamp"/);
       expect(html).toContain("Updated today");
+      // The stamp stands under the text without a rule above it.
+      expect(html).not.toContain("border-t");
     } finally {
       vi.useRealTimers();
     }
@@ -230,7 +232,7 @@ describe("<DailyBriefing>", () => {
 
   it("does NOT render the updated caption when updatedAt is missing", () => {
     const html = render(<DailyBriefing briefing={baseBriefing} />);
-    expect(html).not.toContain('data-slot="daily-briefing-updated"');
+    expect(html).not.toContain('data-slot="updated-stamp"');
   });
 
   it("renders the keyFindings title separator", () => {

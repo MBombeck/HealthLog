@@ -124,6 +124,7 @@
 - An invitation to somebody's record can be declined, right beside Accept.
 - Settings, Arrangement covers every page whose view or order HealthLog keeps for you: Vaccinations, Workouts and Mood joined the list. Every page there has the same shape, the choices as rows of one card and the order below. The wrench on the Labs page now opens it.
 - In Admin, Modules, the Coach has a working switch like every other module; it is the same switch as in the Coach section. Both Modules pages list the modules in one order, and a module with settings of its own has a wrench beside its switch. "About this app" is the last entry of the Admin menu, as in Settings.
+- The time a daily briefing, a status note or a period summary was updated stands quietly under the text, without a line above it.
 
 ### Fixed
 
