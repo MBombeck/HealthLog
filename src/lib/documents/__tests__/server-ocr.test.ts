@@ -46,8 +46,8 @@ const LANGUAGES = [
   "por",
   "rus",
   "kor",
-  "chi_sim",
   "tur",
+  "chi_sim",
 ];
 
 beforeAll(() => {

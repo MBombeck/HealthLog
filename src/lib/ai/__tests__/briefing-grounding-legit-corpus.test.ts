@@ -383,6 +383,21 @@ describe("a space between a count and a value", () => {
   });
 });
 
+it("reads both ends of a Turkish per cent range as per cent", () => {
+  for (const text of [
+    "Uyumunuz %70-80 arasında.",
+    "Uyumunuz yüzde 70 ile 80.",
+  ]) {
+    expect(
+      tokenizeMagnitudes(text, "tr").map((t) => [t.value, t.kind]),
+      text,
+    ).toEqual([
+      [70, "percent"],
+      [80, "percent"],
+    ]);
+  }
+});
+
 describe("the guideline section of the prompt", () => {
   const admitted = new Set<number>([
     // The age groups of the blood-pressure bands.

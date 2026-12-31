@@ -1,6 +1,6 @@
 /**
  * "h:mm" in prose: a time of day stays in the sentence, a length of sleep is
- * checked, in the Coach and in the briefing alike and in all eleven languages.
+ * checked, in the Coach and in the briefing alike and in every language.
  * The record behind every case: 467 minutes of sleep (7:47).
  */
 import { describe, expect, it } from "vitest";
