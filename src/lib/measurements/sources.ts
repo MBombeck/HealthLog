@@ -86,4 +86,9 @@ export const MEASUREMENT_SOURCES = [
   // provider. Part of this enum so the read/response shapes (and the iOS
   // decoder) can decode the rows it surfaces.
   "GARMIN",
+  // Vital signs a clinic recorded, from Apple Health's Health Records (#2175).
+  // Server-resolved: only the clinical records intake writes these rows, so
+  // the value is absent from `WRITABLE_MEASUREMENT_SOURCES` and the batch
+  // allowlist. What such a reading counts for is in `clinic-readings.ts`.
+  "CLINIC",
 ] as const;

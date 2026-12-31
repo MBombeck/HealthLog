@@ -382,7 +382,11 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "HEALTH_CONNECT",
     "WITHINGS",
     "EXTERNAL",
+    "CLINIC",
   ],
+  // A reading from a clinic (CLINIC, #2175) closes every ladder it can reach:
+  // it stands for a day only when the person has nothing of their own on it
+  // (`clinic-readings.ts`).
   // A real scale beats a strap's body-measurement estimate for weight.
   weight: [
     "WITHINGS",
@@ -396,6 +400,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "WHOOP",
     "FITBIT",
     "GOOGLE_HEALTH",
+    "CLINIC",
   ],
   bloodPressure: [
     "WITHINGS",
@@ -405,6 +410,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "EXTERNAL",
     "MCP",
     "TELEGRAM",
+    "CLINIC",
   ],
   // v1.17.0 — continuous optical-HR wearables (Fitbit / Polar / Oura) rank
   // above a hand-typed MANUAL pulse; the device-source order matches the
@@ -425,6 +431,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "EXTERNAL",
     "MCP",
     "TELEGRAM",
+    "CLINIC",
   ],
   bodyFat: [
     "WITHINGS",
@@ -437,6 +444,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "TELEGRAM",
     "FITBIT",
     "GOOGLE_HEALTH",
+    "CLINIC",
   ],
   bodyTemperature: [
     "WITHINGS",
@@ -448,6 +456,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "TELEGRAM",
     "FITBIT",
     "GOOGLE_HEALTH",
+    "CLINIC",
   ],
   // Withings ScanWatch pulse-ox is the primary SpO2 sensor; WHOOP second,
   // Fitbit third, Oura's ring fourth. v1.17.1 — Polar Elixir pulse-ox slots
@@ -466,6 +475,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "EXTERNAL",
     "MCP",
     "TELEGRAM",
+    "CLINIC",
   ],
   vo2Max: [
     "WITHINGS",
@@ -503,6 +513,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
     "HEALTH_CONNECT",
     "WITHINGS",
     "EXTERNAL",
+    "CLINIC",
   ],
   // v1.11.0 — native-vs-derived recovery. WHOOP's device-native Recovery
   // outranks HealthLog's COMPUTED proxy when both exist; the proxy is the
@@ -722,33 +733,6 @@ export function changedSourcePriority(
     ...(Object.keys(nested).length > 0 && { metricPriority: nested }),
     ...(devices && { deviceTypePriority }),
   };
-}
-
-/**
- * The sources a sleep-debt figure can come from: the COMPUTED engine, which
- * always has one, and the devices whose own debt is stored as `SLEEP_DEBT`.
- * A device added here needs its mapper to write that type.
- */
-export const SLEEP_DEBT_SUPPLIERS: ReadonlySet<
-  z.infer<typeof measurementSourceEnum>
-> = new Set(["WHOOP", "COMPUTED"]);
-
-/**
- * The source of a user's sleep-debt figure: the first source on their
- * `sleepDebt` ladder that supplies one right now. `available` names the
- * devices with a current reading; COMPUTED is always available, so a user
- * whose ladder puts it first keeps HealthLog's own balance, and one without a
- * current device reading falls back to it.
- */
-export function resolveSleepDebtSource(
-  resolved: ResolvedSourcePriority,
-  available: ReadonlySet<z.infer<typeof measurementSourceEnum>> = new Set(),
-): z.infer<typeof measurementSourceEnum> {
-  for (const source of resolved.metricPriority.sleepDebt) {
-    if (!SLEEP_DEBT_SUPPLIERS.has(source)) continue;
-    if (source === "COMPUTED" || available.has(source)) return source;
-  }
-  return "COMPUTED";
 }
 
 /**

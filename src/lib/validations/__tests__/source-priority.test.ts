@@ -10,9 +10,9 @@ import {
   getSourceLadder,
   normalizeDeviceType,
   parseSourcePriority,
-  resolveSleepDebtSource,
   sourcePrioritySchema,
 } from "../source-priority";
+import { resolveSleepDebtSource } from "../sleep-debt-source";
 import { measurementSourceEnum } from "../measurement";
 
 /**
@@ -642,6 +642,8 @@ describe("DEFAULT_SOURCE_PRIORITY — the sources that had no place (v1.43.11)",
       "HEALTH_CONNECT",
       // Garmin joined the ladders later; without it the rest kept its order.
       "GARMIN",
+      // A clinic's readings stand last, for the days without any other.
+      "CLINIC",
     ]);
     const without = (key: keyof typeof DEFAULT_SOURCE_PRIORITY) =>
       DEFAULT_SOURCE_PRIORITY[key].filter((s) => !added.has(s));

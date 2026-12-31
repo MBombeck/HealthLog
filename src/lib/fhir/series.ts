@@ -59,6 +59,7 @@ import {
   patientRef,
 } from "@/lib/fhir/resources/common";
 import type { ReportGate } from "@/lib/doctor-report/selection-gate";
+import { CLINIC_SOURCE } from "@/lib/measurements/clinic-readings";
 import { formatReadingOrigin } from "@/lib/measurements/reading-origin";
 import { ownValue } from "@/lib/own-key";
 
@@ -429,7 +430,8 @@ const HOUR_MS = 60 * 60 * 1000;
 /**
  * One measurement row as an Observation; null for a type the series does not
  * code. A relayed reading names the app and device it came from as
- * `Observation.device`.
+ * `Observation.device`, a reading from a clinic's records says so as its
+ * performer.
  */
 export function measurementSeriesObservation(
   row: SeriesMeasurementRow,
@@ -437,6 +439,9 @@ export function measurementSeriesObservation(
   diastolic: number | null,
 ): FhirObservation | null {
   const obs = seriesObservationBody(row, glucoseUnit, diastolic);
+  if (obs && row.source === CLINIC_SOURCE) {
+    return { ...obs, performer: [{ display: "Clinic" }] };
+  }
   const origin = row.source
     ? formatReadingOrigin(row.source, row.externalSourceVersion)
     : null;

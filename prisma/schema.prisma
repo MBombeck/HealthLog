@@ -2420,6 +2420,11 @@ enum MeasurementSource {
   // single-POST surfaces reject it like the other providers. iOS DTO must
   // mirror this spelling so the /api/sync/changes delta feed decodes the rows.
   GARMIN
+  // v1.51 (#2175) — vital signs a clinic recorded, from Apple Health's Health
+  // Records. Server-resolved: only `POST /api/labs/fhir-batch` writes these
+  // rows, so the batch + single-POST surfaces reject it. A source of its own,
+  // so a clinic reading is never averaged into the Apple Health day.
+  CLINIC
 
   @@map("measurement_source")
 }

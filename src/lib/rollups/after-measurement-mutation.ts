@@ -41,12 +41,13 @@ import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { earliestMeasuredAt } from "@/lib/cache/closed-block";
+import { retireClinicCopies } from "@/lib/measurements/clinic-readings";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { describeError } from "@/lib/logging/describe-error";
 
 export async function afterMeasurementMutation(
   userId: string,
-  rows: Array<{ type: MeasurementType; measuredAt: Date }>,
+  written: Array<{ type: MeasurementType; measuredAt: Date }>,
   options: {
     /**
      * Where the rows came from: a hand entry (`manual`) or a device or
@@ -70,7 +71,9 @@ export async function afterMeasurementMutation(
   },
 ): Promise<{ rollupFailed: boolean }> {
   const label = options.label ?? "measurements";
-  if (rows.length === 0) return { rollupFailed: false };
+  if (written.length === 0) return { rollupFailed: false };
+  // A reading the clinic recorded too now counts once (`clinic-readings.ts`).
+  const rows = [...written, ...(await retireClinicCopies(userId, written))];
 
   // Collapse to the distinct `(type, day)` set BEFORE recomputing so a
   // 500-row batch fires at most one DAY recompute per touched bucket.

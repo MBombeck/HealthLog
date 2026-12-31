@@ -37,6 +37,30 @@ describe("sameReadings", () => {
   });
 });
 
+describe("sameReadings with a wider span", () => {
+  const hour = ({ measuredAt }: { measuredAt: Date }) => ({
+    from: new Date(measuredAt.getTime() - 3_600_000),
+    to: new Date(measuredAt.getTime() + 3_600_000),
+  });
+  const same = (
+    rows: Parameters<typeof sameReadings>[0],
+    others: Parameters<typeof sameReadings>[1],
+  ) => sameReadings(rows, others, sameShownValue, hour).size;
+
+  it("finds a twin inside it, not beside it", () => {
+    expect(same([weight(74.2)], [weight(74.2, 3_600)])).toBe(1);
+    expect(same([weight(74.2)], [weight(74.2, 3_601)])).toBe(0);
+  });
+
+  it("takes both halves from one reading, never from two", () => {
+    const pair = [sys(121), dia(79)];
+    expect(same(pair, [sys(121, 900), dia(79, 900)])).toBe(2);
+    expect(
+      same(pair, [sys(121, 900), dia(90, 900), sys(140, 1800), dia(79, 1800)]),
+    ).toBe(0);
+  });
+});
+
 describe("sameShownValue", () => {
   it("forgives what no one can see, and no more", () => {
     expect(sameShownValue("WEIGHT", 74.2, 74.2000004)).toBe(true);

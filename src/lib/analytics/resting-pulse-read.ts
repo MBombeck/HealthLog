@@ -40,6 +40,7 @@
  * the chart, the daily digest, the pulse status card and the targets card
  * all read it, so they share the block and pay for the two live days only.
  */
+import { NOT_RECORDED_BY_PERSON } from "@/lib/measurements/clinic-readings";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
   sourceLadderOfType,
@@ -247,7 +248,9 @@ export async function readRestingRows(opts: {
       type: "RESTING_HEART_RATE",
       deletedAt: null,
       ...(opts.since ? { measuredAt: { gte: opts.since } } : {}),
-      ...(opts.excludeImported ? { source: { not: "IMPORT" } } : {}),
+      ...(opts.excludeImported
+        ? { source: { notIn: [...NOT_RECORDED_BY_PERSON] } }
+        : {}),
     },
     orderBy: [{ measuredAt: "desc" }, { id: "desc" }],
     ...(opts.take ? { take: opts.take } : {}),

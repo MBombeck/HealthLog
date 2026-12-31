@@ -1237,6 +1237,7 @@
     "typeTrainingReadiness": "Training readiness",
     "typeAcuteTrainingLoad": "Acute training load",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinic",
     "valueOutOfRange": "Enter a value between {min} and {max} {unit}.",
     "valueOutOfRangeNoUnit": "Enter a value between {min} and {max}.",
     "lastValueDeviates": "Quite different from your last reading. Is that right?",
@@ -5756,7 +5757,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "External device",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinic"
         },
         "deviceLabels": {
           "watch": "Watch",

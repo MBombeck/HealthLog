@@ -1237,6 +1237,7 @@
     "typeTrainingReadiness": "Trainingsgereedheid",
     "typeAcuteTrainingLoad": "Acute trainingsbelasting",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Kliniek",
     "valueOutOfRange": "Vul een waarde in tussen {min} en {max} {unit}.",
     "valueOutOfRangeNoUnit": "Vul een waarde in tussen {min} en {max}.",
     "lastValueDeviates": "Flink anders dan je vorige meting. Klopt dat?",
@@ -5756,7 +5757,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Extern apparaat",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Kliniek"
         },
         "deviceLabels": {
           "watch": "Horloge",
