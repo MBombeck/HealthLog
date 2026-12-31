@@ -160,7 +160,17 @@ on an account with its own second factor. Guards: `src/lib/auth/guards/`.
 | Native refresh token | 60 days, renewed on each rotation, and at the latest `REFRESH_TOKEN_MAX_LIFETIME_DAYS` after the sign-in that started its family (default 180)                     | environment |
 | MCP OAuth connection | access token 60 minutes; refresh 30 days, renewed on use, and at the latest `REFRESH_TOKEN_MAX_LIFETIME_DAYS` after consent; the consent screen states the maximum | environment |
 | Trusted device       | 30 days                                                                                                                                                            | fixed       |
+| Integration token    | 1 year by default, 1 to 365 days on request, or none for the add-only kinds below                                                                                  | per token   |
 | Step-up proof        | 5 minutes                                                                                                                                                          | fixed       |
+
+An integration token may have no expiry only when every scope it holds can add
+something and read nothing of the record back: `measurements:write`,
+`workouts:write`, `documents:write`, `environment:home:activate` and a
+medication's ingest pair, which never had one. The rule is
+`src/lib/auth/token-lifetime.ts`: the server refuses to create any other token
+without a date and reads a missing date on one as expired. A token without an
+expiry ends with a revoke, a password change, "sign out everywhere", an
+administrator's sign-out or the account's deletion.
 
 When a lifetime ends, the browser is sent to sign-in; the iOS app's refresh is
 answered 401 `auth.refresh.invalid`, and the app signs out and shows its
