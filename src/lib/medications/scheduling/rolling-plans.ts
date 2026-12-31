@@ -141,6 +141,9 @@ export function rollingPlansOf(input: {
     { oneShot: false },
   );
 
+  const minutes = new Set(
+    answers.map(({ row }) => minuteOf(row.scheduledFor.getTime())),
+  );
   const isOneOfMany = timesOfDayOf(answers, ctx.timeZone);
   const all: Line[] = [];
   let lines: Line[] = [];
@@ -148,7 +151,7 @@ export function rollingPlansOf(input: {
   for (const [index, era] of eras.entries()) {
     lines = linesOf(era, lines, index === 0 ? null : era.from, ctx);
     for (const line of lines) if (!all.includes(line)) all.push(line);
-    const fixed = fixedSlots(era, ctx, answers);
+    const fixed = fixedSlots(era, ctx, minutes);
     for (; next < answers.length; next++) {
       const { row, at } = answers[next]!;
       if (!era.live && at > era.to.getTime()) break;
@@ -276,27 +279,33 @@ function startOf(
 }
 
 interface FixedSlots {
-  at: readonly number[];
+  /** The slots within a day of an instant, ascending. */
+  near: (at: number) => readonly number[];
   answered: (slot: number) => boolean;
 }
 
-/** The slots of an era's fixed plans; none where no plan could be mistaken. */
+/**
+ * The slots of an era's fixed plans around one instant. Expanded where a row
+ * asks: years of a daily plan are thousands, and nearly every row says by its
+ * time of day which one it is for.
+ */
 function fixedSlots(
   era: ScheduleEra,
   ctx: RecurrenceContext,
-  answers: readonly { row: PlanRow }[],
+  minutes: ReadonlySet<number>,
 ): FixedSlots {
-  const minutes = new Set(
-    answers.map(({ row }) => minuteOf(row.scheduledFor.getTime())),
-  );
-  const plans = era.schedules.some(isRolling)
-    ? era.schedules.filter((s) => !isRolling(s))
-    : [];
+  const plans = era.schedules.filter((s) => !isRolling(s));
   return {
-    at: plans
-      .flatMap((s) => occurrencesBetween(s, era.from, era.to, ctx))
-      .map((o) => o.at.getTime())
-      .sort((a, b) => a - b),
+    near: (at) => {
+      const from = new Date(Math.max(at - DAY_MS, era.from.getTime()));
+      const to = new Date(Math.min(at + DAY_MS, era.to.getTime()));
+      return from > to
+        ? []
+        : plans
+            .flatMap((s) => occurrencesBetween(s, from, to, ctx))
+            .map((o) => o.at.getTime())
+            .sort((x, y) => x - y);
+    },
     answered: (slot) => minutes.has(minuteOf(slot)),
   };
 }
@@ -327,6 +336,15 @@ function timesOfDayOf(
   };
 }
 
+/** Recorded at a moment, not for a slot. */
+function isOnOwnTime(row: PlanRow): boolean {
+  const recordedAt = row.takenAt ?? row.updatedAt;
+  return (
+    recordedAt !== undefined &&
+    Math.abs(recordedAt.getTime() - row.scheduledFor.getTime()) <= MINUTE_MS
+  );
+}
+
 /** The plans counted from the last dose whose dose `row` answers. */
 function ownersOf(
   row: PlanRow,
@@ -339,10 +357,7 @@ function ownersOf(
   if (era.schedules.length === 1) return lines;
   if (lines.length === 0) return [];
   const at = row.scheduledFor.getTime();
-  // Recorded at a moment, not for a slot.
-  const recordedAt = (row.takenAt ?? row.updatedAt)?.getTime();
-  const ownTime =
-    recordedAt !== undefined && Math.abs(recordedAt - at) <= MINUTE_MS;
+  const ownTime = isOnOwnTime(row);
 
   const onSlot = lines.filter((line) => {
     const due = dueOf(line, ctx);
@@ -354,7 +369,14 @@ function ownersOf(
   if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
     return [];
   }
-  const near = between(fixed.at, at - DAY_MS, at + DAY_MS);
+  const clock = clockAt(row.scheduledFor, ctx.timeZone);
+  const atFixedTime = era.schedules.some(
+    (s) => !isRolling(s) && s.timesOfDay.includes(clock),
+  );
+  const atOwnTime = lines.filter((line) => timeOf(line.plan) === clock);
+  // The usual row, stored on a slot at a time only a fixed plan has.
+  if (!ownTime && atFixedTime && atOwnTime.length === 0) return [];
+  const near = fixed.near(at);
   if (near.some((slot) => Math.abs(slot - at) <= MINUTE_MS)) return [];
 
   const distance = (line: Line) => {
@@ -370,14 +392,9 @@ function ownersOf(
     ctx.isOneOfMany(row.scheduledFor, line.plan.rollingIntervalDays! / 2);
   // Stored on a slot the plans no longer mint: its time of day tells whose.
   if (!ownTime) {
-    const clock = clockAt(row.scheduledFor, ctx.timeZone);
-    const own = nearest(lines.filter((line) => timeOf(line.plan) === clock));
+    const own = nearest(atOwnTime);
     if (own && !oneOfMany(own)) return [own];
-    if (
-      era.schedules.some((s) => !isRolling(s) && s.timesOfDay.includes(clock))
-    ) {
-      return [];
-    }
+    if (atFixedTime) return [];
   }
 
   const open = nearest(

@@ -284,6 +284,9 @@ function openRowsBesideAnswers(rows: DedupIntakeRow[]): DedupIntakeRow[] {
   );
 }
 
+/** Further than any dose window reaches. */
+const OPEN_ROW_REACH_MS = 14 * 24 * 60 * 60 * 1000;
+
 /**
  * Open rows whose dose was taken and stored on its own instant.
  *
@@ -308,9 +311,15 @@ function openRowsServedByTakes(input: {
   const { med, rows, userTz, lastIntakeAt } = input;
 
   const isRolling = med.schedules.some((s) => s.rollingIntervalDays !== null);
+  // Only a take near an open row can serve it, and reading the plans as they
+  // stood before a take walks the whole history.
+  const open = rows.filter(isOpen).map((r) => r.scheduledFor.getTime());
+  const nearOpen = (t: number) =>
+    open.some((at) => Math.abs(at - t) <= OPEN_ROW_REACH_MS);
   const adhocTakes = rows.filter(
     (r) =>
       r.takenAt !== null &&
+      nearOpen(r.takenAt.getTime()) &&
       !r.skipped &&
       r.scheduledFor.getTime() === r.takenAt.getTime() &&
       r.attributionSource !== "USER_PIN" &&
