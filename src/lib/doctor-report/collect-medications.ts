@@ -21,7 +21,7 @@ import {
   readRollingAnchors,
 } from "@/lib/medications/adherence";
 import { lastDayEnd } from "@/lib/doctor-report-range";
-import { doseHistory } from "@/lib/medications/dose-on-day";
+import { reportDoseHistory } from "./medications";
 import { dateOnlyAtNoonUtc, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 import type {
@@ -474,12 +474,9 @@ export function toReportMedicationRows(
   return medications.map((m) => ({
     id: m.id,
     name: m.name,
-    dose:
-      m._count.doseChanges > 0
-        ? doseHistory(m.doseChanges, window.timeZone).textOn(
-            dayKeyOfDate(window.lastDay),
-          )
-        : m.dose,
+    dose: reportDoseHistory(m, window.timeZone).textOn(
+      dayKeyOfDate(window.lastDay),
+    ),
     asNeeded: m.asNeeded,
     state: medicationStateAt(m, window.end, window.timeZone),
     atcCode: m.atcCode,

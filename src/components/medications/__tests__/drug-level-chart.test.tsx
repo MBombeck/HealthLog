@@ -349,9 +349,14 @@ describe("parseDoseMg / resolveDoseMg helpers", () => {
     ];
 
     const doseAt = (takenAt: string, doseTaken?: string) =>
-      resolveDoseMg({ takenAt, doseTaken }, doseHistory(history, "UTC"), 1);
-    // Before the first step the dose is unknown, not today's.
-    expect(doseAt("2025-12-15T00:00:00Z")).toBeNaN();
+      resolveDoseMg(
+        { takenAt, doseTaken },
+        doseHistory(history, "UTC", null),
+        1,
+      );
+    // Before the first step the medication's own dose stands in: a dose left
+    // out of the sum would count as not injected.
+    expect(doseAt("2025-12-15T00:00:00Z")).toBe(1);
     expect(doseAt("2026-02-15T00:00:00Z")).toBe(2.5);
     // On the 5-mg boundary day.
     expect(doseAt("2026-03-01T00:00:00Z")).toBe(5);
@@ -362,11 +367,11 @@ describe("parseDoseMg / resolveDoseMg helpers", () => {
     expect(doseAt("2026-05-10T00:00:00Z", "1 pen")).toBe(7.5);
   });
 
-  it("takes the medication's dose only without any history", () => {
+  it("takes the medication's dose without any history", () => {
     expect(
       resolveDoseMg(
         { takenAt: "2026-05-10T00:00:00Z" },
-        doseHistory([], "UTC"),
+        doseHistory([], "UTC", null),
         42,
       ),
     ).toBe(42);

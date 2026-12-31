@@ -47,6 +47,7 @@ export async function readTakenIntakeEvents(
       medication: {
         select: {
           name: true,
+          dose: true,
           schedules: {
             select: { dose: true, unitsPerDose: true },
             orderBy: MEDICATION_SCHEDULE_ORDER,
@@ -65,7 +66,7 @@ export async function readTakenIntakeEvents(
       medicationId,
       plansDiffer(medication.schedules)
         ? null
-        : doseHistory(medication.doseChanges, timeZone),
+        : doseHistory(medication.doseChanges, timeZone, medication.dose),
     ]),
   );
   const amountOn = (intake: (typeof rows)[number]) => {

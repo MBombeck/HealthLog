@@ -220,7 +220,7 @@ export function DrugLevelChart({ medication, asOf }: DrugLevelChartProps) {
   const timeZone = useDisplayTimezone();
   const doses = useMemo<DoseEvent[]>(() => {
     if (!drugId || !intakeEnvelope?.events) return [];
-    const history = doseHistory(details?.doseChanges ?? [], timeZone);
+    const history = doseHistory(details?.doseChanges ?? [], timeZone, null);
     const fallbackMg = parseDoseMg(medication.dose);
     return intakeEnvelope.events
       .filter((ev) => !ev.skipped && ev.takenAt)
@@ -524,9 +524,12 @@ export { parseDoseMg };
 
 /**
  * The amount of one dose in mg: what was written with it, else the step of the
- * dose history that applied that day. `ownMg`, the medication's own dose, only
- * stands in without any history. NaN before the first step: today's dose would
- * draw an earlier level that never was, so the curve leaves that dose out.
+ * dose history that applied that day, else the medication's own dose.
+ *
+ * Falling back to today's dose is right here and nowhere else. The curve is a
+ * sum over all injections, so a dose left out as unknown would count as not
+ * injected and draw the level far too low, or no curve at all for a person who
+ * recorded only a later step. The apps draw it the same way.
  *
  * Exported for the unit test.
  */
@@ -538,8 +541,6 @@ export function resolveDoseMg(
   // "1 pen" is an amount too, but not one in mg.
   const written = intake.doseTaken ?? "";
   if (/\d\s*mg\b/i.test(written)) return parseDoseMg(written);
-  if (history.isEmpty) return ownMg;
-  return intake.takenAt
-    ? (history.at(new Date(intake.takenAt))?.doseValue ?? NaN)
-    : NaN;
+  const step = intake.takenAt ? history.at(new Date(intake.takenAt)) : null;
+  return step?.doseValue ?? ownMg;
 }

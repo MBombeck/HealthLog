@@ -135,10 +135,27 @@ describe("the amount of a past dose in the report", () => {
       step("2026-01-05T08:00:00Z", 5),
       step("2026-01-10T19:00:00Z", 7.5),
     ] as MedicationRowForReport["doseChanges"];
-    const amount = (day: string) => report(taken(day), { doseChanges }).dose;
+    const amount = (day: string) =>
+      report(taken(day), { doseChanges, dose: "7.5 mg" }).dose;
     expect(amount("2026-01-04")).toBeNull();
     expect(amount("2026-01-09")).toEqual({ value: 5, unit: "mg" });
     expect(amount("2026-01-10")).toEqual({ value: 7.5, unit: "mg" });
+  });
+
+  it("is unknown from the last step on when the medication's dose moved", () => {
+    const over = {
+      doseChanges: [
+        step("2026-01-05T08:00:00Z", 5),
+        step("2026-01-10T08:00:00Z", 7.5),
+      ] as MedicationRowForReport["doseChanges"],
+      dose: "10 mg",
+    };
+    const dose = (more: Partial<MedicationRowForReport> = {}) =>
+      report(taken("2026-01-20"), { ...over, ...more }).dose;
+    expect(dose()).toBeNull();
+    expect(report(taken("2026-01-09"), over).dose).toMatchObject({ value: 5 });
+    // A step after the report's period explains the other amount.
+    expect(dose({ _count: { doseChanges: 1 } })).toMatchObject({ value: 7.5 });
   });
 
   it("is left out where the plans take different amounts", () => {
@@ -147,6 +164,7 @@ describe("the amount of a past dose in the report", () => {
       doseChanges: [
         step("2026-01-05T08:00:00Z", 5),
       ] as MedicationRowForReport["doseChanges"],
+      dose: "5 mg",
       schedules: [plan!, { ...plan!, dose: "1 tablet" }],
     };
     expect(report(taken("2026-01-09"), over).dose).toBeNull();

@@ -44,6 +44,7 @@ import {
   daysBetweenDateKeys,
   userDayKey,
 } from "@/lib/tz/format";
+import { statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { doseHistory as doseHistoryOf } from "@/lib/medications/dose-on-day";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 
@@ -308,7 +309,9 @@ export async function buildGlp1SnapshotBlock(
     const displaySafe = sanitizeForPrompt(display, 80);
     const genericSafe = sanitizeForPrompt(generic, 80);
     // The step in effect today; one planned ahead is not the current dose.
-    const latestChange = doseHistoryOf(med.doseChanges, tz).at(now);
+    const latestChange = doseHistoryOf(med.doseChanges, tz, med.dose, now).at(
+      now,
+    );
 
     // A dose change is an entry like any other: one made before the limit
     // is left out with its note. The dose in force stays as `currentDose`.
@@ -320,7 +323,7 @@ export async function buildGlp1SnapshotBlock(
       return {
         value: dc.doseValue,
         unit: sanitizeForPrompt(dc.doseUnit, 20),
-        effectiveFrom: userDayKey(dc.effectiveFrom, tz),
+        effectiveFrom: statedOrInstantDayKey(dc.effectiveFrom, tz),
         note:
           decryptedNote === null ? null : sanitizeForPrompt(decryptedNote, 200),
       };
@@ -330,7 +333,7 @@ export async function buildGlp1SnapshotBlock(
       ? {
           value: latestChange.doseValue,
           unit: sanitizeForPrompt(latestChange.doseUnit, 20),
-          since: userDayKey(latestChange.effectiveFrom, tz),
+          since: statedOrInstantDayKey(latestChange.effectiveFrom, tz),
           weeksOnDose: weeksBetween(latestChange.effectiveFrom, now),
         }
       : null;

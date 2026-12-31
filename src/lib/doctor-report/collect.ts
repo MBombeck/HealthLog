@@ -227,9 +227,8 @@ export async function collectDoctorReportData(
   );
   // Inside the raw window, one count per type decides each type on its own:
   // a watch's minute-by-minute heart rate folds while a few blood-oxygen
-  // readings a night beside it stay raw. Each count stops one past the cap,
-  // which is all the decision needs; a full count read every reading of the
-  // dense stream it was deciding to fold.
+  // readings a night beside it stay raw. Each count stops one past the cap: a
+  // full one read every reading of the dense stream it was deciding to fold.
   const denseStatCounts =
     aggregateDenseTypes || includedDenseStatTypes.length === 0
       ? null
@@ -492,6 +491,7 @@ export async function collectDoctorReportData(
         weightSeries: byType.WEIGHT ?? [],
         moodTagRows: gate.admits("MEDICATION_SIDE_EFFECTS") ? moodEntries : [],
         stopped: stoppedMedications(medications, reportWindow),
+        window: reportWindow,
       })
     : null;
 

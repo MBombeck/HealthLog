@@ -161,7 +161,18 @@ describe("a past day after a dose change", () => {
     expect(await day("2026-01-05")).toEqual({
       running: ["10 mg"],
       intakes: [null],
-      start: ["10 mg"],
+      start: [null],
+    });
+  });
+
+  it("shows no dose from the last step on when the medication's moved without one", async () => {
+    const med = await injection(STEPS.slice(0, 2));
+    await take(med, "2026-01-12T07:00:00.000Z");
+    await take(med, "2026-06-08T07:00:00.000Z");
+    expect((await day("2026-01-12")).intakes).toEqual(["2.5 mg"]);
+    expect(await day("2026-06-08")).toMatchObject({
+      running: [null],
+      intakes: [null],
     });
   });
 
@@ -182,7 +193,11 @@ describe("the doctor report of an earlier period", () => {
     collectDoctorReportData(
       USER_ID,
       february,
-      selectionFromLeaves(["MEDICATION_LIST", "MEDICATION_ADMINISTRATIONS"]),
+      selectionFromLeaves([
+        "MEDICATION_LIST",
+        "MEDICATION_ADMINISTRATIONS",
+        "GLP1_THERAPY",
+      ]),
     );
 
   it("lists the dose at the period's end, and each dose with its own", async () => {
@@ -196,6 +211,31 @@ describe("the doctor report of an earlier period", () => {
     ]);
   });
 
+  it("lists the step of the last day and its doses alike, or neither", async () => {
+    // 10 mg on the medication, 5 mg the last step: raised in the editor.
+    const med = await injection(STEPS.slice(0, 2));
+    await take(med, "2026-02-09T07:00:00.000Z");
+    const outdated = await read();
+    expect(outdated.medications.map((m) => m.dose)).toEqual([null]);
+    expect(outdated.medicationAdministrations?.map((a) => a.dose)).toEqual([
+      null,
+    ]);
+    expect(outdated.glp1?.medications.map((m) => m.currentDose)).toEqual([
+      null,
+    ]);
+
+    await db.medication.update({ where: { id: med }, data: { dose: "5 mg" } });
+    const agreed = await read();
+    const five = { value: 5, unit: "mg" };
+    expect(agreed.medications.map((m) => m.dose)).toEqual(["5 mg"]);
+    expect(agreed.medicationAdministrations?.map((a) => a.dose)).toEqual([
+      five,
+    ]);
+    expect(agreed.glp1?.medications.map((m) => m.currentDose)).toMatchObject([
+      five,
+    ]);
+  });
+
   it("lists none when every step on record is later", async () => {
     await injection([["2026-03-02T08:00:00.000Z", 10]]);
     expect((await read()).medications.map((m) => m.dose)).toEqual([null]);
@@ -205,4 +245,31 @@ describe("the doctor report of an earlier period", () => {
     await injection([["2026-01-05T08:00:00.000Z", 10]]);
     expect((await read()).medications.map((m) => m.dose)).toEqual(["10 mg"]);
   });
+});
+
+it("marks a dose step on its stated date in the seizure report", async () => {
+  // Noon UTC stands for 2 February; Auckland's clock already reads the 3rd.
+  await injection([["2026-02-02T12:00:00.000Z", 10]]);
+  await db.seizureEvent.create({
+    data: {
+      userId: USER_ID,
+      onsetAt: new Date("2026-02-01T20:00:00.000Z"),
+    },
+  });
+  const { loadSeizureReport } = await import("@/lib/seizures/report");
+  const changesOf = async (start: string, end: string) =>
+    (
+      await loadSeizureReport(
+        USER_ID,
+        new Date(start),
+        new Date(end),
+        "Pacific/Auckland",
+      )
+    )?.markers
+      .filter((m) => m.kind === "change")
+      .map((m) => m.date);
+  // From 1 February to the end of the 2nd, Auckland time.
+  expect(
+    await changesOf("2026-01-31T11:00:00.000Z", "2026-02-02T10:59:59.000Z"),
+  ).toEqual(["2026-02-02"]);
 });

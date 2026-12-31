@@ -164,7 +164,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         medicationId: true,
         startsOn: true,
         endsOn: true,
-        medication: { select: { name: true } },
+        medication: { select: { name: true, dose: true } },
       },
     }),
     prisma.medicationPauseEra.findMany({
@@ -204,10 +204,8 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
 
   const out: SectionPart = { running: [], events: [] };
   const steps = Map.groupBy(doseChanges, (d) => d.medicationId);
-  const doseThatDay = (medicationId: string, own?: string) =>
-    namedDose(
-      doseHistory(steps.get(medicationId) ?? [], frame.tz).textOn(day, own),
-    );
+  const dosesOf = (medicationId: string, own: string) =>
+    doseHistory(steps.get(medicationId) ?? [], frame.tz, own);
   // One running entry per medication. The medication, its course and its
   // pause are three rows in three tables, and listed one by one they read
   // as three medications ("Mounjaro 7.5 mg" above "Mounjaro"). The entry is
@@ -248,7 +246,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: med.id,
         title: med.name,
-        sub: doseThatDay(med.id, med.dose),
+        sub: namedDose(dosesOf(med.id, med.dose).textOn(day)),
         since,
         until,
         href,
@@ -262,7 +260,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: doseThatDay(med.id, med.dose),
+          meta: namedDose(dosesOf(med.id, med.dose).recordedOn(day)),
           href,
         }),
       );
@@ -275,7 +273,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
           section: "medications",
           id: med.id,
           title: med.name,
-          meta: doseThatDay(med.id, med.dose),
+          meta: namedDose(dosesOf(med.id, med.dose).recordedOn(day)),
           href,
         }),
       );
@@ -292,7 +290,9 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
         section: "medications",
         id: course.id,
         title: course.medication.name,
-        sub: doseThatDay(course.medicationId),
+        sub: namedDose(
+          dosesOf(course.medicationId, course.medication.dose).recordedOn(day),
+        ),
         since,
         until,
         href,

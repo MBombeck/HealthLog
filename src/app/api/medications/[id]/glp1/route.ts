@@ -79,7 +79,7 @@ export const GET = apiHandler(
     const medication = await prisma.medication.findUnique({
       where: { id },
       include: {
-        doseChanges: { orderBy: { effectiveFrom: "asc" } },
+        doseChanges: { orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }] },
         // v1.16.10 — the inventory block reads the per-item entities
         // (the same rows the Bestand tab and the intake consumption
         // hook move). The legacy MedicationInventoryEvent running-sum

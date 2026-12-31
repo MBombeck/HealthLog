@@ -163,7 +163,7 @@ export function DoseStrengthCurve({
   // ahead is not the current dose.
   const timeZone = useDisplayTimezone();
   const latest = useMemo(
-    () => doseHistory(doseChanges, timeZone).at(now),
+    () => doseHistory(doseChanges, timeZone, null).at(now),
     [doseChanges, now, timeZone],
   );
 

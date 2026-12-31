@@ -12,6 +12,10 @@
  *   - A day before the first step: unknown. The history began later than the
  *     medication, and no dose is better than a wrong one.
  *   - A step dated ahead counts from its day, not before.
+ *   - Editing the medication's dose writes no step. Where it names another
+ *     amount than the last step that has begun, the dose changed at some
+ *     point since and nobody wrote down when: from that step on the dose is
+ *     unknown. The steps before it stand.
  *   - Without a step that has begun, nothing on record says the dose ever was
  *     another. A medication is then named with its own (`textOn`); a single
  *     dose is not.
@@ -32,14 +36,17 @@ export interface DoseStep {
 }
 
 export interface DoseHistory<T extends DoseStep> {
-  /** No step has begun yet, so the record knows of no change. */
-  isEmpty: boolean;
   /** The step in effect on a calendar day (`YYYY-MM-DD`), else null. */
   on(day: string): T | null;
   /** The step in effect on the local day of an instant, else null. */
   at(instant: Date): T | null;
-  /** The dose text of a day; `own` only where {@link isEmpty}. */
-  textOn(day: string, own?: string | null): string | null;
+  /** The dose text the history has for a day, else null. */
+  recordedOn(day: string): string | null;
+  /**
+   * The dose to name the medication with on a day: the recorded one, else the
+   * medication's own today and where no step has begun.
+   */
+  textOn(day: string): string | null;
 }
 
 /** "7.5 mg", the way the stored dose texts are written. */
@@ -47,9 +54,38 @@ export function doseStepText(step: DoseStep): string {
   return `${step.doseValue} ${step.doseUnit}`;
 }
 
+/** Grams, milligrams and micrograms in milligrams. */
+const IN_MG: Record<string, number> = {
+  g: 1000,
+  mg: 1,
+  mcg: 0.001,
+  ug: 0.001,
+  "\u00b5g": 0.001,
+  "\u03bcg": 0.001,
+};
+
+/**
+ * Whether the medication's own dose names another amount than the step. Only
+ * amounts of one kind compare: "1 pen" beside a step of 5 mg says nothing.
+ */
+function disagrees(step: DoseStep, own: string | null): boolean {
+  const read = /^\s*(\d+(?:[.,]\d+)?)\s*(\D.*?)\s*$/.exec(own ?? "");
+  if (!read) return false;
+  const amount = (value: number, unit: string) => {
+    const key = unit.trim().toLowerCase();
+    const mg = IN_MG[key];
+    return mg ? { value: value * mg, unit: "mg" } : { value, unit: key };
+  };
+  const a = amount(Number(read[1]!.replace(",", ".")), read[2]!);
+  const b = amount(step.doseValue, step.doseUnit);
+  return a.unit === b.unit && Math.abs(a.value - b.value) > 1e-6 * b.value;
+}
+
+/** `ownDose` is `Medication.dose`; null where the caller must not ask it. */
 export function doseHistory<T extends DoseStep>(
   steps: readonly T[],
   timeZone: string,
+  ownDose: string | null,
   now: Date = new Date(),
 ): DoseHistory<T> {
   const dated = steps
@@ -60,17 +96,25 @@ export function doseHistory<T extends DoseStep>(
       (a, b) =>
         a.day.localeCompare(b.day) || a.from.getTime() - b.from.getTime(),
     );
-  const on = (day: string) => dated.findLast((s) => s.day <= day)?.step ?? null;
-  const isEmpty = on(userDayKey(now, timeZone)) === null;
+  const today = userDayKey(now, timeZone);
+  const lastOn = (day: string) =>
+    dated.findLast((s) => s.day <= day)?.step ?? null;
+  const latest = lastOn(today);
+  const outdated = latest !== null && disagrees(latest, ownDose);
+  const on = (day: string) => {
+    const step = lastOn(day);
+    return outdated && step === latest ? null : step;
+  };
+  const recordedOn = (day: string) => {
+    const step = on(day);
+    return step && doseStepText(step);
+  };
   return {
-    isEmpty,
     on,
     at: (instant) => on(userDayKey(instant, timeZone)),
-    textOn(day, own = null) {
-      const step = on(day);
-      if (step) return doseStepText(step);
-      return isEmpty ? own : null;
-    },
+    recordedOn,
+    textOn: (day) =>
+      recordedOn(day) ?? (latest === null || day >= today ? ownDose : null),
   };
 }
 
@@ -86,7 +130,7 @@ export function plansDiffer(
   }[],
 ): boolean {
   const amounts = schedules.map(
-    (s) => `${s.dose || ""}|${s.unitsPerDose ? Number(s.unitsPerDose) : ""}`,
+    (s) => `${s.dose || ""}|${Number(s.unitsPerDose) || 1}`,
   );
   return new Set(amounts).size > 1;
 }

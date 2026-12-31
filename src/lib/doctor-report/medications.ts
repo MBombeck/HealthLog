@@ -18,6 +18,7 @@ import type {
 } from "@/lib/doctor-report-types";
 import { resolveMaxMedicationAdministrations } from "@/lib/doctor-report-helpers";
 import { doseHistory, plansDiffer } from "@/lib/medications/dose-on-day";
+import { dateOnlyKey } from "@/lib/tz/date-only";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
 import type { stoppedMedications } from "./collect-medications";
@@ -29,6 +30,7 @@ export interface MedicationRowForReport {
   dose: string | null;
   treatmentClass: string | null;
   schedules: Parameters<typeof plansDiffer>[0];
+  /** The steps up to the report's last day. */
   doseChanges: Array<{
     effectiveFrom: Date;
     doseValue: number;
@@ -36,7 +38,23 @@ export interface MedicationRowForReport {
     note: string | null;
     noteEncrypted: Uint8Array | null;
   }>;
+  /** Steps that began after the report's last day. */
+  _count?: { doseChanges: number };
   intakeEvents: Array<{ takenAt: Date | null; injectionSite: string | null }>;
+}
+
+/**
+ * The doses of one medication for the report: the list, the ledger and the
+ * GLP-1 block all ask here, so they cannot name two for one day. With a later
+ * step on record the medication's own dose says nothing about the last one in
+ * the report's period.
+ */
+export function reportDoseHistory(
+  m: Pick<MedicationRowForReport, "dose" | "doseChanges" | "_count">,
+  timeZone: string,
+) {
+  const own = m._count?.doseChanges ? null : m.dose;
+  return doseHistory(m.doseChanges, timeZone, own);
 }
 
 /** The intake columns the administration ledger reads. */
@@ -98,7 +116,7 @@ export function buildAdministrationLedger(
   const histories = new Map(
     medications
       .filter((m) => !plansDiffer(m.schedules))
-      .map((m) => [m.id, doseHistory(m.doseChanges, timeZone)]),
+      .map((m) => [m.id, reportDoseHistory(m, timeZone)]),
   );
   const doseOf = (medicationId: string, takenAt: Date) => {
     const step = histories.get(medicationId)?.at(takenAt);
@@ -161,6 +179,7 @@ export function buildAdministrationLedger(
  */
 export function buildGlp1Block(params: {
   medications: readonly MedicationRowForReport[];
+  window: { lastDay: Date; timeZone: string };
   compliance: Record<string, DoctorReportCompliance>;
   weightSeries: ReadonlyArray<{ value: number; measuredAt: string }>;
   moodTagRows: ReadonlyArray<{ tags: string | null }>;
@@ -200,7 +219,9 @@ export function buildGlp1Block(params: {
 
   return {
     medications: glp1Meds.map((m) => {
-      const latest = m.doseChanges[m.doseChanges.length - 1] ?? null;
+      const latest = reportDoseHistory(m, params.window.timeZone).on(
+        dateOnlyKey(params.window.lastDay),
+      );
       const lastIntake = m.intakeEvents[0] ?? null;
       const comp = params.compliance[m.id] ?? {
         taken: 0,
