@@ -481,6 +481,26 @@ describe("a weekly dose counted from the last one", () => {
     const open = () => openToday(world);
     const sixOClock = at("06:00").toISOString();
     expect(await open()).toEqual([sixOClock, nineOClock]);
+    // The history offers it to the take, also at once.
+    const { GET } =
+      await import("@/app/api/medications/[id]/dose-history/route");
+    for (const now of [at("22:05", 21), at("09:20")]) {
+      vi.setSystemTime(now);
+      const { rows } = (await world.call(
+        GET,
+        "GET",
+        "/api/medications/{id}/dose-history",
+      )) as unknown as {
+        rows: { intake: { id: string } | null; nearestSlot?: unknown }[];
+      };
+      expect(rows.find((r) => r.intake?.id === stored.id)?.nearestSlot).toEqual(
+        {
+          at: nineOClock,
+          timeOfDay: "09:00",
+          filled: false,
+        },
+      );
+    }
     await world.call(
       (await eventRoute()).PUT,
       "PUT",

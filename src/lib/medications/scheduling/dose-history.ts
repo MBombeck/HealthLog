@@ -516,6 +516,28 @@ function adHocRow(
 }
 
 /**
+ * Offers the open dose of a plan counted from the last one for an extra take
+ * in its window. It stands on no row, so an early injection recorded without
+ * its dose could not be given to it in the history.
+ */
+export function offerOpenDoses(
+  rows: readonly DoseHistoryRow[],
+  open: readonly SlotBand[],
+): DoseHistoryRow[] {
+  return rows.map((row) => {
+    const takenAt = row.kind === "ad_hoc" ? row.intake?.takenAt : null;
+    if (!takenAt || row.nearestSlot?.filled === false) return row;
+    const off = (band: SlotBand) => Math.abs(+band.at - +takenAt);
+    const [band] = open
+      .filter((b) => takenAt >= b.onTimeStart && takenAt <= b.overdueEnd)
+      .sort((a, b) => off(a) - off(b));
+    if (!band) return row;
+    const { at, timeOfDay } = band;
+    return { ...row, nearestSlot: { at, timeOfDay, filled: false } };
+  });
+}
+
+/**
  * v1.15.20 — the slot an ad-hoc take most plausibly belongs to.
  *
  * Preference order:

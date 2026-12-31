@@ -23,6 +23,7 @@ import {
 } from "@/lib/medications/scheduling/expected-ledger";
 import {
   nearestAnchorBand,
+  offerOpenDoses,
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
@@ -572,7 +573,10 @@ function composeDoseLedger(input: {
   const openRollingBands = openRollingDoses(ledger, mapped);
 
   return {
-    rows: ledger.rows,
+    // Beside another plan an early take can be an extra dose.
+    rows: ledger.rollingPlans
+      ? offerOpenDoses(ledger.rows, openRollingDoses(ledger, mapped, DAY_MS))
+      : ledger.rows,
     bands: ledger.bands,
     openRollingBands,
     family: ledger.family,

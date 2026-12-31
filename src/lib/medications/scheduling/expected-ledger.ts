@@ -88,7 +88,7 @@ export interface ExpectedLedger {
   /** The plans with takes of their own, beside another plan. */
   rollingPlans?: RollingPlans;
   /** The open dose of a rolling cadence, while it is on no row. */
-  openRollingBands: () => SlotBand[];
+  openRollingBands: (aheadMs?: number) => SlotBand[];
 }
 
 /**
@@ -256,7 +256,7 @@ export function buildExpectedLedger(
     bands,
     family: groups[0]?.family ?? "none",
     rollingPlans,
-    openRollingBands: () =>
+    openRollingBands: (aheadMs = 0) =>
       expectedBands(
         buildBandsForSchedules({
           medication,
@@ -276,7 +276,10 @@ export function buildExpectedLedger(
           userTz: plan.timeZone,
           // Beside another plan the list has a later dose to name, so an open
           // one older than the range is looked for here.
-          range: { from: rollingPlans ? new Date(0) : from, to },
+          range: {
+            from: rollingPlans ? new Date(0) : from,
+            to: new Date(to.getTime() + aheadMs),
+          },
           now,
           // With no intake instants the minter answers the one occurrence
           // that follows the last take.
@@ -300,6 +303,8 @@ export function openRollingDoses(
     HistoryIntake,
     "scheduledFor" | "skipped" | "autoMissed"
   >[],
+  /** How far past the ledger's end a dose still to come is looked for. */
+  aheadMs = 0,
 ): SlotBand[] {
   const answeredAt = intakes
     .filter((i) => i.skipped || i.autoMissed)
@@ -314,10 +319,8 @@ export function openRollingDoses(
         ),
       )
     : ledger.bands;
-  return onceAcrossPlans(
-    ledger.openRollingBands(),
-    new Set(ledger.openRollingBands().map((b) => b.scheduleId)),
-  ).filter(
+  const open = ledger.openRollingBands(aheadMs);
+  return onceAcrossPlans(open, new Set(open.map((b) => b.scheduleId))).filter(
     (b) =>
       nearestAnchorBand(b.at, held) === null &&
       !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
