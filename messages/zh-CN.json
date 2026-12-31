@@ -5002,6 +5002,7 @@
       "sectionTitle": "设备健康提醒",
       "loadError": "无法加载你的设备提醒。",
       "disclaimer": "这些是你设备自身的提醒，不是 HealthLog 的评估；如果其中一条让你担心，请咨询医生。",
+      "dismiss": "隐藏，直到下一条提醒",
       "event": {
         "irregularRhythm": "节律不齐提醒",
         "highHeartRate": "高心率提醒",

@@ -5002,6 +5002,7 @@
       "sectionTitle": "Gezondheidsmeldingen van je apparaat",
       "loadError": "Je apparaatmeldingen kunnen niet worden geladen.",
       "disclaimer": "Dit zijn meldingen van je eigen apparaat, geen beoordeling door HealthLog; maak je je zorgen over een melding, praat dan met je arts.",
+      "dismiss": "Verbergen tot de volgende melding",
       "event": {
         "irregularRhythm": "Melding onregelmatig ritme",
         "highHeartRate": "Melding hoge hartslag",

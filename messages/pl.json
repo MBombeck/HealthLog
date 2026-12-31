@@ -5002,6 +5002,7 @@
       "sectionTitle": "Powiadomienia zdrowotne urządzenia",
       "loadError": "Nie udało się wczytać powiadomień urządzenia.",
       "disclaimer": "To alerty Twojego urządzenia, a nie ocena HealthLog; jeśli któryś Cię niepokoi, porozmawiaj z lekarzem.",
+      "dismiss": "Ukryj do następnego powiadomienia",
       "event": {
         "irregularRhythm": "Powiadomienie o nieregularnym rytmie",
         "highHeartRate": "Powiadomienie o wysokim tętnie",

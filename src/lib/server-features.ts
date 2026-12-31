@@ -61,6 +61,7 @@ export const SERVER_FEATURES = [
   "integrations.overview",
   "medication.efficacy-result",
   "account.dismissed-hints",
+  "insights.rhythm-events-card",
   "daily.asks",
   "daily.asks-compact",
   "setup.resolved-state",
@@ -224,6 +225,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "push.device on /api/auth/me and in the POST /api/devices answer carries liveActivityStartToken (the server holds a push-to-start token the relay still takes) and liveActivityPushToken (it holds the legacy Live Activity push token of the direct path), booleans only, so the app re-sends a token only when the server lacks it.",
   "insights.chart-context":
     "GET /api/insights/context returns the marks a metric chart draws: medications[] (start, stop, doseChange, pause, resume with date, name, dose, estimated, href), illnesses[] (acute episodes, start, end, label, href) and cyclePhases[] (phase, start, end inclusive), read from the timeline lanes, each empty when its module is off or its section not shared; optional from/to cut the window.",
+  "insights.rhythm-events-card":
+    "GET /api/insights/rhythm-events carries card: eventIds, the notices of the last days (30) the caller has not put away, and putAwayId, the id to send as dismiss to PATCH /api/auth/me/dismissed-hints. Show a notice card for eventIds only; a notice that reaches the server later brings it back. events stays the whole history.",
   "account.dismissed-hints":
     "GET /api/auth/me carries dismissedHints, the ids of the one-time hints the account has closed (a family such as timeline-readiness, or family.member such as i18n-banner.fr); PATCH /api/auth/me/dismissed-hints with dismiss and/or restore changes it and answers the stored list. Restoring a family restores its members. Show a hint only while neither its id nor its family is listed.",
   "environment.homes":

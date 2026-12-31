@@ -5002,6 +5002,7 @@
       "sectionTitle": "Gesundheitshinweise des Geräts",
       "loadError": "Die Gerätehinweise konnten nicht geladen werden.",
       "disclaimer": "Das sind die eigenen Hinweise deines Geräts, keine Einschätzung von HealthLog; wenn dich einer beunruhigt, sprich mit deiner Ärztin oder deinem Arzt.",
+      "dismiss": "Bis zum nächsten Hinweis ausblenden",
       "event": {
         "irregularRhythm": "Hinweis auf unregelmäßigen Rhythmus",
         "highHeartRate": "Hinweis auf hohe Herzfrequenz",

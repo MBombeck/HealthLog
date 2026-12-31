@@ -5002,6 +5002,7 @@
       "sectionTitle": "Device health notifications",
       "loadError": "Could not load your device notifications.",
       "disclaimer": "These are your device's own alerts, not an assessment by HealthLog; if one concerns you, talk to your doctor.",
+      "dismiss": "Hide until the next notification",
       "event": {
         "irregularRhythm": "Irregular rhythm notification",
         "highHeartRate": "High heart rate notification",

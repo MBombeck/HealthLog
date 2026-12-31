@@ -5002,6 +5002,7 @@
       "sectionTitle": "Notificaciones de salud del dispositivo",
       "loadError": "No se pudieron cargar las notificaciones de tu dispositivo.",
       "disclaimer": "Son alertas de tu propio dispositivo, no una evaluación de HealthLog; si alguna te preocupa, habla con tu médico.",
+      "dismiss": "Ocultar hasta la próxima notificación",
       "event": {
         "irregularRhythm": "Notificación de ritmo irregular",
         "highHeartRate": "Notificación de frecuencia cardíaca alta",

@@ -5002,6 +5002,7 @@
       "sectionTitle": "기기 건강 알림",
       "loadError": "기기 알림을 불러오지 못했어요.",
       "disclaimer": "기기가 자체적으로 낸 알림이며 HealthLog의 평가가 아니에요. 걱정되는 알림이 있으면 의사와 상담하세요.",
+      "dismiss": "다음 알림이 올 때까지 숨기기",
       "event": {
         "irregularRhythm": "불규칙한 리듬 알림",
         "highHeartRate": "높은 심박수 알림",
