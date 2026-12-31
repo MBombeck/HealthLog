@@ -800,7 +800,8 @@ describe("IntakeFormFields naming the day of a dose", () => {
       takenAt: "2026-06-01T08:30:00.000Z",
       initialSlotAt: "2026-06-01T08:00:00.000Z",
     };
-    for (const ledger of [{ rows: [SLOT_0900] }, "error"] as const) {
+    const ledgers: Ledger[] = [{ rows: [SLOT_0900] }, "error"];
+    for (const ledger of ledgers) {
       expect(writeOf(render(props, ledger))).toEqual({
         scheduledFor: props.initialSlotAt,
       });
