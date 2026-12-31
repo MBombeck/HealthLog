@@ -76,13 +76,7 @@ export function CustomMetricValuesList({
   // again short of navigating away and back. QueryErrorCard carries the same
   // message with a retry, matching the sibling custom-metric list.
   if (isError) {
-    return (
-      <QueryErrorCard
-        error={error}
-        description={t("customMetrics.loadError")}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
   }
 
   if (isLoading) {

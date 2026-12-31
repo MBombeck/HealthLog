@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ListHeading } from "@/components/ui/list-row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MedicationComplianceSkeleton } from "@/components/medications/card-parts/medication-compliance-bars";
 import { MedicationCard } from "@/components/medications/medication-card";
 import { DoseWords } from "@/components/medications/dose-words";
 import { Glp1MedicationCard } from "@/components/medications/glp1-medication-card";
@@ -15,34 +16,26 @@ import type { MedicationGroupBy } from "@/lib/medication-list-layout";
 import { cn } from "@/lib/utils";
 
 /**
- * Loading placeholder for one medication card. Renders the
- * real Card/CardContent shell (so padding, radius and gap match the
- * loaded card exactly) with the shared Skeleton primitive standing in
- * for each populated slot.
+ * Loading placeholder for one medication card: the card's own shell and line
+ * heights, so the list does not move when the medications arrive.
  */
 export function MedicationCardSkeleton() {
   return (
-    <Card className="h-full" aria-hidden="true">
+    <Card className="h-full gap-3 md:gap-3" aria-hidden="true">
       <div className="flex items-start justify-between gap-2 px-4 md:px-6">
-        <div className="space-y-2">
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="h-3.5 w-20" />
+        <div className="space-y-1">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-5 w-20" />
         </div>
         <Skeleton className="size-8 rounded-md" />
       </div>
-      <CardContent className="flex flex-col space-y-3.5">
-        <Skeleton className="h-6 w-40 rounded-full" />
-        <div className="space-y-2">
-          <Skeleton className="h-3.5 w-48" />
-          <Skeleton className="h-3.5 w-36" />
-        </div>
-        <div className="space-y-2">
-          <Skeleton className="h-3.5 w-full" />
-          <Skeleton className="h-3.5 w-full" />
-        </div>
-        <div className="flex gap-2 pt-1">
-          <Skeleton className="h-9 flex-1" />
-          <Skeleton className="h-9 flex-1" />
+      <CardContent className="space-y-3.5">
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-full" />
+        <MedicationComplianceSkeleton />
+        <div className="flex gap-2">
+          <Skeleton className="desk:h-control h-11 flex-1" />
+          <Skeleton className="desk:h-control h-11 flex-1" />
         </div>
       </CardContent>
     </Card>

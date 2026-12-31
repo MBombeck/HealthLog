@@ -46,6 +46,8 @@ const fake = vi.hoisted(() => ({
   /** Answer the next heart-rate page with a 429 once this many have been served. */
   rateLimitAtPage: -1,
   onPage: null as (() => void) | null,
+  /** Runs once, before the next request is answered. */
+  meanwhile: null as (() => Promise<unknown>) | null,
   /** Collections answered with a 401 naming their scope. */
   denied: new Set<string>(),
   sends: [] as Array<{ queue: string; payload: unknown; options: unknown }>,
@@ -83,6 +85,9 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
       fake.requests.push(
         `${collection}|${p.get("start_date") ?? p.get("start_datetime")}|${p.get("end_date") ?? p.get("end_datetime")}|${token ?? ""}`,
       );
+      const act = fake.meanwhile;
+      fake.meanwhile = null;
+      await act?.();
       if (fake.denied.has(collection)) {
         return json(
           { detail: `Token is not authorized access ${collection} scope.` },
@@ -188,6 +193,7 @@ beforeEach(async () => {
   fake.rateLimitAtPage = -1;
   fake.sends = [];
   fake.denied = new Set();
+  fake.meanwhile = null;
   const { encrypt } = await import("@/lib/crypto");
   await prisma.user.create({
     data: {
@@ -430,6 +436,40 @@ describe("Oura history backfill", () => {
         where: { userId: "oura-legacy-only", source: "OURA", deletedAt: null },
       }),
     ).toBe(0);
+  });
+
+  it("leaves another account, connected while it ran, its own history to read", async () => {
+    const prisma = getPrismaClient();
+    const { encrypt } = await import("@/lib/crypto");
+    const { OuraAccountChanged, runOuraBackfillForUser } =
+      await import("@/lib/jobs/oura-backfill");
+    const { disconnectOAuth } =
+      await import("@/lib/integrations/oauth-kit/disconnect");
+    await prisma.user.update({
+      where: { id: USER },
+      data: { ouraUserId: "ring-1" },
+    });
+    const once = { now: () => NOW };
+    fake.meanwhile = async () => {
+      await disconnectOAuth("oura", USER);
+      await prisma.user.update({
+        where: { id: USER },
+        data: {
+          ouraAccessTokenEncrypted: encrypt("access-2"),
+          ouraRefreshTokenEncrypted: encrypt("refresh-2"),
+          ouraUserId: "ring-2",
+        },
+      });
+    };
+
+    await expect(
+      runOuraBackfillForUser(USER, () => false, 0, once),
+    ).rejects.toBeInstanceOf(OuraAccountChanged);
+    // Neither the next slice nor a delayed one: the new connect sent its own.
+    expect(fake.sends.filter((s) => /oura/.test(s.queue))).toEqual([]);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: USER } });
+    expect(user.ouraBackfillProgress).toBeNull();
+    expect(user.ouraBackfillCompletedAt).toBeNull();
   });
 
   it("finishes past a collection the grant refuses, and asks again after a reconnect", async () => {

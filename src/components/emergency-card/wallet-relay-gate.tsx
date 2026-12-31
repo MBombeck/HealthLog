@@ -90,12 +90,12 @@ export function WalletRelayGate({
         } else {
           toastWrittenOutcome(
             next.offered ? "partial" : "failed",
-            t(refusal ?? "admin.pushRelay.saveFailed"),
+            t(refusal ?? "common.saveFailed"),
           );
         }
       },
       onError: (failure) =>
-        showErrorToast(t("admin.pushRelay.saveFailed"), { cause: failure }),
+        showErrorToast(t("common.saveFailed"), { cause: failure }),
     });
   }
 

@@ -53,7 +53,7 @@ export interface RecommendationInput {
   /** Ids the person put away. */
   hidden: readonly string[];
   /** The name each one goes by in the account's language. */
-  nameOf: (id: RecommendationId) => string;
+  nameOf: (rule: RecommendationRule) => string;
   /** Null when the vaccination log is off or not open to the caller. */
   doses: ReadonlyMap<AntigenSlug, AntigenDoses> | null;
 }
@@ -143,7 +143,7 @@ function hasReminder(
 ): boolean {
   const seriesOpen =
     rule.antigens?.some((antigen) => doses?.has(antigen)) ?? false;
-  const name = nameOf(rule.id);
+  const name = nameOf(rule);
   return reminders.some((reminder) => {
     const stands =
       reminder.recommendationId === rule.id ||

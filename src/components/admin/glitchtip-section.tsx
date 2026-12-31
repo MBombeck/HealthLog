@@ -9,7 +9,6 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -151,9 +150,7 @@ export function GlitchtipSection() {
           deliveryState === "delivering" ? (
             <StatusChip tone="active" />
           ) : deliveryState === "unproven" ? (
-            <Badge className="border-warning/30 bg-warning/15 text-warning">
-              {t("admin.glitchtipUnproven")}
-            </Badge>
+            <StatusChip tone="attention" label={t("admin.glitchtipUnproven")} />
           ) : null
         }
       />

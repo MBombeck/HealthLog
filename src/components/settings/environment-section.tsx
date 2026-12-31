@@ -205,7 +205,7 @@ export function EnvironmentSection() {
       toast.success(t("settings.sections.environment.travelAdded"));
     },
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });
@@ -218,7 +218,7 @@ export function EnvironmentSection() {
       toast.success(t("settings.sections.environment.travelRemoved"));
     },
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });
@@ -230,7 +230,7 @@ export function EnvironmentSection() {
     // The switch itself shows the new state; no toast on success.
     onSuccess: () => invalidate(),
     onError: (failure) =>
-      showErrorToast(t("settings.sections.environment.airQuality.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       }),
   });
@@ -254,12 +254,11 @@ export function EnvironmentSection() {
 
   if (!enabled) {
     return (
-      <SettingsCard>
-        <SettingsCardHeader
-          icon={CloudSun}
-          title={t("settings.sections.environment.title")}
-        />
-        <p className="text-muted-foreground text-sm leading-relaxed">
+      <SettingsCard
+        as="section"
+        aria-label={t("settings.sections.environment.title")}
+      >
+        <p className="text-sm">
           {t("settings.sections.environment.disabledHint")}
         </p>
       </SettingsCard>

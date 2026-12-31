@@ -20,6 +20,7 @@ import { coachPrefsSchema as coachPrefsSchemaBase } from "@/lib/validations/coac
 import { createBatchWorkoutSchema as createBatchWorkoutSchemaBase } from "@/lib/validations/workout";
 import { isoDateTime } from "@/lib/validations/datetime";
 import { HERO_ITEM_KINDS_HEADER } from "@/lib/dashboard/widgets/held-kinds";
+import { DATE_FORMAT_PREFERENCES } from "@/lib/format-locale";
 import type { NewerNameFeature } from "@/lib/http/newer-names";
 
 /**
@@ -101,6 +102,20 @@ export const validationIssue = z
     description:
       "One rejected field in a multi-issue 422. Sanitised: no rejected VALUE is echoed back.",
   });
+
+/** `publishedDateFormat()` as a response carries it. */
+export const publishedDateFormatFields = {
+  dateFormat: z
+    .enum(["AUTO", "DMY", "MDY", "YMD"])
+    .describe(
+      "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year (MM/dd/yyyy), YMD ISO yyyy-MM-dd.",
+    ),
+  dateFormatExact: z
+    .enum(DATE_FORMAT_PREFERENCES)
+    .describe(
+      "Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.",
+    ),
+};
 
 export const errorEnvelope = z
   .object({

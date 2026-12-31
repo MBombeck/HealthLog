@@ -38,6 +38,7 @@ describe("Jetpack ExerciseSessionRecord.EXERCISE_TYPE_* (the sync)", () => {
       36: "hiit",
       37: "hiking",
       48: "mindAndBody", // PILATES
+      51: "climbing", // ROCK_CLIMBING
       53: "rowing",
       54: "rowing", // ROWING_MACHINE
       56: "running",
@@ -47,6 +48,7 @@ describe("Jetpack ExerciseSessionRecord.EXERCISE_TYPE_* (the sync)", () => {
       69: "stairClimber", // STAIR_CLIMBING_MACHINE
       70: "strength", // STRENGTH_TRAINING
       71: "mindAndBody", // STRETCHING
+      72: "surfing",
       73: "swimming", // SWIMMING_OPEN_WATER
       74: "swimming", // SWIMMING_POOL
       76: "tennis",
@@ -85,7 +87,7 @@ describe("platform ExerciseSessionType (the export database)", () => {
   it("resolves every platform code to its Jetpack twin's sport", () => {
     // The table the export import used, which was keyed on platform codes,
     // plus the sports it used to leave on "other" that every other source
-    // buckets (paddling, racket sports, climbing, snowshoeing, water polo).
+    // buckets (paddling, racket sports, climbing, snowshoeing, surfing, water polo).
     const exportTable: Record<number, string> = {
       1: "badminton",
       3: "basketball",
@@ -102,7 +104,7 @@ describe("platform ExerciseSessionType (the export database)", () => {
       25: "rowing", // PADDLING
       27: "mindAndBody",
       28: "tennis", // RACQUETBALL
-      29: "crossTraining", // ROCK_CLIMBING
+      29: "climbing", // ROCK_CLIMBING
       31: "rowing",
       33: "running",
       34: "running",
@@ -112,6 +114,7 @@ describe("platform ExerciseSessionType (the export database)", () => {
       44: "stairClimber",
       45: "strength",
       46: "mindAndBody",
+      47: "surfing", // SURFING
       48: "swimming",
       49: "swimming",
       50: "tennis", // TABLE_TENNIS

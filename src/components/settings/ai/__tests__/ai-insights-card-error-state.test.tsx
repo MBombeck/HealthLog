@@ -2,7 +2,7 @@
  * When the AI settings reads fail, the card must not render the provider form
  * as if it were configured a certain way — a swallowed error there is a lie
  * about the account's provider state. Every read is forced into its error
- * state; the card has to render a `query-error-card` with retry and must not
+ * state; the card has to render a `query-error-row` with retry and must not
  * paint the active-provider select.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -39,8 +39,8 @@ function render() {
 describe("<AiInsightsCard> — a settings-read failure is honest, not a default form", () => {
   it("renders the query-error card with retry and never the provider form", () => {
     const html = render();
-    expect(html).toContain('data-slot="query-error-card"');
-    expect(html).toContain('data-slot="query-error-retry"');
+    expect(html).toContain('data-slot="query-error-row"');
+    expect(html).toContain('data-slot="query-error-row-retry"');
     expect(html).not.toContain('data-testid="ai-active-provider-select"');
   });
 });

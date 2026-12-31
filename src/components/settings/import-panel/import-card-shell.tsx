@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { Loader2, type LucideIcon } from "lucide-react";
 
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -14,6 +14,7 @@ import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { useOpenOnAnchor } from "@/components/settings/use-open-on-anchor";
 
 /** What a source row shows on its right instead of "Choose". */
 export type SourceRowStatus = "running" | "failed" | null;
@@ -75,15 +76,6 @@ function useFileDrop(
       },
     },
   };
-}
-
-/** Open the sheet when the page is reached through the row's own anchor. */
-export function useOpenOnAnchor(anchor: string, open: () => void): void {
-  useEffect(() => {
-    if (window.location.hash === `#${anchor}`) open();
-    // Once, on arrival; a later hash change is the reader's own scrolling.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anchor]);
 }
 
 /**

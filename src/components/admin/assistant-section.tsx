@@ -1,22 +1,16 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
-import { toast } from "sonner";
-import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
-import {
-  aiInputDependentKeys,
-  invalidateKeys,
-  queryKeys,
-} from "@/lib/query-keys";
 import { SettingsToggle } from "./_shared";
-import { apiGet, apiPut } from "@/lib/api/api-fetch";
-import { localizedApiError } from "@/lib/api/localized-error";
+import {
+  useAssistantFlags,
+  useUpdateAssistantFlags,
+} from "@/lib/queries/use-assistant-flags";
 import {
   SettingsCardNote,
   SettingsCardWithNote,
@@ -51,73 +45,6 @@ import {
  *     surfaces a toast and reverts the in-flight toggle by
  *     re-invalidating the read query.
  */
-
-interface AssistantFlagsResponse {
-  raw: {
-    assistantEnabled: boolean;
-    assistantCoachEnabled: boolean;
-    assistantBriefingEnabled: boolean;
-    assistantInsightStatusEnabled: boolean;
-    assistantDocumentAiEnabled: boolean;
-  };
-  resolved: {
-    enabled: boolean;
-    coach: boolean;
-    briefing: boolean;
-    insightStatus: boolean;
-    documentAi: boolean;
-  };
-  /** v1.41 — the operator's reasoning controls; absent before v1.41. */
-  reasoning?: { enabled: boolean; maxEffort: ReasoningMaxEffort };
-}
-
-/** What the route accepts: any of the switches, and the reasoning pair. */
-type AssistantFlagsPatch = Partial<AssistantFlagsResponse["raw"]> & {
-  aiReasoningEnabled?: boolean;
-  aiReasoningMaxEffort?: ReasoningMaxEffort;
-};
-
-function useAssistantFlags() {
-  return useQuery({
-    queryKey: queryKeys.adminAssistantFlags(),
-    queryFn: async () => {
-      return apiGet<AssistantFlagsResponse>(
-        "/api/admin/settings/assistant-flags",
-      );
-    },
-  });
-}
-
-function useUpdateAssistantFlags() {
-  const client = useQueryClient();
-  const { t } = useTranslations();
-  return useMutation({
-    mutationFn: async (
-      patch: AssistantFlagsPatch,
-    ): Promise<AssistantFlagsResponse> => {
-      return apiPut<AssistantFlagsResponse>(
-        "/api/admin/settings/assistant-flags",
-        patch,
-      );
-    },
-    onSuccess: (data) => {
-      client.setQueryData(queryKeys.adminAssistantFlags(), data);
-      // Every record's resolved AI capabilities ride the account payload,
-      // which is the only thing the web reads them from; bust it so the
-      // operator sees the change within the session.
-      void invalidateKeys(client, aiInputDependentKeys);
-      toast.success(t("common.saved"));
-    },
-    onError: (err) => {
-      showErrorToast(localizedApiError(err, t, "admin.settingsSaveError"), {
-        cause: err,
-      });
-      client.invalidateQueries({
-        queryKey: queryKeys.adminAssistantFlags(),
-      });
-    },
-  });
-}
 
 export function AssistantSection() {
   const { t } = useTranslations();

@@ -22,6 +22,7 @@ import { syncMfaEnrollCookie } from "@/lib/auth/mfa-enrollment";
 import { isOidcOnly } from "@/lib/auth/oidc";
 import { readPendingLink } from "@/lib/auth/oidc-pending-link";
 import { refuseWhenCookieCannotStick } from "@/lib/auth/transport-refusal";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const POST = apiHandler(async (request: NextRequest) => {
   // OIDC_ONLY means password login must be a dead end, not just a hidden
@@ -45,7 +46,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const rl = await checkAuthSurfaceRateLimit(
     request,
     "auth:login",
-    process.env.DEMO_MODE === "true" ? 30 : 5,
+    isDemoMode() ? 30 : 5,
     15 * 60 * 1000,
   );
   const ip = rl.ip ?? "unknown";

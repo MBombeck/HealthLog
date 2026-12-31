@@ -29,6 +29,7 @@
  */
 import { shouldRunWeb } from "@/lib/process-type";
 import { DEMO_REFUSAL_BODY } from "@/lib/demo-refusal";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const PROXY_BYPASS_ROUTES: readonly string[] = [
   // Streamed archive uploads, up to 1.5 GB.
@@ -159,7 +160,7 @@ export function bypassRouteRefusal(method: string): Response | null {
   }
   const m = method.toUpperCase();
   const isMutation = m !== "GET" && m !== "HEAD" && m !== "OPTIONS";
-  if (process.env.DEMO_MODE === "true" && isMutation) {
+  if (isDemoMode() && isMutation) {
     return Response.json(DEMO_REFUSAL_BODY, { status: 403 });
   }
   return null;

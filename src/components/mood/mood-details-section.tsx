@@ -7,6 +7,7 @@ import { FieldGroup } from "@/components/ui/field-group";
 import { Label } from "@/components/ui/label";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useTranslations } from "@/lib/i18n/context";
 // One catalogue for the chip strip and for every server-side reader of what it
 // writes. Split apart, the write side gained a locale and the read side did
@@ -54,7 +55,7 @@ export function MoodDetailsSection({
         count, in all six languages. */}
         <div className="space-y-1.5 pt-1">
           <p className="text-muted-foreground text-xs">
-            {t("medications.sideEffectTagsHelp")}
+            {t("medications.sideEffects.section")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {GLP1_SIDE_EFFECT_TAGS.map(({ key, labelKey }) => {
@@ -64,9 +65,9 @@ export function MoodDetailsSection({
                 .map((p) => p.trim().toLowerCase());
               const isActive = tags.includes(label.toLowerCase());
               return (
-                <button
+                <OptionChip
                   key={key}
-                  type="button"
+                  selected={isActive}
                   onClick={() => {
                     if (isActive) {
                       const next = tagsInput
@@ -81,15 +82,9 @@ export function MoodDetailsSection({
                       onTagsInputChange(next);
                     }
                   }}
-                  className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-xs transition-colors ${
-                    isActive
-                      ? "border-primary bg-primary/15 text-primary"
-                      : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
-                  }`}
-                  aria-pressed={isActive}
                 >
                   {label}
-                </button>
+                </OptionChip>
               );
             })}
           </div>

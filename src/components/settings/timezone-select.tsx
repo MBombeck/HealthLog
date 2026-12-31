@@ -58,7 +58,7 @@ export function TimezoneSelect({
     },
     onSuccess: async (next) => {
       storeTimezone(next);
-      toastWrittenOutcome("success", t("settings.timezoneSaved"));
+      toastWrittenOutcome("success", t("common.saved"));
       // The server words units and days into the answers it caches, so every
       // read is stale. The choice stays on screen until the account is back.
       void invalidateAfterBulkWrite(queryClient);

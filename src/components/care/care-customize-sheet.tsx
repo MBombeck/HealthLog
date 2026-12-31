@@ -2,27 +2,24 @@
 
 import { useState } from "react";
 
+import { CheckupDisplayRows } from "@/components/care/checkup-display-rows";
 import { useContextLinks } from "@/components/layout/context-links";
 import { CheckupOrderEditor } from "@/components/measurement-reminders/vorsorge-settings";
 import { InlineAction } from "@/components/ui/inline-action";
 import { ListGroup, ListItem } from "@/components/ui/list-row";
 import {
   PageCustomizeGroup,
+  PageCustomizeRows,
   PageCustomizeSheet,
   type PageCustomizeLevel,
 } from "@/components/ui/page-customize";
-import { RowValue, RowValueSelect } from "@/components/ui/row-value";
+import { RowValue } from "@/components/ui/row-value";
 import {
   useCheckupRecommendations,
   useRecommendationChoices,
 } from "@/hooks/use-checkup-recommendations";
 import { recommendationName } from "@/lib/checkups/recommendation-text";
 import { useTranslations } from "@/lib/i18n/context";
-import { useModuleListPrefs } from "@/lib/module-list-prefs";
-import {
-  RECOMMENDATION_COUNTRY_CHOICES,
-  type RecommendationCountryChoice,
-} from "@/lib/settings/module-list-layout";
 
 type Level = "order" | "hidden" | null;
 
@@ -40,10 +37,9 @@ export function CareCustomizeSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t, locale } = useTranslations();
-  const { prefs, setView } = useModuleListPrefs("vorsorge");
+  const { t } = useTranslations();
   const { data } = useCheckupRecommendations(open);
-  const { setCountry, setHidden } = useRecommendationChoices();
+  const { setHidden } = useRecommendationChoices();
   const links = useContextLinks("/care");
   const [level, setLevel] = useState<Level>(null);
   const hidden = data?.hidden ?? [];
@@ -85,9 +81,6 @@ export function CareCustomizeSheet({
     };
   }
 
-  const countries = new Intl.DisplayNames([locale], { type: "region" });
-  const viewLabel = t("moduleList.viewHeading");
-  const countryLabel = t("checkups.recommendations.title");
   const row = (link: (typeof links)[number]) => (
     <ListItem
       key={link.surface}
@@ -107,49 +100,15 @@ export function CareCustomizeSheet({
       onBack={() => setLevel(null)}
     >
       <PageCustomizeGroup group="display">
-        <ListItem
-          title={viewLabel}
-          trailing={
-            <RowValueSelect
-              aria-label={viewLabel}
-              data-testid="care-view"
-              value={prefs.view}
-              onChange={(e) => setView(e.target.value as typeof prefs.view)}
-            >
-              <option value="cards">{t("moduleList.viewCards")}</option>
-              <option value="list">{t("moduleList.viewList")}</option>
-            </RowValueSelect>
-          }
-        />
+        <PageCustomizeRows>
+          <CheckupDisplayRows enabled={open} />
+        </PageCustomizeRows>
         <ListItem
           title={t("moduleList.reorder.heading")}
           data-slot="care-customize-order"
           onSelect={() => setLevel("order")}
           trailing={<RowValue chevron />}
         />
-        {data ? (
-          <ListItem
-            title={countryLabel}
-            trailing={
-              <RowValueSelect
-                aria-label={countryLabel}
-                data-testid="care-recommendation-country"
-                value={data.country}
-                onChange={(e) =>
-                  void setCountry(e.target.value as RecommendationCountryChoice)
-                }
-              >
-                {RECOMMENDATION_COUNTRY_CHOICES.map((choice) => (
-                  <option key={choice} value={choice}>
-                    {choice === "off"
-                      ? t("checkups.recommendations.off")
-                      : countries.of(choice)}
-                  </option>
-                ))}
-              </RowValueSelect>
-            }
-          />
-        ) : null}
         {hidden.length > 0 ? (
           <ListItem
             title={t("checkups.recommendations.hidden")}

@@ -348,7 +348,7 @@ export function OcrReviewDialog({
     try {
       await markerUnits.flush(reviewed.filter((r) => r.confirmed));
     } catch (failure) {
-      showErrorToast(t("labs.units.saveError"), { cause: failure });
+      showErrorToast(t("common.saveFailed"), { cause: failure });
       return;
     }
     commit.mutate(
@@ -360,7 +360,7 @@ export function OcrReviewDialog({
           return left.length > 0 ? setRows(left) : handleClose(false);
         },
         onError: (failure) =>
-          showErrorToast(t("labs.ocr.saveFailed"), { cause: failure }),
+          showErrorToast(t("common.saveFailed"), { cause: failure }),
       },
     );
   }

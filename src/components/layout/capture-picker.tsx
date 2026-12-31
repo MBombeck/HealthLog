@@ -81,7 +81,6 @@ function captureOption(
   option: {
     kind: CaptureKind;
     label: string;
-    description: string;
     icon: typeof Activity;
     /** A quick row for one measurement type, beside the kind's own row. */
     measurementType?: string;
@@ -94,12 +93,7 @@ function captureOption(
       <span className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
         <option.icon className="h-5 w-5" aria-hidden="true" />
       </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{option.label}</span>
-        <span className="text-muted-foreground block text-xs">
-          {option.description}
-        </span>
-      </span>
+      <span className="min-w-0 text-sm font-medium">{option.label}</span>
     </>
   );
   const testId = option.measurementType
@@ -134,7 +128,6 @@ type Translate = ReturnType<typeof useTranslations>["t"];
 interface CaptureOptionRow {
   kind: CaptureKind;
   label: string;
-  description: string;
   icon: typeof Activity;
   measurementType?: string;
 }
@@ -151,7 +144,6 @@ function captureOptions(
     {
       kind: "measurement",
       label: t("nav.capture.measurement"),
-      description: t("nav.capture.measurementDescription"),
       icon: Activity,
     },
     ...recentTypes.flatMap((type) => {
@@ -161,7 +153,6 @@ function captureOptions(
             {
               kind: "measurement" as const,
               label: t(row.labelKey),
-              description: t("nav.capture.recentMeasurementDescription"),
               icon: Activity,
               measurementType: type,
             },
@@ -171,37 +162,31 @@ function captureOptions(
     {
       kind: "medication",
       label: t("nav.capture.medication"),
-      description: t("nav.capture.medicationDescription"),
       icon: Pill,
     },
     {
       kind: "mood",
       label: t("nav.capture.mood"),
-      description: t("nav.capture.moodDescription"),
       icon: Waves,
     },
     {
       kind: "symptom",
       label: t("nav.capture.symptom"),
-      description: t("nav.capture.symptomDescription"),
       icon: Stethoscope,
     },
     {
       kind: "seizure",
       label: t("nav.capture.seizure"),
-      description: t("nav.capture.seizureDescription"),
       icon: BrainCircuit,
     },
     {
       kind: "workout",
       label: t("nav.capture.workout"),
-      description: t("nav.capture.workoutDescription"),
       icon: Footprints,
     },
     {
       kind: "lifeEvent",
       label: t("nav.capture.lifeEvent"),
-      description: t("nav.capture.lifeEventDescription"),
       icon: Flag,
     },
   ];

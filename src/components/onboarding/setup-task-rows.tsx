@@ -43,7 +43,8 @@ export const PERSON_TASK_ROWS: Record<
   "second-factor": { href: "/settings/security", Icon: Fingerprint },
   "about-you": { href: "/settings/account", Icon: User, sub: true },
   reading: { href: pageHref("measurements"), Icon: Activity },
-  source: { href: "/settings/integrations", Icon: Plug },
+  // The "Add" list holds every service and the file import.
+  source: { href: "/settings/integrations?add=1", Icon: Plug },
   "second-channel": {
     href: "/settings/notifications",
     Icon: MessageCircle,
@@ -69,6 +70,13 @@ export const INSTANCE_TASK_ROWS: Record<
   backups: { href: "/admin/backups", Icon: ServerCog },
   "error-reporting": { href: "/admin/system-status", Icon: Bug },
 };
+
+/** A connected source is looked up in the list, not added again. */
+export function personTaskHref(task: { id: PersonTaskId; status: string }) {
+  return task.id === "source" && task.status === "done"
+    ? "/settings/integrations"
+    : PERSON_TASK_ROWS[task.id].href;
+}
 
 export const SETUP_CARD_ICON = ListChecks;
 

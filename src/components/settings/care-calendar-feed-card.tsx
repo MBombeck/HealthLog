@@ -17,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Label } from "@/components/ui/label";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -115,9 +115,9 @@ export function CareCalendarFeedCard() {
     <SettingsCard data-slot="care-calendar-feed">
       <SettingsCardHeader icon={CalendarSync} title={t("careFeed.title")} />
       {status.isError ? (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={status.error}
-          title={t("careFeed.loadError")}
           onRetry={() => void status.refetch()}
         />
       ) : status.isLoading || !status.data ? (
@@ -234,9 +234,7 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
         >
           {minted.url}
         </code>
-        <p className="text-muted-foreground text-xs">
-          {t("careFeed.linkOnce")}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("common.shownOnce")}</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
@@ -258,9 +256,9 @@ function LinkPanel({ minted }: { minted: CareFeedMinted }) {
       </div>
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {copy === "copied"
-          ? t("cycle.feed.copied")
+          ? t("common.copied")
           : copy === "failed"
-            ? t("cycle.feed.copyFailed")
+            ? t("common.copyFailed")
             : ""}
       </p>
     </div>

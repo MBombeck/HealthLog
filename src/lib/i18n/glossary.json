@@ -1793,7 +1793,7 @@
         },
         "zh-CN": {
           "name": "疫苗接种",
-          "item": "接种记录已保存"
+          "item": "接种记录"
         }
       },
       "anchors": [
@@ -1823,7 +1823,7 @@
           "match": "exact"
         },
         {
-          "key": "vaccinations.created",
+          "key": "vaccinations.deleted",
           "form": "item",
           "match": "contains"
         }
@@ -1908,7 +1908,7 @@
           "match": "exact"
         },
         {
-          "key": "imaging.created",
+          "key": "imaging.deleteTitle",
           "form": "item",
           "match": "contains"
         }
@@ -5872,8 +5872,8 @@
           "name": "Récupération cardiaque"
         },
         "es": {
-          "name": "Recuperación cardiaca",
-          "short": "Recup. cardiaca"
+          "name": "Recuperación cardíaca",
+          "short": "Recup. cardíaca"
         },
         "it": {
           "name": "Recupero cardiaco"
@@ -8966,7 +8966,7 @@
           "short": "VFC (SDNN)"
         },
         "es": {
-          "name": "Variabilidad de la frecuencia cardiaca (SDNN)",
+          "name": "Variabilidad de la frecuencia cardíaca (SDNN)",
           "short": "VFC (SDNN)"
         },
         "it": {
@@ -11587,7 +11587,7 @@
           "short": "VFC (RMSSD)"
         },
         "es": {
-          "name": "Variabilidad de la frecuencia cardiaca (RMSSD)",
+          "name": "Variabilidad de la frecuencia cardíaca (RMSSD)",
           "short": "VFC (RMSSD)"
         },
         "it": {
@@ -13636,6 +13636,137 @@
         "ru": [],
         "zh-CN": []
       }
+    },
+    {
+      "id": "smartHealthCard",
+      "description": "Lab results and vaccinations as a signed card for Apple Health.",
+      "decision": "The standard's own name in every language. The translated words name something else: Gesundheitskarte, Tessera sanitaria, Tarjeta de salud, Cartão de saúde and 健康卡 are insurance or public health cards, and so is a health card in Canada. Apple keeps the English name too.",
+      "terms": {
+        "de": {
+          "name": "SMART Health Card"
+        },
+        "en": {
+          "name": "SMART Health Card"
+        },
+        "fr": {
+          "name": "SMART Health Card"
+        },
+        "es": {
+          "name": "SMART Health Card"
+        },
+        "it": {
+          "name": "SMART Health Card"
+        },
+        "pl": {
+          "name": "SMART Health Card"
+        },
+        "ko": {
+          "name": "SMART Health Card"
+        },
+        "nl": {
+          "name": "SMART Health Card"
+        },
+        "pt-BR": {
+          "name": "SMART Health Card"
+        },
+        "ru": {
+          "name": "SMART Health Card"
+        },
+        "zh-CN": {
+          "name": "SMART Health Card"
+        }
+      },
+      "anchors": [
+        {
+          "key": "healthCard.title",
+          "form": "name",
+          "match": "exact"
+        },
+        {
+          "key": "healthCard.footLink",
+          "form": "name",
+          "match": "contains"
+        }
+      ],
+      "forbidden": {
+        "de": [
+          {
+            "text": "Gesundheitskarte",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "en": [
+          {
+            "text": "Health card",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "fr": [
+          {
+            "text": "Carte santé",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "es": [
+          {
+            "text": "Tarjeta de salud",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "it": [
+          {
+            "text": "Tessera sanitaria",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "pl": [
+          {
+            "text": "Karta zdrowia",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "ko": [
+          {
+            "text": "건강 카드",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "nl": [
+          {
+            "text": "Gezondheidskaart",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "pt-BR": [
+          {
+            "text": "Cartão de saúde",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "ru": [
+          {
+            "text": "Карта здоровья",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ],
+        "zh-CN": [
+          {
+            "text": "健康卡",
+            "keys": "healthCard.",
+            "caseSensitive": true
+          }
+        ]
+      }
     }
   ],
   "allow": [
@@ -13756,12 +13887,6 @@
     {
       "locale": "es",
       "key": "admin.recoveryReadiness.title",
-      "text": "preparación",
-      "reason": "Whether a backup can be restored (de \"Wiederherstellbarkeit\"), not the readiness score."
-    },
-    {
-      "locale": "es",
-      "key": "admin.recoveryReadiness.loadError",
       "text": "preparación",
       "reason": "Whether a backup can be restored (de \"Wiederherstellbarkeit\"), not the readiness score."
     }

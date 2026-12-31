@@ -208,7 +208,6 @@ export function DoseHistoryLedger({
           inset
           error={error}
           slot="dose-history-error"
-          message={t("medications.detail.verlauf.loadError")}
           onRetry={() => void refetch()}
           className="py-6"
         />

@@ -17,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { RowValueSelect } from "@/components/ui/row-value";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -95,9 +95,9 @@ export function ReportScheduleCard() {
         title={t("reportSchedule.title")}
       />
       {status.isError ? (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={status.error}
-          title={t("reportSchedule.loadError")}
           onRetry={() => void status.refetch()}
         />
       ) : status.isLoading || !status.data ? (
@@ -157,7 +157,7 @@ export function ReportScheduleCard() {
           {schedule ? <StatusLines schedule={schedule} /> : null}
           {save.isError || off.isError ? (
             <p className="text-destructive text-sm" role="alert">
-              {t("reportSchedule.saveError")}
+              {t("common.saveFailed")}
             </p>
           ) : null}
           <SettingsCardActions>

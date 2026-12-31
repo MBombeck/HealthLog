@@ -30,10 +30,10 @@ import {
 
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import { InlineAction } from "@/components/ui/inline-action";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +65,12 @@ const STATE_ICON: Record<
   inactive: MinusCircle,
 };
 
+const HEALTH_TONE = {
+  ok: "active",
+  attention: "attention",
+  failing: "error",
+} as const;
+
 const STATE_TONE: Record<ReadinessState, string> = {
   ok: "text-success",
   attention: "text-warning",
@@ -87,17 +93,12 @@ function OverallBadge({
     failing: t("admin.recoveryReadiness.state.failing"),
   }[state];
   return (
-    <Badge
-      variant="outline"
+    <StatusChip
       data-testid="recovery-readiness-state"
       data-state={state}
-      className={cn(
-        state === "attention" && "border-warning/40 text-warning",
-        state === "failing" && "border-destructive/40 text-destructive",
-      )}
-    >
-      {label}
-    </Badge>
+      tone={HEALTH_TONE[state]}
+      label={label}
+    />
   );
 }
 
@@ -201,12 +202,7 @@ export function RecoveryReadinessCard() {
       {data ? (
         <RecoveryReadinessList readiness={data} currentPath={currentPath} />
       ) : isError ? (
-        <QueryErrorRow
-          inset
-          error={error}
-          message={t("admin.recoveryReadiness.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       ) : (
         // Holds the list's height while it loads. The card opens the backups
         // page, and a one-line spinner here pushed every card below it down

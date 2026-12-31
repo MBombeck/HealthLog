@@ -33,6 +33,7 @@ import type {
   InboundDocumentDetailDto,
   InboundDocumentKindValue,
 } from "@/lib/validations/inbound-documents";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 import { DocumentDownloadButton, DocumentOpenInTabItem } from "./original-file";
 import type { DocumentDetail } from "./use-document-detail";
@@ -234,7 +235,7 @@ export function DocumentDetailFields({
             onChange={(e) => setTitleDraft(e.target.value)}
             onBlur={commitTitle}
             onKeyDown={(e) => {
-              if (e.key === "Enter") commitTitle();
+              if (isEnterKey(e)) commitTitle();
               if (e.key === "Escape") setEditingTitle(false);
             }}
             maxLength={200}
@@ -437,7 +438,7 @@ export function DocumentSaveStatus({
       data-slot="document-detail-saved"
     >
       <Check className="size-3.5" aria-hidden />
-      {t("documents.detail.saved")}
+      {t("common.saved")}
     </p>
   );
 }

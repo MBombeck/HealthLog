@@ -18,6 +18,7 @@ import { apiFetchRaw, apiPut } from "@/lib/api/api-fetch";
 import { localizedResponseError } from "@/lib/api/localized-error";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { typeWords } from "@/lib/measurements/type-words";
 import { translateCodeOrNull } from "@/lib/i18n/translate-code";
 
 import {
@@ -73,10 +74,11 @@ function testButtonLabel(
     : t("settings.ai.testProvider");
 }
 
-/** A served provider type in words, or as sent when there are none. */
+/** A served provider type in words; plain words when the bundle has none. */
 function providerName(t: Translate, type: string): string {
   return (
-    translateCodeOrNull(t, "settings.ai.providerChain.types", type) ?? type
+    translateCodeOrNull(t, "settings.ai.providerChain.types", type) ??
+    typeWords(type)
   );
 }
 

@@ -8,7 +8,7 @@ import { ChartRangeTabs } from "@/components/charts/chart-range-tabs";
 import { NutrientDailyBarChartDynamic } from "@/components/charts/nutrient-daily-bar-chart-dynamic";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { TileHeader } from "@/components/insights/tile-header";
-import { NutrientTargetSheet } from "@/components/insights/nutrients/nutrient-target-sheet";
+import { NutrientTargetSheet } from "@/components/insights/nutrients/nutrient-sheets.lazy";
 import {
   useNutrientAmount,
   useNutrientDaily,
@@ -84,7 +84,7 @@ function NutrientDetail({ code }: { code: NutrientCode }) {
       backLink={
         <BackLink
           href={nutrientsHref(range)}
-          label={t("nutrients.page.title")}
+          label={t("insights.navNutrients")}
           dataSlot="nutrient-page-back"
         />
       }
@@ -108,7 +108,6 @@ function NutrientDetail({ code }: { code: NutrientCode }) {
                 inset
                 error={query.error}
                 slot="nutrient-page-error"
-                message={t("nutrients.page.loadError")}
                 onRetry={() => void query.refetch()}
               />
             ) : !data || !summary ? (

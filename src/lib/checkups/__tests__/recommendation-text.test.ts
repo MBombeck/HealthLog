@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { RECOMMENDATION_IDS } from "@/lib/checkups/recommendation-rules";
-import { recommendationMeta } from "@/lib/checkups/recommendation-text";
+import {
+  recommendationMeta,
+  recommendationName,
+} from "@/lib/checkups/recommendation-text";
 import {
   resolveCheckupRecommendations,
   type CheckupRecommendation,
@@ -23,7 +26,7 @@ function listed(
     choice,
     reminders: [],
     hidden: [],
-    nameOf: (id) => id,
+    nameOf: ({ id }) => id,
     doses: new Map(),
     screening: {
       ageYears,
@@ -47,26 +50,43 @@ describe("recommendationMeta", () => {
     expect(line("skin_cancer")).toBe("Alle 2 Jahre, ab 35");
     expect(line("breast_exam")).toBe("Jährlich, ab 30");
     expect(line("bowel_cancer")).toBe("Alle 2 oder 10 Jahre, ab 50");
-    expect(line("mammography")).toBe("Alle 2 Jahre, 50 bis 75 Jahre");
+    expect(line("mammography")).toBe("Alle 2 Jahre, 50-75");
     expect(line("dental")).toBe("Alle 6 Monate");
     expect(line("zoster_vaccine")).toBe("2 Dosen, ab 60");
     const young = listed("DE", 22, "FEMALE");
     expect(recommendationMeta(young.get("check_up")!, de)).toBe(
-      "Einmalig, 18 bis 34 Jahre",
+      "Einmalig, 18-34",
     );
     expect(recommendationMeta(young.get("chlamydia")!, de)).toBe(
-      "Jährlich, bis 24 Jahre, wenn sexuell aktiv",
+      "Jährlich, unter 25",
     );
     const us = listed("US", 30, "FEMALE");
     expect(recommendationMeta(us.get("blood_pressure")!, en)).toBe(
-      "Every 3 to 5 years, ages 18 to 39",
+      "Every 3 to 5 years, 18 to 39",
     );
-    // No interval at the source: the line starts with the ages.
+    // No interval at the source: the ages stand alone and say so.
     expect(recommendationMeta(us.get("hiv")!, en)).toBe("Ages 15 to 65");
+    const youngUs = listed("US", 22, "FEMALE");
+    expect(recommendationMeta(youngUs.get("chlamydia_gonorrhea")!, en)).toBe(
+      "Under 25, if sexually active",
+    );
   });
 });
 
 describe("the names", () => {
+  it("calls the cervical screening by the test it asks for", () => {
+    const de = getServerTranslator("de").t;
+    const name = (country: "DE" | "US", age: number) =>
+      recommendationName(
+        listed(country, age, "FEMALE").get("cervical_cancer")!,
+        de,
+      );
+    expect(name("DE", 25)).toBe("Pap-Test");
+    expect(name("DE", 40)).toBe("Pap- und HPV-Test");
+    expect(name("US", 25)).toBe("Pap-Test");
+    expect(name("US", 40)).toBe("Pap- oder HPV-Test");
+  });
+
   it("reads every locale", () => {
     expect(LOCALES.length).toBeGreaterThanOrEqual(11);
   });
@@ -77,6 +97,9 @@ describe("the names", () => {
     );
     const names = messages.checkups.recommendations.names;
     expect(Object.keys(names).sort()).toEqual([...RECOMMENDATION_IDS].sort());
-    expect(new Set(Object.values(names)).size).toBe(RECOMMENDATION_IDS.length);
+    const { cervical_cancer: tests, ...rest } = names;
+    expect(Object.keys(tests).sort()).toEqual(["pap", "pap_hpv", "pap_or_hpv"]);
+    const all = [...Object.values(rest), ...Object.values(tests)];
+    expect(new Set(all).size).toBe(all.length);
   });
 });

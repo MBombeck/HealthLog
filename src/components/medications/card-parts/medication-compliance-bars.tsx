@@ -1,4 +1,4 @@
-import { Flame, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 
 import { Progress } from "@/components/ui/progress";
 import { useTranslations, useFormatters } from "@/lib/i18n/context";
@@ -11,7 +11,6 @@ interface MedicationComplianceBarsProps {
    * holds no dose to score, rendered as "no doses yet" and never as a figure.
    */
   rate30: number | null;
-  streak: number;
   /**
    * The span of the window in days. The server scales it to the dosing
    * cadence (30 for dense meds, up to 365 for sparse ones), so the label
@@ -20,54 +19,38 @@ interface MedicationComplianceBarsProps {
   longDays?: number;
   /**
    * The low-stock line (`useSupplyNotice`), set ONLY while the medication is
-   * low. Rides the meta row, flush right beside the streak flame; null keeps
-   * the row free of stock noise.
+   * low. Rides the line below the bar; null keeps the row free of stock noise.
    */
   supplyNotice?: string | null;
 }
 
 /**
- * The always-mounted `min-h-4` meta row beneath the two bars. It carries the
- * streak flame (left) and, when supply has dropped below the user's runway
- * threshold, the low-stock notice (right, `ml-auto`). Both ride the SAME
- * reserved slot every compliance state already holds, so the low-stock line
- * no longer inserts a flow row above the bars — the two bars stay aligned
- * across a grid row whether or not a card is low on supply. The row stays
- * mounted at `min-h-4` even when empty so a streak / low-stock state arriving
- * or expiring never changes the card height.
+ * The line beneath the bar: the low-stock notice once supply has dropped below
+ * the runway threshold, or the reason there is no rate. It takes room only
+ * when it says something. The bars above it stay aligned across a grid row,
+ * and the pinned actions absorb the difference below.
  */
 function ComplianceMetaRow({
-  streak,
   supplyNotice,
   note,
 }: {
-  streak: number;
   supplyNotice: string | null;
-  /** A muted line in the streak's place, for a state that has no streak. */
+  /** A muted line at the start of the row. */
   note?: string;
 }) {
-  const { t } = useTranslations();
+  if (!note && !supplyNotice) return null;
   return (
-    <div className="flex min-h-4 items-center gap-4 text-xs">
+    <div className="flex items-center gap-4 text-xs">
       {note ? (
         <span className="text-muted-foreground min-w-0 truncate">{note}</span>
       ) : null}
-      {streak > 0 && (
-        <span className="text-warning flex items-center gap-1 font-medium">
-          <Flame className="h-3.5 w-3.5" />
-          {streak}{" "}
-          {streak === 1
-            ? t("medications.dayStreakOne")
-            : t("medications.dayStreak")}
-        </span>
-      )}
       {supplyNotice && <SupplyNotice>{supplyNotice}</SupplyNotice>}
     </div>
   );
 }
 
 /**
- * The compliance bar plus the day-streak flame for the medication cards.
+ * The compliance bar for the medication cards.
  * Extracted from the generic and GLP-1 cards so the bar is structurally
  * identical rather than hand-synced.
  *
@@ -80,16 +63,9 @@ function ComplianceMetaRow({
  * The row shows the percentage only, no dose count (`· 12 / 12`). The
  * engine still carries `expected` / `taken` / `missed` on the wire for iOS
  * and the Health Score; the card does not render them.
- *
- * The streak flame uses the semantic `text-warning` token (an alias over
- * Dracula orange in dark mode, AA-safe on the light card). The generic card
- * historically drifted onto Tailwind stock `text-orange-400`, and the flame
- * later carried the raw `text-warning` palette token; v1.12.2 routes
- * it through the semantic vocabulary the rest of the status surface uses.
  */
 export function MedicationComplianceBars({
   rate30,
-  streak,
   longDays = 30,
   supplyNotice = null,
 }: MedicationComplianceBarsProps) {
@@ -146,12 +122,7 @@ export function MedicationComplianceBars({
         <Progress value={rate30 ?? 0} className="h-2" aria-label={longLabel} />
       </div>
 
-      {/* Streak flame + low-stock notice — the shared meta row, always
-          mounted at `min-h-4` so a streak or low-stock state arriving (or
-          expiring) never changes the card height and the action row below
-          stays on one baseline across a grid row. The skeleton and error
-          fallbacks reserve the same slot through the same component. */}
-      <ComplianceMetaRow streak={streak} supplyNotice={supplyNotice} />
+      <ComplianceMetaRow supplyNotice={supplyNotice} />
     </div>
   );
 }
@@ -165,11 +136,6 @@ export function MedicationComplianceBars({
  * whose endpoint returns null). The skeleton mirrors the bar's
  * footprint so the card body keeps a constant inventory and the action row
  * pins to the same baseline across the row.
- *
- * The streak-flame slot IS reserved (`min-h-4`, matching the loaded card's
- * always-mounted row) — the loaded card reserves it whether or not a streak
- * exists, so the skeleton must too or a resolving card would grow by one
- * row and shift the grid.
  */
 export function MedicationComplianceSkeleton({
   supplyNotice = null,
@@ -191,7 +157,7 @@ export function MedicationComplianceSkeleton({
           <div className="bg-muted h-2 rounded" />
         </div>
       </div>
-      <ComplianceMetaRow streak={0} supplyNotice={supplyNotice} />
+      <ComplianceMetaRow supplyNotice={supplyNotice} />
     </div>
   );
 }
@@ -223,7 +189,6 @@ export function MedicationComplianceNotApplicable({
         <div className="bg-muted/40 h-2 rounded" />
       </div>
       <ComplianceMetaRow
-        streak={0}
         supplyNotice={supplyNotice}
         note={t("medications.complianceNotApplicableReason")}
       />
@@ -264,7 +229,7 @@ export function MedicationComplianceError({
       </div>
       {/* Meta-row parity with the loaded card + skeleton — still surfaces
           low supply even when the compliance read failed. */}
-      <ComplianceMetaRow streak={0} supplyNotice={supplyNotice} />
+      <ComplianceMetaRow supplyNotice={supplyNotice} />
     </div>
   );
 }

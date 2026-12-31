@@ -166,6 +166,47 @@ describe("POST /api/nutrients/batch (real Postgres)", () => {
     expect(stored[0].amount).toBe(1800);
   });
 
+  it("takes a stored total only by its own day and nutrient, not by two entries' halves", async () => {
+    const { POST } = await import("@/app/api/nutrients/batch/route");
+    const [d1, d2] = [recentDay(1), recentDay(2)];
+    const water = { nutrient: "water", unit: "ml" };
+    const caffeine = { nutrient: "caffeine", unit: "mg" };
+    await POST(
+      postReq({
+        entries: [
+          { ...water, day: d1, amount: 900 },
+          { ...caffeine, day: d2, amount: 100 },
+        ],
+      }),
+    );
+
+    const res = await POST(
+      postReq({
+        entries: [
+          { ...water, day: d2, amount: 500 },
+          { ...caffeine, day: d2, amount: 150 },
+          { ...caffeine, day: d1, amount: 80 },
+        ],
+      }),
+    );
+    const json = (await res.json()) as BatchEnvelope;
+    expect(json.data.entries).toEqual([
+      { index: 0, status: "inserted" },
+      { index: 1, status: "updated" },
+      { index: 2, status: "inserted" },
+    ]);
+    const stored = await getPrismaClient().nutrientIntakeDay.findMany({
+      where: { userId: OPTED_IN_USER },
+      orderBy: [{ nutrient: "asc" }, { day: "asc" }],
+    });
+    expect(stored.map((r) => [r.nutrient, r.day, r.amount])).toEqual([
+      ["caffeine", d2, 150],
+      ["caffeine", d1, 80],
+      ["water", d2, 500],
+      ["water", d1, 900],
+    ]);
+  });
+
   it("skips a unit-mismatched entry without landing a row", async () => {
     const { POST } = await import("@/app/api/nutrients/batch/route");
     const res = await POST(

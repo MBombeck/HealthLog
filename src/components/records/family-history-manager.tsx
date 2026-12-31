@@ -52,7 +52,7 @@ export function FamilyHistoryManager() {
       queryClient.invalidateQueries({ queryKey: queryKeys.familyHistory() });
     },
     onError: (failure) =>
-      showErrorToast(t("records.family.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   function openNew() {

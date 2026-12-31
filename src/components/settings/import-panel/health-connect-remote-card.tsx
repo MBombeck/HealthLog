@@ -31,6 +31,11 @@ import {
   apiPut,
 } from "@/lib/api/api-fetch";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import {
+  pollAttemptCount,
+  startedRunInterval,
+  type StartedRun,
+} from "@/lib/queries/refetch-interval";
 import { queryKeys } from "@/lib/query-keys";
 import {
   recentProofErrorMessage,
@@ -101,9 +106,16 @@ export function HealthConnectRemoteCard() {
   const queryClient = useQueryClient();
   const k = "settings.sections.export.import.healthConnectRemote";
   const key = queryKeys.healthConnectRemote();
+  const [started, setStarted] = useState<StartedRun | null>(null);
   const state = useQuery({
     queryKey: key,
     queryFn: () => apiGet<RemoteState>(ROUTE),
+    refetchInterval: ({ state }) =>
+      startedRunInterval(
+        started,
+        state.data?.source?.lastAttemptAt ?? null,
+        state,
+      ),
   });
   const source = state.data?.source ?? null;
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -128,8 +140,16 @@ export function HealthConnectRemoteCard() {
   });
   const fetchNow = useMutation({
     mutationFn: () => apiPost(`${ROUTE}/fetch`, {}),
+    onMutate: (): StartedRun => {
+      const before = queryClient.getQueryState(key);
+      return {
+        lastAttemptAt: source?.lastAttemptAt ?? null,
+        polls: before ? pollAttemptCount(before) : 0,
+      };
+    },
     // The fetch runs in the background; its outcome lands on this card.
-    onSuccess: () => {
+    onSuccess: (_answer, _vars, before) => {
+      setStarted(before);
       done();
       toastWrittenOutcome("success", t(`${k}.fetchStarted`));
     },

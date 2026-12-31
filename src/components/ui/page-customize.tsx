@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListGroup } from "@/components/ui/list-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -32,16 +33,20 @@ export type PageCustomizeGroupKey =
  * where the page's settings still live in Settings, leads there (`href`).
  * Glyph, colour, place and name are the same either way.
  */
-export function PageCustomizeButton(
-  target: { onClick: () => void } | { href: string },
-) {
+export function PageCustomizeButton({
+  label,
+  ...target
+}: ({ onClick: () => void } | { href: string }) & {
+  /** What it customizes, where several stand in one list (the module rows). */
+  label?: string;
+}) {
   const { t } = useTranslations();
   const shared = {
     variant: "ghost",
     size: "icon",
     "data-slot": "page-customize",
-    "aria-label": t("pageCustomize.title"),
-    title: t("pageCustomize.title"),
+    "aria-label": label ?? t("pageCustomize.title"),
+    title: label ?? t("pageCustomize.title"),
     className: cn(
       "text-muted-foreground hover:text-foreground relative",
       "before:absolute before:-inset-1.5 before:content-['']",
@@ -60,27 +65,53 @@ export function PageCustomizeButton(
 }
 
 /**
- * The page's add action on a wide screen: the filled "Hinzufügen", last in
- * the header. A phone has none in the header; the tab bar's plus opens the
- * domain's form there (`captureKindForPath`).
+ * The page's add action: the filled button with the plus, last in the header.
+ * It says "Hinzufügen" unless the page's own verb says more (`children`).
+ *
+ * On a phone it stays, except (`onPhone`):
+ * - `hide`: the tab bar's plus opens this page's form directly
+ *   (`captureKindForPath`) or offers it in the chooser (start page, timeline),
+ *   so a second one in the header would be a double.
+ * - `icon`: a detail page, whose header also holds the record's menu beside a
+ *   title of any length; only the plus shows, the label stays its name.
+ *
+ * As the third control or later in the header it shows only the plus on a
+ * phone, on every page: three controls and a word left no room for the title.
+ *
+ * It takes the button's own props, so it also works as the trigger of a menu
+ * (`<DropdownMenuTrigger asChild>`). Guard: `header-add-pattern.test.ts`.
  */
 export function PageAddButton({
-  onClick,
-  slot = "page-add",
-}: {
-  onClick: () => void;
-  slot?: string;
+  onPhone = "show",
+  children,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "size" | "variant" | "asChild"> & {
+  onPhone?: "show" | "hide" | "icon";
 }) {
   const { t } = useTranslations();
   return (
     <Button
       type="button"
-      data-slot={slot}
-      onClick={onClick}
-      className="shell-mobile:hidden"
+      data-slot="page-add"
+      className={cn(
+        "group/page-add shrink-0",
+        onPhone === "hide" && "shell-mobile:hidden",
+        onPhone === "icon" && "max-sm:min-w-11",
+        "max-sm:nth-[n+3]:min-w-11",
+        className,
+      )}
+      {...props}
     >
       <Plus className="size-4" aria-hidden="true" />
-      {t("common.add")}
+      <span
+        className={cn(
+          onPhone === "icon" && "max-sm:sr-only",
+          "max-sm:group-nth-[n+3]/page-add:sr-only",
+        )}
+      >
+        {children ?? t("common.add")}
+      </span>
     </Button>
   );
 }
@@ -107,6 +138,20 @@ export function PageCustomizeGroup({
       </h3>
       <ListGroup>{children}</ListGroup>
     </section>
+  );
+}
+
+/**
+ * The page's display choices inside the "Anzeige" group: the same setting
+ * rows Settings > Arrangement shows, on the inset of the sheet's list rows.
+ */
+export function PageCustomizeRows({ children }: { children: React.ReactNode }) {
+  return (
+    <li>
+      <SettingRows className="mx-0 md:mx-0 md:[&_[data-setting-row]]:px-4">
+        {children}
+      </SettingRows>
+    </li>
   );
 }
 

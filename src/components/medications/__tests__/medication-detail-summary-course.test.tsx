@@ -93,7 +93,7 @@ describe("<MedicationDetailSummary> — several schedule rows", () => {
   });
   const line = (...rows: ReturnType<typeof row>[]) =>
     render("CURRENT", rows).match(
-      /data-slot="medication-detail-cadence-line".*?<span class="text-muted-foreground">([^<]+)</,
+      /data-slot="medication-detail-cadence-line"[^>]*>([^<]+)</,
     )![1];
 
   it("names the times of every row of one cadence, in order", () => {

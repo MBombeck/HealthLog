@@ -62,6 +62,7 @@ import {
 } from "@/lib/mood/context-vocabulary";
 import type { LinkedDayContext, LinkedFigure } from "@/lib/mood/linked-context";
 import { InlineAction } from "@/components/ui/inline-action";
+import { OptionChip } from "@/components/ui/option-chip";
 import { instantFieldValue, instantFromField } from "@/lib/tz/instant-field";
 
 const CONTEXT_NOTE_MAX_LENGTH = 500;
@@ -220,33 +221,6 @@ export function moodContextFromEntry(
   };
 }
 
-/** A selectable chip. Tapping the selected one again takes the answer back. */
-function ChoiceChip({
-  label,
-  selected,
-  onClick,
-}: {
-  label: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      data-slot="mood-context-choice"
-      className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-xs transition-colors ${
-        selected
-          ? "border-primary bg-primary/15 text-primary"
-          : "border-border/70 bg-muted text-foreground/75 hover:bg-accent hover:text-foreground"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
-
 function ChoiceRow({
   label,
   field,
@@ -268,12 +242,14 @@ function ChoiceRow({
       </Label>
       <div className="flex flex-wrap gap-1.5">
         {keys.map((key) => (
-          <ChoiceChip
+          <OptionChip
             key={key}
-            label={t(contextValueLabelKey(field, key))}
             selected={value === key}
             onClick={() => onChange(value === key ? null : key)}
-          />
+            data-slot="mood-context-choice"
+          >
+            {t(contextValueLabelKey(field, key))}
+          </OptionChip>
         ))}
       </div>
     </div>
@@ -301,9 +277,8 @@ function MultiChoiceRow({
       </Label>
       <div className="flex flex-wrap gap-1.5">
         {keys.map((key) => (
-          <ChoiceChip
+          <OptionChip
             key={key}
-            label={t(contextValueLabelKey(field, key))}
             selected={value.includes(key)}
             onClick={() =>
               onChange(
@@ -312,7 +287,10 @@ function MultiChoiceRow({
                   : [...value, key],
               )
             }
-          />
+            data-slot="mood-context-choice"
+          >
+            {t(contextValueLabelKey(field, key))}
+          </OptionChip>
         ))}
       </div>
     </div>
@@ -465,9 +443,6 @@ export function MoodContextSection({
         }
       >
         <div className="space-y-4" data-slot="mood-context-contacts">
-          <p className="text-muted-foreground text-xs">
-            {t("mood.dayContext.contactsHelp")}
-          </p>
           <MultiChoiceRow
             label={t(contextValueLabelKey("field", "contactCircles"))}
             field="contactCircles"
@@ -706,9 +681,6 @@ export function MoodLinkedDaySection({
       summary={<SheetSectionCount count={rows.length} />}
     >
       <div className="space-y-3" data-slot="mood-linked-day">
-        <p className="text-muted-foreground text-xs">
-          {t("mood.dayContext.linkedHelp")}
-        </p>
         <dl className="space-y-1.5">
           {rows.map((row) => (
             <div

@@ -1,7 +1,7 @@
 "use client";
 
-import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
-import { useState, type FormEvent } from "react";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name-limit";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 
 import {
@@ -15,7 +15,7 @@ import {
   ReproofCancelledError,
   useRecentProof,
 } from "@/components/settings/security-section/use-recent-proof";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
+import { SheetActions } from "@/components/settings/access/sheet-actions";
 import { TimezonePicker } from "@/components/settings/timezone-picker";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -70,10 +70,16 @@ import { isValidTimezone } from "@/lib/tz/format";
  */
 export function ManagedProfileEditForm({
   profileId,
+  footerSlot,
+  onDirty,
   onDone,
 }: {
   profileId: string;
-  /** Called after a save lands, so the row can close the form. */
+  /** The sheet's footer; the action pair portals into it once it is there. */
+  footerSlot: HTMLElement | null;
+  /** Whether closing the sheet now would lose a change. */
+  onDirty: (dirty: boolean) => void;
+  /** Called after a save lands or on cancel, so the row can close the sheet. */
   onDone: () => void;
 }) {
   const { t } = useTranslations();
@@ -83,7 +89,6 @@ export function ManagedProfileEditForm({
     return (
       <QueryErrorCard
         error={profile.error}
-        title={t("recordSharing.managed.editLoadError")}
         onRetry={() => void profile.refetch()}
       />
     );
@@ -117,6 +122,8 @@ export function ManagedProfileEditForm({
     <ManagedProfileEditFields
       key={profile.data.id}
       profile={profile.data}
+      footerSlot={footerSlot}
+      onDirty={onDirty}
       onDone={onDone}
     />
   );
@@ -124,12 +131,17 @@ export function ManagedProfileEditForm({
 
 function ManagedProfileEditFields({
   profile,
+  footerSlot,
+  onDirty,
   onDone,
 }: {
   profile: ManagedProfileView;
+  footerSlot: HTMLElement | null;
+  onDirty: (dirty: boolean) => void;
   onDone: () => void;
 }) {
   const { t, locale: actorLocale } = useTranslations();
+  const formId = useId();
   // Gated on a fresh second factor: the dialog collects it and the request
   // goes out once more. A closed dialog changed nothing and says nothing.
   const recentProof = useRecentProof({
@@ -167,6 +179,8 @@ function ManagedProfileEditFields({
     },
     seededLocale,
   );
+  const dirty = patch !== null;
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
   const blocked =
     nameIssue !== null || timezoneIssue !== null || patch === null;
 
@@ -197,6 +211,7 @@ function ManagedProfileEditFields({
           through the portal. */}
       {recentProof.dialog}
       <form
+        id={formId}
         onSubmit={submit}
         data-slot="managed-profile-edit-form"
         className="space-y-3"
@@ -224,7 +239,7 @@ function ManagedProfileEditFields({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor={`managed-profile-edit-dob-${profile.id}`}>
+          <Label htmlFor={`managed-profile-edit-dob-${profile.id}`} optional>
             {t("recordSharing.managed.dobLabel")}
           </Label>
           <DateField
@@ -255,27 +270,11 @@ function ManagedProfileEditFields({
           </NativeSelect>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor={`managed-profile-edit-gender-${profile.id}`}>
-            {t("recordSharing.managed.genderLabel")}
-          </Label>
-          <NativeSelect
-            id={`managed-profile-edit-gender-${profile.id}`}
-            data-slot="managed-profile-edit-gender"
-            className="w-full"
-            value={gender ?? ""}
-            onChange={(e) => setGender(genderFromSelect(e.target.value))}
-          >
-            {MANAGED_PROFILE_GENDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {t(option.labelKey)}
-              </option>
-            ))}
-          </NativeSelect>
-          <p className="text-muted-foreground text-xs">
-            {t("recordSharing.managed.genderHint")}
-          </p>
-        </div>
+        <GenderField
+          id={`managed-profile-edit-gender-${profile.id}`}
+          value={gender}
+          onChange={setGender}
+        />
 
         <div className="space-y-1.5">
           <TimezonePicker
@@ -303,11 +302,10 @@ function ManagedProfileEditFields({
           </p>
         )}
 
-        <SettingsCardActions>
+        <SheetActions slot={footerSlot}>
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-slot="managed-profile-edit-cancel"
             onClick={onDone}
           >
@@ -315,7 +313,7 @@ function ManagedProfileEditFields({
           </Button>
           <Button
             type="submit"
-            size="sm"
+            form={formId}
             data-slot="managed-profile-edit-submit"
             disabled={blocked || update.isPending}
           >
@@ -323,9 +321,44 @@ function ManagedProfileEditFields({
               ? t("recordSharing.managed.editSaving")
               : t("recordSharing.managed.editSave")}
           </Button>
-        </SettingsCardActions>
+        </SheetActions>
       </form>
     </>
+  );
+}
+
+function GenderField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: ManagedProfileGender;
+  onChange: (value: ManagedProfileGender) => void;
+}) {
+  const { t } = useTranslations();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} optional>
+        {t("recordSharing.managed.genderLabel")}
+      </Label>
+      <NativeSelect
+        id={id}
+        data-slot="managed-profile-edit-gender"
+        className="w-full"
+        value={value ?? ""}
+        onChange={(e) => onChange(genderFromSelect(e.target.value))}
+      >
+        {MANAGED_PROFILE_GENDER_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {t(option.labelKey)}
+          </option>
+        ))}
+      </NativeSelect>
+      <p className="text-muted-foreground text-xs">
+        {t("recordSharing.managed.genderHint")}
+      </p>
+    </div>
   );
 }
 
@@ -397,5 +430,5 @@ export function editManagedProfileErrorKey(err: unknown): string {
   if (err.status === 422) return "recordSharing.managed.errorInvalid";
   if (err.status === 429) return "recordSharing.managed.errorRateLimit";
   if (err.status === 404) return "recordSharing.managed.editErrorGone";
-  return "recordSharing.managed.editErrorFailed";
+  return "common.saveFailed";
 }

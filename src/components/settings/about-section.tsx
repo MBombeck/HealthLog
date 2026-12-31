@@ -1,22 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpCircle,
   BookOpen,
-  ExternalLink,
   GitBranch,
   Info,
   Loader2,
   Sparkles,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { RowValue } from "@/components/ui/row-value";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
-import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SupportInfoCard } from "@/components/settings/support-info-card";
@@ -125,7 +123,13 @@ export function AboutSection() {
   const { t } = useTranslations();
   const fmt = useFormatters();
 
-  const { data: version, isLoading } = useQuery({
+  const {
+    data: version,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.apiVersion(),
     queryFn: async () => {
       return apiGet<VersionPayload>("/api/version");
@@ -194,11 +198,17 @@ export function AboutSection() {
   return (
     <div className="space-y-4">
       {/* Identity card: version, license and build as the rows of one card. */}
-      <SettingsCard flush>
-        <SettingsCardHeader rows icon={Info} title="HealthLog" />
-
-        {isLoading || !version ? (
-          <div className="flex items-center gap-2 px-4 pb-4 md:px-6">
+      <SettingsCard
+        as="section"
+        flush
+        aria-label={t("settings.sections.about.title")}
+      >
+        {isError && !version ? (
+          <div className="px-4 py-4 md:px-6">
+            <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
+          </div>
+        ) : isLoading || !version ? (
+          <div className="flex items-center gap-2 px-4 py-4 md:px-6">
             <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
             <span className="text-muted-foreground text-sm">
               {t("common.loading")}
@@ -258,55 +268,7 @@ export function AboutSection() {
       {/* Sources & docs — every link card was untitled in the v1.4.2
           About surface, so the buttons floated alone with no heading
           telling the user what the section was for. */}
-      {version && (
-        <SettingsCard>
-          <SettingsCardHeader
-            icon={BookOpen}
-            title={t("settings.about.linksHeading")}
-          />
-          <SettingsCardActions>
-            <Button asChild variant="outline" size="sm">
-              <a
-                href={version.repository}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <GitBranch className="h-4 w-4" />
-                {t("settings.about.repository")}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <a
-                href={version.changelog}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Sparkles className="h-4 w-4" />
-                {t("settings.about.changelog")}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <a href={version.docs} target="_blank" rel="noopener noreferrer">
-                <BookOpen className="h-4 w-4" />
-                {t("settings.about.docs")}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </Button>
-            {/* /about carries the GeoLite2 attribution its EULA wants
-                reachable from the running app — this row and the /privacy
-                footer are its two inbound links. Same-app route, so no
-                external-link glyph. */}
-            <Button asChild variant="outline" size="sm">
-              <Link href="/about" data-slot="settings-about-credits-link">
-                <Info className="h-4 w-4" />
-                {t("settings.about.credits")}
-              </Link>
-            </Button>
-          </SettingsCardActions>
-        </SettingsCard>
-      )}
+      {version && <AboutLinksCard version={version} />}
 
       {/* v1.18.6 — the tour-replay card consolidated onto a single home in
           Settings → Advanced ("Modul-Tour neu starten"). The About surface
@@ -324,5 +286,44 @@ export function AboutSection() {
           the only signal users ever cared about was "is a newer
           release out?", and the badge answers that with no clicks. */}
     </div>
+  );
+}
+
+function AboutLinksCard({ version }: { version: VersionPayload }) {
+  const { t } = useTranslations();
+  return (
+    <SettingsCard flush>
+      <SettingsCardHeader
+        rows
+        icon={BookOpen}
+        title={t("settings.about.linksHeading")}
+      />
+      <SettingRows>
+        <SettingLinkRow
+          href={version.repository}
+          icon={GitBranch}
+          label={t("settings.about.repository")}
+        />
+        <SettingLinkRow
+          href={version.changelog}
+          icon={Sparkles}
+          label={t("settings.about.changelog")}
+        />
+        <SettingLinkRow
+          href={version.docs}
+          icon={BookOpen}
+          label={t("settings.about.docs")}
+        />
+        {/* /about carries the GeoLite2 attribution its EULA wants
+                reachable from the running app: this row and the /privacy
+                footer are its two inbound links. */}
+        <SettingLinkRow
+          href="/about"
+          icon={Info}
+          label={t("settings.about.credits")}
+          data-slot="settings-about-credits-link"
+        />
+      </SettingRows>
+    </SettingsCard>
   );
 }

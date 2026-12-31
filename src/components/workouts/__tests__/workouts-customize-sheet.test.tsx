@@ -42,6 +42,13 @@ vi.mock("@/hooks/use-activity-calendar", () => ({
   }),
   useSaveActivityGoals: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock("@/lib/module-list-prefs", () => ({
+  useModuleListPrefs: () => ({
+    prefs: { summary: true },
+    setSummary: vi.fn(),
+    setSummaryMeasure: vi.fn(),
+  }),
+}));
 vi.mock("@/hooks/use-record-capabilities", async (importOriginal) => ({
   holdsOwnerRights: (
     await importOriginal<typeof import("@/hooks/use-record-capabilities")>()
@@ -57,9 +64,6 @@ function render() {
       <WorkoutsCustomizeSheet
         open
         onOpenChange={() => {}}
-        summary
-        onSummaryChange={() => {}}
-        onMeasureChange={() => {}}
         sources={["APPLE_HEALTH", "MANUAL"]}
       />
     </I18nProvider>,
@@ -81,12 +85,19 @@ describe("WorkoutsCustomizeSheet", () => {
     expect(html).toContain("Apple Health");
   });
 
+  it("names import and export in the one row that opens them", () => {
+    const html = render();
+    expect(html).toContain("Export &amp; import");
+    expect(html.match(/href="\/settings\/export"/g)).toHaveLength(1);
+  });
+
   it("offers no goal editor and no import inside somebody else's record", () => {
     state.shared = true;
     const html = render();
     state.shared = false;
     expect(html).not.toContain('data-slot="activity-calendar-set-goals"');
-    expect(html).not.toContain('data-slot="workouts-customize-import"');
+    expect(html).toContain(">Export<");
+    expect(html).not.toContain("Export &amp; import");
     expect(html).toContain('data-slot="workouts-customize-export"');
   });
 });

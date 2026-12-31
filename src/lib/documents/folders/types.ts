@@ -25,12 +25,15 @@ export function folderKindFromSlug(
 }
 
 /**
- * How one read of a folder ended. `ok` read the whole folder; `more_pending`
- * stopped at the per-pass or per-hour cap and is due again in an hour. The
- * rest are failures, each with a growing backoff.
+ * How one read of a folder ended. `ok` read the whole folder; `some_failed`
+ * did too, but could not store every file and tries those again; `more_pending`
+ * stopped at the per-pass or per-hour cap, or left a file on this server that
+ * had only just changed, and is due again in an hour. The rest are failures,
+ * each with a growing backoff.
  */
 export const DOCUMENT_FOLDER_OUTCOMES = [
   "ok",
+  "some_failed",
   "more_pending",
   "auth_refused",
   "api_disabled",
@@ -47,7 +50,7 @@ export type DocumentFolderOutcome = (typeof DOCUMENT_FOLDER_OUTCOMES)[number];
 
 /** Outcomes that are not a failure of the folder. */
 export const DOCUMENT_FOLDER_SUCCESS: ReadonlySet<DocumentFolderOutcome> =
-  new Set(["ok", "more_pending"]);
+  new Set(["ok", "some_failed", "more_pending"]);
 
 /** A source as every route may show it: never the key. */
 export interface DocumentFolderSourceDto {

@@ -103,9 +103,7 @@ function CourseEditor({
           : undefined;
       setError(
         t(
-          code && REFUSAL_KEYS[code]
-            ? REFUSAL_KEYS[code]
-            : "medications.course.error.generic",
+          code && REFUSAL_KEYS[code] ? REFUSAL_KEYS[code] : "common.saveFailed",
         ),
       );
     } finally {
@@ -162,6 +160,7 @@ function CourseEditor({
           <FieldGroup
             htmlFor="medication-course-end"
             label={t("medications.course.endsOn")}
+            optional
           >
             <DateField
               id="medication-course-end"
@@ -184,6 +183,7 @@ function CourseEditor({
         <FieldGroup
           htmlFor="medication-course-note"
           label={t("medications.course.note")}
+          optional
         >
           <Input
             id="medication-course-note"
@@ -252,7 +252,7 @@ export function CoursesRow({
       await invalidateMedicationReads(queryClient);
       setDeleting(null);
     } catch (failure) {
-      showErrorToast(t("medications.course.error.generic"), { cause: failure });
+      showErrorToast(t("common.saveFailed"), { cause: failure });
     } finally {
       setDeleteBusy(false);
     }

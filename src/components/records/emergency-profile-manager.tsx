@@ -108,10 +108,10 @@ export function EmergencyProfileManager() {
     onSuccess: (data) => {
       setDraft(draftFromDto(data));
       queryClient.setQueryData(queryKeys.emergencyProfile(), data);
-      toastWrittenOutcome("success", t("records.emergency.savedToast"));
+      toastWrittenOutcome("success", t("common.saved"));
     },
     onError: (failure) =>
-      showErrorToast(t("records.emergency.saveError"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 
   if (query.isError) {

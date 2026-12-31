@@ -87,6 +87,20 @@ export interface OuraConnection {
   scopeDenied?: string[];
 }
 
+/**
+ * The `User` columns a removed Oura connection leaves behind. The backfill
+ * progress belongs to the account that was connected: left standing, another
+ * account connected later counted as read as far as the old one had been.
+ */
+export const OURA_DISCONNECTED = {
+  ouraAccessTokenEncrypted: null,
+  ouraRefreshTokenEncrypted: null,
+  ouraScopeDenied: Prisma.DbNull,
+  ouraUserId: null,
+  ouraBackfillProgress: Prisma.DbNull,
+  ouraBackfillCompletedAt: null,
+} as const;
+
 export async function getOuraConnection(
   userId: string,
 ): Promise<OuraConnection | null> {

@@ -40,9 +40,9 @@ const FRAME_CLASS = "self-stretch px-0 pt-0 md:px-4 md:pt-10 md:pb-10";
 
 /**
  * The start of a fresh server (1.50), on `/auth/register`, before any
- * session exists: prove the setup code, then create the owner account.
+ * session exists: prove the setup token, then create the owner account.
  *
- *   code     the setup code from the server log (no stepper yet)
+ *   code     the setup token from the server log (no stepper yet)
  *   claimed  "code accepted", one primary: create the owner account (or
  *            continue with single sign-on on a server that only takes that)
  *   account  email, username, password: the first half of the stepper's

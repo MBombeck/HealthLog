@@ -69,7 +69,7 @@ function LabTable({
     // branch carries `lab-list-loading` instead, so the marker cannot stand
     // for a silhouette.
     <div data-slot="lab-list" className="space-y-3">
-      <Card className="@container">
+      <Card className="@container overflow-hidden py-0 md:py-0">
         <CardContent className={LIST_GRID_CLASS}>
           {groups
             ? groups.map((group) => (
@@ -477,13 +477,7 @@ export function LabList({
   if (isError) {
     // A read failure is NOT an empty list — surface the error + Retry so an
     // outage never reads as "you have no lab results".
-    return (
-      <QueryErrorCard
-        error={error}
-        title={t("labs.loadError")}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <QueryErrorCard error={error} onRetry={() => void refetch()} />;
   }
 
   if (rawRows.length === 0) {

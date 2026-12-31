@@ -119,15 +119,12 @@ test.describe("delegated writes", () => {
   });
 
   /**
-   * The invitation form, painted. The card's `data-slot` is on the server
-   * render; the level control inside it is what the journey needs, so wait for
+   * The invitation form, opened from the card's action. The level control inside it is what the journey needs, so wait for
    * that and fail loudly when it is gone rather than standing the file down.
    */
   async function openInviteForm(): Promise<void> {
     await ownerPage.goto("/settings/access");
-    await expect(
-      ownerPage.locator('[data-slot="grant-invite-card"]'),
-    ).toBeVisible();
+    await ownerPage.locator('[data-slot="grant-invite-open"]').click();
     await expect(
       ownerPage.locator(
         `[data-slot="${GRANT_LEVEL_SLOT}"][data-access="${WRITE_LEVEL_VALUE}"]`,
@@ -290,6 +287,7 @@ test.describe("delegated writes", () => {
 
   test("the owner sees that somebody else was in their record", async () => {
     await ownerPage.goto("/settings/access");
+    await ownerPage.locator('[data-slot="access-history-open"]').click();
     const rows = ownerPage.locator('[data-slot="record-activity-row"]');
     await expect(rows.first()).toBeVisible();
     await expect(rows.first()).toContainText(E2E_WRITE_DELEGATE.username);

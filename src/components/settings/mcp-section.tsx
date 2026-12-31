@@ -24,7 +24,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingRows } from "@/components/ui/setting-row";
 import { SwitchRow } from "@/components/ui/switch-row";
@@ -153,7 +153,7 @@ function McpConnectionsCard() {
       />
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
-          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
         <div className="border-t px-4 py-4 md:px-6">
@@ -279,10 +279,10 @@ function McpTokensCard() {
     try {
       await navigator.clipboard.writeText(newToken);
       setTokenCopied(true);
-      toast.success(t("settings.tokenCopied"));
+      toast.success(t("common.copied"));
       setTimeout(() => setTokenCopied(false), 2_000);
     } catch (failure) {
-      showErrorToast(t("settings.tokenCopyFailed"), { cause: failure });
+      showErrorToast(t("common.copyFailed"), { cause: failure });
     }
   }
 
@@ -379,7 +379,7 @@ function McpTokensCard() {
 
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
-          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
         <div className="border-t px-4 py-4 md:px-6">
@@ -419,9 +419,7 @@ function NewTokenReveal({
       className="bg-success/10 rounded-lg p-3 text-sm"
       data-slot="settings-mcp-token-created"
     >
-      <p className="text-success mb-1 font-medium">
-        {t("settings.tokenCreated")}
-      </p>
+      <p className="text-success mb-1 font-medium">{t("common.shownOnce")}</p>
       <div className="flex items-start gap-2">
         <code className="bg-muted block flex-1 rounded p-2 font-mono text-xs break-all">
           {token}

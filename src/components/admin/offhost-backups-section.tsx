@@ -30,8 +30,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ListRow } from "@/components/ui/list-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  StatusChip,
+  type LabelledStatusTone,
+} from "@/components/ui/status-chip";
 import { apiGet } from "@/lib/api/api-fetch";
-import { cn } from "@/lib/utils";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import type { OffhostBackupFreshness } from "@/lib/jobs/offhost-backup-freshness";
@@ -39,30 +42,18 @@ import type { BackupsList, OffhostAccountRow } from "@/types/backups";
 import { formatBytes } from "@/lib/format/bytes";
 
 /**
- * Status wash per verdict. `never` and `unknown` are deliberately neutral
- * rather than alarming: a host that turned the off-host job on this afternoon
- * has not failed at anything yet, and painting every row red on day one is how
- * an operator learns to stop reading the colour.
+ * Tone per verdict. `never` and `unknown` are deliberately neutral rather
+ * than alarming: a host that turned the off-host job on this afternoon has not
+ * failed at anything yet, and painting every row red on day one is how an
+ * operator learns to stop reading the colour.
  */
-const FRESHNESS_STYLE: Record<OffhostBackupFreshness, string> = {
-  fresh: "border-success/30 bg-success/10 text-success",
-  due: "border-warning/30 bg-warning/10 text-warning",
-  stale: "border-destructive/30 bg-destructive/10 text-foreground",
-  never: "border-border bg-muted text-foreground",
-  unknown: "border-border bg-muted text-foreground",
-};
-
-/**
- * `--destructive` as 12px badge text on its own wash measures 4.08:1 in the
- * light theme and 3.99:1 in the dark one, and `--muted-foreground` on
- * `bg-muted` 3.6:1 in the dark one, all under the AA floor. So the badge
- * takes the shape the admin status rows already use: the token paints a small
- * indicator and the wording stays in `text-foreground`. The word states the
- * condition, so nothing hangs on the colour alone.
- */
-const FRESHNESS_INDICATOR: Partial<Record<OffhostBackupFreshness, string>> = {
-  stale: "bg-destructive",
-};
+const FRESHNESS_TONE = {
+  fresh: "active",
+  due: "attention",
+  stale: "error",
+  never: "off",
+  unknown: "off",
+} as const satisfies Record<OffhostBackupFreshness, LabelledStatusTone>;
 
 function freshnessLabel(
   freshness: OffhostBackupFreshness,
@@ -99,22 +90,11 @@ function AccountRow({ row }: { row: OffhostAccountRow }) {
           <span className="min-w-0 flex-1 truncate font-medium">
             {row.username}
           </span>
-          <Badge
-            variant="outline"
-            className={cn("shrink-0", FRESHNESS_STYLE[row.freshness])}
-          >
-            {FRESHNESS_INDICATOR[row.freshness] ? (
-              <span
-                aria-hidden="true"
-                data-slot="offhost-freshness-indicator"
-                className={cn(
-                  "size-2 shrink-0 rounded-full",
-                  FRESHNESS_INDICATOR[row.freshness],
-                )}
-              />
-            ) : null}
-            {freshnessLabel(row.freshness, t)}
-          </Badge>
+          <StatusChip
+            className="shrink-0"
+            tone={FRESHNESS_TONE[row.freshness]}
+            label={freshnessLabel(row.freshness, t)}
+          />
         </div>
         <p className="text-muted-foreground text-xs">
           {row.lastAttemptAt === null
@@ -170,12 +150,7 @@ export function OffhostBackupsSection() {
             <Skeleton className="h-14 w-full" />
           </div>
         ) : isError ? (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("admin.section.backups.offhost.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         ) : offhost && !offhost.configured ? (
           <EmptyState
             variant="plain"

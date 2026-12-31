@@ -21,12 +21,19 @@ import { buildInsufficient, buildOk, nowProvenanceTimestamp } from "./coverage";
 import type { BaselineProfile } from "./baseline";
 import type { StrainAnchor } from "@/lib/insights/strain-score";
 import { computeReadiness, type ReadinessComponent } from "./readiness";
-import { recoveryLadder, resolveCanonicalRecovery } from "./recovery-resolve";
+import { readinessInputAge } from "./readiness-factors";
+import {
+  deviceDayKeyOf,
+  recoveryLadder,
+  resolveCanonicalRecovery,
+  wakeDayKeyOf,
+} from "./recovery-resolve";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
-import { userDayKey } from "@/lib/tz/format";
+import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   bandForScoreKind,
   deviceRecoveryBand,
@@ -39,6 +46,38 @@ import {
  *  `bandWellnessScore`). */
 export type WellnessScoreBand = "green" | "yellow" | "red";
 
+/**
+ * Whether a score of `day` still stands for now. A recovery describes the
+ * morning it was woken up on, so only today's does. A stress or strain
+ * describes a whole day, so yesterday's is the newest there can be; until noon
+ * the day before still stands, while the phone has not synced yet. East of
+ * Europe the nightly run comes in the afternoon, so until then the last day it
+ * scored (`newestScoredDay`) stands too. Pure.
+ */
+export function wellnessFresh(
+  type: WellnessScoreType,
+  day: string,
+  todayKey: string,
+  localHour: number,
+  newestScoredDay: string,
+): boolean {
+  if (type === "RECOVERY_SCORE") return day >= todayKey;
+  const next = shiftDateKey(day, 1);
+  return (
+    next >= todayKey ||
+    day >= newestScoredDay ||
+    readinessInputAge(next, todayKey, localHour) !== "quiet"
+  );
+}
+
+/**
+ * The day the last finished nightly run scored: the UTC day before it. The runs
+ * start at 04:45 to 04:55 in Berlin and are over by 05:00 UTC.
+ */
+export function newestScoredDay(now: Date): string {
+  return dateOnlyKey(new Date(now.getTime() - (24 + 5) * 60 * 60 * 1000));
+}
+
 export interface WellnessScoreValue {
   /** The latest persisted 0–100 score. */
   score: number;
@@ -47,8 +86,16 @@ export interface WellnessScoreValue {
   trendDelta: number | null;
   /** Distinct days with a score in the window — drives the trend confidence. */
   daysInWindow: number;
-  /** ISO timestamp of the latest score's `measuredAt`. */
+  /** ISO timestamp of the latest score's `measuredAt`, never ahead of now. */
   asOf: string;
+  /**
+   * 1.51 — whether `score` still stands for now ({@link wellnessFresh}).
+   * A surface shows a score that is not fresh as READINESS is shown: no
+   * ring, no band and no sentence, only "last {score} on {asOfDay}".
+   */
+  fresh: boolean;
+  /** 1.51 — the local day (`YYYY-MM-DD`) the latest score describes. */
+  asOfDay: string;
   /**
    * Trailing score series (oldest → newest), capped to the last
    * `SPARKLINE_MAX_POINTS`. Reuses the window rows already read — no extra
@@ -192,6 +239,21 @@ export async function computeWellnessScore(
   const computedAt = nowProvenanceTimestamp(now);
   const measurementType = WELLNESS_SCORE_TYPES[type] as MeasurementType;
 
+  // The zone says which local day the latest score belongs to, and which
+  // day is today.
+  let timezone = opts.timezone ?? null;
+  if (timezone === null) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { timezone: true },
+    });
+    timezone = user?.timezone ?? null;
+  }
+  const tz = resolveUserTimezone(timezone);
+  const todayKey = userDayKey(now, tz);
+  // To the end of today: a device that dates by calendar day stamps noon.
+  const until = getUserTodayBounds(now, tz).end;
+
   // RECOVERY_SCORE is written by TWO sources for the same day — the WHOOP
   // native percentage and the COMPUTED proxy. The native row is canonical when
   // present, so the read must NOT hard-filter to COMPUTED (that silently drops
@@ -204,7 +266,7 @@ export async function computeWellnessScore(
       type: measurementType,
       ...(isRecovery ? {} : { source: "COMPUTED" as MeasurementSource }),
       deletedAt: null,
-      measuredAt: { gte: cutoff, lte: now },
+      measuredAt: { gte: cutoff, lte: until },
     },
     select: { value: true, measuredAt: true, source: true },
     orderBy: { measuredAt: "desc" },
@@ -214,17 +276,25 @@ export async function computeWellnessScore(
   // wins over COMPUTED). Non-recovery sets are already single-source, so the
   // resolver is recovery-only — the tile, doctor PDF, and iOS feed all read the
   // SAME canonical value.
-  let timezone = opts.timezone ?? null;
-  if (isRecovery && timezone === null) {
-    // The canonical-night resolver buckets by the user's local wake-day, so the
-    // off-by-one between WHOOP's wake-morning stamp and the COMPUTED proxy's
-    // day-that-ended stamp collapses onto one night. Load the zone once.
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true },
-    });
-    timezone = user?.timezone ?? null;
-  }
+  const dayOf = (at: Date, source: MeasurementSource) => {
+    const day = isRecovery
+      ? wakeDayKeyOf(at, source, tz)
+      : source === "COMPUTED"
+        ? dateOnlyKey(at)
+        : deviceDayKeyOf(at, source, tz);
+    return {
+      asOf: (at > now ? now : at).toISOString(),
+      // West of Europe the nightly run is already in tomorrow.
+      asOfDay: day > todayKey ? todayKey : day,
+      fresh: wellnessFresh(
+        type,
+        day,
+        todayKey,
+        hourInTz(now, tz),
+        newestScoredDay(now),
+      ),
+    };
+  };
   const rows = isRecovery
     ? resolveCanonicalRecovery(
         rawRows.map((r) => ({
@@ -247,25 +317,19 @@ export async function computeWellnessScore(
         userId,
         type: "DAY_STRAIN",
         deletedAt: null,
-        measuredAt: { gte: cutoff, lte: now },
+        measuredAt: { gte: cutoff, lte: until },
       },
       select: { value: true, measuredAt: true, source: true },
       orderBy: { measuredAt: "desc" },
     });
     if (deviceRows.length > 0) {
-      if (timezone === null) {
-        const user = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { timezone: true },
-        });
-        timezone = user?.timezone ?? null;
-      }
       return buildDeviceStrain(
         deviceStrainDays(deviceRows, timezone),
         // Rows are newest-first: the source of the latest reading.
         deviceRows[0].source,
         windowDays,
         computedAt,
+        (at) => dayOf(at, deviceRows[0].source),
       );
     }
   }
@@ -294,23 +358,10 @@ export async function computeWellnessScore(
         )
       : null;
 
-  // STRAIN carries the active anchor for the scored day so the UI shows the
-  // framing line that actually produced THIS score (personal-relative vs the
-  // cold-start population reference). The `strain_trimp_cache` row is keyed by
-  // the same day stamp the score row carries (`scoreDayKey` → noon-UTC
-  // `measuredAt`), so the latest score's day key is the cache key. Source of
-  // truth is the cache row, not a re-derivation here.
-  let anchor: StrainAnchor | null = null;
-  if (type === "STRAIN_SCORE") {
-    const day = dateOnlyKey(latest.measuredAt);
-    const cache = await prisma.strainTrimpCache.findUnique({
-      where: { userId_day: { userId, day } },
-      select: { anchor: true },
-    });
-    if (cache?.anchor === "personal" || cache?.anchor === "population") {
-      anchor = cache.anchor;
-    }
-  }
+  const anchor =
+    type === "STRAIN_SCORE"
+      ? await strainAnchorOf(userId, dateOnlyKey(latest.measuredAt))
+      : null;
 
   // v1.27.5 — RECOVERY factor decomposition. The persisted row stores only
   // the number, but the COMPUTED proxy IS the readiness blend
@@ -344,7 +395,7 @@ export async function computeWellnessScore(
             legacyVendorWireBand(score, "higher-better")),
       trendDelta,
       daysInWindow: rows.length,
-      asOf: latest.measuredAt.toISOString(),
+      ...dayOf(latest.measuredAt, latest.source),
       // rows are newest-first; the sparkline wants oldest → newest, capped.
       series: rows
         .slice(0, SPARKLINE_MAX_POINTS)
@@ -372,6 +423,25 @@ export async function computeWellnessScore(
       computedAt,
     },
   });
+}
+
+/**
+ * The anchor that produced a day's strain, so the surface shows the framing
+ * line of this very score (the person's own history or the cold-start
+ * population reference). Read from the cache row the strain run wrote under
+ * the same day key, not worked out again.
+ */
+async function strainAnchorOf(
+  userId: string,
+  day: string,
+): Promise<StrainAnchor | null> {
+  const cache = await prisma.strainTrimpCache.findUnique({
+    where: { userId_day: { userId, day } },
+    select: { anchor: true },
+  });
+  return cache?.anchor === "personal" || cache?.anchor === "population"
+    ? cache.anchor
+    : null;
 }
 
 /** A device day-strain reading as a 0–100 share of the device scale. */
@@ -421,6 +491,7 @@ function buildDeviceStrain(
   source: string,
   windowDays: number,
   computedAt: string,
+  dayOf: (at: Date) => Pick<WellnessScoreValue, "asOf" | "asOfDay" | "fresh">,
 ): Derived<WellnessScoreValue> {
   const latest = rows[0];
   const score = deviceStrainShare(latest.value);
@@ -435,7 +506,7 @@ function buildDeviceStrain(
       band: legacyVendorWireBand(score, "lower-better"),
       trendDelta,
       daysInWindow: rows.length,
-      asOf: latest.measuredAt.toISOString(),
+      ...dayOf(latest.measuredAt),
       series: rows
         .slice(0, SPARKLINE_MAX_POINTS)
         .map((r) => deviceStrainShare(r.value))

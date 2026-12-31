@@ -22,6 +22,7 @@ import { prisma } from "@/lib/db";
 import type { MeasurementType, Prisma } from "@/generated/prisma/client";
 import { annotate, getEvent } from "@/lib/logging/context";
 import type { GoogleHealthCollectionKey } from "./collection-keys";
+import type { GoogleHealthBackfillConnection } from "./backfill-connection";
 import {
   googleHealthBackfillEndIsFinal,
   googleHealthBackfillEndRetryAt,
@@ -401,7 +402,7 @@ export interface GoogleHealthBackfillCollectionReport {
 }
 
 interface BackfillResumeTracker {
-  userId: string;
+  connection: GoogleHealthBackfillConnection;
   done: Set<string>;
   cursors: Map<string, GoogleHealthBackfillCursor>;
   /** Collections this attempt skipped because an earlier one finished them. */
@@ -440,7 +441,7 @@ async function persistBackfillProgress(
     next.edgeFilterUnsupported ?? tracker.edgeFilterUnsupported;
   const ended = next.ended ?? tracker.ended;
   await prisma.googleHealthConnection.update({
-    where: { userId: tracker.userId },
+    where: tracker.connection,
     data: {
       backfillProgress: googleHealthBackfillProgressJson({
         done: next.done,
@@ -478,12 +479,11 @@ export interface GoogleHealthBackfillAttempt<T> {
 
 /**
  * Run a full-history backfill attempt that resumes: collections in `done` are
- * skipped, a collection with an edge in `cursors` starts from it, and each
- * collection finished or page written during this attempt is persisted at
- * once, so an attempt that dies part-way keeps what it did.
+ * skipped, one with an edge in `cursors` starts from it, and each collection
+ * finished or page written is persisted at once, so a dying attempt keeps it.
  */
 export async function runWithGoogleHealthBackfillResume<T>(
-  userId: string,
+  connection: GoogleHealthBackfillConnection,
   done: Set<string>,
   fn: () => Promise<T>,
   cursors: Map<string, GoogleHealthBackfillCursor> = new Map(),
@@ -491,7 +491,7 @@ export async function runWithGoogleHealthBackfillResume<T>(
   ended: Map<string, GoogleHealthBackfillEnd> = new Map(),
 ): Promise<GoogleHealthBackfillAttempt<T>> {
   const tracker: BackfillResumeTracker = {
-    userId,
+    connection,
     done,
     cursors,
     skipped: [],

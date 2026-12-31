@@ -49,11 +49,12 @@ notes, and machine-readable specs that ship alongside the source:
   (`WALLET_APPLE_*`). And
   [`self-hosting/google-drive-webdav.md`](./self-hosting/google-drive-webdav.md):
   a Google Drive folder as the Health Connect source, served as WebDAV by
-  one rclone container.
+  one rclone container. And
+  [`self-hosting/document-folders.md`](./self-hosting/document-folders.md):
+  documents read from a Google Drive folder or a folder on the server.
 - [`using/`](./using/) — notes on using the app that sit close to the
   code. HealthLog describes your own data; it does not diagnose, and a
-  pattern it shows is not a cause (the app says this once, in Settings >
-  About). [`using/search.md`](./using/search.md) covers the command palette's
+  pattern it shows is not a cause. [`using/search.md`](./using/search.md) covers the command palette's
   record search: opening it, what it finds, how matching works, and its
   limits on very large and shared records.
   [`using/cycle-calendar-feed.md`](./using/cycle-calendar-feed.md) covers
@@ -92,6 +93,8 @@ notes, and machine-readable specs that ship alongside the source:
   guided week of home readings and which of them count.
   [`using/side-effects.md`](./using/side-effects.md) covers the side-effect log
   of every medication and its section in the doctor report.
+  [`using/medication-supply.md`](./using/medication-supply.md) covers the
+  low-stock warning, a minimum stock of your own, and creams.
   [`using/medication-leaflets.md`](./using/medication-leaflets.md) covers
   finding a medication's official leaflet and saving its link or its PDF.
   [`using/documents-without-ai.md`](./using/documents-without-ai.md) covers
@@ -101,11 +104,12 @@ notes, and machine-readable specs that ship alongside the source:
   v1.3 to v1.4; later releases are covered by `CHANGELOG.md` and
   <https://docs.healthlog.dev>.
 - [`integrations/`](./integrations/) — per-integration reference:
-  Withings, WHOOP, Google Health, Strava, Nightscout, Dawarich and Garmin;
+  Withings, WHOOP, Google Health, Strava, Nightscout, Dawarich, SparkyFitness
+  and Garmin;
   the Apple Health, Health Connect (upload or a WebDAV folder), Gadgetbridge
   ([`gadgetbridge.md`](./integrations/gadgetbridge.md)), FHIR R4 Bundle
   ([`fhir-bundle-import.md`](./integrations/fhir-bundle-import.md)),
-  document and data imports; AI providers; the push relay for the App Store
+  document and data imports (openScale and Daylio included); AI providers; the push relay for the App Store
   iPhone app ([`push-relay.md`](./integrations/push-relay.md)); and Home
   Assistant with its blueprint. Oura and Polar are covered on the docs site
   only.

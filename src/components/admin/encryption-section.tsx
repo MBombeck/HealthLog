@@ -59,6 +59,7 @@ import { RecoveryKitCard } from "./recovery-kit-card";
 import { useRecoveryKit } from "./use-recovery-kit";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StatusChip } from "@/components/ui/status-chip";
 
 interface ColumnScan {
   model: string;
@@ -191,7 +192,6 @@ export function EncryptionSection() {
               inset
               error={statusQuery.error}
               slot="encryption-status-error"
-              message={t("admin.section.encryption.loadError")}
               onRetry={() => void statusQuery.refetch()}
             />
           ) : null}
@@ -235,13 +235,13 @@ export function EncryptionSection() {
             value={fmt.integer(s.staleRows)}
           />
         </div>
-        {/* "Safe to drop the legacy key" needs a legacy key to drop. With a
-            single configured key the server's flag is vacuously true, and
-            the badge named a key that does not exist. */}
+        {/* "Safe to drop the legacy key" needs a legacy key to drop: with a
+            single configured key the server's flag is vacuously true. */}
         {hasRetiredKey && s.safeToDropRetiredKeys ? (
-          <Badge className="border-success/40 bg-success/15 text-success">
-            {t("admin.section.encryption.safeToDropLegacy")}
-          </Badge>
+          <StatusChip
+            tone="done"
+            label={t("admin.section.encryption.safeToDropLegacy")}
+          />
         ) : s.rotationComplete ? (
           // Every row is on the active key, and that is not the whole
           // answer: a backup keeps the key its content was written under.

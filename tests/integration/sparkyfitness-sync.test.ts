@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { encrypt } from "@/lib/crypto";
 import { syncUserSparkyFitness } from "@/lib/sparkyfitness/sync";
+import { invalidateUserTimezone } from "@/lib/tz/resolver";
 
 import { makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -14,6 +15,11 @@ const wire = vi.hoisted(() => ({
   food: [] as Record<string, unknown>[],
   foodStatus: 200,
   water: {} as Record<string, number>,
+  /** Days whose water read always fails, and how many were asked for. */
+  waterBroken: new Set<string>(),
+  waterReads: 0,
+  /** Runs once, while the first food read is open. */
+  meanwhile: null as (() => Promise<unknown>) | null,
 }));
 
 vi.mock("@/lib/safe-fetch", async (importOriginal) => ({
@@ -27,16 +33,22 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => ({
     }
     const range = /^\/api\/food-entries\/range\/([^/]+)\/([^/]+)$/.exec(path);
     if (range) {
+      const act = wire.meanwhile;
+      wire.meanwhile = null;
+      await act?.();
       return json(
         wire.food.filter(
           (row) =>
-            String(row.entry_date) >= range[1]! &&
-            String(row.entry_date) <= range[2]!,
+            !/^\d{4}-/.test(String(row.entry_date)) ||
+            (String(row.entry_date) >= range[1]! &&
+              String(row.entry_date) <= range[2]!),
         ),
         wire.foodStatus,
       );
     }
     const day = path.split("/").at(-1)!;
+    wire.waterReads += 1;
+    if (wire.waterBroken.has(day)) return json({}, 500);
     const ml = wire.water[day] ?? 0;
     return json({ water_ml: ml, manual_ml: ml, ledger_ml: ml, food_ml: 0 });
   },
@@ -71,6 +83,17 @@ async function connected() {
   });
 }
 
+async function connectTo(userId: string, host: string, key: string) {
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      sparkyfitnessUrlEncrypted: encrypt(`https://${host}`),
+      sparkyfitnessApiKeyEncrypted: encrypt(key),
+      sparkyfitnessLastFullSyncAt: null,
+    },
+  });
+}
+
 async function totals(userId: string) {
   const rows = await prisma.nutrientIntakeDay.findMany({
     where: { userId, source: "SPARKYFITNESS", day: "2026-04-14" },
@@ -89,6 +112,9 @@ beforeEach(async () => {
   wire.food = [];
   wire.foodStatus = 200;
   wire.water = {};
+  wire.waterBroken = new Set();
+  wire.waterReads = 0;
+  wire.meanwhile = null;
 });
 
 describe("SparkyFitness sync", () => {
@@ -161,5 +187,157 @@ describe("SparkyFitness sync", () => {
     await syncUserSparkyFitness(user.id, { now: later(1) });
     expect(await live(user.id)).toEqual([]);
     expect(await totals(user.id)).toEqual({});
+  });
+
+  it("keeps the evening before the window after a move eastwards", async () => {
+    const user = await connected();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { timezone: "America/New_York" },
+    });
+    // The evening before the first of the 14 days, already 2 April in Berlin.
+    wire.food = [
+      row("a", { entry_date: "2026-04-01", entry_time: "20:00:00" }),
+    ];
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { timezone: "Europe/Berlin" },
+    });
+    invalidateUserTimezone(user.id);
+
+    const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(result).toMatchObject({ isFullPass: false, deletedMeals: 0 });
+    expect(await live(user.id)).toHaveLength(1);
+  });
+
+  it("leaves the full pass open for an instance connected during a sync", async () => {
+    const user = await connected();
+    wire.meanwhile = () =>
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          sparkyfitnessUrlEncrypted: encrypt("https://other.example.com"),
+          sparkyfitnessLastFullSyncAt: null,
+        },
+      });
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const next = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(next.isFullPass).toBe(true);
+  });
+
+  it.each([
+    ["instance", "other.example.com", "read-only"],
+    ["account on the same instance", "sparky.example.com", "another"],
+  ])("keeps what came from another %s", async (_what, host, key) => {
+    const user = await connected();
+    wire.food = [row("a"), row("b")];
+    wire.water = { "2026-04-14": 1500 };
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const before = await totals(user.id);
+
+    await connectTo(user.id, host, key);
+    wire.food = [];
+    wire.water = {};
+    const empty = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(empty).toMatchObject({ failed: false, deletedMeals: 0 });
+    expect(await live(user.id)).toHaveLength(2);
+    expect(await totals(user.id)).toEqual(before);
+
+    // A meal of the new one on the same day is stored, and not added on top.
+    wire.food = [row("c")];
+    wire.water = { "2026-04-14": 300 };
+    await syncUserSparkyFitness(user.id, { now: later(2) });
+    expect(await live(user.id)).toHaveLength(3);
+    expect(await totals(user.id)).toEqual(before);
+
+    // What the new one wrote, it may take back.
+    wire.food = [];
+    const gone = await syncUserSparkyFitness(user.id, { now: later(3) });
+    expect(gone.deletedMeals).toBe(1);
+    expect(await live(user.id)).toHaveLength(2);
+  });
+
+  it("goes on with the same meals under a new address and key", async () => {
+    const user = await connected();
+    wire.food = [row("a"), row("b")];
+    wire.water = { "2026-04-14": 1500 };
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const before = await totals(user.id);
+
+    await connectTo(user.id, "moved.example.com", "renewed");
+    await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(await live(user.id)).toHaveLength(2);
+    expect(await totals(user.id)).toEqual(before);
+
+    wire.food = [row("a")];
+    wire.water = {};
+    const result = await syncUserSparkyFitness(user.id, { now: later(2) });
+    expect(result.deletedMeals).toBe(1);
+    expect(await totals(user.id)).toEqual({
+      energy: 300,
+      protein: 20,
+      magnesium: 80,
+    });
+  });
+
+  it.each([
+    ["date", { entry_date: "someday" }],
+    ["id", { id: null }],
+  ])("keeps a stored meal whose %s is unreadable", async (_what, broken) => {
+    const user = await connected();
+    wire.food = [row("a"), row("b")];
+    await syncUserSparkyFitness(user.id, { now: NOW });
+
+    wire.food = [row("a"), row("b", broken)];
+    const result = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(result).toMatchObject({ failed: false, deletedMeals: 0 });
+    expect(result.skippedInvalidRow).toBeGreaterThan(0);
+    expect(await live(user.id)).toHaveLength(2);
+    expect(await totals(user.id)).toMatchObject({ energy: 600 });
+  });
+
+  it("finishes past a water day that never reads, and keeps saying so", async () => {
+    const user = await connected();
+    const status = () =>
+      prisma.integrationStatus.findFirstOrThrow({ where: { userId: user.id } });
+    wire.food = [row("a")];
+    wire.water = { "2026-04-14": 700 };
+    wire.waterBroken = new Set(["2026-02-20"]);
+
+    const first = await syncUserSparkyFitness(user.id, { now: NOW });
+    expect(first).toMatchObject({ failed: true, isFullPass: true });
+    expect(await totals(user.id)).toMatchObject({ energy: 300, water: 700 });
+    expect((await status()).state).toBe("error_transient");
+
+    // The hours after read the recent days only, and the note stands.
+    wire.waterReads = 0;
+    const next = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(next).toMatchObject({ failed: false, isFullPass: false });
+    expect(wire.waterReads).toBe(14);
+    expect((await status()).state).toBe("error_transient");
+
+    // Tried again within the day, each time as a new streak.
+    const second = await syncUserSparkyFitness(user.id, { now: later(12) });
+    expect(second.isFullPass).toBe(true);
+    expect((await status()).consecutiveFailuresByKind).toMatchObject({
+      transient: 1,
+    });
+
+    wire.waterBroken = new Set();
+    await syncUserSparkyFitness(user.id, { now: later(24) });
+    expect((await status()).state).toBe("connected");
+  });
+
+  it("keeps the full pass open when no water could be read at all", async () => {
+    const user = await connected();
+    for (let d = 0; d < 90; d++) {
+      wire.waterBroken.add(
+        new Date(NOW.getTime() - d * 86_400_000).toISOString().slice(0, 10),
+      );
+    }
+    await syncUserSparkyFitness(user.id, { now: NOW });
+    const next = await syncUserSparkyFitness(user.id, { now: later(1) });
+    expect(next.isFullPass).toBe(true);
   });
 });

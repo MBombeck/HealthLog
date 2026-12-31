@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useTranslations } from "@/lib/i18n/context";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 import { AddMedicationCategoryRow } from "./medication-category-add-row";
 import {
@@ -58,7 +59,7 @@ function CategoryRow({
       await update.mutateAsync({ key: category.key, label: trimmed });
       setEditing(false);
     } catch (failure) {
-      showErrorToast(t("medications.category.custom.saveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     }
@@ -71,7 +72,7 @@ function CategoryRow({
         isActive: !category.isActive,
       });
     } catch (failure) {
-      showErrorToast(t("medications.category.custom.saveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     }
@@ -90,7 +91,7 @@ function CategoryRow({
           aria-label={t("medications.category.custom.label")}
           onChange={(e) => setLabel(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (isEnterKey(e)) {
               e.preventDefault();
               void rename();
             }
@@ -228,7 +229,7 @@ export function MedicationCategoriesSheet({
         }),
       );
     } catch (failure) {
-      showErrorToast(t("medications.category.custom.saveFailed"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: failure,
       });
     }

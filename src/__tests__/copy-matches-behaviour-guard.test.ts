@@ -232,7 +232,7 @@ describe("the glucose reference band control is translated everywhere", () => {
     "settings.glucoseReference.enable",
     "settings.glucoseReference.guideLink",
     "settings.glucoseReference.disclaimer",
-    "settings.glucoseReference.error",
+    "common.saveFailed",
   ] as const;
 
   for (const locale of LOCALES) {

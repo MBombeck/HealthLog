@@ -1,10 +1,8 @@
 /**
  * v1.5.4 — Medication wizard payload + pure helpers.
  *
- * The wizard is a popup that drives the same eight-step decision in
- * a "one question per breath" cadence. The pure helpers here
- * (state machine, validation gate, request body builder, summary
- * formatter) carry the test surface; the dialog and step components
+ * The pure helpers here (state machine, validation gate, request body builder,
+ * summary formatter) carry the test surface; the dialog and step components
  * compose them.
  *
  * Step encoding:
@@ -50,12 +48,14 @@ import {
   type CadenceValue,
   DEFAULT_SUB_CONTROLS,
 } from "@/components/medications/scheduling/types";
+import type {
+  MedicationTreatmentClass,
+  MedicationCategoryValue,
+} from "@/lib/validations/medication";
 import {
-  type MedicationTreatmentClass,
-  type MedicationCategoryValue,
   asMedicationDeliveryForm,
   type MedicationDeliveryForm,
-} from "@/lib/validations/medication";
+} from "@/lib/medications/delivery-form";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import type { ScheduleInput } from "@/lib/medications/schedule-input";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";

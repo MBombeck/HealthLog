@@ -6,7 +6,7 @@
 // coordinate. The card reads the consolidated envelope for `health`, and the
 // Dawarich status route for what only this card shows: the home place, the
 // home country and how many days are stored. It belongs to the environment
-// module and is not shown while that module is off.
+// module; while that is off, a stored connection can only be removed.
 
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,8 +85,10 @@ function errorKeyOf(error: unknown): string {
 
 export function DawarichCard({
   viewModel,
+  moduleOff,
 }: {
   viewModel?: IntegrationStatusViewModel;
+  moduleOff?: boolean;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -152,6 +154,7 @@ export function DawarichCard({
     return (
       <IntegrationCard
         provider="dawarich"
+        moduleOff={moduleOff}
         providerName={t("settings.dawarich")}
         icon={MapPinned}
         titleAccessory={<TagChip>{t("settings.dawarichTag")}</TagChip>}
@@ -234,6 +237,7 @@ export function DawarichCard({
   return (
     <IntegrationCard
       provider="dawarich"
+      moduleOff={moduleOff}
       providerName={t("settings.dawarich")}
       icon={MapPinned}
       titleAccessory={<TagChip>{t("settings.dawarichTag")}</TagChip>}
@@ -288,7 +292,7 @@ function DawarichHome({
       homeCountry?: string | null;
     }) => apiPatch("/api/dawarich/settings", body),
     onSuccess: () => {
-      toast.success(t("settings.dawarichHomeSaved"));
+      toast.success(t("common.saved"));
       onEditingChange(false);
       setPlaceId("");
       setCountry("");

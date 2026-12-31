@@ -28,7 +28,7 @@ import { FileText, KeyRound, Link2, List } from "lucide-react";
 
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagChip } from "@/components/ui/tag-chip";
 import { SettingsCard } from "@/components/settings/settings-card";
@@ -204,7 +204,6 @@ function ShareLinksCard() {
           icon={Link2}
           title={t("settings.sharing.createTitle")}
         />
-        <p className="text-sm">{t("settings.sharing.createDetail")}</p>
 
         <ShareLinkCreateForm
           key={prefill?.key ?? "new"}
@@ -225,7 +224,7 @@ function ShareLinksCard() {
           // A read failure must not read as "no active links" on a clinical
           // sharing surface — that is the §6 fall-through this card must avoid.
           <div className="border-t px-4 py-4 md:px-6">
-            <QueryErrorCard error={error} onRetry={() => refetch()} />
+            <QueryErrorRow inset error={error} onRetry={() => refetch()} />
           </div>
         ) : isLoading ? (
           <div

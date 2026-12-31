@@ -89,15 +89,15 @@ function render() {
 describe("UserManagementSection — mobile responsive", () => {
   it("hides the desktop table until md:", () => {
     const html = render();
-    // The desktop table wrapper should carry `hidden md:block`.
-    expect(html).toMatch(/<div[^>]*\bhidden\b[^>]*\bmd:block\b/);
+    // The desktop table wrapper should carry `hidden @4xl:block`.
+    expect(html).toMatch(/<div[^>]*\bhidden\b[^>]*@4xl:block\b/);
   });
 
   it("renders the mobile card-list at < md only", () => {
     const html = render();
-    // The mobile list opts out at md+ via `md:hidden`.
+    // The mobile list opts out at md+ via `@4xl:hidden`.
     expect(html).toContain('data-testid="admin-users-mobile-list"');
-    expect(html).toMatch(/<ul[^>]*\bmd:hidden\b/);
+    expect(html).toMatch(/<ul[^>]*@4xl:hidden\b/);
   });
 
   it("surfaces the role badge inside the mobile card (no truncation)", () => {

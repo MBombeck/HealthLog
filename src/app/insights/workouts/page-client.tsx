@@ -54,8 +54,7 @@ export default function InsightsWorkoutsPageClient() {
   const { user } = useAuth();
   const capabilities = useRecordCapabilities();
   const showLog = canLogWorkout(capabilities, user?.modules);
-  const { prefs, setSummary, setSummaryMeasure } =
-    useModuleListPrefs("workouts");
+  const { prefs, setSummaryMeasure } = useModuleListPrefs("workouts");
   useScrollResetOnRoute();
   useCoachMetricScope("workouts");
 
@@ -104,7 +103,8 @@ export default function InsightsWorkoutsPageClient() {
             <PageCustomizeButton onClick={() => setCustomizeOpen(true)} />
             {showLog ? (
               <PageAddButton
-                slot="workout-log-manual"
+                onPhone="hide"
+                data-slot="workout-log-manual"
                 onClick={() => setLogOpen(true)}
               />
             ) : null}
@@ -117,9 +117,6 @@ export default function InsightsWorkoutsPageClient() {
       <WorkoutsCustomizeSheet
         open={customizeOpen}
         onOpenChange={setCustomizeOpen}
-        summary={prefs.summary}
-        onSummaryChange={setSummary}
-        onMeasureChange={setSummaryMeasure}
         sources={sources}
       />
 
@@ -173,11 +170,7 @@ export default function InsightsWorkoutsPageClient() {
           }
         />
         {isError ? (
-          <QueryErrorCard
-            error={error}
-            title={t("insights.workouts.loadError")}
-            onRetry={() => refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => refetch()} />
         ) : isLoading ? (
           <div data-slot="workouts-loading" className="space-y-2">
             <Skeleton className="h-14 w-full rounded-xl" />

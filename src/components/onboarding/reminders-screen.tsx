@@ -104,7 +104,6 @@ export function RemindersScreen({
       <StepHeading
         id="onboarding-reminders-title"
         title={t("onboarding.flow.reminders.title")}
-        description={t("setup.person.reminders.body")}
       />
       <fieldset
         className="grid gap-2"

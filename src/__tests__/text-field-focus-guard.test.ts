@@ -39,7 +39,6 @@ const TEXT_FIELD_FILES = [
   "src/components/ui/date-field.tsx",
   "src/components/ui/time-field.tsx",
   "src/components/insights/coach-panel/coach-input.tsx",
-  "src/components/cycle/cycle-settings.tsx",
 ];
 
 const FOCUS_VARIANT = /(^|:)(focus|focus-visible|focus-within|has-focus)(:|$)/;

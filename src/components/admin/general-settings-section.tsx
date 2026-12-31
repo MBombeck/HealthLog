@@ -2,9 +2,7 @@
 
 import { localeLabels, locales } from "@/lib/i18n/config";
 import { useMemo, useState } from "react";
-import { Settings } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
@@ -16,6 +14,8 @@ import { SwitchRow } from "@/components/ui/switch-row";
 import { useAdminSettings, useUpdateSettings } from "./_shared";
 import { MfaPolicySettings } from "./mfa-policy-settings";
 import { listSupportedTimezones } from "@/lib/tz/format";
+import { byteUnitSymbol } from "@/lib/format/bytes";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 // Document-vault limits: bytes on the wire, MB / GB in the UI. The bounds
 // mirror the server-side schema (per-file cap hard-clamped to 100 MiB —
@@ -32,7 +32,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function GeneralSettingsSection() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const settingsQuery = useAdminSettings();
   const settings = settingsQuery.data;
   const updateSettings = useUpdateSettings();
@@ -83,9 +83,12 @@ export function GeneralSettingsSection() {
   const registrationOpen = settings?.registrationEnabled ?? true;
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader icon={Settings} title={t("admin.appSettings")} />
-      <CardQueryBody query={settingsQuery} slot="admin-general">
+    <SettingsCard
+      as="section"
+      flush
+      aria-label={t("admin.section.general.title")}
+    >
+      <CardQueryBody flush query={settingsQuery} slot="admin-general">
         <SettingRows>
           {/* While registration is open the row says what that means on an
             instance reachable from the internet: anyone can sign up. */}
@@ -135,7 +138,7 @@ export function GeneralSettingsSection() {
         {/* The fields that need typing or a long list: the default timezone of
           new sign-ups (existing accounts keep theirs) and the two document
           vault limits, the per-file cap and the per-account quota. */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 border-t px-4 py-4 sm:grid-cols-3 md:px-6">
           <div className="space-y-2">
             <Label htmlFor="admin-default-timezone">
               {t("admin.defaultUserTimezone")}
@@ -162,71 +165,81 @@ export function GeneralSettingsSection() {
             </NativeSelect>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="admin-document-max-file">
-              {t("admin.documentMaxFile")}
-            </Label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="admin-document-max-file"
-                type="number"
-                inputMode="numeric"
-                min={MAX_FILE_MB_MIN}
-                max={MAX_FILE_MB_MAX}
-                step={1}
-                className="text-right tabular-nums"
-                aria-describedby="admin-document-max-file-hint"
-                value={maxFileDraft ?? storedMaxFileMb}
-                onChange={(e) => setMaxFileDraft(e.target.value)}
-                onBlur={commitMaxFile}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitMaxFile();
-                }}
-                disabled={updateSettings.isPending || settings == null}
-              />
-              <span className="text-muted-foreground text-xs">MB</span>
-            </div>
-            <p
-              id="admin-document-max-file-hint"
-              className="text-muted-foreground text-xs"
-            >
-              {t("admin.documentMaxFileDescription")}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="admin-document-quota">
-              {t("admin.documentQuota")}
-            </Label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="admin-document-quota"
-                type="number"
-                inputMode="decimal"
-                min={QUOTA_GB_MIN}
-                max={QUOTA_GB_MAX}
-                step={0.1}
-                className="text-right tabular-nums"
-                aria-describedby="admin-document-quota-hint"
-                value={quotaDraft ?? storedQuotaGb}
-                onChange={(e) => setQuotaDraft(e.target.value)}
-                onBlur={commitQuota}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitQuota();
-                }}
-                disabled={updateSettings.isPending || settings == null}
-              />
-              <span className="text-muted-foreground text-xs">GB</span>
-            </div>
-            <p
-              id="admin-document-quota-hint"
-              className="text-muted-foreground text-xs"
-            >
-              {t("admin.documentQuotaDescription")}
-            </p>
-          </div>
+          <LimitField
+            id="admin-document-max-file"
+            label={t("admin.documentMaxFile")}
+            hint={t("admin.documentMaxFileDescription")}
+            unit={byteUnitSymbol("MB", locale)}
+            inputMode="numeric"
+            min={MAX_FILE_MB_MIN}
+            max={MAX_FILE_MB_MAX}
+            step={1}
+            value={maxFileDraft ?? storedMaxFileMb}
+            onDraft={setMaxFileDraft}
+            onCommit={commitMaxFile}
+            disabled={updateSettings.isPending || settings == null}
+          />
+          <LimitField
+            id="admin-document-quota"
+            label={t("admin.documentQuota")}
+            hint={t("admin.documentQuotaDescription")}
+            unit={byteUnitSymbol("GB", locale)}
+            inputMode="decimal"
+            min={QUOTA_GB_MIN}
+            max={QUOTA_GB_MAX}
+            step={0.1}
+            value={quotaDraft ?? storedQuotaGb}
+            onDraft={setQuotaDraft}
+            onCommit={commitQuota}
+            disabled={updateSettings.isPending || settings == null}
+          />
         </div>
       </CardQueryBody>
     </SettingsCard>
+  );
+}
+
+/** A document limit with its unit; it saves on Enter and on leaving it. */
+function LimitField({
+  id,
+  label,
+  hint,
+  unit,
+  onDraft,
+  onCommit,
+  ...input
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  unit: string;
+  onDraft: (value: string) => void;
+  onCommit: () => void;
+} & Pick<
+  React.ComponentProps<typeof Input>,
+  "inputMode" | "min" | "max" | "step" | "value" | "disabled"
+>) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-center gap-2">
+        <Input
+          {...input}
+          id={id}
+          type="number"
+          className="text-right tabular-nums"
+          aria-describedby={`${id}-hint`}
+          onChange={(e) => onDraft(e.target.value)}
+          onBlur={onCommit}
+          onKeyDown={(e) => {
+            if (isEnterKey(e)) onCommit();
+          }}
+        />
+        <span className="text-muted-foreground text-xs">{unit}</span>
+      </div>
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+        {hint}
+      </p>
+    </div>
   );
 }

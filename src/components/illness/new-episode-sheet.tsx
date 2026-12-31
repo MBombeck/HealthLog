@@ -352,7 +352,7 @@ export function NewEpisodeSheet({
 
         {saveError ? (
           <p className="text-destructive text-sm" role="alert">
-            {t("illness.new.saveError")}
+            {t("common.saveFailed")}
           </p>
         ) : null}
       </div>

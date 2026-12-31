@@ -150,7 +150,7 @@ function useRelatedLinks({ related, omitKinds = [], edit }: RelatedProps) {
       edit.onSaved();
     } catch (cause) {
       setSelection((current) => ({ ...current, [kind]: before }));
-      showErrorToast(t("links.related.saveError"), { cause });
+      showErrorToast(t("common.saveFailed"), { cause });
     }
   };
 

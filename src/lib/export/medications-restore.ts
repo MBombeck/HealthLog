@@ -11,6 +11,7 @@ import { encryptNote } from "@/lib/crypto/note-cipher";
 import { sealMedicationNote } from "@/lib/medications/medication-note";
 import { restoredLeafletUrl } from "@/lib/medications/leaflet-url";
 import { toJson } from "@/lib/db";
+import { restoredTakeOrigin } from "@/lib/export/before-1510";
 import { restoredMedicationCreatedAt } from "@/lib/export/medication-created-at";
 import {
   decodeEncryptedBytes,
@@ -585,7 +586,7 @@ async function restoreIntakeEvents(
         autoRecorded: e.autoRecorded ?? false,
         attributionSource: e.attributionSource ?? "AUTO",
         source: e.source ?? "WEB",
-        takenVia: e.takenVia ?? null,
+        takenVia: restoredTakeOrigin(payload, e),
         idempotencyKey: e.idempotencyKey ?? null,
         ...(e.createdAt ? { createdAt: new Date(e.createdAt) } : {}),
         injectionSite: e.injectionSite ?? null,

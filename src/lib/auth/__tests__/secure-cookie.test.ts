@@ -46,7 +46,7 @@ describe("shouldEmitSecureCookie", () => {
 
   it("falls back to the NODE_ENV default for unrecognised override values", () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("SESSION_COOKIE_SECURE", "yes");
+    vi.stubEnv("SESSION_COOKIE_SECURE", "maybe");
     expect(shouldEmitSecureCookie()).toBe(true);
     vi.stubEnv("NODE_ENV", "development");
     expect(shouldEmitSecureCookie()).toBe(false);

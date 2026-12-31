@@ -231,8 +231,19 @@ test.describe("add/edit dialogs do not scroll sideways", () => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto(dialog.path, { waitUntil: "domcontentloaded" });
 
+        // On a phone, measurements and mood open from the tab bar's plus,
+        // which leads straight to the page's form.
         await page
+          .locator("main")
           .getByRole("button", { name: dialog.trigger })
+          .or(
+            dialog.path === "/labs"
+              ? page
+                  .locator("main")
+                  .getByRole("button", { name: dialog.trigger })
+              : page.getByTestId("bottom-nav-capture"),
+          )
+          .filter({ visible: true })
           .first()
           .click();
 

@@ -6,6 +6,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import {
   isSettled,
   PERSON_TASK_ROWS,
+  personTaskHref,
   SETUP_CARD_ICON,
   SetupTaskRow,
 } from "@/components/onboarding/setup-task-rows";
@@ -56,7 +57,7 @@ export function SetupCard({ state }: { state: SetupStateDto }) {
               key={task.id}
               task={task}
               kind="person"
-              href={row.href}
+              href={personTaskHref(task)}
               Icon={row.Icon}
             />
           );

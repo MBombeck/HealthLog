@@ -88,7 +88,7 @@ export function AssessmentResult({
       />
 
       <p className="text-muted-foreground text-xs" role="status">
-        {t("mentalHealth.saved")}
+        {t("common.saved")}
       </p>
 
       {result.crisis && <CrisisCard crisis={result.crisis} />}

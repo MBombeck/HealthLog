@@ -11,12 +11,15 @@ import {
   groupSkipReasons,
   type WrittenRowResult,
 } from "@/lib/outcome/written-outcome";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 
 export interface CsvImportResult {
   inserted: number;
   updated: number;
   skipped: number;
   total: number;
+  /** The measurement types the run wrote. */
+  types?: string[];
   dryRun: boolean;
   rows: Array<WrittenRowResult & { expected?: ExpectedRangeOf }>;
 }
@@ -129,45 +132,48 @@ export function CsvImportResultView({ result }: { result: CsvImportResult }) {
   })();
 
   return (
-    <div data-testid="import-csv-result" className="space-y-1.5">
-      <WrittenOutcomeLine
-        outcome={outcome}
-        message={message}
-        testId="import-csv-outcome"
-      />
-      {groups.length > 0 && (
-        <ul
-          data-testid="import-csv-skip-groups"
-          className="text-muted-foreground space-y-0.5 text-xs"
-        >
-          {groups.map((group) => (
-            <li key={group.reason}>
-              {tCount(
-                "settings.sections.export.import.csv.skipGroup",
-                group.count,
-                { count: group.count, reason: labelFor(group.reason) },
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {skippedRows.length > 0 && (
-        <details className="text-muted-foreground text-xs">
-          <summary className="cursor-pointer">
-            {t("settings.sections.export.import.csv.skipDetails")}
-          </summary>
-          <ul className="mt-1 max-h-32 space-y-0.5 overflow-auto">
-            {skippedRows.map((row) => (
-              <li key={row.line}>
-                {t("settings.sections.export.import.csv.rowError", {
-                  line: row.line,
-                  reason: labelFor(row.reason ?? "unknown"),
-                })}
+    <>
+      <div data-testid="import-csv-result" className="space-y-1.5">
+        <WrittenOutcomeLine
+          outcome={outcome}
+          message={message}
+          testId="import-csv-outcome"
+        />
+        {groups.length > 0 && (
+          <ul
+            data-testid="import-csv-skip-groups"
+            className="text-muted-foreground space-y-0.5 text-xs"
+          >
+            {groups.map((group) => (
+              <li key={group.reason}>
+                {tCount(
+                  "settings.sections.export.import.csv.skipGroup",
+                  group.count,
+                  { count: group.count, reason: labelFor(group.reason) },
+                )}
               </li>
             ))}
           </ul>
-        </details>
-      )}
-    </div>
+        )}
+        {skippedRows.length > 0 && (
+          <details className="text-muted-foreground text-xs">
+            <summary className="cursor-pointer">
+              {t("settings.sections.export.import.csv.skipDetails")}
+            </summary>
+            <ul className="mt-1 max-h-32 space-y-0.5 overflow-auto">
+              {skippedRows.map((row) => (
+                <li key={row.line}>
+                  {t("settings.sections.export.import.csv.rowError", {
+                    line: row.line,
+                    reason: labelFor(row.reason ?? "unknown"),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      <AreaOffRows types={result.types} />
+    </>
   );
 }

@@ -58,7 +58,7 @@ export const GET = apiHandler(async () => {
 
   const current = packageJson.version;
 
-  if (envFlag("UPDATE_CHECK_DISABLED")) {
+  if (envFlag("UPDATE_CHECK_DISABLED", { unreadable: true })) {
     annotate({ meta: { outcome: "disabled" } });
     return apiSuccess({
       status: "unknown" as const,

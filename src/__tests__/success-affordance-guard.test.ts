@@ -94,7 +94,7 @@ const PINNED_AFFORDANCES: Record<
     CheckCircle2: 2,
     "text-success": 1,
   },
-  "src/components/admin/assistant-section.tsx": { "toast.success": 1 },
+  "src/lib/queries/use-assistant-flags.ts": { "toast.success": 1 },
   // v1.43 — the AI usage bounds: a settings save, not a write with counts.
   "src/components/admin/ai-usage-section.tsx": { "toast.success": 1 },
   // The run, the download, the upload and the finished restore, one toast each.
@@ -103,10 +103,7 @@ const PINNED_AFFORDANCES: Record<
   "src/components/admin/backups/use-backup-upload.ts": { "toast.success": 1 },
   "src/components/admin/central-codex-section.tsx": { "toast.success": 2 },
   "src/components/admin/danger-zone-section.tsx": { "text-success": 1 },
-  "src/components/admin/encryption-section.tsx": {
-    "text-success": 1,
-    "toast.success": 1,
-  },
+  "src/components/admin/encryption-section.tsx": { "toast.success": 1 },
   "src/components/admin/glitchtip-section.tsx": { "toast.success": 1 },
   // Fires only when the route answered `enqueued: true`; a run already queued
   // reads as an info toast instead, and the outcome itself is the status line.
@@ -122,7 +119,7 @@ const PINNED_AFFORDANCES: Record<
     "toast.success": 2,
   },
   "src/components/admin/invite-tokens-section.tsx": {
-    "text-success": 2,
+    "text-success": 1,
     "toast.success": 3,
   },
   // The row's status tick and the copied-IP check, moved here with the row.
@@ -136,16 +133,9 @@ const PINNED_AFFORDANCES: Record<
   "src/components/admin/module-availability-section.tsx": {
     "toast.success": 1,
   },
-  // Reads a ledger, writes nothing: the wash marks how fresh one account's
-  // off-host copy is, and the state it paints green came out of the database
-  // rather than out of a request this card just made.
-  "src/components/admin/offhost-backups-section.tsx": { "text-success": 1 },
   // Reads the server's verdict, writes nothing: the check and the green mark
   // say a backup signal is ok as the readiness model judged it, not that a
   // request this card made succeeded.
-  // The relay card's status pill in its "Connected" tone, a state the relay
-  // is in (the integration cards' badge), not the outcome of a write.
-  "src/components/admin/push-relay-section.tsx": { "text-success": 1 },
   "src/components/admin/recovery-readiness-card.tsx": {
     CheckCircle2: 2,
     "text-success": 1,
@@ -381,7 +371,7 @@ const PINNED_AFFORDANCES: Record<
   "src/components/records/conditions-manager.tsx": { "toast.success": 1 },
   "src/components/records/family-history-form.tsx": { "toast.success": 1 },
   "src/components/records/family-history-manager.tsx": { "toast.success": 1 },
-  "src/components/settings/_info-tile.tsx": { "text-success": 1 },
+  "src/components/ui/notice.tsx": { "text-success": 1 },
   "src/components/records/about-me-note-manager.tsx": { "toast.success": 1 },
   "src/components/records/allergy-free-text-note.tsx": { "toast.success": 1 },
   "src/components/settings/account-section/avatar-section.tsx": {

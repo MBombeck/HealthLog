@@ -65,7 +65,7 @@ function refusalText(
   if (code === "biomarkers.units.duplicate") {
     return t("labs.units.duplicate", { unit });
   }
-  return t("labs.units.saveError");
+  return t("common.saveFailed");
 }
 
 /** One change to a marker's units: a unit added (or its factor set), or one taken out. */

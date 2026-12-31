@@ -157,7 +157,6 @@ export function CsvImportSource() {
           setError(t("settings.sections.export.import.csv.readFailed"))
         }
         guideTitle={t("settings.sections.export.import.guideTitle")}
-        guideMeta={t("settings.sections.export.import.csv.guideMeta")}
         guide={
           <>
             <p>{t("settings.sections.export.import.csv.schemaHint")}</p>

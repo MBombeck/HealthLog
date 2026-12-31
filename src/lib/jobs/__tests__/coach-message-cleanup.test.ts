@@ -51,7 +51,7 @@ describe("getCoachMessageRetentionDays", () => {
     expect(getCoachMessageRetentionDays()).toBe(180);
   });
 
-  it("ignores nonsensical values (NaN, 0, negative)", () => {
+  it("ignores nonsensical values (0, negative)", () => {
     process.env.COACH_MESSAGE_RETENTION_DAYS = "0";
     expect(getCoachMessageRetentionDays()).toBe(
       DEFAULT_COACH_MESSAGE_RETENTION_DAYS,
@@ -60,10 +60,11 @@ describe("getCoachMessageRetentionDays", () => {
     expect(getCoachMessageRetentionDays()).toBe(
       DEFAULT_COACH_MESSAGE_RETENTION_DAYS,
     );
-    process.env.COACH_MESSAGE_RETENTION_DAYS = "not a number";
-    expect(getCoachMessageRetentionDays()).toBe(
-      DEFAULT_COACH_MESSAGE_RETENTION_DAYS,
-    );
+  });
+
+  it("deletes nothing on a window it cannot read", () => {
+    process.env.COACH_MESSAGE_RETENTION_DAYS = "2 years";
+    expect(getCoachMessageRetentionDays()).toBe(36_500);
   });
 
   it("rejects too-short retention (< 30 days) to protect live history", () => {

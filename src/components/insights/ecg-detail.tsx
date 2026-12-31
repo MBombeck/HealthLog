@@ -54,13 +54,7 @@ export function EcgDetail({ recordingId }: { recordingId: string }) {
   if (isError) {
     // A failed read must never read as "no data" (ui-standards.md §6), and the
     // alert is content, not muted meta — it also has to be recoverable.
-    return (
-      <QueryErrorCard
-        error={error}
-        title={t("insights.ecg.loadError")}
-        onRetry={() => refetch()}
-      />
-    );
+    return <QueryErrorCard error={error} onRetry={() => refetch()} />;
   }
 
   if (isLoading || !data) {

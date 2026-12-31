@@ -66,7 +66,11 @@ import { isCycleAvailableForUser } from "@/lib/cycle/gate";
 import { DELETED_IN_HEALTHLOG_ENTRY } from "@/lib/sync/tombstone-repost";
 import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import { retireHcFlowDays } from "@/lib/cycle/health-connect-details";
-import { deleteRecords, retireDroppedStages } from "./batch-deletes";
+import {
+  deleteRecords,
+  retireDroppedStages,
+  rowsOfRecords,
+} from "./batch-deletes";
 import {
   sentRecord,
   withoutPurgedCycleRecords,
@@ -447,10 +451,7 @@ async function writeCycleRecords(
       userId: input.userId,
       source: HC_SOURCE,
       deletedAt: null,
-      OR: records.flatMap(({ uuid }) => [
-        { externalId: hcExternalId(uuid) },
-        { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
-      ]),
+      OR: rowsOfRecords([...new Set(records.map(({ uuid }) => uuid))]),
     },
     select: { id: true, date: true, externalId: true, hcRecordRefs: true },
   });

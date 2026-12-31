@@ -24,16 +24,6 @@ import {
 } from "lucide-react";
 
 import { TileHeader } from "@/components/insights/tile-header";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -71,6 +61,7 @@ import {
   useUpdateSymptomDefinition,
 } from "./use-symptoms";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-button";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -251,35 +242,23 @@ function DefinitionMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("symptoms.section.deleteTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("symptoms.section.deleteBody", {
-                symptom: definition.label ?? "",
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={del.isPending}
-              onClick={() =>
-                del.mutate(
-                  { id: definition.id, purge: true },
-                  { onSuccess: () => setConfirmOpen(false) },
-                )
-              }
-            >
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("symptoms.section.deleteTitle")}
+        body={t("symptoms.section.deleteBody", {
+          symptom: definition.label ?? "",
+        })}
+        confirmLabel={t("common.delete")}
+        onConfirm={() =>
+          del.mutate(
+            { id: definition.id, purge: true },
+            { onSuccess: () => setConfirmOpen(false) },
+          )
+        }
+        pending={del.isPending}
+        destructive
+      />
     </>
   );
 }
@@ -335,32 +314,18 @@ export function SymptomEventMenu({
           onClose={() => setEditing(false)}
         />
       ) : null}
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("symptoms.section.deleteEventTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("symptoms.section.deleteEventBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={del.isPending}
-              onClick={() =>
-                del.mutate(event.id, {
-                  onSuccess: () => setConfirmOpen(false),
-                })
-              }
-            >
-              {t("common.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={t("symptoms.section.deleteEventTitle")}
+        body={t("symptoms.section.deleteEventBody")}
+        confirmLabel={t("common.delete")}
+        onConfirm={() =>
+          del.mutate(event.id, { onSuccess: () => setConfirmOpen(false) })
+        }
+        pending={del.isPending}
+        destructive
+      />
     </>
   );
 }
@@ -406,7 +371,6 @@ export function SymptomsSection() {
     return (
       <QueryErrorCard
         error={definitions.error ?? events.error}
-        title={t("symptoms.section.loadError")}
         onRetry={() => {
           void definitions.refetch();
           void events.refetch();

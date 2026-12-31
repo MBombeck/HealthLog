@@ -58,15 +58,15 @@ describe("<MoodNarrativeFeed>", () => {
         vars: { pct: "72" },
       },
       {
-        kind: "streak",
-        messageKey: "insights.mood.narrative.streak",
-        vars: { days: "5" },
+        kind: "time-of-day",
+        messageKey: "insights.mood.narrative.timeOfDay",
+        vars: { bucket: "morning", value: "4.2" },
       },
     ];
     const html = render(<MoodNarrativeFeed items={items} />);
     expect((html.match(/<li/g) ?? []).length).toBe(2);
     expect(html).toContain("72%");
-    expect(html).toContain("5 days in a row");
+    expect(html).toContain("4.2");
   });
 });
 

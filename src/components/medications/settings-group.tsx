@@ -84,7 +84,8 @@ export function SettingsGroup({
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Content
         data-slot="settings-group-content"
-        className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden motion-reduce:animate-none"
+        // Motion-safe for the reason given in `SheetSection`.
+        className="motion-safe:data-[state=closed]:animate-collapsible-up motion-safe:data-[state=open]:animate-collapsible-down overflow-hidden"
       >
         <div className="divide-border/60 divide-y">{children}</div>
       </CollapsiblePrimitive.Content>

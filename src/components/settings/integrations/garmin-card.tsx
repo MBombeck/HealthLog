@@ -26,7 +26,7 @@ import {
 
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -577,7 +577,7 @@ function GarminValidityForm() {
         }),
       });
       if (res.ok) {
-        setMsg({ kind: "success", text: t("settings.garminValiditySaved") });
+        setMsg({ kind: "success", text: t("common.saved") });
         queryClient.invalidateQueries({
           queryKey: queryKeys.integrationsStatus(),
         });
@@ -610,11 +610,11 @@ function GarminValidityForm() {
         <Label htmlFor="garmin-key-created-on">
           {t("settings.garminKeyCreatedOn")}
         </Label>
-        <Input
+        <DateField
           id="garmin-key-created-on"
-          type="date"
+          range="past"
           value={createdOn}
-          onChange={(e) => setCreatedOn(e.target.value)}
+          onChange={setCreatedOn}
         />
       </div>
       <FormMessage msg={msg} />

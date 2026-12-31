@@ -60,7 +60,7 @@ export async function runSetDocumentsLayout(deps: {
     if (saved) queryClient.setQueryData(key, saved);
   } catch (failure) {
     queryClient.setQueryData(key, previous);
-    showErrorToast(t("documents.layout.saveFailed"), { cause: failure });
+    showErrorToast(t("common.saveFailed"), { cause: failure });
   }
 }
 

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The medication detail page's header, in one line: the name, the status
- * chip, the dose and the cadence, with the page's menu on the right. On a
- * phone the dose and cadence wrap under the name.
+ * The medication detail page's header: the name with the page's menu on its
+ * right, and under it, whatever the length of the name, one line with the
+ * status, the dose and the cadence. On a phone the cadence has its own line.
  *
  * The course window (start, end) and the person's note moved into the plan
  * card on the overview; the header names the medication and how it is taken,
@@ -195,42 +195,35 @@ export function MedicationDetailSummary({
 
   return (
     <div data-slot="medication-detail-summary">
-      <PageHeader
-        title={name}
-        actions={menu}
-        titleAccessory={
-          <>
-            <Badge
-              variant="secondary"
-              className="gap-1.5"
-              data-slot="medication-detail-status"
-            >
-              <span
-                aria-hidden="true"
-                className={`inline-block size-2 rounded-full ${dotClass}`}
-              />
-              {statusLabel}
-            </Badge>
-            {recordOnly && (
-              <Badge
-                variant="secondary"
-                data-slot="medication-detail-record-only-badge"
-              >
-                {t("medications.recordOnlyBadge")}
-              </Badge>
-            )}
-            <p
-              className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm max-sm:basis-full"
-              data-slot="medication-detail-cadence-line"
-            >
-              {dose && (
-                <span className="text-foreground font-semibold">{dose}</span>
-              )}
-              <span className="text-muted-foreground">{cadenceLine}</span>
-            </p>
-          </>
-        }
-      />
+      <PageHeader title={name} actions={menu} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge
+          variant="secondary"
+          className="gap-1.5"
+          data-slot="medication-detail-status"
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block size-2 rounded-full ${dotClass}`}
+          />
+          {statusLabel}
+        </Badge>
+        {recordOnly && (
+          <Badge
+            variant="secondary"
+            data-slot="medication-detail-record-only-badge"
+          >
+            {t("medications.recordOnlyBadge")}
+          </Badge>
+        )}
+        {dose && <span className="text-sm font-semibold">{dose}</span>}
+        <p
+          className="text-muted-foreground min-w-0 text-sm max-sm:basis-full"
+          data-slot="medication-detail-cadence-line"
+        >
+          {cadenceLine}
+        </p>
+      </div>
     </div>
   );
 }

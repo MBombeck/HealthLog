@@ -14,7 +14,7 @@
  */
 import { AlertTriangle, HardDrive } from "lucide-react";
 
-import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { formatBytes } from "@/lib/format/bytes";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { databaseDumpProblems } from "@/lib/database-backup/dump-problems";
@@ -118,84 +118,66 @@ export function DatabaseDumpRow({
       </div>
 
       {failure ? (
-        <div
+        <Notice
+          icon={AlertTriangle}
+          tone="destructive"
           role="alert"
           data-slot="database-dump-failed"
-          className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
+          title={t("admin.section.backups.database.failedTitle")}
         >
-          <div className="flex items-start gap-2">
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-medium">
-                {t("admin.section.backups.database.failedTitle")}
-              </p>
-              <p className="text-xs">
-                {t("admin.section.backups.database.failedDescription", {
-                  when: fmt.dateTime(failure.at),
-                  reason: failure.error,
-                })}
-              </p>
-            </div>
-          </div>
-        </div>
+          <p>
+            {t("admin.section.backups.database.failedDescription", {
+              when: fmt.dateTime(failure.at),
+              reason: failure.error,
+            })}
+          </p>
+        </Notice>
       ) : null}
 
       {offhostFailure ? (
-        <div
+        <Notice
+          icon={AlertTriangle}
+          tone="destructive"
           role="alert"
           data-slot="database-dump-offhost-failed"
-          className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
+          title={t("admin.section.backups.database.offhostFailedTitle")}
         >
-          <div className="flex items-start gap-2">
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-medium">
-                {t("admin.section.backups.database.offhostFailedTitle")}
-              </p>
-              <p className="text-xs">
-                {t("admin.section.backups.database.failedDescription", {
-                  when: fmt.dateTime(offhostFailure.at),
-                  reason: offhostFailure.error,
-                })}
-              </p>
-              <p className="text-xs">
-                {offhostFailure.lastUploadAt
-                  ? t("admin.section.backups.database.offhostLastUpload", {
-                      when: fmt.dateTime(offhostFailure.lastUploadAt),
-                    })
-                  : t("admin.section.backups.database.offhostNeverUploaded")}
-              </p>
-            </div>
-          </div>
-        </div>
+          <p>
+            {t("admin.section.backups.database.failedDescription", {
+              when: fmt.dateTime(offhostFailure.at),
+              reason: offhostFailure.error,
+            })}
+          </p>
+          <p>
+            {offhostFailure.lastUploadAt
+              ? t("admin.section.backups.database.offhostLastUpload", {
+                  when: fmt.dateTime(offhostFailure.lastUploadAt),
+                })
+              : t("admin.section.backups.database.offhostNeverUploaded")}
+          </p>
+        </Notice>
       ) : null}
 
       {bucketLifecycle?.state === "missing" ? (
-        <SettingsInfoTile
+        <Notice
           icon={AlertTriangle}
           tone="warning"
           role="alert"
           data-slot="database-dump-no-lifecycle"
         >
           {t("admin.section.backups.database.retentionOffhostMissing")}
-        </SettingsInfoTile>
+        </Notice>
       ) : null}
 
       {setupProblem ? (
-        <SettingsInfoTile
+        <Notice
           icon={AlertTriangle}
           tone="warning"
           role="alert"
           data-slot="database-dump-setup"
         >
           {setupProblem}
-        </SettingsInfoTile>
+        </Notice>
       ) : null}
     </div>
   );

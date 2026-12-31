@@ -22,9 +22,13 @@
  * runtime env change (e.g. via `compose.yml` edit + `docker compose up
  * -d`) takes effect on the next request without an app restart.
  */
-export function shouldEmitSecureCookie(): boolean {
-  const override = process.env.SESSION_COOKIE_SECURE?.trim().toLowerCase();
-  if (override === "false") return false;
-  if (override === "true") return true;
-  return process.env.NODE_ENV === "production";
+import { envFlag } from "@/lib/env";
+
+export function shouldEmitSecureCookie(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return envFlag("SESSION_COOKIE_SECURE", {
+    unset: env.NODE_ENV === "production",
+    env,
+  });
 }

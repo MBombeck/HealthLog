@@ -70,7 +70,7 @@ import {
   queryKeys,
   refetchInactiveDailyReads,
 } from "@/lib/query-keys";
-import { moodSourceEnum } from "@/lib/validations/mood";
+import { MOOD_SOURCES } from "@/lib/mood/levels";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   SortableHead,
@@ -105,6 +105,7 @@ import {
 } from "./mood-entry-sections";
 import { useEntryLinkedDay } from "./use-linked-day-context";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { restoreDeleted } from "@/lib/api/restore-deleted";
 import { MOOD_LIST_PAGE_SIZE as PAGE_SIZE } from "@/lib/mood/list-page-size";
 import { localizedApiError } from "@/lib/api/localized-error";
 import {
@@ -335,14 +336,13 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
     onEmptyChange?.(listEmpty);
   }, [listEmpty, onEmptyChange]);
 
-  // v1.16.4 — deletes are soft (tombstones), so the success toast can
-  // carry a real Undo: it POSTs the ids to `/api/mood-entries/restore`,
-  // which clears `deletedAt` and re-fires the same dependent-key bundle.
-  // Mirrors the measurements list and the intake-Undo pattern.
+  // v1.16.4 — deletes are soft (tombstones), so the success toast can carry
+  // a real Undo, which clears `deletedAt` and re-fires the same dependent-key
+  // bundle. Mirrors the measurements list and the intake-Undo pattern.
   const restoreEntries = useCallback(
     async (ids: string[]) => {
       try {
-        await apiPost("/api/mood-entries/restore", { ids });
+        await restoreDeleted("/api/mood-entries/restore", ids);
         toast.success(t("mood.restoredToast"));
         void invalidateKeys(queryClient, moodDependentKeys);
         void refetchInactiveDailyReads(queryClient);
@@ -668,7 +668,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
             value={sourceFilter}
             onValueChange={setSourceFilter}
             allLabel={t("dataList.allSources")}
-            options={MOOD_SOURCE_OPTIONS.map((src) => ({
+            options={MOOD_SOURCES.map((src) => ({
               value: src,
               label: formatMoodSource(src, t),
             }))}
@@ -684,11 +684,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
         ) : isError ? (
           // A read failure is NOT an empty list — surface the error + Retry so
           // an outage never reads as "you have no mood entries".
-          <QueryErrorCard
-            error={error}
-            title={t("mood.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorCard error={error} onRetry={() => void refetch()} />
         ) : !data?.entries?.length ? (
           // v1.4.15: replace bare-text empty rectangle with
           // EmptyState. Filter-aware copy splits "no mood entries yet"
@@ -954,7 +950,7 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
               <div
                 role="alert"
                 aria-live="assertive"
-                className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+                className="text-destructive text-sm"
               >
                 {editError}
               </div>
@@ -1045,4 +1041,3 @@ export function MoodList({ onAddFirst, onEmptyChange }: MoodListProps = {}) {
 }
 
 /** v1.15.13 — mood source enum values offered in the source filter. */
-const MOOD_SOURCE_OPTIONS = moodSourceEnum.options;

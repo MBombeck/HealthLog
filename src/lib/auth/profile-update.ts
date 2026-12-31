@@ -37,6 +37,10 @@ import { annotate } from "@/lib/logging/context";
 import { z } from "zod/v4";
 import { locales } from "@/lib/i18n/config";
 import {
+  DATE_FORMAT_PREFERENCES,
+  type DateFormatPreference,
+} from "@/lib/format-locale";
+import {
   WEEK_START_PREFERENCES,
   type WeekStartPreference,
 } from "@/lib/week-start";
@@ -46,6 +50,7 @@ import {
   type SensitiveChangeProof,
 } from "@/lib/auth/existing-factor-proof";
 import { ownRecord, ownValue } from "@/lib/own-key";
+import { isDemoMode } from "@/lib/demo-mode";
 
 const extendedProfileSchema = profileSchema.extend({
   // Trimmed first; "" (or only spaces) clears the name to null below.
@@ -73,10 +78,11 @@ const extendedProfileSchema = profileSchema.extend({
     })
     .optional(),
   // Date-order display preference. AUTO follows the locale convention,
-  // DMY pins day-month-year, MDY month-day-year, YMD ISO yyyy-MM-dd.
+  // DMY pins day-month-year (dots), DMY_SLASH the same order with slashes,
+  // MDY month-day-year, YMD ISO yyyy-MM-dd.
   dateFormat: z
-    .enum(["AUTO", "DMY", "MDY", "YMD"], {
-      error: "Date format must be AUTO, DMY, MDY or YMD.",
+    .enum(DATE_FORMAT_PREFERENCES, {
+      error: "Date format must be AUTO, DMY, DMY_SLASH, MDY or YMD.",
     })
     .optional(),
   // First day of the week (#1809). AUTO follows the browser's region for
@@ -170,7 +176,7 @@ export interface ApplyProfileResult {
     timezone: string;
     locale: string | null;
     timeFormat: "AUTO" | "H12" | "H24";
-    dateFormat: "AUTO" | "DMY" | "MDY" | "YMD";
+    dateFormat: DateFormatPreference;
     weekStart: WeekStartPreference;
     moodReminderEnabled: boolean;
     // v1.7.0 — patient-identity fields. `insuranceNumber` is returned in
@@ -510,7 +516,7 @@ export async function applyProfileUpdate(
   // when another account holds the address, which on a public demo is an
   // existence oracle over the instance's accounts. Dropping the field first
   // closes the write and the question in one move.
-  if (process.env.DEMO_MODE === "true") {
+  if (isDemoMode()) {
     const writable = DEMO_WRITABLE_PROFILE_FIELDS as readonly string[];
     data = Object.fromEntries(
       Object.entries(data).filter(([key]) => writable.includes(key)),

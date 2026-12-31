@@ -160,7 +160,7 @@ export function PractitionerSheet({
       onSaved?.(saved);
       onOpenChange(false);
     } catch (err) {
-      const message = localizedApiError(err, t, "practitioners.saveFailed");
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }
@@ -287,11 +287,7 @@ export function PractitionerSheet({
           <Input id="practitioner-phone" type="tel" {...field("phone")} />
         </FieldGroup>
 
-        <FieldGroup
-          htmlFor="practitioner-note"
-          label={t("practitioners.note")}
-          hint={t("practitioners.noteHint")}
-        >
+        <FieldGroup htmlFor="practitioner-note" label={t("practitioners.note")}>
           <Textarea id="practitioner-note" rows={3} {...field("note")} />
         </FieldGroup>
 

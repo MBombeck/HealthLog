@@ -33,6 +33,7 @@ import {
 } from "@/lib/analytics/sleep-night";
 import { combineHourCells } from "@/lib/measurements/day-mean";
 import { usesHourlyMeanDay } from "@/lib/measurements/day-statistic";
+import { liveTypeDescent } from "@/lib/measurements/live-type-descent";
 import { plausibleMetricRange } from "@/lib/measurements/value-domain";
 import { MS_PER_DAY } from "@/lib/time-constants";
 import {
@@ -192,19 +193,22 @@ async function readNightMeans(
     };
   }
   const stamp = (d: Date) => d.toISOString().replace("Z", "");
-  // Each type keeps its own plausible range, so one statement reads them all.
-  const typeFilter = Prisma.join(
-    types.map((type) => {
-      const range = plausibleMetricRange(type);
-      return range
-        ? Prisma.sql`(m."type" = ${type}::measurement_type AND m."value" BETWEEN ${range.min} AND ${range.max})`
-        : Prisma.sql`m."type" = ${type}::measurement_type`;
-    }),
-    " OR ",
-  );
-  // The newest reading of each type keeps to the same bounds: an implausible
-  // value never makes a quiet type look current.
+  // Each type keeps its own plausible range, and its newest reading keeps to
+  // the same bounds: an implausible value never makes a quiet type look
+  // current.
   const bounds = types.map((type) => plausibleMetricRange(type));
+  const measures = Prisma.sql`unnest(
+      ${[...types]}::text[],
+      ${bounds.map((b) => b?.min ?? null)}::float8[],
+      ${bounds.map((b) => b?.max ?? null)}::float8[]
+    ) AS lt("type", lo, hi)`;
+  const type = Prisma.sql`lt."type"::measurement_type`;
+  // A CASE, not `lo IS NULL OR …`: the planner sizes that as one reading in
+  // two hundred, and with so few rows expected it read a whole type to sort it.
+  const plausible = Prisma.sql`AND CASE WHEN lt.lo IS NULL THEN TRUE ELSE m."value" BETWEEN lt.lo AND lt.hi END`;
+  // Each night walks its own hours of the live index per type; as a plain
+  // join Postgres compared every reading of the account with every night.
+  //
   // The training load rides in the same statement (`trainingLoadSql`), so
   // the night and the load cost the hot routes one round trip between them.
   const rows = await prisma.$queryRaw<
@@ -231,30 +235,23 @@ async function readNightMeans(
       ${windows.map((w) => stamp(w.start))}::timestamp[],
       ${windows.map((w) => stamp(w.end))}::timestamp[]
     ) WITH ORDINALITY AS w(s, e, idx)
-    JOIN "measurements" m
-      ON m."user_id" = ${userId}
-     AND m."deleted_at" IS NULL
-     AND m."measured_at" >= w.s
-     AND m."measured_at" < w.e
-     AND (${typeFilter})
+    CROSS JOIN ${measures}
+    CROSS JOIN LATERAL (
+      SELECT m."type", m."value", m."measured_at", m."source", m."device_type"
+      FROM "measurements" m
+      ${liveTypeDescent(userId, type, "newest", Prisma.sql`w.s`, Prisma.sql`w.e`, plausible)}
+    ) AS m
+    WHERE m."measured_at" < w.e
     GROUP BY w.idx, m."type", writer, date_trunc('hour', m."measured_at")
     UNION ALL
     SELECT 'latest', NULL, lt."type", NULL, NULL, NULL, x.last_at, NULL, NULL
-    FROM unnest(
-      ${[...types]}::text[],
-      ${bounds.map((b) => b?.min ?? null)}::float8[],
-      ${bounds.map((b) => b?.max ?? null)}::float8[]
-    ) AS lt("type", lo, hi)
+    FROM ${measures}
     CROSS JOIN LATERAL (
-      SELECT max(m."measured_at") AS last_at
+      SELECT m."measured_at" AS last_at
       FROM "measurements" m
-      WHERE m."user_id" = ${userId}
-        AND m."deleted_at" IS NULL
-        AND m."type" = lt."type"::measurement_type
-        AND m."measured_at" <= ${stamp(now)}::timestamp
-        AND (lt.lo IS NULL OR m."value" BETWEEN lt.lo AND lt.hi)
+      ${liveTypeDescent(userId, type, "newest", null, Prisma.sql`${stamp(now)}::timestamp`, plausible)}
+      LIMIT 1
     ) AS x
-    WHERE x.last_at IS NOT NULL
     UNION ALL
     SELECT l.kind, NULL, NULL, NULL, NULL, NULL, NULL, l.day, l.v
     FROM (${load}) AS l

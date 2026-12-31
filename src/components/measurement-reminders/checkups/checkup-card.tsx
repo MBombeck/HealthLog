@@ -322,7 +322,7 @@ function CheckupListRow({
       <CardContent className="flex items-center justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-x-2 text-sm">
-            <span className="truncate font-medium">
+            <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
               {resolveReminderLabel(reminder, t)}
             </span>
             {stateBadges}

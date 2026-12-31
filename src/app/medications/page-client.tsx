@@ -49,7 +49,10 @@ import {
   useMedicationGroupsOpen,
 } from "@/components/medications/medication-list-groups";
 import { useMedicationCategories } from "@/components/medications/use-medication-categories";
-import { PageCustomizeButton } from "@/components/ui/page-customize";
+import {
+  PageAddButton,
+  PageCustomizeButton,
+} from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import {
@@ -507,10 +510,9 @@ export default function MedicationsPageClient() {
             {canAddMedication && !listEmpty && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="min-h-11 sm:min-h-9">
-                    <Plus className="h-4 w-4" />
+                  <PageAddButton>
                     {t("medications.addMedication")}
-                  </Button>
+                  </PageAddButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
@@ -573,7 +575,6 @@ export default function MedicationsPageClient() {
       ) : isError ? (
         <QueryErrorCard
           error={error}
-          description={t("medications.loadFailed")}
           retryLabel={t("medications.retryLoad")}
           onRetry={() => void refetchMedications()}
         />

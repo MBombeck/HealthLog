@@ -40,9 +40,9 @@ const AREA_ICONS: Readonly<Record<OnboardingAreaKey, LucideIcon>> = {
 };
 
 /**
- * What to keep an eye on: the areas are the module map, so this is the
- * screen that decides which modules are switched on. Any number; "Skip"
- * keeps the defaults.
+ * What to keep an eye on: the areas order the start page and switch on
+ * their modules; one left out is switched off unless a connection can fill it
+ * (`SELF_FILLING_MODULES`). Any number; "Skip" keeps the defaults.
  */
 export function AreasScreen({
   state,

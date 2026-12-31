@@ -164,7 +164,7 @@ export default function InsightsMedikamentePage() {
   if (isComprehensiveLoading) {
     return (
       <SubPageShell
-        title={t("insights.medicationCompliance")}
+        title={t("insights.navMedication")}
         explainerMetric="medications"
       >
         <div className="flex items-center justify-center py-12">
@@ -182,12 +182,11 @@ export default function InsightsMedikamentePage() {
   if (isComprehensiveError) {
     return (
       <SubPageShell
-        title={t("insights.medicationCompliance")}
+        title={t("insights.navMedication")}
         explainerMetric="medications"
       >
         <QueryErrorCard
           error={comprehensiveError}
-          description={t("insights.loadError")}
           onRetry={() => refetchComprehensive()}
         />
       </SubPageShell>
@@ -200,7 +199,7 @@ export default function InsightsMedikamentePage() {
     // (the dedicated medication-management surface).
     return (
       <SubPageShell
-        title={t("insights.medicationCompliance")}
+        title={t("insights.navMedication")}
         explainerMetric="medications"
       >
         <EmptyState
@@ -220,7 +219,7 @@ export default function InsightsMedikamentePage() {
 
   return (
     <SubPageShell
-      title={t("insights.medicationCompliance")}
+      title={t("insights.navMedication")}
       info={t("insights.subPage.medikamenteDescription")}
       explainerMetric="medications"
       coachLaunch

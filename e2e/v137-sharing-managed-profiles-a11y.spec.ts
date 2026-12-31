@@ -285,28 +285,31 @@ test.describe("shared record accessibility states", () => {
     await leaveRecord(page);
   });
 
-  test("[empty] nothing shared yet shows no card, only the invitation", async ({
+  test("[empty] nothing shared yet still offers the invitation", async ({
     page,
   }) => {
     // The delegate's own shared-access panel. They hold grants and have given
-    // none, so the "who can open my record" card has nothing to list and is
-    // not drawn (`src/lib/data/shown.ts`); the invitation is the way in.
+    // none: "who can open my record" lists nobody and offers the invitation.
     await page.goto("/settings/access");
-    await expect(page.locator('[data-slot="grant-invite-card"]')).toBeVisible();
-    await expect(page.locator('[data-slot="grants-given-card"]')).toHaveCount(
-      0,
-    );
+    const card = page.locator('[data-slot="grants-given-card"]');
+    await expect(card).toBeVisible();
+    await expect(
+      card.locator('[data-slot="grants-given-list"] [data-slot="grant-row"]'),
+    ).toHaveCount(0);
+    await expectKeyboardReach(page, '[data-slot="grant-invite-open"]');
+    await card.locator('[data-slot="grant-invite-open"]').click();
+    await expect(page.locator('[data-slot="grant-invite-form"]')).toBeVisible();
 
     await scanForViolations(page);
-    // The invitation leads, with its field named before the field itself.
+    // The field is named before the field itself.
     await expectReaderOrder(page, [
-      '[data-slot="grant-invite-card"]',
-      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
+      '[data-slot="grant-invite-form"]',
+      '[data-slot="grant-invite-form"] label[for="grant-invite-identifier"]',
       '[data-slot="grant-invite-identifier"]',
     ]);
     await expectContentContrast(
       page,
-      '[data-slot="grant-invite-card"] label[for="grant-invite-identifier"]',
+      '[data-slot="grant-invite-form"] label[for="grant-invite-identifier"]',
     );
     // The act that fills it is reachable from the keyboard.
     await expectKeyboardReach(page, '[data-slot="grant-invite-identifier"]');

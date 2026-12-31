@@ -12,7 +12,7 @@
  * database half is `src/app/api/account/grants/__tests__/`.
  *
  * The invitation copy is asserted by its promise rather than by its wording:
- * "cannot edit or delete" is the sentence somebody's expectation is set by, and
+ * "changes or deletes nothing" is the sentence somebody's expectation is set by, and
  * a rewrite that quietly drops it should fail here.
  */
 import { renderToStaticMarkup } from "react-dom/server";
@@ -67,13 +67,16 @@ vi.mock("@/lib/queries/use-account-grants", async (importOriginal) => {
   };
 });
 
+vi.mock("@/components/ui/row-menu", () => import("./open-overlays"));
+vi.mock("@/components/ui/dropdown-menu", () => import("./open-overlays"));
+
 vi.mock("@/hooks/use-account-switch", () => ({
   useAccountSwitch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-import { GrantInviteCard } from "../grant-invite-card";
+import { GrantInviteForm } from "../grant-invite-form";
 import { GrantsReceivedCard } from "../grants-received-card";
-import { revokeBody } from "../grants-given-card";
+import { revokeBody } from "../revoke-body";
 
 function render(node: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -97,7 +100,9 @@ const BASE: GrantRow = {
 
 describe("offering a level", () => {
   it("offers all three levels and preselects the narrowest", () => {
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     expect(html).toContain('data-slot="grant-invite-access"');
     expect(html).toContain('data-access="READ"');
     expect(html).toContain('data-access="WRITE"');
@@ -118,7 +123,9 @@ describe("offering a level", () => {
     // Both fieldsets are checked, not only the level one: v1.37.0 added a
     // second group of radios in the same idiom, and a group that lost the ring
     // would be the same defect shipped again one section further down.
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     // Access options carry an (i) sibling now, so the row is a `<div>` with the
     // radio in a nested `<label>`; scope options stay a wrapping `<label>`. The
     // focus ring rides the row in both, which is what this pins.
@@ -137,12 +144,14 @@ describe("offering a level", () => {
   });
 
   it("says plainly that manage can change and delete what the owner wrote", () => {
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     // The clause that separates this level from the one below it, on the label
     // where somebody decides. A rewrite that keeps "manage" and drops this is a
     // rewrite that stops describing a delete button.
-    expect(html).toContain("add, change and remove entries");
-    expect(html).toContain("including ones you entered yourself");
+    expect(html).toContain("Adds, changes and deletes everything");
+    expect(html).toContain("your own entries included");
     // And the fence, in the same breath — now one tap behind the (i) rather
     // than a wall inline, but still shipped consent copy, not docs. Consent to
     // management is only meaningful beside what management does not reach.
@@ -156,9 +165,11 @@ describe("offering a level", () => {
   });
 
   it("says what the wider level actually does, and what it does not", () => {
-    const html = render(<GrantInviteCard />);
+    const html = render(
+      <GrantInviteForm footerSlot={null} onClose={vi.fn()} />,
+    );
     // The thing a person reading "write access" gets wrong, inline on the label.
-    expect(html).toContain("cannot edit or delete anything");
+    expect(html).toContain("changes or deletes nothing");
     // The exact list of what write may add rides the (i) detail now.
     expect(inviteBundle.accessWriteDetail).toContain(
       "mark a dose taken or skipped",
@@ -186,7 +197,7 @@ describe("offering a level", () => {
       "cannot defer one of your reminders",
     );
     // And the narrow option still says it is narrow, inline.
-    expect(html).toContain("They cannot add or change anything.");
+    expect(html).toContain("adds nothing");
   });
 });
 
@@ -196,10 +207,10 @@ describe("accepting a level", () => {
       given: [],
       received: [{ ...BASE, access: "WRITE" }],
     });
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
 
     expect(html).toContain('data-grant-access="WRITE"');
-    expect(html).toContain("Can read and add entries");
+    expect(html).toContain("Can view and add");
     expect(html).toContain('data-slot="grant-write-consent"');
     // In document order the consent sits ahead of the control it qualifies.
     expect(html.indexOf('data-slot="grant-write-consent"')).toBeLessThan(
@@ -209,11 +220,11 @@ describe("accepting a level", () => {
 
   it("asks a manage invitation for its own, heavier consent", () => {
     grantsRef.value = grantList({ received: [{ ...BASE, access: "MANAGE" }] });
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
 
     expect(html).toContain('data-grant-access="MANAGE"');
     // The row states the level in its own words, not the write level's.
-    expect(html).toContain("change or remove what is in it");
+    expect(html).toContain("Can manage");
     expect(html).toContain('data-slot="grant-manage-consent"');
     // Not the write sentence wearing a stronger adjective: a different
     // responsibility gets a different sentence.
@@ -227,7 +238,7 @@ describe("accepting a level", () => {
 
   it("does not ask a read invitation for a write consent", () => {
     grantsRef.value = grantList({ received: [{ ...BASE, access: "READ" }] });
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
     expect(html).toContain('data-grant-access="READ"');
     expect(html).not.toContain('data-slot="grant-write-consent"');
   });
@@ -245,7 +256,7 @@ describe("accepting a level", () => {
         },
       ],
     });
-    const html = render(<GrantsReceivedCard />);
+    const html = render(<GrantsReceivedCard managedIds={[]} />);
     expect(html).not.toContain('data-slot="grant-write-consent"');
   });
 });

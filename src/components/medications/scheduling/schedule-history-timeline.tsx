@@ -175,7 +175,7 @@ export function ScheduleHistoryTimeline({
       });
     },
     onError: (failure) => {
-      showErrorToast(t("medications.detail.zeitplan.history.deleteError"), {
+      showErrorToast(t("common.deleteFailed"), {
         cause: failure,
       });
     },
@@ -187,7 +187,6 @@ export function ScheduleHistoryTimeline({
         inset
         error={error}
         slot="zeitplan-history"
-        message={t("medications.detail.zeitplan.history.loadError")}
         onRetry={() => void refetch()}
       />
     );
@@ -497,11 +496,7 @@ function EraDialog({
             input,
           ),
     onSuccess: () => {
-      toast.success(
-        target
-          ? t("medications.detail.zeitplan.history.updatedToast")
-          : t("medications.detail.zeitplan.history.createdToast"),
-      );
+      toast.success(t("common.saved"));
       queryClient.invalidateQueries({
         queryKey: queryKeys.medicationDetail(medicationId),
       });

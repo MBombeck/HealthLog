@@ -141,14 +141,12 @@ export function EncounterSheet({
       const wroteEverything = (saved.skipped?.links ?? 0) === 0;
       toastWrittenOutcome(
         wroteEverything ? "success" : "partial",
-        wroteEverything
-          ? t(isEdit ? "encounters.updated" : "encounters.created")
-          : t("encounters.checkupNotClosed"),
+        wroteEverything ? t("common.saved") : t("encounters.checkupNotClosed"),
       );
       onSaved?.(saved);
       onOpenChange(false);
     } catch (err) {
-      const message = localizedApiError(err, t, "encounters.saveFailed");
+      const message = localizedApiError(err, t, "common.saveFailed");
       setError(message);
       showErrorToast(message, { cause: err });
     }
@@ -255,7 +253,7 @@ export function EncounterSheet({
                         });
                       },
                       onError: (failure) =>
-                        showErrorToast(t("encounters.deleteFailed"), {
+                        showErrorToast(t("common.deleteFailed"), {
                           cause: failure,
                         }),
                     });

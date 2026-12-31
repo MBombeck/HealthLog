@@ -62,7 +62,7 @@ describe("RecommendedCheckups", () => {
   it("draws a row with the rhythm, the ages, the source and two controls", () => {
     const html = render({ items: [item("skin_cancer")] });
     expect(html).toContain('data-recommendation="skin_cancer"');
-    expect(html).toContain("Every 2 years, from age 35");
+    expect(html).toContain("Every 2 years, from 35");
     expect(html).toContain('href="https://www.g-ba.de/"');
     expect(html).toContain('data-slot="recommendation-add"');
     expect(html).toContain('data-slot="recommendation-menu"');

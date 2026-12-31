@@ -69,11 +69,7 @@ export function DenseIntradayFoldCard() {
 
   if (fold.isError) {
     return (
-      <QueryErrorCard
-        error={fold.error}
-        title={t("admin.denseFold.loadError")}
-        onRetry={() => void fold.refetch()}
-      />
+      <QueryErrorCard error={fold.error} onRetry={() => void fold.refetch()} />
     );
   }
 

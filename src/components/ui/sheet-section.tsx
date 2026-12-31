@@ -93,7 +93,11 @@ export function SheetSection({
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Content
         data-slot="sheet-section-content"
-        className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down overflow-hidden motion-reduce:animate-none"
+        // `motion-safe:`, not `motion-reduce:animate-none`: the state variant
+        // outranks the latter, and the reduced-motion rule in globals.css then
+        // holds the animation's last frame, a fixed height. A section open
+        // while its dialog zoomed in was measured at 95% and stayed cut off.
+        className="motion-safe:data-[state=closed]:animate-collapsible-up motion-safe:data-[state=open]:animate-collapsible-down overflow-hidden"
       >
         <div className="space-y-3 pt-3 pb-1">{children}</div>
       </CollapsiblePrimitive.Content>

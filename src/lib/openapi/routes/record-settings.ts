@@ -28,6 +28,7 @@ import { MANAGED_RECORD_SETTINGS_PATCH_SCHEMAS } from "@/lib/record-settings";
 import { connectionHealth } from "./integrations";
 import { MANAGED_OAUTH_PROVIDERS } from "@/lib/integrations/oauth-kit/managed-provider";
 import {
+  publishedDateFormatFields,
   dataEnvelope,
   errorEnvelope,
   recordRefusal,
@@ -136,7 +137,7 @@ const profileSettings = z
       .nullable()
       .describe("Null when the record never chose one: metric applies."),
     timeFormat: z.enum(["AUTO", "H12", "H24"]),
-    dateFormat: z.enum(["AUTO", "DMY", "MDY", "YMD"]),
+    ...publishedDateFormatFields,
   })
   .meta({ id: "RecordProfileSettings" });
 

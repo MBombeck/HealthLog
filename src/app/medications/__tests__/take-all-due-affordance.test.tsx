@@ -1,5 +1,5 @@
 /**
- * "Take all due" and who is offered it.
+ * "Log all due" and who is offered it.
  *
  * v1.36.1 withheld the sweep from a delegate on a note saying it rides the
  * bulk intake route. It does not, and `take-all-due.ts` says so at length: it
@@ -197,7 +197,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const TAKE_ALL = "Take all due";
+const TAKE_ALL = "Log all due";
 
 describe("take all due", () => {
   it("is offered in the caller's own record", () => {

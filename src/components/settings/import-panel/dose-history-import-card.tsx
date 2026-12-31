@@ -41,6 +41,7 @@ import {
 } from "./dose-history-verdict";
 import { ImportSource } from "./import-card-shell";
 import { ImportErrorLine, ImportPasteBody } from "./import-paste";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 
 interface DoseHistoryKickoff {
   dryRun: boolean;
@@ -266,6 +267,9 @@ export function DoseHistoryImportSource() {
               />
             )}
             {outcome && <IntakeImportResultView result={outcome} />}
+            {outcome?.kind === "outcome" && outcome.imported > 0 && (
+              <AreaOffRows modules={["medications"]} />
+            )}
             {error && <ImportErrorLine>{error}</ImportErrorLine>}
           </>
         }

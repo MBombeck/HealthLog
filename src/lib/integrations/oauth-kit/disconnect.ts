@@ -10,7 +10,6 @@
  * reads the guardian off the request and records them as the actor.
  */
 import { prisma } from "@/lib/db";
-import { Prisma } from "@/generated/prisma/client";
 import { auditLog } from "@/lib/auth/audit";
 import { decrypt } from "@/lib/crypto";
 import { getEvent } from "@/lib/logging/context";
@@ -26,6 +25,7 @@ import {
   STRAVA_DISCONNECTED,
   getStravaConnection,
 } from "@/lib/strava/credentials";
+import { OURA_DISCONNECTED } from "@/lib/oura/credentials";
 import type { OAuthKitProvider } from "./token";
 import { otherHoldersOfAccount } from "./account-link";
 import { releaseSharedClientApp } from "./connect-target";
@@ -116,12 +116,7 @@ async function dropGrant(
       if (!row?.ouraAccessTokenEncrypted) return false;
       await prisma.user.update({
         where: { id: userId },
-        data: {
-          ouraAccessTokenEncrypted: null,
-          ouraRefreshTokenEncrypted: null,
-          ouraScopeDenied: Prisma.DbNull,
-          ouraUserId: null,
-        },
+        data: OURA_DISCONNECTED,
       });
       return true;
     }

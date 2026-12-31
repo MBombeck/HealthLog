@@ -12,6 +12,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { WORKOUTS_PAGE_SIZE } from "@/lib/workouts/page-size";
 
 import InsightsWorkoutsPageClient from "./page-client";
+import { envFlag } from "@/lib/env";
 
 /**
  * Thin RSC wrapper around the (client) workouts list page.
@@ -58,7 +59,7 @@ export default async function InsightsWorkoutsPage() {
   // server sets `DASHBOARD_SSR_PREFETCH=false` so Playwright route mocks —
   // which only see CLIENT fetches — keep governing what every prefetched page
   // paints.
-  if (process.env.DASHBOARD_SSR_PREFETCH === "false") {
+  if (!envFlag("DASHBOARD_SSR_PREFETCH", { unset: true })) {
     return <InsightsWorkoutsPageClient />;
   }
 

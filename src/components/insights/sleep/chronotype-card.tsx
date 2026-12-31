@@ -10,6 +10,7 @@ import { LearningGate } from "@/components/ui/learning-gate";
 import { TileHeader } from "@/components/insights/tile-header";
 import type { ChronotypeDto } from "./use-sleep-rhythm";
 import { InlineAction } from "@/components/ui/inline-action";
+import { InfoPopover } from "@/components/ui/info-popover";
 
 /** Minutes-of-day → "HH:MM" wall-clock label (24 h, zero-padded). */
 function clockLabel(minutesOfDay: number): string {
@@ -66,7 +67,27 @@ export function ChronotypeCard({ chronotype }: { chronotype: ChronotypeDto }) {
   return (
     <Card data-slot="chronotype-card">
       <CardHeader>
-        <TileHeader icon={Clock} title={t("insights.sleep.chronotype.title")} />
+        <TileHeader
+          icon={Clock}
+          title={t("insights.sleep.chronotype.title")}
+          right={
+            <InfoPopover
+              content={
+                <>
+                  <span className="block">
+                    {t("insights.sleep.chronotype.dayTypeNote")}
+                  </span>
+                  <span className="mt-2 block">
+                    {t("insights.sleep.chronotype.socialJetlagCaption")}
+                  </span>
+                  <span className="mt-2 block">
+                    {t("insights.sleep.chronotype.msfScCaption")}
+                  </span>
+                </>
+              }
+            />
+          }
+        />
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Uniform with the sleep-debt tile: a bold primary value (the band) at
@@ -113,9 +134,6 @@ export function ChronotypeCard({ chronotype }: { chronotype: ChronotypeDto }) {
                         minutes,
                       })}
                     </p>
-                    <p className="text-muted-foreground text-xs">
-                      {t("insights.sleep.chronotype.socialJetlagCaption")}
-                    </p>
                   </div>
                 );
               })()}
@@ -126,14 +144,8 @@ export function ChronotypeCard({ chronotype }: { chronotype: ChronotypeDto }) {
                     clock: clockLabel(chronotype.msfScMinutes),
                   })}
                 </p>
-                <p className="text-muted-foreground text-xs">
-                  {t("insights.sleep.chronotype.msfScCaption")}
-                </p>
               </div>
             )}
-            <p className="text-muted-foreground text-xs">
-              {t("insights.sleep.chronotype.dayTypeNote")}
-            </p>
           </div>
         )}
       </CardContent>

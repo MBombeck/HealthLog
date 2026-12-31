@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import { useIdempotentPost } from "@/lib/api/use-idempotent-post";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -81,9 +82,7 @@ export function SideEffectLogSheet({
       onOpenChange(false);
     },
     onError: (failure) =>
-      setFormError(
-        localizedApiError(failure, t, "medications.sideEffects.saveError"),
-      ),
+      setFormError(localizedApiError(failure, t, "common.saveFailed")),
   });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -165,7 +164,7 @@ export function SideEffectLogSheet({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="side-effect-notes">
+          <Label htmlFor="side-effect-notes" optional={!entry?.noteRequired}>
             {entry?.noteRequired
               ? t("medications.sideEffects.notesLabelRequired")
               : t("medications.sideEffects.notesLabel")}
@@ -252,21 +251,15 @@ function EntryPicker({
           )}
           <div className="flex flex-wrap gap-1.5">
             {group.entries.map((candidate) => (
-              <button
-                type="button"
+              <OptionChip
                 key={candidate.entry}
                 role="radio"
-                aria-checked={candidate === value}
+                selected={candidate === value}
                 onClick={() => onChange(candidate)}
                 {...getRadioProps(entries.indexOf(candidate))}
-                className={`flex min-h-11 items-center justify-center rounded-full border px-2.5 py-1 text-xs transition-colors sm:min-h-9 ${
-                  candidate === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:bg-muted"
-                }`}
               >
                 {candidate.label}
-              </button>
+              </OptionChip>
             ))}
           </div>
         </div>

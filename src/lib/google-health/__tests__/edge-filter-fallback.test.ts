@@ -541,7 +541,7 @@ describe("the note that a collection refuses the edge filter", () => {
 
     // Slice one: resumes with the bound, is refused, falls back, writes a page.
     await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       async () => {
         const cursor = googleHealthBackfillCursor("fetchHeartRate")!;
@@ -574,7 +574,7 @@ describe("the note that a collection refuses the edge filter", () => {
     const unsupported =
       readGoogleHealthBackfillProgress(progress).edgeFilterUnsupported;
     await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       async () => {
         const cursor = googleHealthBackfillCursor("fetchHeartRate")!;
@@ -589,12 +589,16 @@ describe("the note that a collection refuses the edge filter", () => {
   });
 
   it("leaves the progress in its old shape for a backfill that never met the refusal", async () => {
-    await runWithGoogleHealthBackfillResume("u1", new Set(), async () => {
-      await recordGoogleHealthBackfillPage("fetchHeartRate", {
-        first: at(0),
-        last: at(4),
-      });
-    });
+    await runWithGoogleHealthBackfillResume(
+      { userId: "u1" },
+      new Set(),
+      async () => {
+        await recordGoogleHealthBackfillPage("fetchHeartRate", {
+          first: at(0),
+          last: at(4),
+        });
+      },
+    );
     expect(lastProgress()).not.toHaveProperty("edgeFilterUnsupported");
   });
 
@@ -610,7 +614,7 @@ describe("the note that a collection refuses the edge filter", () => {
       point: { token: string; page: number },
     ) =>
       runWithGoogleHealthBackfillResume(
-        "u1",
+        { userId: "u1" },
         new Set(),
         () => recordGoogleHealthBackfillResumePoint("fetchHeartRate", point),
         cursors,
@@ -641,7 +645,7 @@ describe("the note that a collection refuses the edge filter", () => {
 
     // A page written keeps the place; the next slice is handed it.
     await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       () =>
         recordGoogleHealthBackfillPage("fetchHeartRate", {
@@ -656,7 +660,7 @@ describe("the note that a collection refuses the edge filter", () => {
       saved.get("fetchHeartRate")?.resume,
     );
     await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       async () => {
         expect(

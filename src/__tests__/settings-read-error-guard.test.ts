@@ -61,7 +61,6 @@ const KNOWN_GAPS = new Set([
   "components/admin/use-recovery-kit.ts",
   "components/admin/use-recovery-readiness.ts",
   "components/admin/version-tile-section.tsx",
-  "components/settings/about-section.tsx",
   "components/settings/apple-health-mirror-token.tsx",
   "components/settings/coach-nudge-card.tsx",
   "components/settings/dashboard-layout/use-dashboard-layout-draft.ts",
@@ -77,7 +76,6 @@ const KNOWN_GAPS = new Set([
   "components/settings/nutrient-intake-card.tsx",
   "components/settings/security-section/index.tsx",
   "components/settings/security-section/passkey-list-section.tsx",
-  "components/settings/thresholds-editor-section.tsx",
 ]);
 
 describe("settings and admin reads render their failure", () => {

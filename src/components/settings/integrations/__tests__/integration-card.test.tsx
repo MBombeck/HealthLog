@@ -189,7 +189,7 @@ describe("<IntegrationCard> per state", () => {
     expect(badgeState(html)).toBe("limited");
     expect(html).toContain(">Active<");
     expect(html).toContain(
-      "Data is arriving. Your Withings plan does not include SpO2, vascular age, and 3 more.",
+      "Data is arriving. Your Withings plan does not include SpO₂, vascular age, and 3 more.",
     );
     expect(primaryActions(html)).toEqual([]);
     // The full list lives in the details, with the plans page one tap away.
@@ -215,7 +215,7 @@ describe("<IntegrationCard> per state", () => {
     );
     expect(badgeState(html)).toBe("limited");
     expect(html).toContain(
-      "Data is arriving. Permission is missing for SpO2 and VO2 max.",
+      "Data is arriving. Permission is missing for SpO₂ and VO2 max.",
     );
     expect(primaryActions(html)).toEqual(["reconnect"]);
     expect(html).toContain(">Reconnect<");

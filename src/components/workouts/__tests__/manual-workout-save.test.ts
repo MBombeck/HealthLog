@@ -156,7 +156,7 @@ describe("saveManualWorkout — the wire", () => {
 describe("sportOptions", () => {
   it("lists every sport by label, with Other last", () => {
     const options = sportOptions((sport) => sport.toUpperCase());
-    expect(options).toHaveLength(21);
+    expect(options).toHaveLength(23);
     expect(options.at(-1)).toEqual({ value: "other", label: "OTHER" });
     const labels = options.slice(0, -1).map((o) => o.label);
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));

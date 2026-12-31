@@ -41,7 +41,7 @@ import { SettingsCard } from "@/components/settings/settings-card";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useInstant } from "@/hooks/use-instant";
@@ -118,7 +118,7 @@ function TokensCard() {
       />
       {isError ? (
         <div className="border-t px-4 py-4 md:px-6">
-          <QueryErrorCard error={error} onRetry={() => void refetch()} />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         </div>
       ) : isLoading ? (
         <div

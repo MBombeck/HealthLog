@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { SERVER_FEATURES, SERVER_FEATURE_DOCS } from "../server-features";
 import { GET } from "@/app/api/version/route";
 import { dayResponseSchema } from "@/lib/day/wire-schemas";
+import { publishedDateFormat } from "@/lib/format-locale";
 import { APPLE_HEALTH_TYPE_MAP } from "@/lib/measurements/apple-health-mapping";
 import { updateBiomarkerSchema } from "@/lib/validations/biomarkers";
 import { nutrientBatchSchema } from "@/lib/validations/nutrients";
@@ -50,6 +51,23 @@ describe("keys of 1.51 without a path of their own", () => {
   > = {
     "day.weather": () =>
       expect(dayResponseSchema.shape).toHaveProperty("weather"),
+    "profile.date-format-slashes": () => {
+      expect(publishedDateFormat("DMY_SLASH")).toEqual({
+        dateFormat: "DMY",
+        dateFormatExact: "DMY_SLASH",
+      });
+    },
+    "workouts.surfing-climbing": () => {
+      for (const sportType of ["surfing", "climbing"]) {
+        expect(
+          createWorkoutSchema.parse({
+            sportType,
+            startedAt: "2026-12-01T09:00:00Z",
+            endedAt: "2026-12-01T10:00:00Z",
+          }).sportType,
+        ).toBe(sportType);
+      }
+    },
     "vaccinations.lot-expiry": () =>
       expect(
         vaccinationUpdateSchema("UTC").parse({ lotExpiresOn: "2026-01-31" }),

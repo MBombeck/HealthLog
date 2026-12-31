@@ -490,11 +490,11 @@ describe("medication card symmetry — Ramipril vs Mounjaro", () => {
       const slot = html.slice(slotStart, slotStart + 1200);
       const rows =
         slot.match(
-          /<div class="text-muted-foreground flex items-baseline justify-between gap-3">/g,
+          /<div class="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3">/g,
         ) ?? [];
       expect(rows.length).toBe(2);
       // The value is pinned flush-right in its own column.
-      expect(slot).toContain('<span class="text-right">');
+      expect(slot).toContain('<span class="ms-auto text-right">');
     }
   });
 

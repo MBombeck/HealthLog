@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { TileHeader } from "@/components/insights/tile-header";
+import { MANAGER_GROUP_LABEL_KEYS } from "@/lib/insights/sub-page-tabs";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkouts } from "@/hooks/use-workouts";
@@ -36,7 +37,6 @@ import {
   type InsightInputs,
 } from "@/lib/insights/metric-availability";
 import {
-  CATALOG_GROUP_HEADER_KEYS,
   CATALOG_GROUP_ORDER,
   catalogEntriesByGroup,
   type CatalogEntry,
@@ -146,15 +146,16 @@ function CatalogRow({
     <div
       data-slot="catalog-row"
       data-metric-id={entry.id}
-      // One line: the name, and the action that says whether it has data.
-      className="flex items-center justify-between gap-3 py-2"
+      // One line: the name, and the action that says whether it has data. An
+      // action too long to sit beside the name takes the line below it.
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-32">
         <span className="text-foreground text-sm font-medium">
           {t(entry.nameKey)}
         </span>
       </div>
-      <div className="shrink-0">
+      <div className="ml-auto shrink-0">
         {unknown ? null : isPresent && entry.href ? (
           <Button size="sm" variant="ghost" asChild>
             <Link href={entry.href}>
@@ -307,7 +308,7 @@ export default function MetricCatalogPage() {
   }
 
   return (
-    <SubPageShell title={t("metricCatalog.title")}>
+    <SubPageShell title={t("insights.navCatalog")}>
       <div className="space-y-6">
         {CATALOG_GROUP_ORDER.map((group) => {
           const entries = (grouped.get(group) ?? []).filter(isEntryVisible);
@@ -330,7 +331,7 @@ export default function MetricCatalogPage() {
               <CardHeader>
                 <TileHeader
                   icon={Icon}
-                  title={t(CATALOG_GROUP_HEADER_KEYS[group])}
+                  title={t(MANAGER_GROUP_LABEL_KEYS[group])}
                 />
               </CardHeader>
               <CardContent className="space-y-2">

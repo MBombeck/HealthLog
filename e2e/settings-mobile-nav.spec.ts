@@ -27,11 +27,14 @@ test.describe("settings navigation on a phone", () => {
       await expect(list).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
 
-    for (const group of ["Account", "Tracking", "Notifications", "System"]) {
+    for (const group of ["Account", "Tracking", "Notifications", "Data"]) {
       await expect(
         list.getByRole("heading", { name: group, exact: true }),
       ).toBeVisible();
     }
+
+    // The page about the app closes the list, under a line instead of a group.
+    await expect(list.getByRole("link").last()).toHaveText("About this app");
 
     await list.getByRole("link", { name: "Security" }).click();
     await expect(page).toHaveURL(/\/settings\/security$/);

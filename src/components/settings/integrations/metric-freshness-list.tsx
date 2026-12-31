@@ -23,14 +23,10 @@ import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { formatRelative } from "./format-relative";
-import { MEASUREMENT_TYPE_LABEL_KEYS as LABEL_KEY_TABLE } from "@/lib/measurements/type-label-key-table";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { useTranslations } from "@/lib/i18n/context";
 import type { MetricFreshnessEntry } from "@/lib/integrations/sync-verdict";
 import { cn } from "@/lib/utils";
-
-/** The label table, read by a type name that arrives as a plain string. */
-const MEASUREMENT_TYPE_LABEL_KEYS: Readonly<Record<string, string>> =
-  LABEL_KEY_TABLE;
 
 /** The pseudo-type carrying a source's newest workout. */
 const WORKOUT_TYPE = "WORKOUTS";
@@ -38,16 +34,6 @@ const WORKOUT_TYPE = "WORKOUTS";
 const MEDICATION_DOSE_TYPE = "MEDICATION_DOSE";
 /** The pseudo-type carrying the cycle days a wearable imported. */
 const CYCLE_DAY_TYPE = "CYCLE_DAYS";
-
-/**
- * Turn an unmapped enum name into something readable. `MEASUREMENT_TYPE_LABEL_KEYS`
- * is a plain record, not enum-complete, so a newly-added type must degrade to
- * "Walking asymmetry" rather than leaking `WALKING_ASYMMETRY` at the user.
- */
-function humanise(type: string): string {
-  const words = type.toLowerCase().split("_").join(" ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 export function MetricFreshnessList<
   Entry extends MetricFreshnessEntry = MetricFreshnessEntry,
@@ -82,8 +68,7 @@ export function MetricFreshnessList<
       return t("settings.integrationFreshness.workouts");
     if (type === MEDICATION_DOSE_TYPE)
       return t("settings.integrationFreshness.medicationDoses");
-    const key = MEASUREMENT_TYPE_LABEL_KEYS[type];
-    return key ? t(key) : humanise(type);
+    return metricName(type, t).full;
   };
   const relative = (lastSeenAt: string): string =>
     formatRelative(

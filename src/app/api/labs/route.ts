@@ -31,6 +31,7 @@ import {
   serialiseLabResult,
 } from "@/lib/labs/serialise";
 import { linkTargets } from "@/lib/links";
+import { grantIdAllows } from "@/lib/sharing/grant-access";
 import { encryptNoteToBytes } from "@/lib/labs/store";
 import { annotate } from "@/lib/logging/context";
 import {
@@ -204,7 +205,7 @@ async function postLabResult(request: NextRequest) {
   // it mints it under `user.id`: the marker joins the record's catalogue, not
   // the caller's, which is the only reading of "add a result to your record"
   // that leaves the owner with a usable catalogue afterwards.
-  const { user } = await requireRecordAuth("write", "labs");
+  const { user, grantId } = await requireRecordAuth("write", "labs");
 
   const parsed = await parseJsonBody(
     request,
@@ -275,10 +276,9 @@ async function postLabResult(request: NextRequest) {
   // registry has the pair (the value, and the report's own window with it, with
   // what the report printed kept beside it); otherwise it cannot be written:
   // the number would be kept and the label swapped, and nothing downstream
-  // could tell. Compared only when a unit was actually sent: on the
-  // `biomarkerId` path it may be omitted, and then the marker's unit is the
-  // stated one. A freshly minted marker adopted the reading's own unit, so it
-  // cannot disagree with it.
+  // could tell. Compared only when a unit was actually sent: with a
+  // `biomarkerId` it may be omitted, and then the marker's unit is the stated
+  // one. A freshly minted marker already has the reading's own unit.
   let storedValue = value ?? null;
   let storedSourceLow = isQualitative ? null : (sourceReferenceLow ?? null);
   let storedSourceHigh = isQualitative ? null : (sourceReferenceHigh ?? null);
@@ -290,6 +290,7 @@ async function postLabResult(request: NextRequest) {
       unit,
       sourceReferenceLow: storedSourceLow,
       sourceReferenceHigh: storedSourceHigh,
+      mayAdoptUnit: await grantIdAllows(grantId, "manage", "labs"),
     });
     if (!reading.ok) {
       annotate({

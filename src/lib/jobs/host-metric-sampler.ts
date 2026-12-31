@@ -26,6 +26,7 @@
 import { loadavg, totalmem, freemem } from "node:os";
 import { readFile } from "node:fs/promises";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { retentionDays } from "@/lib/jobs/retention-days";
 
 export const DEFAULT_HOST_METRIC_RETENTION_DAYS = 7;
 
@@ -119,16 +120,10 @@ async function readLinuxDiskStats(): Promise<{
 }
 
 export function getHostMetricRetentionDays(): number {
-  const raw = process.env.HOST_METRIC_RETENTION_DAYS;
-  if (raw === undefined) return DEFAULT_HOST_METRIC_RETENTION_DAYS;
-  const parsed = parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return DEFAULT_HOST_METRIC_RETENTION_DAYS;
-  }
-  // Refuse a misconfigured value below 1 day — the chart needs at least
-  // 2h of data, but cron drift + missed ticks make 1d the safe floor.
-  if (parsed < 1) return DEFAULT_HOST_METRIC_RETENTION_DAYS;
-  return parsed;
+  return retentionDays("HOST_METRIC_RETENTION_DAYS", {
+    fallback: DEFAULT_HOST_METRIC_RETENTION_DAYS,
+    min: 1,
+  });
 }
 
 /**

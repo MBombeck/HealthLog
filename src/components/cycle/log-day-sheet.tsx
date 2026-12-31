@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -48,12 +49,13 @@ import {
 } from "@/components/ui/popover";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
+import { OptionChip } from "@/components/ui/option-chip";
 import { useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { SymptomIconPicker } from "@/components/symptoms/symptom-icon-picker";
-import { FieldInfo } from "./field-info";
 import { CYCLE_SYMPTOM_CATALOG } from "./symptom-catalog";
 import { FLOW_HUE, PHASE_HUE } from "./phase-tokens";
 import type { CalendarDay, CyclePhase, CycleGoal } from "./types";
@@ -87,8 +89,7 @@ import type {
 } from "./types";
 
 /**
- * v1.15.0 — the fast-entry log-day sheet.
- *
+ * The fast-entry log-day sheet.
  * One-tap "started my period today" posts the period-boundary shortcut; the
  * detailed form posts a single day-log (flow, symptoms, BBT, OPK, mucus,
  * intercourse + protection, free-text note). The write is optimistic-ish
@@ -501,8 +502,6 @@ export function PhaseDayHeader({
     rawChartMode ||
     cyclesObserved < MIN_CYCLES_FOR_PHASE;
 
-  // Nothing trustworthy to anchor to (no phase + no day count) → render no
-  // strip at all rather than an empty tile.
   if (stillLearning && dayOfCycle == null) return null;
 
   const hue = phase ? PHASE_HUE[phase] : PHASE_HUE.LUTEAL;
@@ -513,7 +512,7 @@ export function PhaseDayHeader({
       data-slot="cycle-log-phase-header"
       data-phase={showPhase ? phase : "none"}
       style={{ "--tile-hue": hue } as React.CSSProperties}
-      className="wellness-tile flex items-center gap-2.5 rounded-xl px-4 py-3"
+      className="wellness-tile flex shrink-0 items-center gap-2.5 rounded-xl px-4 py-3"
     >
       {showPhase ? (
         <span
@@ -536,32 +535,6 @@ export function PhaseDayHeader({
   );
 }
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-8",
-        active
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border text-foreground hover:bg-accent",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** One labelled row of cervix-sign chips (position / firmness / opening). */
 function CervixRow<T extends string>({
   label,
@@ -581,9 +554,13 @@ function CervixRow<T extends string>({
       <p className="text-muted-foreground text-xs font-medium">{label}</p>
       <div className="flex flex-wrap gap-2">
         {values.map((v) => (
-          <Chip key={v} active={current === v} onClick={() => onToggle(v)}>
+          <OptionChip
+            key={v}
+            selected={current === v}
+            onClick={() => onToggle(v)}
+          >
             {labelFor(v)}
-          </Chip>
+          </OptionChip>
         ))}
       </div>
     </div>
@@ -969,13 +946,13 @@ export function LogDaySheet({
       <Field label={t("cycle.sheet.flow")}>
         <div className="flex flex-wrap gap-2">
           {FLOW_LEVELS.map((f) => (
-            <Chip
+            <OptionChip
               key={f}
-              active={flow === f}
+              selected={flow === f}
               onClick={() => setFlow((cur) => (cur === f ? null : f))}
             >
               {t(`cycle.flow.${f}`)}
-            </Chip>
+            </OptionChip>
           ))}
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
@@ -995,7 +972,6 @@ export function LogDaySheet({
         </div>
       </Field>
 
-      {/* Symptoms */}
       <SheetSection
         title={t("cycle.sheet.symptoms")}
         summary={<SheetSectionCount count={symptomsCount(formState)} />}
@@ -1070,7 +1046,6 @@ export function LogDaySheet({
           <SheetSectionCount count={temperatureCount(formState, showCervix)} />
         }
       >
-        {/* BBT */}
         <Field label={t("cycle.sheet.temperature")}>
           <Input
             type="number"
@@ -1096,17 +1071,16 @@ export function LogDaySheet({
           )}
         </Field>
 
-        {/* Ovulation test */}
         <Field label={t("cycle.sheet.ovulationTest")}>
           <div className="flex flex-wrap gap-2">
             {OPK_VALUES.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={opk === v}
+                selected={opk === v}
                 onClick={() => setOpk((cur) => (cur === v ? null : v))}
               >
                 {t(`cycle.ovulationTest.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
@@ -1150,145 +1124,106 @@ export function LogDaySheet({
           <Field label={t("cycle.sheet.mucus")}>
             <div className="flex flex-wrap gap-2">
               {MUCUS_VALUES.map((v) => (
-                <Chip
+                <OptionChip
                   key={v}
-                  active={mucus === v}
+                  selected={mucus === v}
                   onClick={() => setMucus((cur) => (cur === v ? null : v))}
                 >
                   {t(`cycle.mucus.${v}`)}
-                </Chip>
+                </OptionChip>
               ))}
             </div>
           </Field>
         )}
       </SheetSection>
 
-      {/* Intimacy & contraception */}
       <SheetSection
         title={t("cycle.sheet.intimacySection")}
         summary={<SheetSectionCount count={intimacyCount(formState)} />}
       >
-        {/* Intercourse + protection */}
-        <Field label={t("cycle.sheet.intercourse")}>
-          <div className="space-y-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="cycle-intercourse" className="text-sm font-medium">
+              {t("cycle.sheet.intercourse")}
+            </Label>
+            <Switch
+              id="cycle-intercourse"
+              checked={intercourse}
+              onCheckedChange={setIntercourse}
+            />
+          </div>
+          {intercourse ? (
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Label
-                  htmlFor="cycle-intercourse"
-                  className="text-sm font-normal"
-                >
-                  {t("cycle.sheet.intercourse")}
-                </Label>
-                <FieldInfo
-                  label={t("cycle.fieldInfo.intercourseLabel")}
-                  detail={t("cycle.fieldInfo.intercourse")}
-                />
-              </div>
+              <Label htmlFor="cycle-protected" className="text-sm font-normal">
+                {t("cycle.sheet.protected")}
+              </Label>
               <Switch
-                id="cycle-intercourse"
-                checked={intercourse}
-                onCheckedChange={setIntercourse}
+                id="cycle-protected"
+                checked={protectedSex}
+                onCheckedChange={setProtectedSex}
               />
             </div>
-            {intercourse ? (
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Label
-                    htmlFor="cycle-protected"
-                    className="text-muted-foreground text-sm font-normal"
-                  >
-                    {t("cycle.sheet.protected")}
-                  </Label>
-                  <FieldInfo
-                    label={t("cycle.fieldInfo.protectedLabel")}
-                    detail={t("cycle.fieldInfo.protected")}
-                  />
-                </div>
-                <Switch
-                  id="cycle-protected"
-                  checked={protectedSex}
-                  onCheckedChange={setProtectedSex}
-                />
-              </div>
-            ) : null}
-          </div>
-        </Field>
+          ) : null}
+        </div>
 
-        {/* Contraceptive */}
         <Field label={t("cycle.sheet.contraceptive")}>
           <div className="flex flex-wrap gap-2">
             {CONTRACEPTIVE_KINDS.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={contraceptive === v}
+                selected={contraceptive === v}
                 onClick={() =>
                   setContraceptive((cur) => (cur === v ? null : v))
                 }
               >
                 {t(`cycle.contraceptive.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
       </SheetSection>
 
-      {/* Tests */}
       <SheetSection
         title={t("cycle.sheet.testsSection")}
         summary={<SheetSectionCount count={testsCount(formState)} />}
       >
-        {/* Pregnancy test */}
-        <Field
-          label={t("cycle.sheet.pregnancyTest")}
-          info={
-            <FieldInfo
-              label={t("cycle.fieldInfo.pregnancyTestLabel")}
-              detail={t("cycle.fieldInfo.pregnancyTest")}
-            />
-          }
-        >
+        <Field label={t("cycle.sheet.pregnancyTest")}>
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={pregnancyTest === v}
+                selected={pregnancyTest === v}
                 onClick={() =>
                   setPregnancyTest((cur) => (cur === v ? null : v))
                 }
               >
                 {t(`cycle.testResult.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
 
-        {/* Progesterone test */}
         <Field
           label={t("cycle.sheet.progesteroneTest")}
-          info={
-            <FieldInfo
-              label={t("cycle.fieldInfo.progesteroneTestLabel")}
-              detail={t("cycle.fieldInfo.progesteroneTest")}
-            />
-          }
+          info={t("cycle.fieldInfo.progesteroneTest")}
+          infoLabel={t("cycle.fieldInfo.progesteroneTestLabel")}
         >
           <div className="flex flex-wrap gap-2">
             {TEST_RESULTS.map((v) => (
-              <Chip
+              <OptionChip
                 key={v}
-                active={progesteroneTest === v}
+                selected={progesteroneTest === v}
                 onClick={() =>
                   setProgesteroneTest((cur) => (cur === v ? null : v))
                 }
               >
                 {t(`cycle.testResult.${v}`)}
-              </Chip>
+              </OptionChip>
             ))}
           </div>
         </Field>
       </SheetSection>
 
-      {/* Note */}
       <SheetSection
         title={t("cycle.sheet.note")}
         summary={<SheetSectionCount count={noteCount(formState)} />}
@@ -1314,7 +1249,7 @@ export function LogDaySheet({
 
       {logDay.isError || patchDay.isError ? (
         <p className="text-destructive text-sm" role="alert">
-          {t("cycle.sheet.saveError")}
+          {t("common.saveFailed")}
         </p>
       ) : null}
       <ConfirmDialog
@@ -1339,18 +1274,20 @@ export function LogDaySheet({
 function Field({
   label,
   info,
+  infoLabel,
   children,
 }: {
   label: string;
-  /** Optional inline "?" explainer rendered next to the label (FieldInfo). */
-  info?: React.ReactNode;
+  /** Behind an (i) beside the label, for a term that has to be looked up. */
+  info?: string;
+  infoLabel?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1">
         <p className="text-sm font-medium">{label}</p>
-        {info}
+        {info && <InfoPopover label={infoLabel} content={info} align="start" />}
       </div>
       {children}
     </div>
@@ -1363,12 +1300,8 @@ function Field({
  * render identically). A custom row additionally carries a remove control that
  * soft-hides the symptom from the catalogue.
  *
- * The intensity used to appear inline next to a chip in a wrapping row, so
- * selecting a symptom widened its chip and pushed every chip after it along,
- * often right out from under the finger reaching for the intensity. The row
- * now reserves the intensity's space whether or not it is shown: selecting a
- * symptom changes colours and reveals the intensity in place, and nothing on
- * the sheet moves.
+ * Each row keeps its height when picked, so nothing else on the sheet moves
+ * out from under the finger reaching for the intensity.
  */
 export function SymptomRow({
   symptomKey,
@@ -1417,18 +1350,18 @@ export function SymptomRow({
         aria-pressed={active}
         onClick={() => onToggle(symptomKey)}
         className={cn(
-          "focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-1.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-9",
+          "focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-0.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:min-h-9",
           active
             ? "border-primary bg-primary/10 text-primary"
             : "border-border text-foreground hover:bg-accent",
         )}
       >
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        {/* Wraps rather than truncates: the intensity column leaves a narrow
-            label on a phone, and a symptom name cut to "Breast tendern…" is
-            not a name. A wrapped row is taller in both states, so it still
-            never moves on select. */}
-        <span className="min-w-0 leading-snug break-words">{label}</span>
+        {/* Wraps at a syllable rather than truncates. Two lines still fit the
+            44 px of the row, so it keeps its height when picked. */}
+        <span className="min-w-0 leading-tight break-words hyphens-auto">
+          {label}
+        </span>
       </button>
       {custom ? (
         <>
@@ -1454,10 +1387,13 @@ export function SymptomRow({
           />
         </>
       ) : null}
-      {/* Always laid out, only shown while the symptom is selected: the
-          reserved width is what keeps the row still when it appears. */}
+      {/* Shown while the symptom is selected. From `sm` up its width stays
+          reserved; on a phone it would take half the row from the label. */}
       <div
-        className={cn("flex shrink-0 gap-1", !active && "invisible")}
+        className={cn(
+          "flex shrink-0 gap-1",
+          !active && "invisible max-sm:hidden",
+        )}
         role="group"
         aria-label={t("cycle.sheet.severity")}
         aria-hidden={active ? undefined : true}
@@ -1513,8 +1449,7 @@ export function AddSymptomChip({
     if (!trimmed) return;
     try {
       const created = await create.mutateAsync({ label: trimmed, icon });
-      // Auto-select the freshly-minted symptom so the user doesn't have to tap
-      // the new chip after adding it.
+      // Select the new symptom, so nobody has to tap its chip after adding it.
       onCreated(created.key);
       reset();
       setOpenForm(false);
@@ -1560,7 +1495,7 @@ export function AddSymptomChip({
             placeholder={t("cycle.symptom.custom.labelPlaceholder")}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 void handleCreate();
               }

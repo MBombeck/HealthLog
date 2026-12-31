@@ -1,5 +1,5 @@
 /**
- * The streak a medication surface shows beside a rate that has none: it
+ * The streak the server publishes beside a rate that has none: it
  * survives days nothing was expected, and stops with the plan.
  */
 import { describe, expect, it } from "vitest";
@@ -58,7 +58,11 @@ function shown(
     ),
     new Date(asOf),
   );
-  return shownAdherence({ complianceDisplay });
+  return {
+    ...shownAdherence({ complianceDisplay }),
+    // On the wire for the iPhone app; the web shows no streak.
+    streak: complianceDisplay.short.streak,
+  };
 }
 
 describe("the streak beside a rate without a dose behind it", () => {

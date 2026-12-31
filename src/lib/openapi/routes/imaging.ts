@@ -2,7 +2,7 @@
  * OpenAPI route table for imaging exams (`/api/imaging`, #1672).
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. Request bodies
- * reuse the runtime Zod schemas from `@/lib/imaging/shared`; response shapes
+ * reuse the runtime Zod schemas from `@/lib/imaging/schemas`; response shapes
  * mirror the DTO the routes serialise. Feature key for clients:
  * `records.imaging`.
  */
@@ -11,11 +11,10 @@ import { z } from "zod/v4";
 import { DATE_ONLY_DOC_TIME_ZONE } from "@/lib/validations/date-only";
 
 import {
-  IMAGING_MODALITIES,
-  IMAGING_SIDES,
   imagingExamCreateSchema,
   imagingExamUpdateSchema,
-} from "@/lib/imaging/shared";
+} from "@/lib/imaging/schemas";
+import { IMAGING_MODALITIES, IMAGING_SIDES } from "@/lib/imaging/shared";
 
 import {
   dataEnvelope,

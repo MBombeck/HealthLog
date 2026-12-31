@@ -55,10 +55,7 @@ function useMedicineRegistryChoice(isAuthenticated: boolean) {
       return next;
     },
     onSuccess: async () => {
-      toastWrittenOutcome(
-        "success",
-        t("settings.sections.medications.registry.saved"),
-      );
+      toastWrittenOutcome("success", t("common.saved"));
       await queryClient.invalidateQueries({ queryKey: queryKeys.authMe() });
       // Every medication read carries `leafletSearch`, built from the setting.
       await invalidateMedicationReads(queryClient);
@@ -66,7 +63,7 @@ function useMedicineRegistryChoice(isAuthenticated: boolean) {
     },
     onError: (err) => {
       setOptimistic(null);
-      showErrorToast(t("settings.sections.medications.registry.saveError"), {
+      showErrorToast(t("common.saveFailed"), {
         cause: err,
       });
     },

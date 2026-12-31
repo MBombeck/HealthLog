@@ -536,9 +536,7 @@ export function ShareLinkCreateForm({
               </Button>
             </div>
             {copied === "link" && (
-              <p className="text-success text-xs">
-                {t("settings.sharing.copied")}
-              </p>
+              <p className="text-success text-xs">{t("common.copied")}</p>
             )}
           </div>
 
@@ -567,9 +565,7 @@ export function ShareLinkCreateForm({
               </Button>
             </div>
             {copied === "passphrase" && (
-              <p className="text-success text-xs">
-                {t("settings.sharing.copied")}
-              </p>
+              <p className="text-success text-xs">{t("common.copied")}</p>
             )}
           </div>
         </div>

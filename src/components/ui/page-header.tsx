@@ -61,13 +61,13 @@ const InfoPopover = dynamic(
  * the check-in screens stop hand-rolling their own heading.
  */
 /**
- * A long one-word German title (the illness page was once
- * "Krankheitstagebuch") is wider than the column a phone leaves beside the
- * actions, and without a break opportunity it ran underneath them. `hyphens-auto` breaks it by the page's `lang`; the
- * `wrap-break-word` floor covers a word the hyphenation dictionary does not.
+ * A title is never hyphenated: "Medika-mente" beside three buttons read as
+ * two words. It wraps between words, and on a phone the actions move under it
+ * when they do not fit beside its longest word. `wrap-break-word` is the
+ * floor for a word wider than the whole column.
  */
 const HEADING_CLASS =
-  "min-w-0 text-2xl font-bold tracking-tight hyphens-auto wrap-break-word";
+  "min-w-0 text-2xl font-bold tracking-tight wrap-break-word";
 
 export function PageHeader({
   title,
@@ -78,7 +78,6 @@ export function PageHeader({
   backLink,
   topSlot,
   actions,
-  stackActionsOnPhone = false,
   headingRef,
   focusable = false,
   titleAccessory,
@@ -95,13 +94,6 @@ export function PageHeader({
   /** Optional block above the title (e.g. a hub back-link the shell owns). */
   topSlot?: ReactNode;
   actions?: ReactNode;
-  /**
-   * Below `sm`, move the actions onto their own row under the title.
-   * For text-labelled actions (two outline links, say): beside the title they
-   * left the H1 a column narrower than its own word. Icon actions fit beside
-   * the title and leave this off.
-   */
-  stackActionsOnPhone?: boolean;
   /** The H1 element, for a caller that moves focus to it. */
   headingRef?: Ref<HTMLHeadingElement>;
   /** Makes the H1 a programmatic focus target with a visible ring. */
@@ -151,9 +143,11 @@ export function PageHeader({
     heading
   );
 
-  // Title, meta line and actions share one grid. On a phone the meta line
-  // spans the full row under the title + actions; from `sm` up the actions
-  // span both rows, so the meta line sits beside them.
+  // One rule for a header with any number of controls. On a phone the row
+  // wraps: the title asks for its longest word, so actions that fit beside it
+  // stay there, and the rest move under it as one group. The meta line takes
+  // its own full row. From `sm` up it is a grid, and the actions span both
+  // rows, so the meta line sits beside them.
   return (
     <div className={cn("space-y-1.5", className)}>
       {backLink ? <BackLink {...backLink} /> : null}
@@ -166,19 +160,16 @@ export function PageHeader({
         // none. Check-ups' four views each bring their own header, and the
         // view switch moved by up to 12 px from one view to the next.
         className={cn(
-          "grid min-h-11 items-start gap-x-3 gap-y-1.5",
-          actions ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
-          actions && stackActionsOnPhone && "max-sm:grid-cols-1",
+          "flex min-h-11 flex-wrap items-start gap-x-3 gap-y-1.5 sm:grid",
+          actions ? "sm:grid-cols-[minmax(0,1fr)_auto]" : "sm:grid-cols-1",
         )}
       >
-        {titleBlock}
+        <div className="w-min min-w-0 grow sm:w-auto">{titleBlock}</div>
         {actions ? (
           <div
             className={cn(
-              "col-start-2 row-start-1 flex shrink-0 items-center gap-2",
+              "flex shrink-0 items-center gap-2 max-sm:max-w-full max-sm:flex-wrap sm:col-start-2 sm:row-start-1",
               meta && "sm:row-span-2",
-              stackActionsOnPhone &&
-                "max-sm:col-span-full max-sm:col-start-1 max-sm:row-start-3 max-sm:flex-wrap",
             )}
           >
             {actions}
@@ -187,10 +178,7 @@ export function PageHeader({
         {meta ? (
           <p
             data-slot="page-header-meta"
-            className={cn(
-              "text-muted-foreground truncate text-sm",
-              actions && "col-span-full sm:col-span-1",
-            )}
+            className="text-muted-foreground truncate text-sm max-sm:basis-full"
           >
             {meta}
           </p>

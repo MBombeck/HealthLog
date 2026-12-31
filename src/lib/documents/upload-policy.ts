@@ -31,6 +31,7 @@
 import { detectAvatarMimeType } from "@/lib/avatar";
 import { prisma } from "@/lib/db";
 import { DOCUMENT_UPLOAD_PER_USER_CONCURRENCY } from "@/lib/documents/inbound-constants";
+import { envNumber } from "@/lib/env";
 
 // ─── Limits (§3.3) ──────────────────────────────────────────────────────────
 
@@ -104,14 +105,12 @@ const DOCUMENT_UPLOAD_TOKEN_LIMIT_MIN = 1;
 const DOCUMENT_UPLOAD_TOKEN_LIMIT_MAX = 1000;
 
 export function resolveDocumentUploadLimitPerHour(): number {
-  const raw = process.env.DOCUMENT_UPLOAD_LIMIT_PER_HOUR;
-  if (!raw) return DOCUMENT_UPLOAD_TOKEN_LIMIT_DEFAULT;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed)) return DOCUMENT_UPLOAD_TOKEN_LIMIT_DEFAULT;
-  return Math.min(
-    DOCUMENT_UPLOAD_TOKEN_LIMIT_MAX,
-    Math.max(DOCUMENT_UPLOAD_TOKEN_LIMIT_MIN, parsed),
-  );
+  return envNumber("DOCUMENT_UPLOAD_LIMIT_PER_HOUR", {
+    fallback: DOCUMENT_UPLOAD_TOKEN_LIMIT_DEFAULT,
+    min: DOCUMENT_UPLOAD_TOKEN_LIMIT_MIN,
+    max: DOCUMENT_UPLOAD_TOKEN_LIMIT_MAX,
+    clamp: true,
+  });
 }
 
 export interface DocumentLimits {

@@ -57,7 +57,7 @@ const SECTION_TITLE_KEYS: Record<InsightsSectionId, string> = {
   "health-status": "insights.healthStatus.sectionTitle",
   breathing: "insights.breathingScreening.sectionTitle",
   "labs-changes": "insights.labsChanges.sectionTitle",
-  ecg: "insights.ecg.sectionTitle",
+  ecg: "insights.navEcg",
 };
 
 interface InsightsEditModeProps {
@@ -115,7 +115,7 @@ export function InsightsEditMode({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.insightsLayout(),
       });
-      toast.success(t("insights.editMode.saveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (err) => {
       // v1.32.21 — explicit-Save disposition: a 409 means someone else
@@ -129,7 +129,7 @@ export function InsightsEditMode({
         toast.message(t("common.conflictReloaded"));
         return;
       }
-      showErrorToast(t("insights.editMode.saveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 
@@ -147,7 +147,7 @@ export function InsightsEditMode({
       toast.success(t("insights.editMode.resetSuccess"));
     },
     onError: (failure) =>
-      showErrorToast(t("insights.editMode.saveError"), { cause: failure }),
+      showErrorToast(t("common.saveFailed"), { cause: failure }),
   });
 
   const busy = saveMutation.isPending || resetMutation.isPending;

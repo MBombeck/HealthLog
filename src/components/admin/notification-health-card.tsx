@@ -103,12 +103,7 @@ export function NotificationHealthCard() {
 
       <div className="space-y-4">
         {isError ? (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("admin.notificationHealth.loadError")}
-            onRetry={() => void refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
         ) : null}
         {isLoading && (
           <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />

@@ -28,12 +28,20 @@ function digest(parts: readonly string[]): string {
     .slice(0, DIGEST_HEX);
 }
 
+/** A FHIR base for comparing: lower case, without the slashes at its end. */
+export function fhirBase(url: string | null | undefined): string {
+  const base = url?.trim().toLowerCase() ?? "";
+  let end = base.length;
+  while (base[end - 1] === "/") end -= 1;
+  return base.slice(0, end);
+}
+
 /** The institution that issued a record, as one stable string. */
 export function fhirLabIssuer(input: {
   sourceURL?: string | null;
   sourceName?: string | null;
 }): string {
-  const url = input.sourceURL?.trim().toLowerCase().replace(/\/+$/u, "");
+  const url = fhirBase(input.sourceURL);
   if (url) return url;
   const name = input.sourceName?.trim();
   if (name) return name;

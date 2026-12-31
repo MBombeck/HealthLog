@@ -419,6 +419,7 @@ export type MePayload = Partial<AuthUser> & {
   username: string;
   role: string;
   timezone: string;
+  dateFormatExact?: DateFormatPreference;
 };
 
 /**
@@ -478,11 +479,9 @@ export function adoptMePayload(
   // Date-order preference: coerce against a stale /me payload, then mirror
   // into localStorage so `useFormatters()` and the `<DateField>` primitive
   // (which cannot reach the query cache) render the same field order.
-  const dateFormat: DateFormatPreference = isDateFormatPreference(
-    data.dateFormat,
-  )
-    ? data.dateFormat
-    : "AUTO";
+  // A payload cached before `dateFormatExact` carries `dateFormat` alone.
+  const stored = data.dateFormatExact ?? data.dateFormat;
+  const dateFormat = isDateFormatPreference(stored) ? stored : "AUTO";
   if (apply) storeDateFormat(dateFormat);
   // Profile timezone (issue #490): mirror into localStorage so
   // `useFormatters()` and the legacy format helpers render timestamps in

@@ -16,8 +16,6 @@
  * Pure, no React and no fetch, so the rules are pinned without a browser.
  * Error values are i18n keys; the form translates them.
  */
-import { z } from "zod/v4";
-
 import {
   applyDisplayTransform,
   getQuantityTransform,
@@ -33,9 +31,9 @@ import type { Locale } from "@/lib/i18n/config";
 import { instantFromField } from "@/lib/tz/instant-field";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import {
-  workoutSportTypeEnum,
+  isWorkoutSportType,
   type WorkoutSportType,
-} from "@/lib/validations/workout";
+} from "@/lib/workouts/sport-types";
 import { randomId } from "@/lib/random-id";
 import { isSurfaceVisible, type SurfaceModuleMap } from "@/lib/modules/surface";
 
@@ -197,7 +195,6 @@ export function manualWorkoutOriginalFromRow(
   row: StoredManualWorkout,
   opts: { timezone: string; unitPreference: UnitPreference; locale: Locale },
 ): ManualWorkoutOriginal {
-  const sport = workoutSportTypeEnum.safeParse(row.sportType);
   const totalMinutes = Math.max(0, Math.round(row.durationSec / 60));
   const distance =
     row.distanceM === null
@@ -220,7 +217,7 @@ export function manualWorkoutOriginalFromRow(
   }
   return {
     draft: {
-      sportType: sport.success ? sport.data : "",
+      sportType: isWorkoutSportType(row.sportType) ? row.sportType : "",
       start: wallClockNow(new Date(row.startedAt), opts.timezone),
       hours: String(Math.floor(totalMinutes / 60)),
       minutes: String(totalMinutes % 60),
@@ -282,117 +279,73 @@ function parseWhole(raw: string): number | null {
 }
 
 /**
- * The draft, checked. Built per call because "not in the future" and the
- * unit conversion depend on the context.
+ * The draft, checked: one error per field that does not hold, none when it
+ * does. "Not in the future" and the unit conversion depend on the context.
  */
-function manualWorkoutSchema(ctx: ManualWorkoutContext) {
-  return z
-    .object({
-      sportType: z.string(),
-      start: z.string(),
-      hours: z.string(),
-      minutes: z.string(),
-      distance: z.string(),
-      energyKcal: z.string(),
-    })
-    .superRefine((d, issue) => {
-      if (!workoutSportTypeEnum.safeParse(d.sportType).success) {
-        issue.addIssue({
-          code: "custom",
-          path: ["sportType"],
-          message: `${ERR}.sportRequired`,
-        });
-      }
+function draftErrors(
+  d: ManualWorkoutDraft,
+  ctx: ManualWorkoutContext,
+): Partial<Record<ManualWorkoutField, string>> {
+  const errors: Partial<Record<ManualWorkoutField, string>> = {};
+  if (!isWorkoutSportType(d.sportType)) {
+    errors.sportType = `${ERR}.sportRequired`;
+  }
 
-      const startBlank = d.start.trim() === "";
-      const startedAt = startBlank ? null : startToUtc(d.start, ctx);
-      if (!startBlank && startedAt === null) {
-        issue.addIssue({
-          code: "custom",
-          path: ["start"],
-          message: `${ERR}.startRequired`,
-        });
-      } else if (
-        startedAt !== null &&
-        startedAt.getTime() > ctx.now.getTime() + FUTURE_TOLERANCE_MS
-      ) {
-        issue.addIssue({
-          code: "custom",
-          path: ["start"],
-          message: `${ERR}.startInFuture`,
-        });
-      }
+  const startBlank = d.start.trim() === "";
+  const startedAt = startBlank ? null : startToUtc(d.start, ctx);
+  if (!startBlank && startedAt === null) {
+    errors.start = `${ERR}.startRequired`;
+  } else if (
+    startedAt !== null &&
+    startedAt.getTime() > ctx.now.getTime() + FUTURE_TOLERANCE_MS
+  ) {
+    errors.start = `${ERR}.startInFuture`;
+  }
 
-      const hours = parseWhole(d.hours);
-      const minutes = parseWhole(d.minutes);
-      if (
-        Number.isNaN(hours) ||
-        Number.isNaN(minutes) ||
-        (minutes !== null && minutes > 59)
-      ) {
-        issue.addIssue({
-          code: "custom",
-          path: ["duration"],
-          message: `${ERR}.durationInvalid`,
-        });
-      } else {
-        const sec = ((hours ?? 0) * 60 + (minutes ?? 0)) * 60;
-        if (sec <= 0) {
-          issue.addIssue({
-            code: "custom",
-            path: ["duration"],
-            message: `${ERR}.durationRequired`,
-          });
-        } else if (sec > MANUAL_WORKOUT_MAX_DURATION_SEC) {
-          issue.addIssue({
-            code: "custom",
-            path: ["duration"],
-            message: `${ERR}.durationTooLong`,
-          });
-        } else if (
-          // Only a start the person entered can push the end past now; a
-          // blank start is read as "now minus the duration".
-          startedAt !== null &&
-          startedAt.getTime() + sec * 1000 >
-            ctx.now.getTime() + FUTURE_TOLERANCE_MS
-        ) {
-          issue.addIssue({
-            code: "custom",
-            path: ["duration"],
-            message: `${ERR}.endInFuture`,
-          });
-        }
-      }
+  const hours = parseWhole(d.hours);
+  const minutes = parseWhole(d.minutes);
+  if (
+    Number.isNaN(hours) ||
+    Number.isNaN(minutes) ||
+    (minutes !== null && minutes > 59)
+  ) {
+    errors.duration = `${ERR}.durationInvalid`;
+  } else {
+    const sec = ((hours ?? 0) * 60 + (minutes ?? 0)) * 60;
+    if (sec <= 0) {
+      errors.duration = `${ERR}.durationRequired`;
+    } else if (sec > MANUAL_WORKOUT_MAX_DURATION_SEC) {
+      errors.duration = `${ERR}.durationTooLong`;
+    } else if (
+      // Only a start the person entered can push the end past now; a
+      // blank start is read as "now minus the duration".
+      startedAt !== null &&
+      startedAt.getTime() + sec * 1000 > ctx.now.getTime() + FUTURE_TOLERANCE_MS
+    ) {
+      errors.duration = `${ERR}.endInFuture`;
+    }
+  }
 
-      const distance = readOptionalDecimal(d.distance, ctx.locale);
-      if (
-        distance !== null &&
-        (distance === undefined ||
-          distance < 0 ||
-          toMetres(distance, ctx.unitPreference) >
-            MANUAL_WORKOUT_MAX_DISTANCE_M)
-      ) {
-        issue.addIssue({
-          code: "custom",
-          path: ["distance"],
-          message: `${ERR}.distanceInvalid`,
-        });
-      }
+  const distance = readOptionalDecimal(d.distance, ctx.locale);
+  if (
+    distance !== null &&
+    (distance === undefined ||
+      distance < 0 ||
+      toMetres(distance, ctx.unitPreference) > MANUAL_WORKOUT_MAX_DISTANCE_M)
+  ) {
+    errors.distance = `${ERR}.distanceInvalid`;
+  }
 
-      const energy = readOptionalDecimal(d.energyKcal, ctx.locale);
-      if (
-        energy !== null &&
-        (energy === undefined ||
-          energy < 0 ||
-          energy > MANUAL_WORKOUT_MAX_ENERGY_KCAL)
-      ) {
-        issue.addIssue({
-          code: "custom",
-          path: ["energyKcal"],
-          message: `${ERR}.energyInvalid`,
-        });
-      }
-    });
+  const energy = readOptionalDecimal(d.energyKcal, ctx.locale);
+  if (
+    energy !== null &&
+    (energy === undefined ||
+      energy < 0 ||
+      energy > MANUAL_WORKOUT_MAX_ENERGY_KCAL)
+  ) {
+    errors.energyKcal = `${ERR}.energyInvalid`;
+  }
+  return errors;
 }
 
 /** A distance in the reader's unit, in metres to a tenth. */
@@ -412,17 +365,10 @@ export function buildManualWorkoutEntry(
   draft: ManualWorkoutDraft,
   ctx: ManualWorkoutContext,
 ): ManualWorkoutResult {
-  const parsed = manualWorkoutSchema(ctx).safeParse(draft);
-  if (!parsed.success) {
-    const errors: Partial<Record<ManualWorkoutField, string>> = {};
-    for (const issue of parsed.error.issues) {
-      const field = issue.path[0] as ManualWorkoutField;
-      errors[field] ??= issue.message;
-    }
-    return { ok: false, errors };
-  }
+  const errors = draftErrors(draft, ctx);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  // Every branch below was proven by the schema above.
+  // Every branch below was proven by the check above.
   const original = ctx.original;
   const durationSec =
     ((parseWhole(draft.hours) ?? 0) * 60 + (parseWhole(draft.minutes) ?? 0)) *

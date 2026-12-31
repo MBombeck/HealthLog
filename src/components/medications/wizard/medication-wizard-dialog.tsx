@@ -359,9 +359,9 @@ function WizardDialogShell({
         }
         return;
       }
-      setSubmitError(json.error ?? t("medications.wizard.errors.submitFailed"));
+      setSubmitError(json.error ?? t("common.saveFailed"));
     } catch {
-      setSubmitError(t("medications.wizard.errors.submitFailed"));
+      setSubmitError(t("common.saveFailed"));
     } finally {
       setSubmitting(false);
     }

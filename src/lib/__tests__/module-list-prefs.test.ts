@@ -183,10 +183,7 @@ describe("runSetModuleListPrefs", () => {
       t,
     });
     expect(ok).toBe(true);
-    expect(toastWrittenOutcome).toHaveBeenCalledWith(
-      "success",
-      "settings.saved",
-    );
+    expect(toastWrittenOutcome).toHaveBeenCalledWith("success", "common.saved");
     expect(queryClient.getQueryData(queryKeys.moduleListLayout())).toEqual(
       saved,
     );

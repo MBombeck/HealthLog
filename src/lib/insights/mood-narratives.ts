@@ -17,8 +17,7 @@
 import { isoWeekdayOf } from "@/lib/i18n/weekdays";
 import { dayOffsetToDayKey } from "@/lib/insights/bucket-series";
 import { round } from "@/lib/insights/status-shared";
-import { MS_PER_DAY } from "@/lib/time-constants";
-import { DEFAULT_TIMEZONE, userDayKey } from "@/lib/tz/format";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import type {
   TimeOfDayPattern,
   WeekdayRow,
@@ -37,8 +36,6 @@ export const MOOD_NARRATIVE_MIN_EFFECT = 0.3;
 export const MOOD_NARRATIVE_MIN_TAG_COUNT = 3;
 /** Days per slice when comparing the recent window against the prior one. */
 export const MOOD_NARRATIVE_TREND_WINDOW = 7;
-/** Minimum consecutive logged days before the streak takeaway congratulates. */
-export const MOOD_NARRATIVE_MIN_STREAK = 3;
 /** Maximum tag-delta takeaways surfaced (lift + drop combined are still capped). */
 export const MOOD_NARRATIVE_MAX_TAG_ITEMS = 2;
 /** Hard cap on the rendered feed length. */
@@ -52,7 +49,6 @@ export type MoodNarrativeKind =
   | "tag-lift"
   | "tag-drop"
   | "in-target"
-  | "streak"
   | "time-of-day";
 
 /**
@@ -82,15 +78,8 @@ export interface MoodNarrativeInput {
    */
   tagInfluence: TagInfluence;
   inTargetPct: number | null;
-  /** Day keys (YYYY-MM-DD) the user logged a mood on. */
-  loggedDayKeys: string[];
   now: Date;
-  /**
-   * IANA timezone the streak anchor + day-walk are keyed in, so the "today"
-   * key matches the tz-anchored `loggedDayKeys` for a logger east/west of
-   * UTC near midnight. Defaults to `Europe/Berlin` when the caller has not
-   * resolved the user's zone.
-   */
+  /** IANA timezone the day windows are keyed in; `Europe/Berlin` when unset. */
   tz?: string;
 }
 
@@ -362,51 +351,6 @@ function inTargetNarrative(input: MoodNarrativeInput): MoodNarrative | null {
 }
 
 /**
- * Current consecutive logging streak ending today (or the most recent
- * logged day). Fires only at or above the minimum run. Strength is
- * fixed-low — encouragement, not analysis.
- */
-function streakNarrative(input: MoodNarrativeInput): MoodNarrative | null {
-  if (input.loggedDayKeys.length === 0) return null;
-
-  const tz = input.tz ?? DEFAULT_TIMEZONE;
-  const keys = new Set(input.loggedDayKeys);
-  // Anchor "today" in the user's timezone so the key matches the tz-anchored
-  // `loggedDayKeys` for a late-evening logger east/west of UTC.
-  const todayKey = userDayKey(input.now, tz);
-  // Walk the cursor from a NOON-UTC anchor of the day key: ±12h covers every
-  // IANA offset, so `new Date(cursor)` always re-derives the same calendar day
-  // in the user's zone regardless of whether they are east or west of UTC.
-  const noonMs = (key: string) => Date.parse(key + "T12:00:00Z");
-  const todayMs = noonMs(todayKey);
-
-  // Anchor the streak at today if logged, else the most recent logged day.
-  let anchorMs = todayMs;
-  if (!keys.has(todayKey)) {
-    const sorted = [...keys].sort().reverse();
-    anchorMs = noonMs(sorted[0]);
-    // A streak that does not include today is stale — don't congratulate.
-    if (anchorMs !== todayMs) return null;
-  }
-
-  let run = 0;
-  let cursor = anchorMs;
-  while (keys.has(userDayKey(new Date(cursor), tz))) {
-    run += 1;
-    cursor -= MS_PER_DAY;
-  }
-
-  if (run < MOOD_NARRATIVE_MIN_STREAK) return null;
-
-  return {
-    kind: "streak",
-    messageKey: "insights.mood.narrative.streak",
-    vars: { days: String(run) },
-    strength: 0.15,
-  };
-}
-
-/**
  * Time-of-day takeaway: the part of day the user feels best.
  *
  * Rides the `TimeOfDayPattern.reliable` flag — already the once-a-day-
@@ -463,9 +407,6 @@ export function computeMoodNarratives(
 
   const inTarget = inTargetNarrative(input);
   if (inTarget) all.push(inTarget);
-
-  const streak = streakNarrative(input);
-  if (streak) all.push(streak);
 
   return all
     .sort((a, b) => b.strength - a.strength)

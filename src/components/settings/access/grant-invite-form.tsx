@@ -1,0 +1,437 @@
+"use client";
+
+import { useId, useState } from "react";
+
+import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
+import {
+  AccessFieldset,
+  ScopeFieldset,
+} from "@/components/settings/access/grant-invite-options";
+import { SheetActions } from "@/components/settings/access/sheet-actions";
+import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
+import { FieldGroup } from "@/components/ui/field-group";
+import { Input } from "@/components/ui/input";
+import {
+  ResponsiveSheet,
+  sheetBodyHasUnsavedInput,
+} from "@/components/ui/responsive-sheet";
+import { useAuth } from "@/hooks/use-auth";
+import { useQueryClientMounted } from "@/hooks/_internal/use-query-client-safe";
+import { ApiError } from "@/lib/api/api-fetch";
+import { useTranslations } from "@/lib/i18n/context";
+import { useInviteGrant } from "@/lib/queries/use-account-grants";
+import {
+  ReproofCancelledError,
+  useRecentProof,
+} from "@/components/settings/security-section/use-recent-proof";
+import { SHARE_DOMAINS, type ShareDomain } from "@/lib/sharing/scope";
+import {
+  DEFAULT_TIMEZONE,
+  isValidTimezone,
+  shiftDateKey,
+  userDayKey,
+} from "@/lib/tz/format";
+import { localDayWindow } from "@/lib/tz/local-day";
+
+/**
+ * The invitation, in the sheet that "Invite someone" opens on the card of
+ * people who have access.
+ */
+export function GrantInviteSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslations();
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("recordSharing.invite.title")}
+      dirty={sheetBodyHasUnsavedInput}
+      footer={<div ref={setFooter} className="flex w-full" />}
+    >
+      <GrantInviteForm
+        footerSlot={footer}
+        onClose={() => onOpenChange(false)}
+      />
+    </ResponsiveSheet>
+  );
+}
+
+/**
+ * Offering somebody access to this record: who, what they may do, and how much
+ * of the record they may open. All three are fixed here; nothing widens a
+ * grant later, and the way to a wider one is a fresh invitation the other
+ * person accepts again. So this form is where the owner's half of that consent
+ * is given.
+ *
+ *   * **What they may do** is one radio per level, narrowest preselected, each
+ *     with one line that says what it does. The exact list sits behind the (i).
+ *   * **What they may open** has nothing preselected: an untouched fieldset
+ *     blocks the form instead of defaulting to the whole record. Choosing to
+ *     narrow reveals the sections.
+ *
+ * What the decision needs is said where it is made, before the checkboxes: a
+ * section can mention other things in its notes, the cross-record surfaces do
+ * not appear for a narrowed grant, and a document can contain anything. Manage
+ * is whole-record by construction, so the second question becomes its answer.
+ * The Manage line names that the other person can change and delete what the
+ * owner entered; anything softer would describe a delete button as
+ * housekeeping.
+ *
+ * Errors are named, not generic: the server publishes a stable
+ * `meta.errorCode` for each refusal.
+ */
+export function GrantInviteForm({
+  footerSlot,
+  onClose,
+}: {
+  /** The sheet's footer; the action pair portals into it once it is there. */
+  footerSlot: HTMLElement | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslations();
+  const formId = useId();
+  const invite = useInviteGrant();
+  const recentProof = useRecentProof();
+  const ownerTimezone = useInvitationOwnerTimezone();
+  const [identifier, setIdentifier] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
+  // READ preselected. The narrower level is the one somebody should have to
+  // choose their way out of, not into.
+  const [access, setAccess] = useState<GrantAccessLevel>("READ");
+  // Nothing preselected: neither "the entire record" nor "only sections" is
+  // chosen until the owner picks one. `null` is that unset state, and it blocks
+  // the form — a whole-record grant is a real decision, not the thing that
+  // happens when somebody leaves the fieldset alone.
+  const [narrowed, setNarrowed] = useState<boolean | null>(null);
+  const [sections, setSections] = useState<ShareDomain[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const choice = resolveInviteScope({ access, narrowed, sections });
+
+  const chooseAccess = (level: GrantAccessLevel) => {
+    setAccess(level);
+    setError(null);
+  };
+
+  const chooseScope = (next: boolean) => {
+    setNarrowed(next);
+    setError(null);
+  };
+
+  const toggleSection = (domain: ShareDomain) => {
+    setSections((current) =>
+      current.includes(domain)
+        ? current.filter((d) => d !== domain)
+        : [...current, domain],
+    );
+    setError(null);
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = identifier.trim();
+    if (value.length === 0 || choice.blocked) return;
+    setError(null);
+    // Offering access hands somebody a standing way into the record, so the
+    // server asks for a fresh proof unless the session signed in or re-proved
+    // within five minutes; the dialog collects it and the invitation is sent
+    // again.
+    try {
+      const grant = await recentProof.run(() =>
+        invite.mutateAsync({
+          identifier: value,
+          access,
+          scope: choice.scope,
+          expiresAt: endOfDayIso(expiresOn, ownerTimezone),
+        }),
+      );
+      toastWrittenOutcome(
+        "success",
+        t("recordSharing.invite.sent", { name: grant.account.username }),
+      );
+      onClose();
+    } catch (err) {
+      if (err instanceof ReproofCancelledError) return;
+      setError(
+        err instanceof ApiError &&
+          err.meta?.errorCode === "auth.reproof.sign_in_again"
+          ? err.message
+          : t(inviteErrorKey(err)),
+      );
+    }
+  };
+
+  return (
+    <>
+      {/* Outside the form: the dialog's own form must not submit this one
+          through the portal. */}
+      {recentProof.dialog}
+      <form
+        id={formId}
+        data-slot="grant-invite-form"
+        onSubmit={(event) => void submit(event)}
+        className="space-y-4"
+      >
+        <FieldGroup
+          htmlFor="grant-invite-identifier"
+          label={t("recordSharing.invite.identifierLabel")}
+        >
+          <Input
+            id="grant-invite-identifier"
+            data-slot="grant-invite-identifier"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder={t("recordSharing.invite.identifierPlaceholder")}
+            autoComplete="off"
+            maxLength={255}
+          />
+          {/* A sharing invitation carries no link and nothing is e-mailed:
+              the person accepts it from inside their own session. Said right
+              under the field that names them, so an inviter never goes
+              looking for a link to send (the invite-link surface is Admin →
+              Invites, a different thing entirely), and said once. */}
+          <p className="text-muted-foreground text-xs">
+            {t("recordSharing.invite.needsAccount")}
+          </p>
+        </FieldGroup>
+        <AccessFieldset access={access} onChange={chooseAccess} />
+
+        {choice.mode === "manage" ? (
+          // Not a hidden section and not a disabled one: the question does not
+          // apply at this level, so what is rendered is the answer to it.
+          <p data-slot="grant-invite-scope-manage" className="text-sm">
+            {t("recordSharing.invite.scopeManageNote")}
+          </p>
+        ) : (
+          <ScopeFieldset
+            narrowed={narrowed}
+            onNarrow={chooseScope}
+            sections={sections}
+            onToggleSection={toggleSection}
+            nothingPicked={choice.blocked}
+          />
+        )}
+
+        <FieldGroup
+          htmlFor="grant-invite-expires"
+          label={t("recordSharing.invite.expiresLabel")}
+          optional
+        >
+          <DateField
+            id="grant-invite-expires"
+            // `data-slot` rides `{...rest}` onto `DateField`'s HIDDEN mirror
+            // input — the one that carries the ISO value for a native submit.
+            // A browser test that targeted it found an invisible element and a
+            // `fill()` that typed into nothing. `data-testid` is the
+            // primitive's own affordance for the VISIBLE overlay, which is the
+            // control a person actually types into, so the browser test uses
+            // that and the slot stays where every other caller expects it.
+            data-slot="grant-invite-expires"
+            data-testid="grant-invite-expires-input"
+            value={expiresOn}
+            min={tomorrowIso(ownerTimezone)}
+            onChange={setExpiresOn}
+          />
+        </FieldGroup>
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+        <SheetActions slot={footerSlot}>
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            data-slot="grant-invite-submit"
+            // A narrowed invitation with nothing ticked would open nothing, and
+            // the server refuses it. The button is inert and the sentence above
+            // says why.
+            disabled={
+              invite.isPending ||
+              identifier.trim().length === 0 ||
+              choice.blocked
+            }
+          >
+            {invite.isPending
+              ? t("recordSharing.invite.submitting")
+              : t("recordSharing.invite.submit")}
+          </Button>
+        </SheetActions>
+      </form>
+    </>
+  );
+}
+
+/** The three levels an invitation can carry, as the client names them. */
+export type GrantAccessLevel = "READ" | "WRITE" | "MANAGE";
+
+/** What the form is asking, and what it would send if asked to send now. */
+export interface InviteScopeChoice {
+  /**
+   * Which of the three shapes the second question takes: the collapsed line
+   * that answers it for Manage, the whole record, or the section list.
+   */
+  mode: "manage" | "unset" | "all" | "pick";
+  /** Exactly what goes on the wire as `scope`. */
+  scope: ShareDomain[] | null;
+  /** Is the form in a state that must not be sent. */
+  blocked: boolean;
+}
+
+/**
+ * The whole of what the form decides, as one pure function.
+ *
+ * Exported and pure for the same reason `endOfDayIso` and `revokeBody` are:
+ * the component's interactive states are not reachable from a static render,
+ * so a click-free suite can prove the copy exists and nothing about what the
+ * copy leads to. This is the part worth proving.
+ *
+ * Two properties it holds, and both are safety rather than tidiness:
+ *
+ *   * **A Manage invitation never carries a scope, whatever is ticked.** The
+ *     checkbox state deliberately survives a trip through the Manage option —
+ *     somebody who picked three sections, read the Manage sentence and went
+ *     back should find their three sections still ticked — so "the sections
+ *     are not on screen" is not the same as "the sections are not in state".
+ *     The level is what decides, and it decides here rather than at the call
+ *     site. The server refuses the pair too; this is what stops the form ever
+ *     asking.
+ *   * **The sections travel in reading order.** The state is a click log, and
+ *     two owners who ticked the same three sections in a different sequence
+ *     would otherwise write rows that look different and mean the same.
+ */
+export function resolveInviteScope({
+  access,
+  narrowed,
+  sections,
+}: {
+  access: GrantAccessLevel;
+  narrowed: boolean | null;
+  sections: ShareDomain[];
+}): InviteScopeChoice {
+  if (access === "MANAGE") {
+    return { mode: "manage", scope: null, blocked: false };
+  }
+  // Nothing chosen yet. This is NOT the whole-record default: scope-absent is
+  // read by the wire as "the entire record" (the pre-v1.37.0 contract), so an
+  // unset UI must block rather than fall through to it. The whole-record grant
+  // is only ever the explicit "all" choice below.
+  if (narrowed === null) return { mode: "unset", scope: null, blocked: true };
+  if (!narrowed) return { mode: "all", scope: null, blocked: false };
+  const picked = SHARE_DOMAINS.filter((domain) => sections.includes(domain));
+  // A narrowed invitation with nothing ticked is not a narrow grant, it is a
+  // grant that opens nothing. The server refuses it; the form does not offer
+  // to send it, and says why instead.
+  return { mode: "pick", scope: picked, blocked: picked.length === 0 };
+}
+
+/**
+ * The chosen day, as the instant access stops.
+ *
+ * The shared date field yields a bare `YYYY-MM-DD`, and the grant's
+ * `expiresAt` is checked live against `now` on every request. Anchoring at the
+ * end of the chosen day in the owner's timezone makes "until the 30th" mean
+ * the owner's entire 30th, regardless of the browser's zone. Empty means no
+ * lapse date, which is the default and stays the common case.
+ */
+export function endOfDayIso(day: string, timeZone: string): string | null {
+  if (day.length === 0) return null;
+  if (!isValidTimezone(timeZone)) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return null;
+  const [, year, month, date] = match;
+  const calendarDate = new Date(
+    Date.UTC(Number(year), Number(month) - 1, Number(date)),
+  );
+  if (
+    calendarDate.getUTCFullYear() !== Number(year) ||
+    calendarDate.getUTCMonth() !== Number(month) - 1 ||
+    calendarDate.getUTCDate() !== Number(date)
+  ) {
+    return null;
+  }
+  // The day's real last millisecond, also where 23:59 repeats.
+  const { dayEnd } = localDayWindow(day, timeZone);
+  return new Date(dayEnd.getTime() - 1).toISOString();
+}
+
+/** The earliest day worth offering: a grant that lapses today confers nothing. */
+function tomorrowIso(timeZone: string): string {
+  const zone = isValidTimezone(timeZone) ? timeZone : DEFAULT_TIMEZONE;
+  return shiftDateKey(userDayKey(new Date(), zone), 1);
+}
+
+function useInvitationOwnerTimezone(): string {
+  const hasQueryClient = useQueryClientMounted();
+  if (!hasQueryClient) return DEFAULT_TIMEZONE;
+  // The invitation surface is only available in the owner's own record. Its
+  // profile timezone therefore defines the calendar day an expiry names.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const { user } = useAuth();
+  return isValidTimezone(user?.timezone ?? "")
+    ? (user?.timezone as string)
+    : DEFAULT_TIMEZONE;
+}
+
+/**
+ * The message for a refused invitation.
+ *
+ * Branches on the stable `meta.errorCode` rather than the status alone: a 422
+ * covers both a malformed identifier and an invitation somebody addressed to
+ * themselves, and telling those two apart is the difference between "fix the
+ * field" and "you already have your own record".
+ */
+export function inviteErrorKey(err: unknown): string {
+  // Nothing that is not an `ApiError` ever reached a response, so no
+  // invitation was refused — the request did not arrive. Said as its own case
+  // because "the invitation could not be sent" invites somebody to change the
+  // form, and the form is fine. The typed identifier, the level and the ticked
+  // sections all survive a failed mutation, so the retry is the same button.
+  if (!(err instanceof ApiError)) return "recordSharing.invite.errorOffline";
+
+  const code =
+    typeof err.meta?.errorCode === "string" ? err.meta.errorCode : null;
+  switch (code) {
+    case "sharing.invite.self":
+      return "recordSharing.invite.errorSelf";
+    case "sharing.invite.duplicate":
+      return "recordSharing.invite.errorDuplicate";
+    case "sharing.invite.invalid":
+      return "recordSharing.invite.errorInvalid";
+    case "sharing.invite.invalid_scope":
+      return "recordSharing.invite.errorScope";
+    // Manage access is offered from a browser session only: the route refuses
+    // a Bearer caller before any second-factor check, so this reaches a native
+    // caller and nobody else.
+    // Named rather than folded into the generic failure, because "use a
+    // browser for this one" is a next step and "the invitation could not be
+    // sent" is not.
+    case "sharing.invite.manage_browser_only":
+      return "recordSharing.invite.errorManageBrowserOnly";
+    case "sharing.invite.no_account":
+      return "recordSharing.invite.errorNoAccount";
+    default:
+      break;
+  }
+  if (err instanceof ApiError && err.status === 429) {
+    return "recordSharing.invite.errorRateLimited";
+  }
+  // A 401 on a request that was authenticated enough to reach validation is
+  // the step-up gate, not a lapsed session: the owner has a second factor and
+  // has not proved it recently enough to hand somebody management of their
+  // record. Said as the thing to do next.
+  if (err instanceof ApiError && err.status === 401) {
+    return "recordSharing.invite.errorStepUp";
+  }
+  return "recordSharing.invite.errorFailed";
+}

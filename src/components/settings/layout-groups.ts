@@ -10,8 +10,10 @@ import { surfaceModule } from "@/lib/modules/surface";
  * every module's view/sort surface inline on a single page; #148 splits that
  * back into a HUB → SUBPAGE model: `/settings/layout` lists the modules as
  * clickable rows, and each row opens `/settings/layout/<id>`, which renders
- * ONLY that module's section (the same existing section component, verbatim)
- * with a "← Layout" back-link.
+ * ONLY that module's section with a "← Layout" back-link.
+ *
+ * Every display choice the server stores has a row here
+ * (`arrangement-coverage-guard.test.ts`).
  *
  * This module is intentionally NOT `"use client"`: the client hub
  * (`layout-section.tsx`) AND the server subpage route
@@ -20,8 +22,8 @@ import { surfaceModule } from "@/lib/modules/surface";
  * usable on the server. It holds references to the `"use client"` section
  * components, which a server component renders as ordinary client boundaries.
  *
- * v1.44 — the hub holds order and view only ("Arrangement"). The mood tag
- * management, the labs biomarker catalog and text recognition, and the
+ * v1.44 — the hub holds order and view only ("Arrangement"). The mood tags
+ * (their row leads to the module page), the labs biomarker catalog and text recognition, and the
  * injection sites moved to the module pages under Settings > Modules
  * (`module-settings-pages.tsx`); `/settings/layout/mood` redirects there.
  *
@@ -35,10 +37,13 @@ import { surfaceModule } from "@/lib/modules/surface";
 export interface LayoutGroup {
   /** Stable id — the subpage path segment (`/settings/layout/<id>`). */
   id: string;
-  /** i18n key under `settings.sections.layout.<slug>.title`. */
+  /** The row's name and the page's title. */
   titleKey: string;
-  /** i18n key under `settings.sections.layout.<slug>.description`. */
-  descriptionKey: string;
+  /**
+   * Set when the order is arranged on another page: the hub's row leads
+   * there and the group has no page of its own here.
+   */
+  href?: string;
 }
 
 /**
@@ -55,45 +60,47 @@ export const LAYOUT_GROUPS: ReadonlyArray<LayoutGroup> = [
   {
     id: "dashboard",
     titleKey: "settings.sections.layout.dashboard.title",
-    descriptionKey: "settings.sections.layout.dashboard.description",
   },
   {
     id: "insights",
     titleKey: "settings.sections.layout.insights.title",
-    descriptionKey: "settings.sections.layout.insights.description",
   },
   {
     id: "medications",
     titleKey: "settings.sections.layout.medications.title",
-    descriptionKey: "settings.sections.layout.medications.description",
   },
   {
     id: "labs",
     titleKey: "settings.sections.layout.labs.title",
-    descriptionKey: "settings.sections.layout.labs.description",
   },
   {
     id: "illness",
     titleKey: "settings.sections.layout.illness.title",
-    descriptionKey: "settings.sections.layout.illness.description",
   },
   {
     id: "documents",
     titleKey: "settings.sections.layout.documents.title",
-    descriptionKey: "settings.sections.layout.documents.description",
   },
   {
     // The address read `vorsorge` in every language; that one redirects.
     id: "checkups",
     titleKey: "settings.sections.layout.checkups.title",
-    descriptionKey: "settings.sections.layout.checkups.description",
+  },
+  { id: "vaccinations", titleKey: "modules.vaccinations.label" },
+  { id: "workouts", titleKey: "modules.workouts.label" },
+  {
+    // The groups and tags are ordered in the list that creates, renames and
+    // hides them; a second list for the order alone would double it.
+    id: "mood",
+    titleKey: "modules.mood.label",
+    href: "/settings/modules/mood",
   },
 ];
 
 /** Ordered list of the subpage path segments — server-safe for `generateStaticParams()`. */
-export const LAYOUT_GROUP_IDS: readonly string[] = LAYOUT_GROUPS.map(
-  (group) => group.id,
-);
+export const LAYOUT_GROUP_IDS: readonly string[] = LAYOUT_GROUPS.filter(
+  (group) => !group.href,
+).map((group) => group.id);
 
 export function isLayoutGroupId(value: string): boolean {
   return LAYOUT_GROUP_IDS.includes(value);

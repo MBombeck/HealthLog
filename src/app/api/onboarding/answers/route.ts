@@ -47,8 +47,10 @@ import {
   toOnboardingStateDto,
 } from "@/lib/onboarding/needs-store";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { sourcesOffered } from "@/lib/onboarding/sources-offered";
 import { computePlan, parsePinnedPlan } from "@/lib/onboarding/wizard-steps";
 import { onboardingAnswerSchema } from "@/lib/validations/onboarding-needs";
+import { isDemoMode } from "@/lib/demo-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -139,8 +141,12 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
   // account every visitor shares.
   const offers = await loadOnboardingOffers(user.id);
   const plan =
-    answer.step === "who" && process.env.DEMO_MODE !== "true"
-      ? computePlan(answer.recordTarget, offers.ai)
+    answer.step === "who" && !isDemoMode()
+      ? computePlan(
+          answer.recordTarget,
+          offers.ai,
+          await sourcesOffered(user, request.headers.get("origin")),
+        )
       : null;
 
   const record = {
@@ -212,10 +218,9 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
     userId: user.id,
     accountStamped: user.onboardingCompletedAt != null,
     held,
-    plan:
-      process.env.DEMO_MODE === "true"
-        ? ["you"]
-        : (plan ?? parsePinnedPlan(existing?.planJson ?? null)),
+    plan: isDemoMode()
+      ? ["you"]
+      : (plan ?? parsePinnedPlan(existing?.planJson ?? null)),
     request,
     managedRecordId,
   });

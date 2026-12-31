@@ -77,11 +77,9 @@ test.describe("documents", () => {
         .click();
       await expect(page).toHaveURL(/\/settings\/layout\/documents$/);
       const settings = page.locator('[data-slot="documents-layout-settings"]');
-      await settings.locator('[data-slot="module-view-list"]').click();
-      await expect(
-        settings.locator('[data-slot="module-view-list"]'),
-      ).toHaveAttribute("aria-pressed", "true");
-      const flow = settings.locator('[data-slot="documents-arrangement-flow"]');
+      await settings.locator("#documents-view").selectOption("list");
+      await expect(settings.locator("#documents-view")).toHaveValue("list");
+      const months = settings.locator("#documents-arrangement");
       // Wait for THIS write to land, so the reload below reads it back. The
       // view switch above writes too, and its answer can arrive after this
       // wait starts; matching on the arrangement keeps the two apart.
@@ -92,7 +90,7 @@ test.describe("documents", () => {
           (r.request().postDataJSON() as { arrangement?: string } | null)
             ?.arrangement === "flow",
       );
-      await flow.click();
+      await months.selectOption("flow");
       expect((await saved).status()).toBe(200);
 
       await page.goto("/documents");

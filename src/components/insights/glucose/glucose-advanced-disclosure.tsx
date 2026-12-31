@@ -83,10 +83,6 @@ export function GlucoseAdvancedDisclosure({
         data-slot="glucose-advanced-region"
         className="space-y-4 pt-3"
       >
-        <p className="text-muted-foreground text-xs">
-          {t("insights.bloodGlucose.clinical.advanced.intro")}
-        </p>
-
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <AdvancedStat
             label={t("insights.bloodGlucose.clinical.advanced.jIndex.label")}

@@ -171,7 +171,6 @@ export function ActivityCalendarCard({
           <QueryErrorRow
             inset
             error={query.error}
-            message={t("activityCalendar.loadError")}
             onRetry={() => query.refetch()}
           />
         ) : !data ? (

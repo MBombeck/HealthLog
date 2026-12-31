@@ -288,9 +288,8 @@ export function SystemStatusSection() {
           <QueryErrorRow
             inset
             error={error}
-            message={t("admin.systemStatusLoadError")}
             onRetry={() => void refetch()}
-            retryLabel={t("admin.systemStatusRetry")}
+            retryLabel={t("common.retry")}
             retrySlot="system-status-retry"
           />
         ) : (

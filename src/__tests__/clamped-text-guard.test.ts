@@ -31,6 +31,8 @@ const NOT_A_PERSONS_TEXT: Record<string, string> = {
     "a search hit's snippet; the hit opens the record, which shows the text in full",
   "src/components/documents/document-card.tsx":
     "a document's title; the card opens the document",
+  "src/components/dashboard/today-asks.tsx":
+    "a row's name, whole in its tooltip; the row opens or answers it",
   "src/components/insights/tile-header.tsx":
     "a card title reserving two lines, app copy",
   "src/components/insights/trend-annotation.tsx":

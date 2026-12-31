@@ -13,6 +13,7 @@ import {
 } from "@/lib/i18n/context";
 import { todayFieldValue } from "@/lib/tz/instant-field";
 import { formatDate, parseIsoDate } from "@/lib/date-format";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { useUnreadableDraft } from "@/components/ui/use-unreadable-draft";
 import {
   Popover,
@@ -89,7 +90,7 @@ const FIELD_HEIGHT_CLASSES =
 // (`pointer-fine`, globals.css — a width breakpoint alone missed a phone
 // held sideways and every iPad).
 const FIELD_BASE_CLASSES =
-  "border-input bg-background dark:bg-input/30 text-foreground placeholder:text-muted-foreground relative flex w-full min-w-0 items-center rounded-md border ps-3 pe-2 text-base md:pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-within:border-input-focus has-aria-invalid:border-destructive focus-within:outline-none";
+  "border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground relative flex w-full min-w-0 items-center rounded-md border ps-3 pe-2 text-base md:pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-within:border-input-focus has-aria-invalid:border-destructive focus-within:outline-none";
 
 export interface DateFieldProps {
   id?: string;
@@ -248,7 +249,7 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             aria-invalid={draft.unreadable || ariaInvalid}
             onChange={(e) => draft.type(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 commitTyped();
               }

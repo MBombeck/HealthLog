@@ -56,13 +56,9 @@ export function MedicationStatusPill({
   return (
     <Root className="text-sm">
       {/* The pill names the open dose in the shared vocabulary: "Due" with
-          a clock inside the window, "Overdue" past it, in the urgent tone
-          once more than half of the late window is gone. A check is never
+          a clock inside the window, "Overdue" past it. A check is never
           shown for a dose still to take. */}
-      <DoseStateLabel
-        state={status === "in_window" ? "due" : "overdue"}
-        emphasis={status === "very_late"}
-      />
+      <DoseStateLabel state={status === "in_window" ? "due" : "overdue"} />
       {!compact && (
         <span className={suffixClass}>
           ,{" "}

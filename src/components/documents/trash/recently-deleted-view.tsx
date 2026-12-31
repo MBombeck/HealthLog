@@ -114,7 +114,6 @@ export function RecentlyDeletedView() {
       ) : list.isError ? (
         <QueryErrorCard
           error={list.error}
-          title={t("documents.trash.loadError")}
           onRetry={() => void list.refetch()}
         />
       ) : documents.length === 0 ? (

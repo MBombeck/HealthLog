@@ -6,6 +6,7 @@
  * mirroring Nightscout and Dawarich. This helper is the single read+decrypt
  * path shared by sync, status, and test routes.
  */
+import { hashToken } from "@/lib/auth/hmac";
 import { decrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 
@@ -13,6 +14,15 @@ export interface SparkyFitnessCredentials {
   baseUrl: string;
   apiKey: string;
   lastFullSyncAt: Date | null;
+  /** The stored ciphertext: another one means the person connected again. */
+  storedUrl: string;
+  /**
+   * Names the connection on every meal and water total it writes. Another
+   * instance or another account's key gives another stamp, and a sync removes
+   * only what carries its own. The same account under a new address or key
+   * puts the new stamp on each meal it reads again, by the meal's id.
+   */
+  stamp: string;
 }
 
 /**
@@ -35,9 +45,13 @@ export async function getUserSparkyFitnessCredentials(
     return null;
   }
 
+  const baseUrl = decrypt(user.sparkyfitnessUrlEncrypted);
+  const apiKey = decrypt(user.sparkyfitnessApiKeyEncrypted);
   return {
-    baseUrl: decrypt(user.sparkyfitnessUrlEncrypted),
-    apiKey: decrypt(user.sparkyfitnessApiKeyEncrypted),
+    baseUrl,
+    apiKey,
     lastFullSyncAt: user.sparkyfitnessLastFullSyncAt,
+    storedUrl: user.sparkyfitnessUrlEncrypted,
+    stamp: `sf:${hashToken(`${baseUrl}\n${apiKey}`).slice(0, 16)}`,
   };
 }

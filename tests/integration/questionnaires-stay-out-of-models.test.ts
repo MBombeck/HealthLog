@@ -8,8 +8,9 @@
  * as a `*_SCORE` reading, on a day that also holds a weight and a mood entry.
  * Then every MCP read tool is called (a tool the case table does not cover
  * fails the run), every resource and template is read, every Coach tool is
- * executed, the Coach snapshot is built over every source, and the AI
- * general-status prompt is assembled. None of them may name an instrument,
+ * executed, the Coach snapshot is built over every source, and the prompts of
+ * the AI general and mood status, the briefing (in both privacy modes) and
+ * the period narrative are assembled. None of them may name an instrument,
  * a score type, a severity band or the questionnaire section.
  *
  * The person's own day view is read first and must show the administrations:
@@ -18,6 +19,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 process.env.APP_URL ??= "http://localhost";
+
+import { NextRequest } from "next/server";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -29,6 +32,13 @@ import { COACH_TOOL_NAMES } from "@/lib/ai/coach/tools/definitions";
 import { buildCoachSnapshot } from "@/lib/ai/coach/snapshot";
 import { COACH_SCOPE_SOURCES } from "@/lib/ai/coach/scope-sources";
 import { prepareGeneralStatusForUser } from "@/lib/insights/general-status";
+import { prepareMoodStatusForUser } from "@/lib/insights/mood-status";
+import { loadGenerationContext } from "@/lib/insights/briefing-request/context";
+import { prepareBriefingFeatures } from "@/lib/insights/briefing-request/features";
+import { buildBriefingPrompt } from "@/lib/insights/briefing-request/prompt";
+import { buildPeriodNarrativeContext } from "@/lib/insights/narrative/period-narrative";
+import { buildNarrativeUserPrompt } from "@/lib/insights/narrative/period-narrative-generate";
+import { recomputeUserRollups } from "@/lib/rollups/measurement-rollups";
 import { loadDay } from "@/lib/day/load-day";
 import { resolveDayAccess } from "@/lib/day/sections";
 import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
@@ -94,6 +104,15 @@ async function seedRecord(): Promise<string> {
       measuredAt: daysAgo(i, 7),
       source: "MANUAL",
     });
+    // The period narrative needs a second covered metric.
+    rows.push({
+      userId: id,
+      type: "PULSE",
+      unit: "bpm",
+      value: 60 + (i % 4),
+      measuredAt: daysAgo(i, 7),
+      source: "MANUAL",
+    });
   }
   for (let i = 1; i <= 14; i += 1) {
     await prisma.moodEntry.create({
@@ -141,6 +160,14 @@ async function seedRecord(): Promise<string> {
     }
   }
   await prisma.measurement.createMany({ data: rows as never });
+  // The raw briefing reads its series from the rollups, which cover every
+  // type, the questionnaire totals included.
+  await recomputeUserRollups(id);
+  expect(
+    await prisma.measurementRollup.count({
+      where: { userId: id, type: "PHQ9_SCORE" },
+    }),
+  ).toBeGreaterThan(0);
   return id;
 }
 
@@ -398,18 +425,59 @@ describe("questionnaires stay out of every model-bound read", () => {
     });
     seen("coach snapshot", snapshot);
 
-    const prepared = await prepareGeneralStatusForUser(userId, {
-      locale: "en",
-      force: true,
-    });
-    if (prepared.phase === "pending") {
+    for (const [label, prepare] of [
+      ["general", prepareGeneralStatusForUser],
+      ["mood", prepareMoodStatusForUser],
+    ] as const) {
+      const prepared = await prepare(userId, { locale: "en", force: true });
+      if (prepared.phase !== "pending") {
+        throw new Error(`the ${label} status assembled no prompt`);
+      }
       // The prompt carries the weight series, so the read did run.
-      expect(prepared.userPrompt).toMatch(/WEIGHT/);
-      seen("general status prompt", {
+      expect(prepared.userPrompt, label).toMatch(/weight/i);
+      seen(`${label} status prompt`, {
         system: prepared.systemPrompt,
         user: prepared.userPrompt,
       });
     }
     expect(leaks).toEqual([]);
+  });
+
+  it.each(["aggregated", "raw"] as const)(
+    "no %s briefing prompt hands one over",
+    async (insightsPrivacyMode) => {
+      await getPrismaClient().user.update({
+        where: { id: userId },
+        data: { insightsPrivacyMode },
+      });
+      const ctx = await loadGenerationContext({
+        request: new NextRequest("http://localhost/api/insights/generate"),
+        userId,
+        userLocale: "en",
+      });
+      const prepared = await prepareBriefingFeatures(ctx);
+      if (prepared === null) throw new Error("the briefing read nothing");
+      // The features carry the weight, and in raw mode its series.
+      expect(prepared.compactFeatures).toHaveProperty("weight");
+      if (insightsPrivacyMode === "raw") {
+        expect(prepared.featuresJson).toContain('"type":"WEIGHT"');
+      }
+      const { userPrompt } = await buildBriefingPrompt(ctx, prepared);
+      expect(userPrompt).toContain(prepared.featuresJson);
+      expect(userPrompt.match(MARKERS)).toBeNull();
+    },
+  );
+
+  it("no period narrative prompt hands one over", async () => {
+    const context = await buildPeriodNarrativeContext(userId, {
+      period: "month",
+      locale: "en",
+    });
+    if (context.status === "insufficient") {
+      throw new Error("the narrative read nothing");
+    }
+    const prompt = buildNarrativeUserPrompt(context, "en");
+    expect(prompt).toMatch(/weight/i);
+    expect(prompt.match(MARKERS)).toBeNull();
   });
 });

@@ -10,13 +10,16 @@ import {
 import {
   GRANT_CARD_BODY,
   GrantRowItem,
+  isOpenGrant,
 } from "@/components/settings/access/grant-row";
+import { OpenRecordButton } from "@/components/settings/access/open-record-button";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { ActionPair } from "@/components/ui/action-pair";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
-import { useAccountSwitch } from "@/hooks/use-account-switch";
+import { ListCapNotice } from "@/components/ui/list-cap-notice";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useTranslations } from "@/lib/i18n/context";
 import { accountLabel } from "@/lib/sharing/account-access-view";
 import {
@@ -25,48 +28,44 @@ import {
   useRenounceGrant,
   type GrantRow,
 } from "@/lib/queries/use-account-grants";
-import { ListCapNotice } from "@/components/ui/list-cap-notice";
 
 /**
- * v1.36.0 — the records this account has been offered, and the ones it holds.
- *
- * The delegate's side. Three affordances, and the order they appear in is the
- * order somebody meets them:
+ * The records this account has been offered, and the ones it holds.
  *
  *   * **Accept.** An invitation confers nothing until this button is pressed.
- *     That is the consent handshake, not a formality: being handed read access
- *     to another person's health record is not something to impose silently,
- *     and the acceptance is what the grant row records.
- *   * **Open.** Once accepted, the record can be opened from here as well as
- *     from the user menu — somebody who has just accepted is already looking
- *     at the row and should not have to go hunting for the switcher.
- *   * **Hand back.** The delegate's own way out, attributed as theirs so the
- *     owner's record can tell "I withdrew it" from "he gave it back".
+ *     That is the consent handshake, so what it asks for stands above it.
+ *   * **Open.** The row's one button once the grant is active.
+ *   * **Hand back.** The delegate's own way out, in the row's menu, attributed
+ *     as theirs so the owner's record can tell "I withdrew it" from "they gave
+ *     it back".
  *
- * v1.37.0 — both acts can now be refused in ways the person can do something
- * about, and both used to fail in silence. An invitation that lapsed before it
- * was opened, and the last Guardian being told they may not hand back a
- * profile that would then have nobody looking after it. The refusal renders on
- * its own row, announced, with the row's control still there.
- *
- * The failed state is read off the mutation rather than copied into a
- * `useState` from `onError`. TanStack keeps `isError` / `error` / `variables`
- * until something resets it, and `variables` is what says which row failed — a
- * local copy would be a second version of that fact, and it is the copy that
- * goes stale when an unrelated invalidation re-renders the panel.
+ * Both acts can be refused in ways the person can do something about: an
+ * invitation that lapsed before it was opened, and the last Guardian who may
+ * not hand back a profile that would then have nobody looking after it. The
+ * refusal renders on its own row, read off the mutation (`variables` says
+ * which row failed), with the row's control still there.
  */
-export function GrantsReceivedCard() {
+export function GrantsReceivedCard({
+  managedIds = [],
+}: {
+  /**
+   * The profiles listed under "Records you look after". They are opened and
+   * handed back there, so an active grant on one is not a second row here.
+   */
+  managedIds?: readonly string[];
+}) {
   const { t } = useTranslations();
   const { data, isLoading, isError, error, refetch } = useAccountGrants();
   const accept = useAcceptGrant();
   const renounce = useRenounceGrant();
-  const switchAccount = useAccountSwitch();
 
-  const received = data?.received ?? [];
+  const received = (data?.received ?? []).filter(
+    (grant) =>
+      isOpenGrant(grant) &&
+      !(grant.state === "ACTIVE" && managedIds.includes(grant.account.id)),
+  );
   // Nothing shared: no card (`src/lib/data/shown.ts`).
-  const nothing = !isLoading && !isError && received.length === 0;
-
-  if (nothing) return null;
+  if (!isLoading && !isError && received.length === 0) return null;
 
   return (
     <SettingsCard flush data-slot="grants-received-card">
@@ -87,11 +86,7 @@ export function GrantsReceivedCard() {
         )}
         {isError && (
           <div className="p-4 md:px-6">
-            <QueryErrorCard
-              error={error}
-              title={t("recordSharing.received.loadError")}
-              onRetry={() => void refetch()}
-            />
+            <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
           </div>
         )}
         {received.length > 0 && (
@@ -99,20 +94,32 @@ export function GrantsReceivedCard() {
             data-slot="grants-received-list"
             className="divide-border/70 divide-y"
           >
-            {received.map((grant) => (
-              <GrantRowItem
-                key={grant.id}
-                grant={grant}
-                side="received"
-                notice={
-                  <>
-                    {renderConsent(grant)}
-                    {renderFailure(grant)}
-                  </>
-                }
-                actions={renderActions(grant)}
-              />
-            ))}
+            {received.map((grant) =>
+              grant.state === "PENDING" ? (
+                <GrantRowItem
+                  key={grant.id}
+                  grant={grant}
+                  side="received"
+                  decision={renderDecision(grant)}
+                  failure={renderFailure(grant)}
+                />
+              ) : (
+                <GrantRowItem
+                  key={grant.id}
+                  grant={grant}
+                  side="received"
+                  failure={renderFailure(grant)}
+                  actions={<OpenRecordButton accountId={grant.account.id} />}
+                  menu="grant"
+                  remove={renounceCopy(
+                    t,
+                    accountLabel(grant.account),
+                    renounce.isPending,
+                    () => renounce.mutate(grant.id),
+                  )}
+                />
+              ),
+            )}
           </ul>
         )}
         <ListCapNotice cap={data?.cap} />
@@ -167,82 +174,91 @@ export function GrantsReceivedCard() {
   }
 
   /**
-   * The delegate's half of the consent, on the screen where they give it.
-   *
-   * A write invitation asks for something a read invitation does not: that the
-   * person put entries into somebody else's health record under their own
-   * name, permanently, with no way to take one back. A manage invitation asks
-   * for more again — that they change and remove what the owner wrote — and it
-   * gets its own sentence rather than a stronger adjective on the write one,
-   * because the two are different responsibilities and the difference is the
-   * whole reason the third level exists. Both are worth one sentence before
-   * the button rather than a sentence after the first entry.
-   *
-   * Shown only while the invitation is unanswered — once accepted, the level
-   * and the sections are the row's own lines and this would be nagging.
+   * The two answers to an invitation, under what accepting it means. Declining
+   * is the same act as handing an access back, before it was ever used.
    */
-  function renderConsent(grant: GrantRow) {
-    if (grant.state !== "PENDING") return null;
-    if (grant.access === "MANAGE") {
-      return (
-        <p data-slot="grant-manage-consent" className="text-foreground text-sm">
-          {t("recordSharing.received.manageConsent", {
-            name: accountLabel(grant.account),
-          })}
-        </p>
-      );
-    }
-    if (grant.access !== "WRITE") return null;
+  function renderDecision(grant: GrantRow) {
     return (
-      <p data-slot="grant-write-consent" className="text-foreground text-sm">
-        {t("recordSharing.received.writeConsent", {
+      <div className="space-y-2">
+        <GrantConsent grant={grant} />
+        <ActionPair>
+          <ConfirmButton
+            label={t("recordSharing.received.decline")}
+            title={t("recordSharing.received.declineTitle", {
+              name: accountLabel(grant.account),
+            })}
+            body={t("recordSharing.received.declineBody")}
+            confirmLabel={t("recordSharing.received.decline")}
+            slot="grant-decline"
+            size="sm"
+            destructive
+            pending={renounce.isPending}
+            onConfirm={() => renounce.mutate(grant.id)}
+          />
+          <Button
+            size="sm"
+            data-slot="grant-accept"
+            disabled={accept.isPending}
+            onClick={() => accept.mutate(grant.id)}
+          >
+            {accept.isPending
+              ? t("recordSharing.received.accepting")
+              : t("recordSharing.received.accept")}
+          </Button>
+        </ActionPair>
+      </div>
+    );
+  }
+}
+
+/**
+ * The delegate's half of the consent, on the screen where they give it.
+ *
+ * A write invitation asks for something a read invitation does not: that the
+ * person put entries into somebody else's health record under their own
+ * name, permanently, with no way to take one back. A manage invitation asks
+ * for more again — that they change and remove what the owner wrote — and it
+ * gets its own sentence rather than a stronger adjective on the write one,
+ * because the two are different responsibilities and the difference is the
+ * whole reason the third level exists. Both are worth one sentence before
+ * the button rather than a sentence after the first entry.
+ *
+ * Shown only while the invitation is unanswered — once accepted, the level
+ * and the sections are the row's own lines and this would be nagging.
+ */
+function GrantConsent({ grant }: { grant: GrantRow }) {
+  const { t } = useTranslations();
+  if (grant.access === "MANAGE") {
+    return (
+      <p data-slot="grant-manage-consent" className="text-foreground text-sm">
+        {t("recordSharing.received.manageConsent", {
           name: accountLabel(grant.account),
         })}
       </p>
     );
   }
+  if (grant.access !== "WRITE") return null;
+  return (
+    <p data-slot="grant-write-consent" className="text-foreground text-sm">
+      {t("recordSharing.received.writeConsent", {
+        name: accountLabel(grant.account),
+      })}
+    </p>
+  );
+}
 
-  function renderActions(grant: GrantRow) {
-    if (grant.state === "PENDING") {
-      return (
-        <Button
-          size="sm"
-          data-slot="grant-accept"
-          disabled={accept.isPending}
-          onClick={() => accept.mutate(grant.id)}
-        >
-          {accept.isPending
-            ? t("recordSharing.received.accepting")
-            : t("recordSharing.received.accept")}
-        </Button>
-      );
-    }
-    if (grant.state !== "ACTIVE") return null;
-    const name = accountLabel(grant.account);
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          data-slot="grant-open"
-          data-account-id={grant.account.id}
-          disabled={switchAccount.isPending}
-          onClick={() => switchAccount.mutate(grant.account.id)}
-        >
-          {t("recordSharing.received.open")}
-        </Button>
-        <ConfirmButton
-          slot="grant-renounce"
-          destructive
-          size="sm"
-          label={t("recordSharing.received.renounce")}
-          title={t("recordSharing.received.renounceTitle", { name })}
-          body={t("recordSharing.received.renounceBody", { name })}
-          confirmLabel={t("recordSharing.received.renounceConfirm")}
-          pending={renounce.isPending}
-          onConfirm={() => renounce.mutate(grant.id)}
-        />
-      </div>
-    );
-  }
+/** The question before a grant is handed back, for `RowMenu`'s last entry. */
+export function renounceCopy(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  name: string,
+  pending: boolean,
+  onConfirm: () => void,
+) {
+  return {
+    label: t("recordSharing.received.renounce"),
+    title: t("recordSharing.received.renounceTitle", { name }),
+    body: t("recordSharing.received.renounceBody", { name }),
+    pending,
+    onConfirm,
+  };
 }

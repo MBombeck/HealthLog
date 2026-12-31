@@ -144,7 +144,6 @@ export function BpTimeOfDayCard({
           <QueryErrorRow
             inset
             error={query.error}
-            message={t("insights.bpTimeOfDay.error")}
             onRetry={() => void query.refetch()}
           />
         ) : data ? (

@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
+import { toAccountSeed } from "@/lib/auth/account-seed";
 import {
   __resetRecordFenceForTests,
   currentRecordFenceState,
@@ -64,6 +65,15 @@ beforeEach(() => {
 });
 
 describe("adoptMePayload on the server render", () => {
+  it("paints the exact date format from the account seed", () => {
+    const seed = toAccountSeed({
+      ...response,
+      dateFormat: "DMY",
+      dateFormatExact: "DMY_SLASH",
+    });
+    expect(adoptMePayload(seed, { apply: false }).dateFormat).toBe("DMY_SLASH");
+  });
+
   it("resolves the same account without touching browser state", () => {
     // Through JSON, as the layout hands it over.
     const published: MePayload = JSON.parse(

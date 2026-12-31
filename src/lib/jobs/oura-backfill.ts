@@ -129,6 +129,12 @@ export interface OuraBackfillSliceOptions {
   now?: () => number;
 }
 
+/** The record a slice reads for, and the Oura account it started on. */
+interface SliceOwner {
+  userId: string;
+  ouraUserId: string | null;
+}
+
 type StopReason = "budget" | "lane_wanted" | "rate_limited";
 
 function minDay(a: string | undefined, b: string): string {
@@ -163,7 +169,7 @@ function settleHistoryStart(progress: OuraBackfillProgress): void {
  * Returns whether it narrowed.
  */
 async function narrowWindow(
-  userId: string,
+  owner: SliceOwner,
   progress: OuraBackfillProgress,
   name: OuraCollectionName,
   err: unknown,
@@ -181,7 +187,7 @@ async function narrowWindow(
     },
   });
   state.windowDays = narrower;
-  await saveProgress(userId, progress);
+  await saveProgress(owner, progress);
   return true;
 }
 
@@ -195,25 +201,44 @@ function windowDaysOf(
 
 /** Mark a collection done or denied and save; returns 1, the count it adds. */
 async function markSettled(
-  userId: string,
+  owner: SliceOwner,
   progress: OuraBackfillProgress,
   state: OuraBackfillCollectionState,
   mark: "done" | "denied",
 ): Promise<1> {
   state[mark] = true;
   settleHistoryStart(progress);
-  await saveProgress(userId, progress);
+  await saveProgress(owner, progress);
   return 1;
 }
 
+/**
+ * The record's Oura account changed while a slice ran. Not a failure: the
+ * connect that changed it sent its own first slice.
+ */
+export class OuraAccountChanged extends Error {}
+
+/**
+ * Save the progress, and with `completedAt` the marker, for the account the
+ * slice started on. Another account's connection has its own history to read,
+ * so nothing of this walk may land on it and the slice ends.
+ */
 async function saveProgress(
-  userId: string,
+  owner: SliceOwner,
   progress: OuraBackfillProgress,
+  completedAt?: Date,
 ): Promise<void> {
-  await prisma.user.update({
-    where: { id: userId },
-    data: { ouraBackfillProgress: ouraBackfillProgressJson(progress) },
+  const { count } = await prisma.user.updateMany({
+    where: { id: owner.userId, ouraUserId: owner.ouraUserId },
+    data: {
+      ouraBackfillProgress: ouraBackfillProgressJson(progress),
+      ...(completedAt ? { ouraBackfillCompletedAt: completedAt } : {}),
+    },
   });
+  if (count === 0) {
+    annotate({ action: { name: "oura.backfill.account_changed" } });
+    throw new OuraAccountChanged();
+  }
 }
 
 /**
@@ -278,7 +303,11 @@ export async function runOuraBackfillForUser(
   const now = options.now ?? Date.now;
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { ouraBackfillProgress: true, ouraBackfillCompletedAt: true },
+    select: {
+      ouraBackfillProgress: true,
+      ouraBackfillCompletedAt: true,
+      ouraUserId: true,
+    },
   });
   if (!user || user.ouraBackfillCompletedAt) {
     annotate({
@@ -287,6 +316,7 @@ export async function runOuraBackfillForUser(
     return { imported: 0, continued: false };
   }
 
+  const owner: SliceOwner = { userId, ouraUserId: user.ouraUserId };
   const tz = await resolveUserTimezone(userId);
   const stored = readOuraBackfillProgress(
     user.ouraBackfillProgress,
@@ -304,7 +334,7 @@ export async function runOuraBackfillForUser(
   if (!progress.distanceRetired) {
     const retired = await retireOuraEquivalentDistance(userId);
     progress.distanceRetired = true;
-    await saveProgress(userId, progress);
+    await saveProgress(owner, progress);
     annotate({ meta: { "oura.backfill.distance_retired": retired } });
   }
 
@@ -312,10 +342,7 @@ export async function runOuraBackfillForUser(
   if (!conn) {
     // Nothing to read: the account only had legacy rows to retire. A later
     // connect reopens the backfill.
-    await prisma.user.update({
-      where: { id: userId },
-      data: { ouraBackfillCompletedAt: new Date(now()) },
-    });
+    await saveProgress(owner, progress, new Date(now()));
     return { imported: 0, continued: false };
   }
   if (await isReauthRequired(userId, "oura")) {
@@ -349,7 +376,7 @@ export async function runOuraBackfillForUser(
     while (!state.done && !state.denied) {
       if (state.before <= floor) {
         if (!edge.final) break; // as far as the probes have seen: wait there
-        newlySettled += await markSettled(userId, progress, state, "done");
+        newlySettled += await markSettled(owner, progress, state, "done");
         break;
       }
       if (shouldStop() || now() >= deadline) {
@@ -393,7 +420,7 @@ export async function runOuraBackfillForUser(
         ) {
           // The grant does not cover this collection: a scope note, not a
           // failure. The others go on; a reconnect reopens it.
-          newlySettled += await markSettled(userId, progress, state, "denied");
+          newlySettled += await markSettled(owner, progress, state, "denied");
           annotate({ meta: { "oura.backfill.denied": name } });
           break;
         }
@@ -402,7 +429,7 @@ export async function runOuraBackfillForUser(
           retryAfterMs = err.retryAfterMs;
           break walk;
         }
-        if (await narrowWindow(userId, progress, name, err)) {
+        if (await narrowWindow(owner, progress, name, err)) {
           narrowed += 1;
           continue;
         }
@@ -423,7 +450,7 @@ export async function runOuraBackfillForUser(
       }
       state.before = startDate;
       state.windows = (state.windows ?? 0) + 1;
-      await saveProgress(userId, progress);
+      await saveProgress(owner, progress);
     }
   }
 
@@ -452,13 +479,7 @@ export async function runOuraBackfillForUser(
   });
 
   if (settled && stopReason === null && failures.length === 0) {
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        ouraBackfillCompletedAt: new Date(now()),
-        ouraBackfillProgress: ouraBackfillProgressJson(progress),
-      },
-    });
+    await saveProgress(owner, progress, new Date(now()));
     annotate({
       action: { name: "oura.backfill.complete", details: { imported, slice } },
     });

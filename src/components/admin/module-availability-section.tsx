@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ToggleLeft } from "lucide-react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/lib/errors/error-toast";
 
 import { SettingsCard } from "@/components/settings/settings-card";
-import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { ModuleToggleRow } from "@/components/settings/module-toggle-row";
 import { CardQueryBody } from "@/components/settings/_card-query-body";
 import { useTranslations } from "@/lib/i18n/context";
 import {
@@ -16,18 +14,18 @@ import {
   queryKeys,
 } from "@/lib/query-keys";
 import {
-  MODULE_KEYS,
-  MODULE_REGISTRY,
+  LISTED_MODULE_KEYS,
   SWITCH_OWNED_MODULE_KEYS,
-  isCodeDisabledModule,
 } from "@/lib/modules/registry";
 import type { ModuleKey } from "@/lib/modules/registry";
-import { SettingsToggle } from "./_shared";
+import {
+  useAssistantFlags,
+  useUpdateAssistantFlags,
+} from "@/lib/queries/use-assistant-flags";
 import { apiGet, apiPatch } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingRows } from "@/components/ui/setting-row";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { InlineAction } from "@/components/ui/inline-action";
 
 /**
  * v1.18.0 — operator-side panel for server-wide module availability, the
@@ -93,64 +91,69 @@ export function ModuleAvailabilitySection() {
   const { t } = useTranslations();
   const availabilityQuery = useModuleAvailability();
   const mutation = useUpdateModuleAvailability();
+  // The Coach has one operator switch, the assistant's. This row reads and
+  // writes that one instead of a second copy (`SWITCH_OWNED_MODULE_KEYS`).
+  const flagsQuery = useAssistantFlags();
+  const flagsMutation = useUpdateAssistantFlags();
 
   const availability = availabilityQuery.data?.availability;
+  const flags = flagsQuery.data?.raw;
 
   return (
-    <SettingsCard flush>
-      <SettingsCardHeader
-        rows
-        icon={ToggleLeft}
-        title={t("admin.modules.title")}
-      />
+    <SettingsCard
+      as="section"
+      flush
+      aria-label={t("admin.section.module-availability.title")}
+    >
       <CardQueryBody flush query={availabilityQuery} slot="admin-modules">
         {availability && (
           <SettingRows>
-            {MODULE_KEYS
-              // A module switched off in code (pending a rebuild) is hard-off
-              // server-wide; drop its row so the operator toggle can't mislead.
-              .filter((key) => !isCodeDisabledModule(key))
-              .map((key) => {
-                const def = MODULE_REGISTRY[key];
-                // An explicit `false` from the operator layer is the only thing
-                // that turns a module off.
-                const available = availability[key] !== false;
-                // The Coach has one operator switch, on the assistant panel. The
-                // row stays so the operator sees its state here, read-only, with
-                // the way to the switch that decides it.
-                if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
-                  return (
-                    <SwitchRow
-                      key={key}
-                      label={t(def.labelKey)}
-                      description={t("admin.modules.coachFollowsSwitch")}
-                      checked={available}
-                      onCheckedChange={() => {}}
-                      disabled
-                    >
-                      <InlineAction asChild>
-                        <Link href="/admin/coach">
-                          {t("admin.section.coach.title")}
-                        </Link>
-                      </InlineAction>
-                    </SwitchRow>
-                  );
-                }
+            {LISTED_MODULE_KEYS.map((key) => {
+              if (SWITCH_OWNED_MODULE_KEYS.includes(key)) {
                 return (
-                  <SettingsToggle
+                  <ModuleToggleRow
                     key={key}
-                    label={t(def.labelKey)}
-                    checked={available}
-                    onCheckedChange={(checked) =>
-                      mutation.mutate({
-                        [key]: checked,
-                      } as Partial<AvailabilityMap>)
+                    moduleKey={key}
+                    enabled={
+                      flags?.assistantCoachEnabled ??
+                      availability[key] !== false
                     }
-                    disabled={mutation.isPending}
+                    disabledReason={
+                      flags && !flags.assistantEnabled
+                        ? t("admin.modules.assistantOff")
+                        : undefined
+                    }
+                    pending={!flags || flagsMutation.isPending}
+                    onToggle={(next) =>
+                      flagsMutation.mutate({ assistantCoachEnabled: next })
+                    }
                   />
                 );
-              })}
+              }
+              return (
+                <ModuleToggleRow
+                  key={key}
+                  moduleKey={key}
+                  // An explicit `false` from the operator layer is the only
+                  // thing that turns a module off.
+                  enabled={availability[key] !== false}
+                  pending={mutation.isPending}
+                  onToggle={(next) =>
+                    mutation.mutate({ [key]: next } as Partial<AvailabilityMap>)
+                  }
+                />
+              );
+            })}
           </SettingRows>
+        )}
+        {flagsQuery.isError && (
+          <div className="px-4 py-2 md:px-6">
+            <QueryErrorRow
+              inset
+              error={flagsQuery.error}
+              onRetry={() => void flagsQuery.refetch()}
+            />
+          </div>
         )}
       </CardQueryBody>
     </SettingsCard>

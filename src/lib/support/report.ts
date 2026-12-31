@@ -68,6 +68,7 @@ import {
   type SupportRedactionContext,
 } from "./redact";
 import { appBuildSha, appBuiltAt, appVersion } from "@/lib/build-info";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /** Accounts whose connections the report reads; the rest are counted only. */
 export const SUPPORT_REPORT_ACCOUNT_CAP = 200;
@@ -192,9 +193,8 @@ export function errorClassOf(text: string | null | undefined): string {
   const parts: string[] = [];
   const named = /^([A-Z][A-Za-z0-9]{1,60}(?:Error|Exception))\b/.exec(trimmed);
   if (named) parts.push(named[1]);
-  // The database condition (`statement_timeout`, `lock_timeout`, ...): a
-  // Prisma error carries it only as a SQLSTATE inside the message, and
-  // without it a statement timeout read as the bare class "Error" (#1239).
+  // The database condition (`statement_timeout`, ...): Prisma carries it only
+  // as a SQLSTATE in the message, and the bare class reads "Error" (#1239).
   const condition = failureCondition(trimmed);
   if (condition) return [...parts, condition].join(" ");
   const code =
@@ -437,7 +437,7 @@ export async function collectSupportReportFacts(
         .sort()
         .join(", ") || "none",
     ],
-    ["Demo mode", yesNo(process.env.DEMO_MODE === "true")],
+    ["Demo mode", yesNo(isDemoMode())],
   ];
 
   const workerStatus = getWorkerStatus();

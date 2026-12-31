@@ -16,7 +16,7 @@ const PAGE_PATH = join(process.cwd(), "src/app/page.tsx");
 describe("dashboard setup card on a demo instance", () => {
   it("threads DEMO_MODE into every render of the dashboard client", () => {
     const src = readFileSync(PAGE_PATH, "utf8");
-    expect(src).toContain('process.env.DEMO_MODE === "true"');
+    expect(src).toContain("isDemoMode()");
     const renders = src.match(/<DashboardPageClient\b[^>]*>/g) ?? [];
     expect(renders.length).toBeGreaterThan(0);
     for (const render of renders) {

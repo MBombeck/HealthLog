@@ -2266,7 +2266,7 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Integrations"],
       summary: "Disconnect the caller's SparkyFitness instance",
       description:
-        "Clears the stored URL, API key and full-sync timestamp, and parks the `sparkyfitness` ledger at `disconnected`. Meals and nutrient day totals already imported stay in the record. Behind the opt-in `nutrients` module. No body. Rate-limited 20 requests / 60 s per user. Auth via cookie or Bearer.",
+        "Clears the stored URL, API key and full-sync timestamp, and parks the `sparkyfitness` ledger at `disconnected`. Meals and nutrient day totals already imported stay in the record. Works while the `nutrients` module is off, so the key can always be removed. No body. Rate-limited 20 requests / 60 s per user. Auth via cookie or Bearer.",
       responses: {
         "200": {
           description: "The connection was cleared.",
@@ -2279,7 +2279,6 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
             },
           },
         },
-        ...moduleDisabledResponse,
         "404": {
           description:
             "No SparkyFitness connection to clear (`meta.errorCode` = `sparkyfitness.not_connected`).",

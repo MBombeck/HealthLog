@@ -152,10 +152,9 @@ function InsightsNutrientsPageBody() {
 
   if (overview.isError) {
     return (
-      <SubPageShell title={t("nutrients.page.title")}>
+      <SubPageShell title={t("insights.navNutrients")}>
         <QueryErrorCard
           error={overview.error}
-          title={t("nutrients.page.loadError")}
           onRetry={() => void overview.refetch()}
         />
       </SubPageShell>
@@ -194,7 +193,7 @@ function InsightsNutrientsPageBody() {
   // siblings.
   return (
     <SubPageShell
-      title={t("nutrients.page.title")}
+      title={t("insights.navNutrients")}
       headerAction={
         <div className="hidden md:flex" data-slot="nutrients-range">
           {rangeTabs}
@@ -292,7 +291,7 @@ function NutrientsEmpty({
   const { t } = useTranslations();
   const fmt = useFormatters();
   return (
-    <SubPageShell title={t("nutrients.page.title")}>
+    <SubPageShell title={t("insights.navNutrients")}>
       {lastAttempt ? (
         <>
           <EmptyState

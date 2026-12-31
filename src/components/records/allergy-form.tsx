@@ -110,14 +110,10 @@ export function AllergyForm({
       const saved = existing
         ? await apiPut<AllergyDTO>(`/api/allergies/${existing.id}`, body)
         : await post<AllergyDTO>("/api/allergies", body);
-      toast.success(
-        existing
-          ? t("records.allergies.form.updatedToast")
-          : t("records.allergies.form.savedToast"),
-      );
+      toast.success(t("common.saved"));
       onSuccess?.(saved);
     } catch (err) {
-      setError(localizedApiError(err, t, "records.allergies.form.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSubmitting(false);
     }

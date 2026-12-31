@@ -57,9 +57,7 @@ export function BiomarkerAliases({
           ? err.meta.alias
           : null;
       setError(
-        alias
-          ? t("labs.aliases.taken", { alias })
-          : t("labs.aliases.saveError"),
+        alias ? t("labs.aliases.taken", { alias }) : t("common.saveFailed"),
       );
     },
   });

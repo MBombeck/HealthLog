@@ -34,6 +34,7 @@ import {
 } from "@/lib/ai/coach/coach-budgets";
 import { Prisma } from "@/generated/prisma/client";
 import { withUserRowLock } from "@/lib/user-row-lock";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /** The client a settings read or write goes through: the row lock's. */
 type Db = Pick<Prisma.TransactionClient, "user">;
@@ -180,7 +181,7 @@ export const GET = apiHandler(async () => {
   // The offer is worth making while any capability it would unlock is
   // switched on by the operator: the Coach, the briefing, or reading
   // documents. With all three off there is nothing for the consent to open.
-  const demoInstance = process.env.DEMO_MODE === "true";
+  const demoInstance = isDemoMode();
   const offerUnlocksSomething =
     assistantFlags.coach ||
     assistantFlags.briefing ||

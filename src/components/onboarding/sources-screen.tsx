@@ -155,7 +155,6 @@ export function SourcesScreen({
       <StepHeading
         id="onboarding-sources-title"
         title={t("setup.person.sources.title")}
-        description={t("setup.person.sources.body")}
       />
       <ul
         className="border-border bg-card divide-border divide-y rounded-lg border"

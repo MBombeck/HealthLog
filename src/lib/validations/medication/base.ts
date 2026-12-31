@@ -198,30 +198,6 @@ export type MedicationTreatmentClass =
   (typeof MEDICATION_TREATMENT_CLASS_VALUES)[number];
 
 /**
- * v1.6.0 — route of administration. Decoupled from `treatmentClass`:
- * the injection-site picker surfaces for any `INJECTION` dose, and a
- * one-time injection is `oneShot: true` + `deliveryForm: "INJECTION"`.
- * ORAL is the default the migration backfilled onto every existing row.
- * TOPICAL is on the skin; the row stores it as OTHER with a flag
- * (`lib/medications/delivery-form.ts`).
- */
-export const MEDICATION_DELIVERY_FORM_VALUES = [
-  "ORAL",
-  "INJECTION",
-  "TOPICAL",
-  "OTHER",
-] as const;
-export type MedicationDeliveryForm =
-  (typeof MEDICATION_DELIVERY_FORM_VALUES)[number];
-
-/** Coerce a served `deliveryForm` string onto the closed list. */
-export function asMedicationDeliveryForm(
-  value: string | undefined,
-): MedicationDeliveryForm {
-  return MEDICATION_DELIVERY_FORM_VALUES.find((v) => v === value) ?? "ORAL";
-}
-
-/**
  * v1.5 — RRULE string shape check.
  *
  * Not a full RFC 5545 parser (that lives in the `rrule` npm package on

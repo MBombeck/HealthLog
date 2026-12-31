@@ -43,9 +43,9 @@ import {
   type ManualWorkoutOriginal,
 } from "@/lib/workouts/manual-entry";
 import {
-  workoutSportTypeEnum,
+  WORKOUT_SPORT_TYPES,
   type WorkoutSportType,
-} from "@/lib/validations/workout";
+} from "@/lib/workouts/sport-types";
 
 /**
  * Log a workout by hand: sport, start, duration, and optionally distance and
@@ -129,8 +129,7 @@ export async function saveManualWorkout(
 export function sportOptions(
   label: (sport: WorkoutSportType) => string,
 ): Array<{ value: WorkoutSportType; label: string }> {
-  const named = workoutSportTypeEnum.options
-    .filter((sport) => sport !== "other")
+  const named = WORKOUT_SPORT_TYPES.filter((sport) => sport !== "other")
     .map((value): { value: WorkoutSportType; label: string } => ({
       value,
       label: label(value),
@@ -231,15 +230,13 @@ export function ManualWorkoutForm({
           t("insights.workouts.manual.alreadySaved"),
         );
       } else if (outcome === "updated") {
-        toastWrittenOutcome("success", t("insights.workouts.manual.updated"));
+        toastWrittenOutcome("success", t("common.saved"));
       } else {
         toastWrittenOutcome("success", t("common.saved"));
       }
       onSuccess?.();
     } catch (err) {
-      setSaveError(
-        localizedApiError(err, t, "insights.workouts.manual.saveError"),
-      );
+      setSaveError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -397,6 +394,7 @@ export function ManualWorkoutForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <FieldGroup
           htmlFor={ids.distance}
+          optional
           label={t("insights.workouts.manual.distanceLabel", {
             unit: distanceUnit,
           })}
@@ -405,7 +403,6 @@ export function ManualWorkoutForm({
             id={ids.distance}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("common.optional")}
             value={draft.distance}
             onChange={(e) => update("distance", e.target.value)}
             aria-invalid={!!errors.distance || undefined}
@@ -419,13 +416,13 @@ export function ManualWorkoutForm({
         </FieldGroup>
         <FieldGroup
           htmlFor={ids.energy}
+          optional
           label={t("insights.workouts.manual.energyLabel")}
         >
           <Input
             id={ids.energy}
             inputMode="decimal"
             autoComplete="off"
-            placeholder={t("common.optional")}
             value={draft.energyKcal}
             onChange={(e) => update("energyKcal", e.target.value)}
             aria-invalid={!!errors.energyKcal || undefined}
@@ -444,7 +441,7 @@ export function ManualWorkoutForm({
           id={ids.saveError}
           role="alert"
           aria-live="assertive"
-          className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+          className="text-destructive text-sm"
         >
           {saveError}
         </div>

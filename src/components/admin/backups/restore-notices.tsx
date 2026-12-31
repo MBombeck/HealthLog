@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { BackupScheduleStatus } from "@/lib/jobs/backup-schedule-status";
 import type {
@@ -194,41 +195,32 @@ export function RestoreRefusalNotice({
   const { t } = useTranslations();
   if (sections.length === 0) return null;
   return (
-    <div
+    <Notice
+      icon={AlertTriangle}
+      tone="destructive"
       role="alert"
       data-slot="restore-refusal-notice"
-      className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2">
-          <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-medium">
-              {t("admin.section.backups.restoreMissingTitle")}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {t("admin.section.backups.restoreMissingDescription")}
-            </p>
-            <ul className="mt-2 space-y-1">
-              {sections.map((section) => (
-                <li key={section} className="text-xs">
-                  {missingSectionLabel(section, t)}
-                </li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground mt-2 text-xs">
-              {t("admin.section.backups.restoreMissingRemedy")}
-            </p>
-          </div>
-        </div>
+      title={t("admin.section.backups.restoreMissingTitle")}
+      action={
         <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
-      </div>
-    </div>
+      }
+    >
+      <p className="text-muted-foreground text-xs">
+        {t("admin.section.backups.restoreMissingDescription")}
+      </p>
+      <ul className="space-y-1">
+        {sections.map((section) => (
+          <li key={section} className="text-xs">
+            {missingSectionLabel(section, t)}
+          </li>
+        ))}
+      </ul>
+      <p className="text-muted-foreground text-xs">
+        {t("admin.section.backups.restoreMissingRemedy")}
+      </p>
+    </Notice>
   );
 }
 
@@ -254,47 +246,38 @@ export function RestoreSkipReport({
   const { t } = useTranslations();
   if (report.links === 0) return null;
   return (
-    <div
+    <Notice
+      icon={AlertTriangle}
+      tone="warning"
       role="status"
       data-slot="restore-skip-report"
-      className="border-warning/40 bg-warning/10 rounded-md border-l-4 p-3 text-sm"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2">
-          <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-medium">
-              {t("admin.section.backups.restoreSkippedTitle", {
-                links: String(report.links),
-              })}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {t("admin.section.backups.restoreSkippedDescription")}
-            </p>
-            <ul className="mt-2 space-y-1">
-              {report.catalogueKeys.map((entry) => (
-                <li key={`${entry.catalogue}:${entry.key}`} className="text-xs">
-                  <span className="font-mono">{entry.key}</span>{" "}
-                  <span className="text-muted-foreground">
-                    {catalogueLabel(entry.catalogue, t)}
-                    {", "}
-                    {t("admin.section.backups.restoreSkippedLinks", {
-                      count: String(entry.links),
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+      title={t("admin.section.backups.restoreSkippedTitle", {
+        links: String(report.links),
+      })}
+      action={
         <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
-      </div>
-    </div>
+      }
+    >
+      <p className="text-muted-foreground text-xs">
+        {t("admin.section.backups.restoreSkippedDescription")}
+      </p>
+      <ul className="space-y-1">
+        {report.catalogueKeys.map((entry) => (
+          <li key={`${entry.catalogue}:${entry.key}`} className="text-xs">
+            <span className="font-mono">{entry.key}</span>{" "}
+            <span className="text-muted-foreground">
+              {catalogueLabel(entry.catalogue, t)}
+              {", "}
+              {t("admin.section.backups.restoreSkippedLinks", {
+                count: String(entry.links),
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Notice>
   );
 }
 
@@ -323,42 +306,38 @@ export function ScheduleHealthNotice({
   if (!schedule.stale && !schedule.lastRunFailed) return null;
 
   return (
-    <div
+    <Notice
+      icon={AlertTriangle}
+      tone="destructive"
       role="alert"
       data-slot="backup-schedule-notice"
-      className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
+      title={
+        schedule.stale
+          ? t("admin.section.backups.scheduleStaleTitle")
+          : t("admin.section.backups.scheduleFailedTitle")
+      }
     >
-      <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <div>
-          <p className="font-medium">
-            {schedule.stale
-              ? t("admin.section.backups.scheduleStaleTitle")
-              : t("admin.section.backups.scheduleFailedTitle")}
-          </p>
-          {schedule.stale ? (
-            <p className="text-xs">
-              {t("admin.section.backups.scheduleStaleDescription", {
-                days: schedule.lastSuccessAgeDays ?? 0,
-                threshold: schedule.staleAfterDays,
-              })}
-            </p>
-          ) : null}
-          {schedule.lastRunFailed && schedule.lastRun ? (
-            <p className="text-xs">
-              {t("admin.section.backups.scheduleFailedDescription", {
-                when: fmt.dateTime(schedule.lastRun.at),
-                reason:
-                  schedule.lastRun.error ||
-                  t("admin.section.backups.scheduleFailedNoReason"),
-              })}
-            </p>
-          ) : null}
-          <p className="text-muted-foreground mt-2 text-xs">
-            {t("admin.section.backups.scheduleRemedy")}
-          </p>
-        </div>
-      </div>
-    </div>
+      {schedule.stale ? (
+        <p>
+          {t("admin.section.backups.scheduleStaleDescription", {
+            days: schedule.lastSuccessAgeDays ?? 0,
+            threshold: schedule.staleAfterDays,
+          })}
+        </p>
+      ) : null}
+      {schedule.lastRunFailed && schedule.lastRun ? (
+        <p>
+          {t("admin.section.backups.scheduleFailedDescription", {
+            when: fmt.dateTime(schedule.lastRun.at),
+            reason:
+              schedule.lastRun.error ||
+              t("admin.section.backups.scheduleFailedNoReason"),
+          })}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground text-xs">
+        {t("admin.section.backups.scheduleRemedy")}
+      </p>
+    </Notice>
   );
 }

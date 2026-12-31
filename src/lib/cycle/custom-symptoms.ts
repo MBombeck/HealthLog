@@ -29,9 +29,11 @@ export {
   CUSTOM_SYMPTOM_CATEGORY_ID,
   MAX_CUSTOM_SYMPTOMS_PER_USER,
   isCustomSymptomKey,
+} from "@/lib/cycle/custom-symptoms-shared";
+export {
   createCustomSymptomSchema,
   updateCustomSymptomSchema,
-} from "@/lib/cycle/custom-symptoms-shared";
+} from "@/lib/cycle/custom-symptoms-schemas";
 
 /** Mint a fresh, collision-proof custom-symptom key. */
 export function mintCustomSymptomKey(): string {

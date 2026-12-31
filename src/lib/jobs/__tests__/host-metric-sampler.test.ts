@@ -49,10 +49,8 @@ describe("getHostMetricRetentionDays", () => {
     expect(getHostMetricRetentionDays()).toBe(
       DEFAULT_HOST_METRIC_RETENTION_DAYS,
     );
-    process.env.HOST_METRIC_RETENTION_DAYS = "not a number";
-    expect(getHostMetricRetentionDays()).toBe(
-      DEFAULT_HOST_METRIC_RETENTION_DAYS,
-    );
+    process.env.HOST_METRIC_RETENTION_DAYS = "a month";
+    expect(getHostMetricRetentionDays()).toBe(36_500);
   });
 });
 

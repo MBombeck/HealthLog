@@ -34,6 +34,8 @@ const LAID_OUT = new Set([
   "SheetFooter",
   "AlertDialogFooter",
   "SettingsCardActions",
+  // An `ActionPair` in the footer of the sheet around a form.
+  "SheetActions",
 ]);
 const SECONDARY = /^(outline|ghost|neutral|secondary)$/;
 

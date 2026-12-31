@@ -54,6 +54,7 @@ import {
   takeDayTrigger,
   takeDayYield,
   useDayFocus,
+  useOpenDay,
 } from "./day-layer-controller";
 import { parseDayParam, stripDayOf } from "./day-url";
 import { useLongDayLabel } from "./day-label";
@@ -106,10 +107,14 @@ const dayViewPart = onDemand<DayViewProps>(() =>
 );
 
 function DayView(props: DayViewProps) {
+  // Not simply "mounted": the docked column keeps painting its day while it
+  // slides shut, and a day opened again in that moment must ask again.
+  const wanted = useOpenDay() !== null;
   return (
     <OnDemandPart
       part={dayViewPart}
       props={props}
+      wanted={wanted}
       loading={
         <div
           data-slot="day-view-loading"
@@ -136,7 +141,7 @@ function DaySheet(props: DaySheetProps) {
     <OnDemandPart
       part={daySheetPart}
       props={props}
-      loading={<SheetLoading />}
+      loading={<SheetLoading onCancel={props.onDismiss} ownsUrl />}
       onFailed={props.onDismiss}
     />
   );

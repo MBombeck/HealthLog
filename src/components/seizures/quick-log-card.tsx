@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
+import { OptionChip } from "@/components/ui/option-chip";
 import { TileHeader } from "@/components/insights/tile-header";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -28,7 +29,6 @@ import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { crisisResourcesForLocale } from "@/lib/mental-health/crisis-resources";
 import { GENERIC_ALERT_SEC } from "@/lib/seizures/derive";
 import type { SeizureEventDTO, SeizureTypeDTO } from "@/lib/seizures/shared";
-import { cn } from "@/lib/utils";
 
 import { formatClock, typeName } from "./seizure-format";
 import { useSeizureEventMutations } from "./use-seizures";
@@ -120,7 +120,7 @@ export function QuickLogCard({
     } catch (err) {
       // The timer keeps running and keeps its start, so nothing is lost; the
       // carer can try again or add it by hand later.
-      setError(localizedApiError(err, t, "seizures.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 
@@ -224,32 +224,6 @@ export function QuickLogCard({
         />
       </CardContent>
     </Card>
-  );
-}
-
-function TypeChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none sm:min-h-9",
-        active
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border text-foreground hover:bg-accent",
-      )}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -417,17 +391,17 @@ function TypeChipRow({
       className="flex flex-wrap gap-2"
     >
       {types.map((ty) => (
-        <TypeChip
+        <OptionChip
           key={ty.id}
-          active={selected === ty.id}
+          selected={selected === ty.id}
           onClick={() => onChoose(ty.id)}
         >
           {typeName(ty, t)}
-        </TypeChip>
+        </OptionChip>
       ))}
-      <TypeChip active={selected === null} onClick={() => onChoose(null)}>
+      <OptionChip selected={selected === null} onClick={() => onChoose(null)}>
         {t("seizures.untyped")}
-      </TypeChip>
+      </OptionChip>
     </div>
   );
 }

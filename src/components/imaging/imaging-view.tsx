@@ -12,15 +12,15 @@
  * the list rail's one pill narrows the rows to a modality.
  */
 import { useState } from "react";
-import { Paperclip, Plus, ScanLine } from "lucide-react";
+import { Paperclip, ScanLine } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { FilterBar, FilterBarSelect } from "@/components/ui/filter-bar";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
 import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { useAuth } from "@/hooks/use-auth";
 import { useDeepLinkedRecord } from "@/hooks/use-deep-linked-record";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
@@ -121,14 +121,10 @@ export function ImagingView() {
         title={t("imaging.title")}
         actions={
           canAdd && data?.exams.length !== 0 ? (
-            <Button
-              className="min-h-11 sm:min-h-9"
+            <PageAddButton
               data-slot="imaging-add"
               onClick={() => openSheet(null)}
-            >
-              <Plus className="size-4" />
-              {t("common.add")}
-            </Button>
+            />
           ) : null
         }
       />
@@ -139,11 +135,7 @@ export function ImagingView() {
           <Skeleton className="h-14 w-full" />
         </div>
       ) : isError ? (
-        <QueryErrorCard
-          error={error}
-          title={t("imaging.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       ) : (
         <div className="space-y-6">
           {modalities.length > 1 ? (

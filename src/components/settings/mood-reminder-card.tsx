@@ -132,7 +132,7 @@ export function MoodReminderRows({
         scheduleClear();
       } else {
         setOptimistic(null);
-        setMsg(t("notifications.moodReminder.saveError"));
+        setMsg(t("common.saveFailed"));
         setMsgType("error");
         scheduleClear();
       }
@@ -170,7 +170,7 @@ export function MoodReminderRows({
       }).catch(() => null);
 
       if (res?.ok) {
-        setMsg(t("notifications.moodReminder.hourSavedToast"));
+        setMsg(t("common.saved"));
         setMsgType("success");
         await queryClient.invalidateQueries({
           queryKey: queryKeys.authNotificationPrefs(),
@@ -190,7 +190,7 @@ export function MoodReminderRows({
         scheduleClear();
       } else {
         setOptimisticHour(null);
-        setMsg(t("notifications.moodReminder.saveError"));
+        setMsg(t("common.saveFailed"));
         setMsgType("error");
         scheduleClear();
       }

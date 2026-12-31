@@ -11,10 +11,8 @@
  *
  * Designed to run in two modes:
  *
- *   1. Live env (default): inspects `process.env` after dotenv has
- *      loaded `.env` / `.env.production`. This is what `pnpm
- *      check-env` does locally and what CI will run against the
- *      pre-deploy environment.
+ *   1. Live env (default): inspects `process.env` as the shell set it.
+ *      No `.env` file is loaded; name one with `--file`.
  *
  *   2. File mode: `pnpm check-env --file .env.production` reads a
  *      KEY=VALUE file directly without loading it into `process.env`.
@@ -25,11 +23,6 @@
  *   0  — all required variables present + non-empty.
  *   1  — at least one required variable missing/empty.
  *   2  — manifest file unreadable or malformed.
- *
- * Future (v1.4.43): CI integration via a GitHub Action that runs this
- * against a `.env.production.example`-style file in the repo,
- * blocking PRs that introduce new required vars without updating the
- * manifest.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -43,7 +36,7 @@ interface ManifestVariable {
   example?: string;
   /**
    * Alternative names — if at least one is present, the variable is
-   * considered satisfied. Used for APNS_KEY vs APNS_KEY_FILE.
+   * considered satisfied. Used for the APNs key sources.
    */
   anyOf?: string[];
   /**

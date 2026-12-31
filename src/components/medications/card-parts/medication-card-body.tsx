@@ -113,7 +113,6 @@ export interface MedicationCardBodyProps {
    */
   compliance: {
     rate30: number | null;
-    streak: number;
     longDays: number;
   } | null;
 
@@ -162,7 +161,7 @@ export interface MedicationCardBodyProps {
   /**
    * The low-stock line of `useSupplyNotice`, set ONLY while the medication is
    * low; null keeps the card free of stock noise. It rides the compliance
-   * bars' reserved meta row, so it never shifts the bars across a grid row;
+   * bar on a line below it, so it never shifts the bars across a grid row;
    * an as-needed medication has no bars and shows it on a row of its own.
    */
   supplyNotice?: string | null;
@@ -316,13 +315,8 @@ export function MedicationCardBody({
             error fallback (no bars, one notice line + retry) instead of
             sitting on the skeleton forever.
 
-            v1.16.12 — the low-stock runway notice rides the bars' always-
-            mounted meta row (beside the streak flame, flush right) rather
-            than a standalone line above the bars. The former line inserted
-            a conditional flow row only on low-supply cards, pushing their
-            bars down and breaking the two-bar baseline across a grid row;
-            the meta row is reserved on every card in every state, so the
-            notice now costs zero layout shift. */}
+            The low-stock notice sits below the bar, so a card that has one
+            keeps its bar on the line of its neighbours. */}
           {active &&
             !asNeeded &&
             !recordOnly &&
@@ -331,7 +325,6 @@ export function MedicationCardBody({
             ) : compliance ? (
               <MedicationComplianceBars
                 rate30={compliance.rate30}
-                streak={compliance.streak}
                 longDays={compliance.longDays}
                 supplyNotice={supplyNotice}
               />
@@ -350,14 +343,10 @@ export function MedicationCardBody({
             </p>
           )}
 
-          {/* Open-cycle status line — calm, rate-decoupled. The slot reserves
-            one xs text line on every active card: the descriptor rides the
-            compliance query, and a line appearing after the fetch resolved
-            used to grow the card and shift the grid row (CLS). */}
-          {active && !asNeeded && !recordOnly && (
-            <div className="min-h-4">
-              {currentCycle && <MedicationCycleStatus cycle={currentCycle} />}
-            </div>
+          {/* Open-cycle status line — calm, rate-decoupled, and only there
+            when a dose of the cycle is due. */}
+          {active && !asNeeded && !recordOnly && currentCycle && (
+            <MedicationCycleStatus cycle={currentCycle} />
           )}
 
           {/* Quick actions — bottom-pinned so the action rows align across a
@@ -413,7 +402,7 @@ function NextDoseValue({
   if (escalation) {
     return (
       <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm">
-        <DoseStateLabel state={escalation} emphasis />
+        <DoseStateLabel state={escalation} />
         {windowStatus !== null ? (
           <span className="text-muted-foreground">
             {formatTimeWindowRange(

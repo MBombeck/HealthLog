@@ -1,6 +1,6 @@
 "use client";
 
-import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name-limit";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Languages, Loader2, User } from "lucide-react";
@@ -337,7 +337,7 @@ export function AccountSection() {
           await refetch();
           setSeededUserId(null);
         } else {
-          setSaveMsg({ key: "settings.profileSaved" });
+          setSaveMsg({ key: "common.saved" });
           setSaveMsgType("success");
           setEmail(savedProfile.email);
           setDisplayName(savedProfile.displayName);

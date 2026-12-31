@@ -19,6 +19,7 @@ import { annotate } from "@/lib/logging/context";
 import { applyProfileUpdate } from "@/lib/auth/profile-update";
 import { authorizeSensitiveChange } from "@/lib/auth/existing-factor-proof";
 import { prisma } from "@/lib/db";
+import { publishedDateFormat } from "@/lib/format-locale";
 import {
   INSURANCE_IDENTITY_SELECT,
   readInsuranceIdentity,
@@ -82,7 +83,7 @@ export const GET = apiHandler(async () => {
     // when the stored value is unusable. Never the raw column.
     timezone: await resolveStoredTimezone(dbUser?.timezone),
     timeFormat: dbUser?.timeFormat ?? "AUTO",
-    dateFormat: dbUser?.dateFormat ?? "AUTO",
+    ...publishedDateFormat(dbUser?.dateFormat),
     weekStart: dbUser?.weekStart ?? "AUTO",
     moodReminderEnabled: dbUser?.moodReminderEnabled ?? false,
     fullName: dbUser?.fullName ?? null,
@@ -141,7 +142,7 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
     locale: result.user.locale,
     timezone: await resolveStoredTimezone(result.user.timezone),
     timeFormat: result.user.timeFormat,
-    dateFormat: result.user.dateFormat,
+    ...publishedDateFormat(result.user.dateFormat),
     weekStart: result.user.weekStart,
     moodReminderEnabled: result.user.moodReminderEnabled,
     fullName: result.user.fullName,

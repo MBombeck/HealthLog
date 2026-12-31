@@ -20,7 +20,7 @@ import {
   describeInjectionSite,
   type InjectionSiteKey,
 } from "@/lib/medications/injection-sites";
-import type { MedicationDeliveryForm } from "@/lib/validations/medication";
+import type { MedicationDeliveryForm } from "@/lib/medications/delivery-form";
 import { UnitsPerDoseField } from "@/components/medications/units-per-dose-field";
 import { DOSE_UNIT_KEYS, isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { parseUnitsPerDoseInput } from "@/lib/medications/units-per-dose";
@@ -161,7 +161,6 @@ export function Step3Dose({ payload, applyPartial }: StepProps) {
         >
           <SwitchRow
             label={t("medications.trackInjectionSitesToggle")}
-            description={t("medications.trackInjectionSitesHint")}
             checked={payload.trackInjectionSites}
             onCheckedChange={(checked) =>
               applyPartial({

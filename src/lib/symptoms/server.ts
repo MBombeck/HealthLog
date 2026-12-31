@@ -24,6 +24,7 @@ import {
   type SymptomEventDTO,
 } from "./shared";
 
+export * from "./schemas";
 export * from "./shared";
 
 /** Encrypt a symptom label or event note for storage. */

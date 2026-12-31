@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { useAuth } from "@/hooks/use-auth";
 import { useInstant } from "@/hooks/use-instant";
 import { useTranslations } from "@/lib/i18n/context";
@@ -15,60 +13,19 @@ import { recordActivityVerbLine } from "@/lib/record-activity/activity-verb";
 import { accountLabel } from "@/lib/sharing/account-access-view";
 
 /**
- * #1403 — who did what in a managed profile, from the guardian's own account.
+ * #1403: who did what in a managed profile, from the guardian's own account.
  *
  * Nobody signs in to a managed profile, so every line here is a guardian's,
- * the reader's own included ("you"). Collapsed until asked for: the read runs
- * only when the panel opens, and the window it can see is printed under it,
- * the number the server resolved from the retention setting.
+ * the reader's own included ("you"). It stands in the sheet the profile's
+ * menu opens, so the read runs only when somebody asks for it.
  */
-export function ManagedProfileActivityEntry({
-  profileId,
-  profileName,
-}: {
-  profileId: string;
-  profileName: string;
-}) {
-  const { t } = useTranslations();
-  const [open, setOpen] = useState(false);
-  return (
-    <div
-      data-slot="managed-profile-activity-entry"
-      className="space-y-3 border-t pt-3"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="beside-action">
-          <h3 className="text-sm font-medium">
-            {t("recordSharing.managedActivity.title", { name: profileName })}
-          </h3>
-          <p className="text-muted-foreground text-xs">
-            {t("recordSharing.managedActivity.hint")}
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-11 shrink-0 sm:min-h-9"
-          data-slot="managed-profile-activity-toggle"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {t("recordSharing.managedActivity.action")}
-        </Button>
-      </div>
-      {open && <ManagedProfileActivityList profileId={profileId} />}
-    </div>
-  );
-}
-
-function ManagedProfileActivityList({ profileId }: { profileId: string }) {
+export function ManagedProfileActivity({ profileId }: { profileId: string }) {
   const { t } = useTranslations();
   const { data, isLoading, isError, error, refetch } =
     useManagedProfileActivity(profileId);
   const entries = data?.entries ?? [];
   return (
-    <div className="space-y-3">
+    <div data-slot="managed-profile-activity" className="space-y-3">
       <ListCapNotice cap={data?.cap} />
       {isLoading && (
         <Loader2
@@ -77,11 +34,7 @@ function ManagedProfileActivityList({ profileId }: { profileId: string }) {
         />
       )}
       {isError && (
-        <QueryErrorCard
-          error={error}
-          title={t("recordSharing.activity.loadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorRow inset error={error} onRetry={() => void refetch()} />
       )}
       {entries.length > 0 && (
         <ul data-slot="managed-profile-activity-list" className="divide-y">

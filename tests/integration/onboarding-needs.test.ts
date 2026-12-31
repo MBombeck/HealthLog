@@ -23,6 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+import { NextRequest } from "next/server";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -325,10 +326,11 @@ describe("POST /api/onboarding/complete", () => {
     expect(derived.insights).toBe(true);
     expect(derived.achievements).toBe(true);
     // What they did not.
-    expect(derived.workouts).toBe(false);
+    expect(derived.illness).toBe(false);
     expect(derived.mood).toBe(false);
     expect(derived.doctorReport).toBe(false);
-    expect(derived.vaccinations).toBe(false);
+    // Never asked about, so left at its default, which is on.
+    expect(derived).not.toHaveProperty("vaccinations");
     // The delegated keys are never written into the blob.
     expect(derived).not.toHaveProperty("cycle");
     expect(derived).not.toHaveProperty("coach");
@@ -362,6 +364,95 @@ describe("POST /api/onboarding/complete", () => {
     expect(second.status).toBe(200);
     expect((await modulePrefs(user.id)).labs).toBe(false);
     expect((await readState(second)).completedAt).toBe(state.completedAt);
+  });
+
+  async function glucoseShown(): Promise<boolean> {
+    const { GET } = await import("@/app/api/insights/presence/route");
+    const res = await GET(
+      new NextRequest("http://localhost/api/insights/presence"),
+    );
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as {
+      data: { metrics: Record<string, { count: number } | undefined> };
+    };
+    return (data.metrics.BLOOD_GLUCOSE?.count ?? 0) > 0;
+  }
+
+  /** Two low readings ten minutes apart, as the check asks for. */
+  async function lowGlucose(userId: string, source: "NIGHTSCOUT" | "MANUAL") {
+    const at = [20, 10].map((min) => new Date(Date.now() - min * 60_000));
+    await getPrismaClient().measurement.createMany({
+      data: at.map((measuredAt, i) => ({
+        userId,
+        type: "BLOOD_GLUCOSE" as const,
+        value: 60,
+        unit: "mg/dL",
+        source,
+        measuredAt,
+        externalId: `low-${source}-${i}`,
+      })),
+    });
+    return { type: "BLOOD_GLUCOSE", value: 60, measuredAt: at[1] };
+  }
+
+  async function alerted(userId: string): Promise<number> {
+    return getPrismaClient().notificationEvent.count({
+      where: { recordUserId: userId, dedupKey: "safety_floor:glucose_hypo" },
+    });
+  }
+
+  it("shows and checks glucose that arrives after a setup without it", async () => {
+    const user = await makeUser("sensor-later");
+    await signIn(user.id);
+    await answerTheQuestions();
+    expect((await postComplete()).status).toBe(200);
+
+    const { runSafetyFloorCheck } =
+      await import("@/lib/illness/safety-floor-check");
+    const reading = await lowGlucose(user.id, "NIGHTSCOUT");
+    expect(await glucoseShown()).toBe(true);
+    await runSafetyFloorCheck({ userId: user.id, written: [reading] });
+    expect(await alerted(user.id)).toBe(1);
+  });
+
+  it("keeps glucose off when the person switched it off, through a second setup too", async () => {
+    const user = await makeUser("deliberate");
+    await signIn(user.id);
+    await answerTheQuestions();
+    await postComplete();
+
+    const { PATCH } = await import("@/app/api/auth/me/modules/route");
+    const off = await (PATCH as (r: Request) => Promise<Response>)(
+      jsonRequest("/api/auth/me/modules", "PATCH", { glucose: false }),
+    );
+    expect(off.status).toBe(200);
+    await postRestart();
+    await answerTheQuestions();
+    await postComplete();
+    expect((await modulePrefs(user.id)).glucose).toBe(false);
+
+    // Off hides the area. A dangerous value typed in still raises the alert,
+    // as a blood pressure does.
+    const reading = await lowGlucose(user.id, "MANUAL");
+    expect(await glucoseShown()).toBe(false);
+    const { runSafetyFloorCheck } =
+      await import("@/lib/illness/safety-floor-check");
+    await runSafetyFloorCheck({ userId: user.id, written: [reading] });
+    expect(await alerted(user.id)).toBe(1);
+  });
+
+  it("switches nothing off for a person who skipped the areas question", async () => {
+    const user = await makeUser("skipped-areas");
+    await signIn(user.id);
+    await patchAnswer({ step: "who", recordTarget: "me" });
+    for (const step of ["areas", "medication", "sources", "visit", "units"]) {
+      await patchAnswer({ step, status: "skipped" });
+    }
+    await postComplete();
+
+    const prefs = await modulePrefs(user.id);
+    expect(prefs.insights).toBe(true);
+    expect(Object.values(prefs)).not.toContain(false);
   });
 
   it("seeds the dashboard order from the answers, and only while the layout is unset", async () => {
@@ -466,7 +557,7 @@ describe("POST /api/onboarding/complete", () => {
     expect(prefs).not.toHaveProperty("workouts");
     // A domain with nothing in it is still switched off by the answers.
     expect(prefs.illness).toBe(false);
-    expect(prefs.vaccinations).toBe(false);
+    expect(prefs).not.toHaveProperty("vaccinations");
   });
 
   it("switches cycle tracking on through its own column when the area is chosen", async () => {
@@ -576,7 +667,8 @@ describe("POST /api/onboarding/complete for somebody else's record", () => {
     const child = await modulePrefs(profile.id);
     expect(child.vaccinations).toBe(true);
     expect(child.insights).toBe(true);
-    expect(child.glucose).toBe(false);
+    expect(child.labs).toBe(false);
+    expect(child).not.toHaveProperty("glucose");
     expect(child.medications).toBe(false);
     expect(child.doctorReport).toBe(false);
 

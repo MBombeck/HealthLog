@@ -67,15 +67,15 @@ function errorKeyOf(error: unknown): string {
     error instanceof ApiError && typeof error.meta?.errorCode === "string"
       ? error.meta.errorCode
       : null;
-  return (
-    (code && CONNECT_ERROR_KEYS[code]) ?? "settings.sparkyfitnessErrors.generic"
-  );
+  return (code && CONNECT_ERROR_KEYS[code]) ?? "common.saveFailed";
 }
 
 export function SparkyFitnessCard({
   viewModel,
+  moduleOff,
 }: {
   viewModel?: IntegrationStatusViewModel;
+  moduleOff?: boolean;
 }) {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
@@ -148,6 +148,7 @@ export function SparkyFitnessCard({
     return (
       <IntegrationCard
         provider="sparkyfitness"
+        moduleOff={moduleOff}
         providerName={t("settings.sparkyfitness")}
         icon={Utensils}
         titleAccessory={<TagChip>{t("settings.sparkyfitnessTag")}</TagChip>}
@@ -224,6 +225,7 @@ export function SparkyFitnessCard({
   return (
     <IntegrationCard
       provider="sparkyfitness"
+      moduleOff={moduleOff}
       providerName={t("settings.sparkyfitness")}
       icon={Utensils}
       titleAccessory={<TagChip>{t("settings.sparkyfitnessTag")}</TagChip>}

@@ -115,6 +115,6 @@ describe("runSetDocumentsLayout", () => {
     await runSetDocumentsLayout({ patch: { view: "list" }, queryClient, t });
 
     expect(queryClient.getQueryData(key)).toEqual(STORED);
-    expect(toast.error).toHaveBeenCalledWith("documents.layout.saveFailed");
+    expect(toast.error).toHaveBeenCalledWith("common.saveFailed");
   });
 });

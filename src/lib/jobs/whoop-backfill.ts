@@ -68,6 +68,13 @@ export async function runWhoopBackfillForUser(
     return { imported: 0 };
   }
 
+  // The marker belongs to the WHOOP account this run reads.
+  const connection = await prisma.whoopConnection.findUnique({
+    where: { userId },
+    select: { id: true, whoopUserId: true },
+  });
+  if (!connection) return { imported: 0 };
+
   const {
     result: { imported, failed },
     truncated,
@@ -99,8 +106,9 @@ export async function runWhoopBackfillForUser(
     );
   }
 
-  await prisma.whoopConnection.update({
-    where: { userId },
+  // account-deletion: the one connection of this run, by its id.
+  await prisma.whoopConnection.updateMany({
+    where: connection,
     data: { backfillCompletedAt: new Date() },
   });
 

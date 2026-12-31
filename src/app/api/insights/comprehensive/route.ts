@@ -5,6 +5,7 @@ import { apiError, apiSuccess } from "@/lib/api-response";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { checkAnalyticsReadRateLimit } from "@/lib/rate-limit";
 import { readComprehensiveOverview } from "@/lib/insights/comprehensive-overview/overview";
+import { overviewHasRecords } from "@/lib/insights/comprehensive-overview/has-records";
 import { overviewForModules } from "@/lib/insights/comprehensive-overview/module-mask";
 import { resolveModuleMap } from "@/lib/modules/gate";
 import { localiseAlerts } from "@/lib/analytics/health-alerts";
@@ -39,7 +40,8 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const { body, revalidating } = await readComprehensiveOverview(user);
   const shown = overviewForModules(body, await resolveModuleMap(user.id));
 
-  const [briefing, statusText] = await Promise.all([
+  const [hasRecords, briefing, statusText] = await Promise.all([
+    overviewHasRecords(user.id, body),
     aiCapabilityToServe(user.id, "briefing"),
     aiCapabilityToServe(user.id, "statusText"),
   ]);
@@ -55,6 +57,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
     medications: shown.medications.map(shape),
     alerts: localiseAlerts(shown.alerts, locale, resolveUnitPreferences(actor)),
     revalidating,
+    hasRecords,
     ai: { briefing, statusText },
   });
 });

@@ -92,7 +92,7 @@ export function RelayStep() {
       );
       if (result.operatorDecision === "undecided") {
         const reason = relayRefusalLabel(result);
-        setRefusal(t(reason ?? "admin.pushRelay.saveFailed"));
+        setRefusal(t(reason ?? "common.saveFailed"));
         if (INVITE_REASONS.has(result.reason ?? "")) setShowInvite(true);
         setWorking(false);
         return;

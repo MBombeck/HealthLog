@@ -59,6 +59,7 @@ import type {
   SetupTaskStatus,
   SetupTaskValue,
 } from "./types";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /** A deadline closer than this shows as a warning. */
 const DEADLINE_WARNING_MS = 7 * 24 * 60 * 60 * 1000;
@@ -164,6 +165,10 @@ async function readSetupPresence(
           WHERE user_id = ${userId} AND whoop_user_id IS NOT NULL
         )
         OR EXISTS (SELECT 1 FROM google_health_connections WHERE user_id = ${userId})
+        OR EXISTS (
+          SELECT 1 FROM import_jobs
+          WHERE user_id = ${userId} AND status = 'done'
+        )
         OR EXISTS (
           SELECT 1 FROM health_connect_remote_sources
           WHERE user_id = ${userId} AND enabled
@@ -318,7 +323,7 @@ async function resolvePerson(
     }),
     loadOnboardingOffers(account.id),
   ]);
-  const demo = process.env.DEMO_MODE === "true";
+  const demo = isDemoMode();
   const state = toOnboardingStateDto(
     row,
     readHeldUnitPreferences(account),

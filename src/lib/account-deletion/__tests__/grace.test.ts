@@ -30,11 +30,15 @@ describe("accountDeletionGraceDays", () => {
     expect(accountDeletionGraceDays()).toBe(30);
   });
 
-  it("falls back to the default on anything that is not a whole number", () => {
-    for (const raw of ["-1", "1.5", "two", "14d"]) {
+  it("keeps the longest window on a value it cannot read", () => {
+    for (const raw of ["1.5", "two", "1 month"]) {
       vi.stubEnv("ACCOUNT_DELETION_GRACE_DAYS", raw);
-      expect(accountDeletionGraceDays()).toBe(14);
+      expect(accountDeletionGraceDays(), raw).toBe(30);
     }
+    vi.stubEnv("ACCOUNT_DELETION_GRACE_DAYS", "21 days");
+    expect(accountDeletionGraceDays()).toBe(21);
+    vi.stubEnv("ACCOUNT_DELETION_GRACE_DAYS", "-1");
+    expect(accountDeletionGraceDays()).toBe(14);
   });
 });
 

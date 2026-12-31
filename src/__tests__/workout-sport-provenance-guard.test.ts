@@ -64,7 +64,7 @@ const PROVIDER_INGESTS: ProviderIngest[] = [
   {
     provider: "Google Health",
     mapper: "mapGoogleHealthSportType",
-    mapperFile: "lib/google-health/mappers.ts",
+    mapperFile: "lib/google-health/sport-map.ts",
     captureFile: "lib/google-health/mappers.ts",
     captureField: "sportTypeRaw",
     writeFile: "lib/google-health/sync-workout.ts",
@@ -155,6 +155,7 @@ const PROVIDER_INGESTS: ProviderIngest[] = [
 const READ_TIME_NARROWERS = [
   "closedSportType", // lib/ai/coach/workout-evidence.ts — evidence payload
   "narrowSportType", // lib/workouts/insight-evidence.ts — insight claims
+  "isWorkoutSportType", // lib/workouts/sport-types.ts: is it one of ours
 ];
 
 describe("T1 — the set of sport-label mappers is frozen", () => {

@@ -101,7 +101,12 @@ different things depending on which button you press.
   two actions below, the row stays. A start that was folded into a later
   cycle stays for as long as that cycle does, because deleting the later
   cycle gives it back.
-- **Settings > Advanced > Delete all data** removes the rows, tombstones
+- **Delete all cycle data**, at the end of the cycle page's settings or under
+  **Settings > Delete or reset** while cycle tracking is off, removes every day,
+  cycle, prediction, note, symptom of your own and pregnancy detail, and the
+  AI texts that may have read them. Older records from a phone, watch or ring
+  stay out of later syncs. Backups and conversations with the Coach stay.
+- **Settings > Delete or reset > Delete all data** removes the rows, tombstones
   included. Everything the account owns goes except what you sign in
   with; the confirmation dialog lists it. Before it does, it keeps a copy
   of the account on the server for the deletion grace window (14 days by

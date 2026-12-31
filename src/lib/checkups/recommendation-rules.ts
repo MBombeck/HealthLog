@@ -129,8 +129,9 @@ const gba = (path: string) => ({
   label: "G-BA",
   url: `https://www.g-ba.de/themen/methodenbewertung/erwachsene/${path}/`,
 });
+/** The portal of the Federal Ministry of Health, named by its publisher. */
 const gesund = (path: string) => ({
-  label: "gesund.bund.de",
+  label: "BMG",
   url: `https://gesund.bund.de/${path}`,
 });
 const STIKO = {
@@ -241,14 +242,13 @@ const GERMANY: readonly Omit<RecommendationRule, "country">[] = [
     cadence: interval(every(6)),
     source: gesund("zahnvorsorge-mundhygiene"),
   },
-  // Empfängnisregelungs-Richtlinie: sexually active women until they turn 25.
+  // Women until they turn 25, once a year; the source sets no condition.
   {
     ...EVERYONE,
     id: "chlamydia",
     sex: "FEMALE",
     maxAge: 24,
     cadence: interval(every(12)),
-    condition: "sexually_active",
     source: gesund("chlamydien"),
   },
   // STIKO standard schedule for adults, Epidemiologisches Bulletin 4/2026;

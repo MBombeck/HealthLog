@@ -1,5 +1,4 @@
 import {
-  AlertCircle,
   AlertTriangle,
   CircleCheck,
   Clock,
@@ -24,7 +23,7 @@ export const DOSE_STATE_LOOK: Record<
 > = {
   pending: { icon: Clock, tone: "text-muted-foreground" },
   due: { icon: Clock, tone: "text-success" },
-  overdue: { icon: AlertCircle, tone: "text-warning" },
+  overdue: { icon: AlertTriangle, tone: "text-destructive" },
   missed: { icon: AlertTriangle, tone: "text-destructive" },
   taken: { icon: CircleCheck, tone: "text-success" },
   taken_late: { icon: CircleCheck, tone: "text-warning" },
@@ -34,39 +33,34 @@ export const DOSE_STATE_LOOK: Record<
 /**
  * One dose state as glyph + word, in the state's tone. Every surface that
  * names a dose state renders it through this, so the card, the table and the
- * history read the same word with the same glyph.
+ * history read the same word with the same glyph in the same colour.
  */
 export function DoseStateLabel({
   state,
   className,
-  emphasis = false,
   slot = "dose-state",
 }: {
   state: DoseState;
   className?: string;
   /** The `data-slot` the label carries (a surface's own selector). */
   slot?: string;
-  /**
-   * The urgent tone for an overdue dose late in its window (the card's
-   * escalation); the word stays "Overdue".
-   */
-  emphasis?: boolean;
 }) {
   const { t } = useTranslations();
   const look = DOSE_STATE_LOOK[state];
-  const Icon = emphasis && state === "overdue" ? AlertTriangle : look.icon;
-  const tone = emphasis && state === "overdue" ? "text-destructive" : look.tone;
+  const Icon = look.icon;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 font-medium",
-        tone,
+        // On the word's baseline, not the glyph's: a glyph that leads a
+        // centred row lends it its bottom edge, and the row grows 2 px.
+        "inline-flex items-baseline gap-1 font-medium",
+        look.tone,
         className,
       )}
       data-slot={slot}
       data-state={state}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="size-3.5 shrink-0 self-center" aria-hidden="true" />
       {t(DOSE_STATE_TERM[state])}
     </span>
   );

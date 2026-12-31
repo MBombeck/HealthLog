@@ -36,7 +36,7 @@ import {
 export function useDashboardLayoutDraft() {
   const { t } = useTranslations();
   const queryClient = useQueryClient();
-  const { data: remote, isLoading } = useQuery({
+  const read = useQuery({
     queryKey: queryKeys.dashboardWidgets(),
     queryFn: async () => {
       return apiGet<DashboardLayoutWithToken>("/api/dashboard/widgets");
@@ -50,13 +50,12 @@ export function useDashboardLayoutDraft() {
     // returned undefined, the Save sent no `baseUpdatedAt`, and the route's
     // compat fallback silently reverted to last-write-wins — disabling the
     // just-shipped 409 belt. Force a mount refetch so this section always holds
-    // its own tokened GET response and every write carries the base token. The
-    // smallest correct option: the alternatives (a distinct seed key, or
-    // threading the token through the snapshot layout) touch the home client and
-    // the server snapshot shape; this is one line, config-independent, and makes
-    // the settings query authoritative for its own tokened read.
+    // its own tokened GET response and every write carries the base token. A
+    // distinct seed key, or the token in the snapshot layout, would touch the
+    // home client and the server's snapshot shape.
     refetchOnMount: "always",
   });
+  const { data: remote, isLoading } = read;
 
   // Toggles the SERVER resolved as unavailable for this account — a switch
   // that is on but can never paint a tile is exactly the confusion this
@@ -154,7 +153,7 @@ export function useDashboardLayoutDraft() {
         refetchType: "all",
       });
       setDraft(null);
-      toast.success(t("dashboard.layoutSaveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (err) => {
       // A 409 means another client committed since this edit was based.
@@ -167,7 +166,7 @@ export function useDashboardLayoutDraft() {
         toast.message(t("dashboard.layoutConflictReloaded"));
         return;
       }
-      showErrorToast(t("dashboard.layoutSaveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 
@@ -220,6 +219,7 @@ export function useDashboardLayoutDraft() {
   return {
     remote,
     isLoading,
+    read,
     unavailableIds,
     layout,
     setDraft,

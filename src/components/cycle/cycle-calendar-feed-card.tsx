@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { SwitchRow } from "@/components/ui/switch-row";
-import { QueryErrorCard } from "@/components/ui/query-error-card";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -79,9 +79,9 @@ export function CycleCalendarFeedCard() {
         description={t("cycle.feed.description")}
       />
       {status.isError ? (
-        <QueryErrorCard
+        <QueryErrorRow
+          inset
           error={status.error}
-          title={t("cycle.loadError")}
           onRetry={() => void status.refetch()}
         />
       ) : status.isLoading || !status.data ? (
@@ -236,9 +236,7 @@ function LinkPanel({ minted }: { minted: CycleFeedMinted }) {
         >
           {middleTruncate(minted.url)}
         </code>
-        <p className="text-muted-foreground text-xs">
-          {t("cycle.feed.linkOnce")}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("common.shownOnce")}</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
@@ -260,9 +258,9 @@ function LinkPanel({ minted }: { minted: CycleFeedMinted }) {
       </div>
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {copy === "copied"
-          ? t("cycle.feed.copied")
+          ? t("common.copied")
           : copy === "failed"
-            ? t("cycle.feed.copyFailed")
+            ? t("common.copyFailed")
             : ""}
       </p>
     </div>

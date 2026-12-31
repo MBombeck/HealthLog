@@ -32,10 +32,8 @@ export default async function NotFound() {
   const { t } = getServerTranslator(locale);
 
   return (
-    <main
-      id="main-content"
-      className="bg-background text-foreground flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-12 pt-[calc(var(--safe-area-top)+3rem)]"
-    >
+    // A `<div>`: the shell already renders the page's `<main id="main-content">`.
+    <div className="bg-background text-foreground flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-12 pt-[calc(var(--safe-area-top)+3rem)]">
       <div className="bg-primary/10 flex h-14 w-14 items-center justify-center rounded-xl">
         <Logo className="text-primary" size={32} />
       </div>
@@ -51,6 +49,6 @@ export default async function NotFound() {
       >
         {t("notFound.backToDashboard")}
       </Link>
-    </main>
+    </div>
   );
 }

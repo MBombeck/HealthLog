@@ -12,31 +12,26 @@ import { getAuditLogRetentionDays } from "@/lib/jobs/audit-log-cleanup";
 import { annotate } from "@/lib/logging/context";
 import { ENCRYPTED_COLUMNS } from "@/lib/crypto/encrypted-columns";
 import { accountDeletionGraceDays } from "@/lib/account-deletion/grace";
+import { getCoachMessageRetentionDays } from "@/lib/jobs/coach-message-cleanup";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Retention windows, as the privacy dashboard states them.
  *
- * The audit window comes from `getAuditLogRetentionDays()` rather than from a
- * second parse of the same variable. It used to be re-implemented here with
- * its own default and its own floor, which is two implementations of one
- * disclosure — and this surface, the sharing panel and the purge job all quote
+ * Each window comes from the function its purge job reads rather than from a
+ * second parse of the same variable. The audit window used to be
+ * re-implemented here with its own default and its own floor, which is two
+ * implementations of one disclosure — and this surface, the sharing panel and the purge job all quote
  * the number to the same person. A drift between them is a page telling
  * somebody their data is kept for a length of time it is not.
  *
- * The rest still parse locally so the dashboard never imports a pg-boss job
- * module. Off-host backup retention is operator infrastructure (not an app
+ * Off-host backup retention is operator infrastructure (not an app
  * setting), so it is disclosed as prose, not a number.
  */
 function resolveRetention() {
-  const intEnv = (name: string, fallback: number, min: number): number => {
-    const raw = process.env[name];
-    const parsed = raw ? Number.parseInt(raw, 10) : NaN;
-    return Number.isFinite(parsed) && parsed >= min ? parsed : fallback;
-  };
   return {
-    coachMessagesDays: intEnv("COACH_MESSAGE_RETENTION_DAYS", 365, 30),
+    coachMessagesDays: getCoachMessageRetentionDays(),
     auditLogDays: getAuditLogRetentionDays(),
     // The push-attempt + mood-dispatch ledgers are a fixed 90-day window.
     deliveryLogDays: 90,

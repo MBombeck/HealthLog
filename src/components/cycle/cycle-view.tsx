@@ -12,7 +12,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -45,6 +45,8 @@ import {
   usePrefetchCycleMonths,
 } from "./use-cycle";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
+import { Notice } from "@/components/ui/notice";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { CyclePregnancyBanner } from "./cycle-pregnancy-banner";
 
 /**
@@ -270,13 +272,9 @@ export function CycleView() {
           // second door to the tab directly below, and no other page in the
           // app carries a gear in that corner.
           canManageCycle ? (
-            <Button
-              onClick={() => openSheet(today)}
-              className="min-h-11 sm:min-h-9"
-            >
-              <Plus className="h-4 w-4" />
+            <PageAddButton onClick={() => openSheet(today)}>
               {t("cycle.logToday")}
-            </Button>
+            </PageAddButton>
           ) : null
         }
       />
@@ -316,19 +314,14 @@ export function CycleView() {
                   <Loader2 className="text-muted-foreground h-8 w-8 animate-spin motion-reduce:animate-none" />
                 </div>
               ) : calendarError ? (
-                <div className="flex h-[220px] flex-col items-center justify-center gap-3 text-center">
-                  <p className="text-muted-foreground text-sm">
-                    {t("cycle.loadError")}
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => void calendar.refetch()}
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t("common.retry")}
-                  </Button>
+                <div className="flex h-[220px] w-full items-center">
+                  <QueryErrorRow
+                    inset
+                    error={calendar.error}
+                    message={t("cycle.loadError")}
+                    onRetry={() => void calendar.refetch()}
+                    className="w-full"
+                  />
                 </div>
               ) : (
                 <Ring
@@ -438,7 +431,6 @@ export function CycleView() {
                   <QueryErrorRow
                     inset
                     error={calendar.error}
-                    message={t("cycle.loadError")}
                     onRetry={() => void calendar.refetch()}
                   />
                 ) : (
@@ -448,16 +440,14 @@ export function CycleView() {
                         so name the calm state rather than letting a bare grid
                         imply a confident forecast. */}
                     {calendar.data?.stillLearning ? (
-                      <div
+                      <Notice
+                        icon={Sparkles}
+                        tone="neutral"
                         data-slot="cycle-calendar-learning"
-                        className="text-muted-foreground bg-muted/40 mb-3 flex items-start gap-2 rounded-lg p-3 text-sm"
+                        className="mb-3"
                       >
-                        <Sparkles
-                          className="text-foreground mt-0.5 h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{t("cycle.calendar.learning")}</span>
-                      </div>
+                        {t("cycle.calendar.learning")}
+                      </Notice>
                     ) : null}
                     <Calendar
                       days={calendarDays}
@@ -481,7 +471,6 @@ export function CycleView() {
             {calendarError ? (
               <QueryErrorCard
                 error={calendar.error}
-                title={t("cycle.loadError")}
                 onRetry={() => void calendar.refetch()}
               />
             ) : (
@@ -516,7 +505,6 @@ export function CycleView() {
             {insights.isError ? (
               <QueryErrorCard
                 error={insights.error}
-                title={t("cycle.loadError")}
                 onRetry={() => void insights.refetch()}
               />
             ) : (
@@ -536,7 +524,6 @@ export function CycleView() {
             {profileQuery.isError ? (
               <QueryErrorCard
                 error={profileQuery.error}
-                title={t("cycle.loadError")}
                 onRetry={() => void profileQuery.refetch()}
               />
             ) : profileQuery.isLoading ? (

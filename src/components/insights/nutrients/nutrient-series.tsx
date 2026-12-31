@@ -23,7 +23,7 @@ import { formatNutrientAmount } from "@/lib/nutrients/format-amount";
 import { NUTRIENT_CATALOG, type NutrientCode } from "@/lib/nutrients/catalog";
 import { queryKeys } from "@/lib/query-keys";
 
-import { NutrientTargetSheet } from "./nutrient-target-sheet";
+import { NutrientTargetSheet } from "./nutrient-sheets.lazy";
 import type {
   EffectiveNutrientTargetDto,
   NutrientDailySeries,
@@ -175,7 +175,6 @@ export function NutrientSeriesCard({
             inset
             error={query.error}
             slot={`nutrients-${code}-error`}
-            message={t("nutrients.page.loadError")}
             onRetry={() => void query.refetch()}
           />
         </CardContent>

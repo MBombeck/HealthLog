@@ -26,6 +26,7 @@ import { WrittenOutcomeLine } from "@/components/outcome/written-outcome-line";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Notice } from "@/components/ui/notice";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import type { RestoreFailureCause } from "@/lib/export/restore-failure-cause";
 import type { BackupRestoreFailureCode } from "@/lib/jobs/backup-restore";
@@ -241,129 +242,105 @@ export function RestoreJobStatus({
         ? runningLine(job, t, fmt)
         : { text: queuedText(job, t), percent: null };
     return (
-      <div
+      <Notice
+        icon={Loader2}
+        tone="neutral"
+        busy
         role="status"
         aria-live="polite"
         data-slot="restore-job-status"
         data-status={job.status}
         data-waiting={job.waiting ?? undefined}
-        className="border-border bg-muted/30 space-y-2 rounded-md border-l-4 p-3 text-sm"
+        title={
+          job.status === "queued"
+            ? t("admin.section.backups.restoreJobQueuedTitle", {
+                username,
+              })
+            : t("admin.section.backups.restoreJobRunningTitle", {
+                username,
+              })
+        }
       >
-        <div className="flex items-start gap-2">
-          <Loader2
-            className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
+        <p>{line.text}</p>
+        {line.percent !== null ? (
+          <Progress
+            value={line.percent}
+            aria-label={line.text}
+            data-slot="restore-job-progress"
           />
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-medium">
-              {job.status === "queued"
-                ? t("admin.section.backups.restoreJobQueuedTitle", {
-                    username,
-                  })
-                : t("admin.section.backups.restoreJobRunningTitle", {
-                    username,
-                  })}
-            </p>
-            <p>{line.text}</p>
-            {line.percent !== null ? (
-              <Progress
-                value={line.percent}
-                aria-label={line.text}
-                data-slot="restore-job-progress"
-              />
-            ) : null}
-            {job.status === "queued" ? (
-              <p className="text-muted-foreground text-xs">
-                {t("admin.section.backups.restoreJobQueuedSince", {
-                  when: fmt.dateTime(job.createdAt),
-                })}
-              </p>
-            ) : null}
-            {job.attempts > 1 ? (
-              <p className="text-muted-foreground text-xs">
-                {t("admin.section.backups.restoreJobResumed")}
-              </p>
-            ) : null}
-            <p className="text-muted-foreground text-xs">
-              {t("admin.section.backups.restoreJobRunningNote")}
-            </p>
-          </div>
-        </div>
-      </div>
+        ) : null}
+        {job.status === "queued" ? (
+          <p className="text-muted-foreground text-xs">
+            {t("admin.section.backups.restoreJobQueuedSince", {
+              when: fmt.dateTime(job.createdAt),
+            })}
+          </p>
+        ) : null}
+        {job.attempts > 1 ? (
+          <p className="text-muted-foreground text-xs">
+            {t("admin.section.backups.restoreJobResumed")}
+          </p>
+        ) : null}
+        <p className="text-muted-foreground text-xs">
+          {t("admin.section.backups.restoreJobRunningNote")}
+        </p>
+      </Notice>
     );
   }
 
   if (job.status === "succeeded") {
     const count = restoredCount(job);
     return (
-      <div
+      <Notice
+        // An empty file restores to an empty account: honest, and not a tick.
+        // The outcome line draws which it is.
+        tone={count > 0 ? "success" : "neutral"}
         data-slot="restore-job-status"
         data-status={job.status}
-        className="border-success/40 bg-success/10 rounded-md border-l-4 p-3 text-sm"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1">
-            <p className="font-medium">
-              {t("admin.section.backups.restoreJobSucceededTitle", {
-                username,
-              })}
-            </p>
-            {/* An empty file restores to an empty account: honest, and not a
-                tick. The outcome module decides which it looks like. */}
-            <WrittenOutcomeLine
-              outcome={count > 0 ? "success" : "empty"}
-              testId="restore-job-outcome"
-              message={t(
-                "admin.section.backups.restoreJobSucceededDescription",
-                {
-                  count: fmt.integer(count),
-                  when: job.completedAt ? fmt.dateTime(job.completedAt) : "",
-                },
-              )}
-            />
-          </div>
+        title={t("admin.section.backups.restoreJobSucceededTitle", {
+          username,
+        })}
+        action={
           <Button size="sm" variant="ghost" onClick={onDismiss}>
             {t("common.dismiss")}
           </Button>
-        </div>
-      </div>
+        }
+      >
+        <WrittenOutcomeLine
+          outcome={count > 0 ? "success" : "empty"}
+          testId="restore-job-outcome"
+          message={t("admin.section.backups.restoreJobSucceededDescription", {
+            count: fmt.integer(count),
+            when: job.completedAt ? fmt.dateTime(job.completedAt) : "",
+          })}
+        />
+      </Notice>
     );
   }
 
   const code = job.failure?.code ?? "unexpected";
   const changedNothing = code !== "failed_after_commit";
   return (
-    <div
+    <Notice
+      icon={AlertTriangle}
+      tone="destructive"
       role="alert"
       data-slot="restore-job-status"
       data-status={job.status}
       data-failure-code={code}
-      className="border-destructive/40 bg-destructive/10 rounded-md border-l-4 p-3 text-sm"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2">
-          <AlertTriangle
-            className="mt-0.5 size-4 shrink-0"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="font-medium">
-              {t("admin.section.backups.restoreJobFailedTitle", { username })}
-            </p>
-            <p className="text-xs">
-              {failureText(code, t, job.failure?.keyIds, job.failure?.cause)}
-            </p>
-            {changedNothing ? (
-              <p className="text-muted-foreground mt-1 text-xs">
-                {t("admin.section.backups.restoreJobFailedKept")}
-              </p>
-            ) : null}
-          </div>
-        </div>
+      title={t("admin.section.backups.restoreJobFailedTitle", { username })}
+      action={
         <Button size="sm" variant="ghost" onClick={onDismiss}>
           {t("common.dismiss")}
         </Button>
-      </div>
-    </div>
+      }
+    >
+      <p>{failureText(code, t, job.failure?.keyIds, job.failure?.cause)}</p>
+      {changedNothing ? (
+        <p className="text-muted-foreground text-xs">
+          {t("admin.section.backups.restoreJobFailedKept")}
+        </p>
+      ) : null}
+    </Notice>
   );
 }

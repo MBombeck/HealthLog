@@ -36,7 +36,7 @@ import { DIMENSIONLESS_UNIT } from "@/lib/labs/dimensionless";
 import { LAB_TEXT_LIMITS } from "@/lib/labs/reading-keys";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 
-import { fhirLabExternalId } from "./external-id";
+import { fhirBase, fhirLabExternalId } from "./external-id";
 import type {
   FhirLabFailureReason,
   FhirLabRecordInput,
@@ -120,7 +120,7 @@ export function normaliseObservationRef(raw: unknown): string | null {
  * (`sourceURL`), else the name the Health app gives it, else none.
  */
 function issuerOf(input: FhirLabRecordInput): string {
-  const url = input.sourceURL?.trim().toLowerCase().replace(/\/+$/u, "");
+  const url = fhirBase(input.sourceURL);
   if (url) return url;
   return input.sourceName?.trim().toLowerCase() ?? "";
 }

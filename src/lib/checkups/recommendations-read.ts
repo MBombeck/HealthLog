@@ -127,7 +127,7 @@ export async function readCheckupRecommendations(
     choice: prefs?.recommendationCountry ?? null,
     hidden: prefs?.hiddenRecommendations ?? [],
     reminders,
-    nameOf: (id) => recommendationName({ id }, t),
+    nameOf: (rule) => recommendationName(rule, t),
     doses,
     screening: {
       ageYears: ageInYears(

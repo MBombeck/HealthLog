@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { FlaskConical, Plus } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 
 import { LabDocumentsFoot } from "@/components/labs/lab-documents-foot";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageAddButton } from "@/components/ui/page-customize";
 import { InsightStatusCard } from "@/components/insights/insight-status-card";
 import { MetricStatStrip } from "@/components/insights/metric-stat-strip";
 import { useInsightBiomarkerAssessment } from "@/hooks/use-insight-status";
@@ -311,7 +312,6 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         />
         <QueryErrorCard
           error={markerError ? markerFailure : listFailure}
-          title={t("labs.loadError")}
           onRetry={() => {
             if (markerError) void refetchMarker();
             if (listError) void refetchList();
@@ -354,18 +354,9 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
             {/* v1.36.x — entering a result is an admitted delegated write;
               renaming or removing the marker is not. */}
             {canAddLab && (
-              <Button
-                onClick={() => setAddOpen(true)}
-                // v1.18.10 — on the narrowest phones the h1 + Edit + Delete +
-                // text "Add" button crowd the row and truncate the title hard.
-                // Drop the Add button to icon-only under `sm` (label kept for
-                // screen readers via `aria-label`); the full text returns at `sm+`.
-                className="min-h-11 min-w-11 shrink-0 sm:min-h-9 sm:min-w-0"
-                aria-label={t("labs.addResult")}
-              >
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">{t("labs.addResult")}</span>
-              </Button>
+              <PageAddButton onPhone="icon" onClick={() => setAddOpen(true)}>
+                {t("labs.addResult")}
+              </PageAddButton>
             )}
           </>
         }

@@ -77,7 +77,7 @@ export function ResponseTimeoutCard({
     },
     onSuccess: () => {
       setOk(true);
-      setMsg(t("settings.ai.saved"));
+      setMsg(t("common.saved"));
       void invalidateKeys(queryClient, aiInputDependentKeys);
     },
     onError: (e) => {

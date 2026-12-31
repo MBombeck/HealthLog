@@ -1,20 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Loader2, SlidersHorizontal } from "lucide-react";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { SettingsCardHeader } from "@/components/settings/_card-header";
+import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field-group";
+import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { SettingLinkRow } from "@/components/ui/setting-link-row";
 import { Separator } from "@/components/ui/separator";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { useTranslations } from "@/lib/i18n/context";
@@ -97,14 +93,18 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("cycle.settings.title")}</CardTitle>
-        <CardDescription>{t("cycle.goal.description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <SettingsCard>
+      <SettingsCardHeader
+        icon={SlidersHorizontal}
+        title={t("cycle.settings.title")}
+      />
+      <div className="space-y-6">
         {/* Inclusive goal selector — drives the rest of the copy. */}
-        <FieldGroup htmlFor="cycle-goal" label={t("cycle.goal.label")}>
+        <FieldGroup
+          htmlFor="cycle-goal"
+          label={t("cycle.goal.label")}
+          hint={t("cycle.goal.description")}
+        >
           <NativeSelect
             id="cycle-goal"
             value={goal}
@@ -140,9 +140,9 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
         <Separator />
 
         <div className="space-y-3">
-          <p className="text-sm font-medium">
+          <h3 className="text-sm font-medium">
             {t("cycle.settings.priorsDescription")}
-          </p>
+          </h3>
           <div className="grid gap-4 sm:grid-cols-3">
             <PriorField
               id="cycle-typical-length"
@@ -231,34 +231,27 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
 
         <Separator />
 
-        {/* Reminders — the per-channel toggles live on the notifications page;
-            point users there rather than duplicating the toggle state here. */}
-        <LinkRow
-          title={t("cycle.settings.reminders")}
-          linkLabel={t("cycle.settings.remindersLink")}
+        {/* The per-channel toggles live on the notifications page. The
+            fertile-window reminder is one of them; only the conception goal
+            names it, so fertile language never shows for the others. */}
+        <SettingLinkRow
+          href={NOTIFICATIONS_PER_CHANNEL_HREF}
+          label={t("cycle.settings.reminders")}
+          meta={
+            goal === "TRYING_TO_CONCEIVE"
+              ? t("cycle.settings.fertileReminderDescription")
+              : undefined
+          }
         />
-
-        {/* Fertile-window reminder — surfaced ONLY under the conception goal.
-            The toggle itself is the default-OFF per-channel CYCLE_FERTILE_SOON
-            switch on the notifications page; here we just point a TTC user to
-            it, so the affordance never appears (and fertile language never
-            shows) for the other goals (the inclusive-framing rule). */}
-        {goal === "TRYING_TO_CONCEIVE" ? (
-          <LinkRow
-            title={t("cycle.settings.fertileReminder")}
-            description={t("cycle.settings.fertileReminderDescription")}
-            linkLabel={t("cycle.settings.remindersLink")}
-          />
-        ) : null}
 
         {update.isSuccess ? (
           <p className="text-muted-foreground text-right text-sm" role="status">
-            {t("cycle.settings.saved")}
+            {t("common.saved")}
           </p>
         ) : null}
         {update.isError ? (
           <p className="text-destructive text-right text-sm" role="alert">
-            {t("cycle.settings.saveError")}
+            {t("common.saveFailed")}
           </p>
         ) : null}
         <SettingsCardActions>
@@ -269,42 +262,8 @@ export function CycleSettings({ profile }: { profile: CycleProfileDTO }) {
             {t("cycle.settings.save")}
           </Button>
         </SettingsCardActions>
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
- * A "label (+ description) → go to notifications" row: the action stays beside
- * the text while there is room for both, else it wraps under it (UI standards
- * §11).
- */
-function LinkRow({
-  title,
-  description,
-  linkLabel,
-}: {
-  title: string;
-  description?: string;
-  linkLabel: string;
-}) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="beside-action space-y-0.5">
-        <p className="text-sm font-medium">{title}</p>
-        {description ? (
-          <p className="text-muted-foreground text-xs">{description}</p>
-        ) : null}
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        asChild
-        className="min-h-11 shrink-0 sm:min-h-9"
-      >
-        <Link href={NOTIFICATIONS_PER_CHANNEL_HREF}>{linkLabel}</Link>
-      </Button>
-    </div>
+    </SettingsCard>
   );
 }
 
@@ -325,7 +284,7 @@ function PriorField({
 }) {
   return (
     <FieldGroup htmlFor={id} label={label}>
-      <input
+      <Input
         id={id}
         type="number"
         inputMode="numeric"
@@ -333,7 +292,6 @@ function PriorField({
         max={max}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="border-input bg-background focus-visible:border-input-focus w-full rounded-md border px-3 py-2 text-base focus-visible:outline-none md:pointer-fine:text-sm"
       />
     </FieldGroup>
   );

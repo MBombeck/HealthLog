@@ -5,7 +5,7 @@
  * Schemas come from `src/lib/validations/*` where shared with the
  * runtime request parsing, so the wire contract stays single-source.
  */
-import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name-limit";
 import { aiUsageState } from "./ai-usage";
 import { z } from "zod/v4";
 import type { ZodOpenApiObject } from "zod-openapi";
@@ -24,6 +24,7 @@ import { savedReportProfileSchema } from "@/lib/report-selection/profile-shape";
 import { injectionSiteEnum } from "@/lib/validations/medication";
 import { deviceDeliverySchema } from "@/lib/validations/notification-prefs";
 import { locales } from "@/lib/i18n/config";
+import { DATE_FORMAT_PREFERENCES } from "@/lib/format-locale";
 import {
   thresholdsUpdateSchema,
   ALL_METRICS,
@@ -50,6 +51,7 @@ import {
   healthProfileFactKindSchema,
 } from "@/lib/validations/health-profile-facts";
 import {
+  publishedDateFormatFields,
   baseUpdatedAtField,
   coachPrefsSchema,
   conflictResponse409,
@@ -573,10 +575,10 @@ export const profileUpdateRequest = z
         "Hour-cycle display preference. AUTO follows the locale convention, H12 forces AM/PM, H24 forces 24-hour.",
       ),
     dateFormat: z
-      .enum(["AUTO", "DMY", "MDY", "YMD"])
+      .enum(DATE_FORMAT_PREFERENCES)
       .optional()
       .describe(
-        "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
+        "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), DMY_SLASH pins the same order with slashes (dd/MM/yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
       ),
     weekStart: z
       .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
@@ -648,11 +650,7 @@ const profileResponse = z
       .describe(
         "Hour-cycle display preference. AUTO follows the locale convention, H12 forces AM/PM, H24 forces 24-hour.",
       ),
-    dateFormat: z
-      .enum(["AUTO", "DMY", "MDY", "YMD"])
-      .describe(
-        "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
-      ),
+    ...publishedDateFormatFields,
     weekStart: z
       .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
       .describe(
@@ -721,11 +719,7 @@ const profileUpdateResponse = z
       .describe(
         "Hour-cycle display preference. AUTO follows the locale convention, H12 forces AM/PM, H24 forces 24-hour.",
       ),
-    dateFormat: z
-      .enum(["AUTO", "DMY", "MDY", "YMD"])
-      .describe(
-        "Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.",
-      ),
+    ...publishedDateFormatFields,
     weekStart: z
       .enum(["AUTO", "MONDAY", "SATURDAY", "SUNDAY"])
       .describe(

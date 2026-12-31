@@ -186,6 +186,7 @@ test.describe("account sharing", () => {
 
   test("the owner invites, and the invitation confers nothing yet", async () => {
     await ownerPage.goto("/settings/access");
+    await ownerPage.locator('[data-slot="grant-invite-open"]').click();
 
     // The submit button is disabled until the controlled input holds a value,
     // so a `fill()` that lands before React has attached its listeners leaves
@@ -438,16 +439,18 @@ test.describe("account sharing", () => {
 
     // The owner ends it from their own session, in their own context.
     await ownerPage.goto("/settings/access");
-    await ownerPage.locator('[data-slot="grant-revoke"]').first().click();
+    const live = ownerPage.locator(
+      '[data-slot="grants-given-list"] [data-slot="grant-row"]',
+    );
+    await expect(live).toHaveCount(1);
+    await live.getByTestId("grant-menu").click();
+    await ownerPage.getByTestId("grant-revoke").click();
     await ownerPage
       .getByRole("button", { name: "End access", exact: true })
       .last()
       .click();
-    await expect(
-      ownerPage
-        .locator('[data-slot="grants-given-list"] [data-slot="grant-row"]')
-        .first(),
-    ).toHaveAttribute("data-grant-state", "REVOKED");
+    // Ended access leaves the card; the history keeps it (next test but one).
+    await expect(live).toHaveCount(0);
 
     // The delegate's next navigation lands back in their own account rather
     // than on a wall of refusals: the revoke cleared their acting session in
@@ -468,8 +471,9 @@ test.describe("account sharing", () => {
   test("the ended grant stays on the record as history", async () => {
     await ownerPage.goto("/settings/access");
     const row = ownerPage
-      .locator('[data-slot="grants-given-list"] [data-slot="grant-row"]')
+      .locator('[data-slot="grants-ended-given"] [data-slot="grant-row"]')
       .first();
+    await ownerPage.locator('[data-slot="access-history-open"]').click();
     // Revocation never deletes. "Who had access, from when to when, and who
     // ended it" is the question the panel exists to answer.
     await expect(row).toHaveAttribute("data-grant-state", "REVOKED");

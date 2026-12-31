@@ -37,6 +37,7 @@ import {
   buildMetricSignal,
   type MetricSignal,
 } from "@/lib/insights/metric-signal";
+import { standsForNow } from "@/lib/scores/shown";
 import type { GradedSeries } from "@/lib/insights/graded-series";
 import type { ReadinessValue } from "./readiness";
 import type { SleepScoreValue } from "./sleep-score";
@@ -294,12 +295,9 @@ export function resolveDeterministicAssessment(
 ): DerivedAssessment | null {
   if (!isAssessableDerivedScore(metric)) return null;
   if (derived.status !== "ok") return null;
-  // A readiness that does not rest on today is not a statement about today:
-  // no sentence for it (1.50, `ReadinessValue.fresh`).
-  if (
-    metric === "READINESS" &&
-    (derived.value as { fresh?: unknown } | null)?.fresh === false
-  ) {
+  // A score that does not stand for now is not a statement about today: no
+  // sentence for it (`fresh` on every assessable score's value).
+  if (!standsForNow((derived.value ?? {}) as { fresh?: unknown })) {
     return null;
   }
 

@@ -22,7 +22,10 @@ import {
   SUB_PAGE_MANAGER_GROUP_SLUGS,
   type ManagerGroup,
 } from "@/lib/insights/sub-page-metric";
-import { SUB_PAGE_TABS } from "@/lib/insights/sub-page-tabs";
+import {
+  MANAGER_GROUP_LABEL_KEYS,
+  SUB_PAGE_TABS,
+} from "@/lib/insights/sub-page-tabs";
 import { apiPut } from "@/lib/api/api-fetch";
 import {
   readUpdatedAtToken,
@@ -55,19 +58,6 @@ import { SettingsCardHeader } from "@/components/settings/_card-header";
  * group boundary; the actions are `ArrangeActions` (Cancel and Save once
  * there is a draft).
  */
-
-const MANAGER_GROUP_HEADER_KEYS: Record<ManagerGroup, string> = {
-  vitals: "insights.tabStrip.vitalsParent.label",
-  body: "insights.tabStrip.bodyParent.label",
-  activity: "insights.tabStrip.activityParent.label",
-  sleep: "insights.editMode.groupSleep",
-  heart: "insights.tabStrip.heartParent.label",
-  hearing: "insights.tabStrip.hearingParent.label",
-  environment: "insights.tabStrip.environmentParent.label",
-  metabolic: "insights.tabStrip.metabolicParent.label",
-  mood: "insights.editMode.groupMood",
-  events: "insights.editMode.groupEvents",
-};
 
 /**
  * Stable fingerprint used to detect when the server copy changed. Carries
@@ -149,7 +139,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.insightsLayout(),
       });
-      toast.success(t("insights.pillOrder.saveSuccess"));
+      toast.success(t("common.saved"));
     },
     onError: (err) => {
       // v1.32.21 — explicit-Save disposition: on a 409 refetch so the
@@ -252,7 +242,7 @@ export function InsightsPillOrderSection({ id }: { id?: string }) {
               data-group={group}
             >
               <p className="text-muted-foreground px-1 py-1 text-xs font-semibold">
-                {t(MANAGER_GROUP_HEADER_KEYS[group])}
+                {t(MANAGER_GROUP_LABEL_KEYS[group])}
               </p>
               <ArrangeList
                 disabled={busy}

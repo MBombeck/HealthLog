@@ -10,34 +10,28 @@
  * `useModuleListPrefs("labs")`.
  *
  * `LabsModuleSettings` — Settings > Modules > Labs: the on-device text
- * recognition opt-in and the biomarker catalog (`BiomarkerManager`). Reached
- * from the wrench on the labs page.
+ * recognition opt-in and the biomarker catalog (`BiomarkerManager`). The two
+ * pages link to each other.
  */
 import { useQuery } from "@tanstack/react-query";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
-import {
-  ArrowDownUp,
-  FlaskConical,
-  FolderTree,
-  Layers,
-  LayoutGrid,
-  ListOrdered,
-  ScanText,
-} from "lucide-react";
+import { FlaskConical, ScanText } from "lucide-react";
 
+import {
+  ArrangementChoicesCard,
+  ArrangementOrderCard,
+  GroupingRows,
+  ModuleViewRow,
+} from "@/components/settings/arrangement-cards";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
-import { FieldGroup } from "@/components/ui/field-group";
-import { NativeSelect } from "@/components/ui/native-select";
+import { ChoiceRow } from "@/components/ui/choice-row";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { apiGet } from "@/lib/api/api-fetch";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
-import { ModuleViewToggle } from "@/components/module-list/module-view-toggle";
 import {
   ModuleOrderEditor,
   type ReorderItem,
@@ -45,8 +39,6 @@ import {
 import {
   applyOrder,
   useModuleListPrefs,
-  type ModuleGroupBy,
-  type ModuleGroupsOpen,
   type ModuleSortDir,
 } from "@/lib/module-list-prefs";
 import { mergeCategoryOrder } from "@/lib/settings/module-list-layout";
@@ -87,50 +79,35 @@ export function LabsSettings() {
 
   const manual = prefs.sortDir === "manual";
 
-  // v1.18.9 (#44) — the Labs settings sub-page now follows the canonical
-  // Settings dialect: every block is a `<SettingsCard>` with a
-  // `<SettingsCardHeader>` (neutral icon + title + short description), the
-  // same shape as Stimmung / AI / Mitteilungen, instead of bare `<section>` +
-  // `text-sm` headings.
   return (
-    <div className="space-y-6">
-      {/* View — card vs compact list. */}
-      <SettingsCard id="labs-view" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={LayoutGrid}
-          title={t("moduleList.viewHeading")}
-          status={<ModuleViewToggle view={prefs.view} onChange={setView} />}
+    <div className="space-y-4">
+      <ArrangementChoicesCard id="labs-view" className="scroll-mt-28">
+        <ModuleViewRow
+          id="labs-view-choice"
+          view={prefs.view}
+          onChange={setView}
         />
-      </SettingsCard>
-
-      {/* Sort order — recency, alphabetical, or manual. */}
-      <SettingsCard id="labs-sort-card" className="scroll-mt-28">
-        <SettingsCardHeader
-          icon={ArrowDownUp}
-          title={t("labs.sort.heading")}
-          description={manual ? t("labs.sort.hint") : undefined}
+        <ChoiceRow<ModuleSortDir>
+          id="labs-sort"
+          label={t("labs.sort.heading")}
+          value={prefs.sortDir}
+          onChange={setSortDir}
+          options={[
+            { value: "recentDesc", label: t("labs.sort.recentDesc") },
+            { value: "recentAsc", label: t("labs.sort.recentAsc") },
+            { value: "alphaAsc", label: t("labs.sort.alphaAsc") },
+            { value: "alphaDesc", label: t("labs.sort.alphaDesc") },
+            { value: "manual", label: t("labs.sort.manual") },
+          ]}
         />
-        <FieldGroup htmlFor="labs-sort" label={t("labs.sort.label")}>
-          <NativeSelect
-            id="labs-sort"
-            value={prefs.sortDir}
-            onChange={(e) => setSortDir(e.target.value as ModuleSortDir)}
-          >
-            <option value="recentDesc">{t("labs.sort.recentDesc")}</option>
-            <option value="recentAsc">{t("labs.sort.recentAsc")}</option>
-            <option value="alphaAsc">{t("labs.sort.alphaAsc")}</option>
-            <option value="alphaDesc">{t("labs.sort.alphaDesc")}</option>
-            <option value="manual">{t("labs.sort.manual")}</option>
-          </NativeSelect>
-        </FieldGroup>
-      </SettingsCard>
-
-      <LabsGroupingCard
-        groupBy={prefs.groupBy}
-        groupsOpen={prefs.groupsOpen}
-        onGroupBy={setGroupBy}
-        onGroupsOpen={setGroupsOpen}
-      />
+        <GroupingRows
+          list="labs"
+          groupBy={prefs.groupBy}
+          groupsOpen={prefs.groupsOpen}
+          onGroupBy={setGroupBy}
+          onGroupsOpen={setGroupsOpen}
+        />
+      </ArrangementChoicesCard>
 
       {prefs.groupBy === "category" ? (
         <LabsCategoryOrderCard
@@ -141,82 +118,11 @@ export function LabsSettings() {
       ) : null}
 
       {manual ? (
-        <SettingsCard id="labs-order" className="scroll-mt-28">
-          <SettingsCardHeader
-            icon={ListOrdered}
-            title={t("moduleList.reorder.heading")}
-            description={
-              prefs.groupBy === "category"
-                ? t("labs.groups.orderWithinGroups")
-                : undefined
-            }
-          />
-          {isLoading ? (
-            <div className="space-y-2">
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : (
-            <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
-          )}
-        </SettingsCard>
+        <ArrangementOrderCard id="labs-order" loading={isLoading}>
+          <ModuleOrderEditor items={reorderItems} onSave={setOrder} />
+        </ArrangementOrderCard>
       ) : null}
     </div>
-  );
-}
-
-/**
- * Categories on or off, and which of them start open. The second choice only
- * shows while categories are on; it means nothing for a flat list.
- */
-function LabsGroupingCard({
-  groupBy,
-  groupsOpen,
-  onGroupBy,
-  onGroupsOpen,
-}: {
-  groupBy: ModuleGroupBy;
-  groupsOpen: ModuleGroupsOpen;
-  onGroupBy: (value: ModuleGroupBy) => void;
-  onGroupsOpen: (value: ModuleGroupsOpen) => void;
-}) {
-  const { t } = useTranslations();
-  return (
-    <SettingsCard id="labs-groups" className="scroll-mt-28">
-      <SettingsCardHeader icon={FolderTree} title={t("labs.groups.heading")} />
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t("labs.groups.label")}</p>
-        <Segmented
-          mode="toggle"
-          value={groupBy}
-          onChange={onGroupBy}
-          label={t("labs.groups.label")}
-          optionSlot={(value) => `labs-group-by-${value}`}
-          options={[
-            { value: "none", label: t("labs.groups.none") },
-            { value: "category", label: t("labs.groups.category") },
-          ]}
-        />
-      </div>
-      {groupBy === "category" ? (
-        <div className="space-y-2" data-slot="labs-groups-open">
-          <p className="text-sm font-medium">{t("labs.groups.openLabel")}</p>
-          <Segmented
-            mode="toggle"
-            value={groupsOpen}
-            onChange={onGroupsOpen}
-            label={t("labs.groups.openLabel")}
-            optionSlot={(value) => `labs-groups-open-${value}`}
-            options={[
-              { value: "expanded", label: t("labs.groups.openExpanded") },
-              { value: "flagged", label: t("labs.groups.openFlagged") },
-              { value: "collapsed", label: t("labs.groups.openCollapsed") },
-            ]}
-          />
-        </div>
-      ) : null}
-    </SettingsCard>
   );
 }
 
@@ -231,7 +137,7 @@ function LabsCategoryOrderCard({
 }: {
   onSave: (categoryOrder: string[]) => Promise<boolean>;
 }) {
-  const { t, locale } = useTranslations();
+  const { locale } = useTranslations();
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: queryKeys.labResultsOverview(locale),
     queryFn: () => apiGet<LabOverviewResponse>("/api/labs/overview"),
@@ -242,31 +148,15 @@ function LabsCategoryOrderCard({
   }));
 
   return (
-    <SettingsCard id="labs-category-order" className="scroll-mt-28">
-      <SettingsCardHeader
-        icon={Layers}
-        title={t("labs.groups.orderHeading")}
-        description={t("labs.groups.orderDefault", {
-          other: t("labs.groups.other"),
-        })}
-      />
-      {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : isError ? (
-        <QueryErrorRow
-          error={error}
-          inset
-          slot="labs-category-order-error"
-          onRetry={() => void refetch()}
-        />
-      ) : (
-        <ModuleOrderEditor items={items} onSave={onSave} />
-      )}
-    </SettingsCard>
+    <ArrangementOrderCard
+      id="labs-category-order"
+      categoriesOf="labs"
+      loading={isLoading}
+      error={isError ? error : undefined}
+      onRetry={() => void refetch()}
+    >
+      <ModuleOrderEditor items={items} onSave={onSave} />
+    </ArrangementOrderCard>
   );
 }
 
@@ -279,7 +169,7 @@ export function LabsModuleSettings() {
   const updateLocalOcr = useUpdateLabsLocalOcr();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* v1.18.10 — local (in-browser) OCR opt-in for lab scans. */}
       <SettingsCard id="labs-local-ocr" className="scroll-mt-28">
         <SettingsCardHeader
@@ -294,7 +184,7 @@ export function LabsModuleSettings() {
                 onCheckedChange={(checked) =>
                   updateLocalOcr.mutate(checked, {
                     onSuccess: () =>
-                      toastWrittenOutcome("success", t("settings.saved")),
+                      toastWrittenOutcome("success", t("common.saved")),
                     onError: (failure) =>
                       showErrorToast(t("settings.savingError"), {
                         cause: failure,
@@ -320,7 +210,6 @@ export function LabsModuleSettings() {
         <SettingsCardHeader
           icon={FlaskConical}
           title={t("labs.biomarker.manageTitle")}
-          description={t("labs.biomarker.managerDescription")}
         />
         <BiomarkerManager />
       </SettingsCard>

@@ -76,12 +76,12 @@ export function usePushRelayAnswer(onAnswered?: () => void) {
             reason ??
               (next.operatorDecision === "on"
                 ? "admin.pushRelay.enabled"
-                : "admin.pushRelay.saveFailed"),
+                : "common.saveFailed"),
           ),
         );
       },
       onError: (failure) =>
-        showErrorToast(t("admin.pushRelay.saveFailed"), { cause: failure }),
+        showErrorToast(t("common.saveFailed"), { cause: failure }),
     });
   }
 
@@ -153,7 +153,7 @@ export function PushRelayQuestion() {
       body={t("admin.pushRelay.question.body")}
       learnMore={{
         href: SERVER_SETUP_DOCS.pushRelay,
-        label: t("admin.pushRelay.docs"),
+        label: t("common.learnMore"),
       }}
       note={relayAnswer.refusalNote}
       pending={relayAnswer.pending}

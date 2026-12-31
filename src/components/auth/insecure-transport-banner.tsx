@@ -20,6 +20,7 @@ import {
   type ClientTransport,
   type TransportVerdict,
 } from "@/lib/auth/client-transport";
+import { Notice } from "@/components/ui/notice";
 
 const noopSubscribe = () => () => {};
 
@@ -63,23 +64,18 @@ export function InsecureTransportBanner({
     );
   }
   return (
-    <div
+    <Notice
+      icon={TriangleAlert}
+      tone="warning"
       role="alert"
       data-testid="insecure-transport-banner"
-      className="border-warning/40 bg-warning/10 space-y-2 rounded-lg border p-3 text-sm"
+      title={t("auth.insecureTransport.title")}
     >
-      <p className="flex items-start gap-2 font-semibold">
-        <TriangleAlert
-          className="text-warning mt-0.5 h-4 w-4 shrink-0"
-          aria-hidden="true"
-        />
-        {t("auth.insecureTransport.title")}
-      </p>
       <p>{t("auth.insecureTransport.body")}</p>
       <ul className="list-disc space-y-1 ps-5">
         <li>{t("auth.insecureTransport.fixLan")}</li>
         <li>{t("auth.insecureTransport.fixHttps")}</li>
       </ul>
-    </div>
+    </Notice>
   );
 }

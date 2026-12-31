@@ -75,6 +75,11 @@ export async function readingInMarkerUnit(
     unit: string | undefined;
     sourceReferenceLow: number | null;
     sourceReferenceHigh: number | null;
+    /**
+     * False for an add-only delegate: a marker without a unit is not given
+     * one, which would also replace the range stored on it.
+     */
+    mayAdoptUnit?: boolean;
   },
 ): Promise<ReadingInMarkerUnit> {
   const { marker, value, unit, sourceReferenceLow, sourceReferenceHigh } =
@@ -82,10 +87,13 @@ export async function readingInMarkerUnit(
   const adoption =
     unit === undefined
       ? "kept"
-      : await adoptFirstNumericUnit(client, marker, unit, {
-          low: sourceReferenceLow,
-          high: sourceReferenceHigh,
-        });
+      : await adoptFirstNumericUnit(
+          client,
+          marker,
+          unit,
+          { low: sourceReferenceLow, high: sourceReferenceHigh },
+          input.mayAdoptUnit ?? true,
+        );
   if (adoption === "unset") return { ok: false, reason: "marker_unit_unset" };
   if (adoption === "adopted") {
     return {
@@ -186,9 +194,11 @@ async function adoptFirstNumericUnit(
   marker: ReadingMarker,
   unit: string,
   printed: { low: number | null; high: number | null },
+  mayAdopt: boolean,
 ): Promise<"adopted" | "kept" | "unset"> {
   const stated = unit.trim();
   if (marker.unit.trim() !== "" || stated === "") return "kept";
+  if (!mayAdopt) return "unset";
   const numeric = await client.labResult.count({
     where: { biomarkerId: marker.id, value: { not: null }, deletedAt: null },
   });

@@ -16,7 +16,7 @@ import { Gauge } from "lucide-react";
 import { SheetSection, SheetSectionCount } from "@/components/ui/sheet-section";
 import { SliderField } from "@/components/ui/slider";
 import { MOOD_DIMENSIONS, type MoodDimensionKey } from "@/lib/mood/dimensions";
-import { getA1ForMood } from "@/lib/validations/mood";
+import { getA1ForMood } from "@/lib/mood/levels";
 import { useTranslations } from "@/lib/i18n/context";
 
 /** The five values as the form holds them. `null` means unanswered. */
@@ -148,9 +148,6 @@ export function MoodLevelASection({
       }
     >
       <div className="space-y-4" data-slot="mood-level-a">
-        <p className="text-muted-foreground text-xs">
-          {t("mood.sectionLevelAHelp")}
-        </p>
         {MOOD_DIMENSIONS.filter((dimension) =>
           sliders.includes(dimension.key),
         ).map((dimension) => {

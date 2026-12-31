@@ -112,7 +112,7 @@ export function useRecentlyDeleted({ enabled }: { enabled: boolean }) {
     onSuccess: () =>
       toastWrittenOutcome("success", t("documents.trash.purged")),
     onError: (error) =>
-      showErrorToast(t("documents.trash.purgeFailed"), { cause: error }),
+      showErrorToast(t("common.deleteFailed"), { cause: error }),
     onSettled: refresh,
   });
 

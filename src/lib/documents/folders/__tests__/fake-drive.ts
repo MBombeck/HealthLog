@@ -81,6 +81,8 @@ export function createFakeDrive(publicKeyPem: string) {
     validTokens: new Set<string>(),
     /** Answers handed out, in order, before the real one (Drive API only). */
     failNext: [] as QueuedAnswer[],
+    /** Files Drive lists and does not hand out, by id. */
+    refusedDownloads: new Map<string, { status: number; reason: string }>(),
     /** The token endpoint refuses every assertion (a deleted key). */
     refuseAssertions: false,
     requests: [] as Array<{ method: string; url: string }>,
@@ -193,6 +195,14 @@ export function createFakeDrive(publicKeyPem: string) {
     if (one) {
       const id = one[1];
       if (target.searchParams.get("alt") === "media") {
+        const refused = state.refusedDownloads.get(id);
+        if (refused) {
+          const { status, reason } = refused;
+          return json(
+            { error: { code: status, errors: [{ reason }] } },
+            status,
+          );
+        }
         const file = state.files.find((f) => f.id === id);
         if (!file || !state.shared) return json({ error: { code: 404 } }, 404);
         return new Response(new Uint8Array(file.bytes), {

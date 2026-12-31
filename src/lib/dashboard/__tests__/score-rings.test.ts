@@ -330,6 +330,24 @@ describe("buildScoreRingsBlock() — 1.50 freshness and the proxy rule", () => {
     ]);
   });
 
+  it("a device's recovery of an earlier day keeps its score and day but has no band", async () => {
+    setRecoverySource("WHOOP");
+    computeDerivedMetric.mockResolvedValue({
+      status: "ok",
+      value: { score: 30, band: "red", fresh: false, asOfDay: "2026-06-28" },
+    });
+    expect(await build(["RECOVERY_SCORE"])).toEqual([
+      {
+        id: "RECOVERY_SCORE",
+        score: 30,
+        band: null,
+        fresh: false,
+        asOfDay: "2026-06-28",
+        source: "WHOOP",
+      },
+    ]);
+  });
+
   it("drops the proxy recovery ring beside a READINESS ring", async () => {
     setRecoverySource("COMPUTED");
     engine({ score: 70, band: "green", fresh: true, asOfDay: "2026-07-01" });

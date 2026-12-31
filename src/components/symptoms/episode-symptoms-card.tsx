@@ -62,7 +62,6 @@ export function EpisodeSymptomsCard({ episode }: { episode: { id: string } }) {
     return (
       <QueryErrorCard
         error={definitions.error ?? filed.error}
-        title={t("symptoms.section.loadError")}
         onRetry={() => {
           void definitions.refetch();
           void filed.refetch();

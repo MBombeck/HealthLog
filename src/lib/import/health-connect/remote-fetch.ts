@@ -209,6 +209,7 @@ interface SourceRow {
   lastFileSha256: string | null;
   lastImportJobId: string | null;
   consecutiveFailures: number;
+  nextAttemptAt: Date;
 }
 
 /**
@@ -433,8 +434,15 @@ export async function fetchRemoteSource(
     }
   }
   const failures = SUCCESS.has(outcome) ? 0 : source.consecutiveFailures + 1;
-  await prisma.healthConnectRemoteSource.update({
-    where: { id: source.id },
+  // Changed, paused, removed or asked for again while this attempt ran: its
+  // outcome is about the old state. Stamped, it would put the new address off
+  // for hours and report the old one's failure on the connection.
+  const { count: stamped } = await prisma.healthConnectRemoteSource.updateMany({
+    where: {
+      id: source.id,
+      enabled: true,
+      nextAttemptAt: source.nextAttemptAt,
+    },
     data: {
       lastAttemptAt: now,
       lastOutcome: outcome,
@@ -446,7 +454,7 @@ export async function fetchRemoteSource(
       ...(jobId ? { lastImportJobId: jobId } : {}),
     },
   });
-  await recordOnLedger(source.userId, outcome);
+  if (stamped > 0) await recordOnLedger(source.userId, outcome);
   annotate({
     action: { name: "import.health-connect.remote.fetch" },
     meta: { outcome, failures },
@@ -464,6 +472,7 @@ const SOURCE_SELECT = {
   lastFileSha256: true,
   lastImportJobId: true,
   consecutiveFailures: true,
+  nextAttemptAt: true,
 } as const;
 
 /** Folders read at the same time in one pass. */

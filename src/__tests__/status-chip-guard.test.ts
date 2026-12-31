@@ -8,10 +8,10 @@
  * nothing at all. Each surface painted its own `Badge` with its own wash and
  * its own word. This guard keeps a new one from appearing beside the chip.
  *
- * The guard started in Settings; outside it, admin said "Configured" in a
- * green wash of its own, and the same idiom stood in the catalogue, the
- * token overview and the provider health card. `RATCHET` holds the files
- * that still paint one, with their count; it may only shrink.
+ * The guard started in Settings; outside it, the admin cards painted ten
+ * more, each with its own wash. They go through the chip now, with `label`
+ * where the shared word is not the true one. `RATCHET` holds the files that
+ * still paint one, with their count; it may only shrink.
  *
  * Matched, under `src/components/` and `src/app/`:
  *   - a `<Badge …>…</Badge>` whose text is a translation key ending in a
@@ -37,12 +37,6 @@ const ALLOWED: Record<string, string> = {};
  * fails until its number here is lowered (or its line deleted).
  */
 const RATCHET: Record<string, number> = {
-  // A run or a health state that StatusChip should say.
-  "components/admin/central-codex-section.tsx": 1, // connected / expired / disconnected
-  "components/admin/provider-health-section.tsx": 3, // healthy / paused / failing with counts
-  "components/admin/recovery-kit-card.tsx": 1, // not configured / new
-  "components/admin/glitchtip-section.tsx": 1, // "unproven" warning wash
-  "components/admin/encryption-section.tsx": 1, // "safe to drop" success wash
   // A record's course, not works or fails: TagChip or ScorePill, not here.
   "components/illness/illness-episode-detail.tsx": 1,
   "components/illness/illness-view.tsx": 2,

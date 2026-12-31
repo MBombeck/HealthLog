@@ -31,8 +31,8 @@
  * Limits: at most {@link FOLDER_IMPORTS_PER_PASS} documents a read, and
  * {@link FOLDER_IMPORTS_PER_HOUR} an hour per account across both kinds; a
  * read that stops at either is `more_pending` and due again in an hour. A
- * read that found everything is due again in six hours. A failure backs off
- * from thirty minutes, doubling up to a day. Outcomes are closed codes;
+ * read of the whole folder is due again in six hours, also when a file in it
+ * could not be stored (`some_failed`). A failure backs off from thirty minutes, doubling up to a day. Outcomes are closed codes;
  * nothing from a file or an answer's body is logged or stored.
  */
 import { rm } from "node:fs/promises";
@@ -87,6 +87,13 @@ export const FOLDER_IMPORTS_PER_PASS = 25;
 /** Documents an account's folders store in an hour at most. */
 export const FOLDER_IMPORTS_PER_HOUR = 100;
 
+/**
+ * A file changed this recently may still be on its way into the folder (a
+ * scanner, a network copy), and half of it would be stored as a document of
+ * its own. It waits for the next read.
+ */
+export const SERVER_FILE_SETTLE_MS = 30_000;
+
 /** The instance half of a folder document's source key. */
 export const FOLDER_SOURCE_INSTANCE: Record<DocumentFolderKind, string> = {
   GOOGLE_DRIVE: "drive.google.com",
@@ -99,7 +106,7 @@ export function nextFolderAttempt(
   failures: number,
   now: Date = new Date(),
 ): Date {
-  if (outcome === "ok") {
+  if (outcome === "ok" || outcome === "some_failed") {
     return new Date(now.getTime() + FOLDER_SUCCESS_INTERVAL_MS);
   }
   if (outcome === "more_pending") {
@@ -120,6 +127,7 @@ export interface FolderSourceRow {
   serviceAccountKeyEncrypted: string | null;
   lastExportChecksum: string | null;
   consecutiveFailures: number;
+  nextAttemptAt: Date;
 }
 
 export const FOLDER_SOURCE_SELECT = {
@@ -130,6 +138,7 @@ export const FOLDER_SOURCE_SELECT = {
   serviceAccountKeyEncrypted: true,
   lastExportChecksum: true,
   consecutiveFailures: true,
+  nextAttemptAt: true,
 } as const;
 
 export interface FolderReadDeps {
@@ -183,6 +192,8 @@ class ReadState {
   imported = 0;
   /** Files that failed for no reason of the folder's. */
   filesFailed = 0;
+  /** A file was left for the next read because it had only just changed. */
+  unsettled = false;
   exportChecksum: string | null;
   constructor(
     readonly row: FolderSourceRow,
@@ -307,7 +318,7 @@ async function takeExport(state: ReadState, file: Candidate): Promise<void> {
     return;
   }
   const staged = await file.stage();
-  if (!staged) return;
+  if (!staged) throw new Error("the export could not be read");
   let queued: Awaited<ReturnType<typeof queueStagedHealthConnectImport>>;
   try {
     queued = await queueStagedHealthConnectImport({
@@ -441,7 +452,12 @@ async function readServer(
     deps.serverRoot,
   );
   if (!resolved.ok) throw new StopRead(resolved.reason);
-  const files = await listServerFolder(resolved);
+  const listed = await listServerFolder(resolved);
+  // Either way round: a network share's clock may run ahead of this one.
+  const files = listed.filter(
+    (f) => Math.abs(Date.now() - f.mtimeMs) >= SERVER_FILE_SETTLE_MS,
+  );
+  state.unsettled = files.length < listed.length;
   const candidates = files.map((file): Candidate => ({
     name: file.name,
     role: file.role,
@@ -495,10 +511,13 @@ export async function readFolderSource(
       await readDrive(state, deps);
     } else if (kind === "SERVER_FOLDER" && owner?.role === "ADMIN") {
       await readServer(state, deps);
+      if (state.unsettled) outcome = "more_pending";
     } else {
       // A server folder of an account that is no longer an administrator.
       outcome = "root_missing";
     }
+    // "Nothing new" would hide a file that was there and could not be stored.
+    if (outcome === "ok" && state.filesFailed > 0) outcome = "some_failed";
   } catch (err) {
     if (err instanceof StopRead) outcome = err.outcome;
     else if (err instanceof DriveError) outcome = err.outcome;
@@ -510,8 +529,11 @@ export async function readFolderSource(
   const failures = DOCUMENT_FOLDER_SUCCESS.has(outcome)
     ? 0
     : row.consecutiveFailures + 1;
-  await prisma.documentFolderSource.update({
-    where: { id: row.id },
+  // Marked due again while this read ran (another folder, a new key, "read
+  // now"): the stamp would put that read off for hours and show this outcome
+  // for the new folder. Removed meanwhile: nothing left to stamp.
+  await prisma.documentFolderSource.updateMany({
+    where: { id: row.id, nextAttemptAt: row.nextAttemptAt },
     data: {
       lastAttemptAt: now,
       lastOutcome: outcome,

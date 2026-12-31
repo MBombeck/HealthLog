@@ -224,7 +224,7 @@ export function MedicationCard({
   const complianceNotApplicable = compliance?.applicable === false;
   const display = compliance?.complianceDisplay ?? undefined;
   // A window with no dose to score shows "no doses yet", never a rate.
-  const { longDays, rate30, streak } = shownAdherence(compliance);
+  const { longDays, rate30 } = shownAdherence(compliance);
   // The open dose, resolved on the server (`currentDose`), drives the pill,
   // the calm status line (never a card tint) and the slot the buttons
   // record; no state and no pill while the display block is absent.
@@ -298,8 +298,8 @@ export function MedicationCard({
       ? (() => {
           const s = nextSchedule;
 
-          // v1.16.4 — an open overdue slot stays on the card as a calm
-          // amber "overdue · HH:mm — still takeable" line until its
+          // v1.16.4 — an open overdue slot stays on the card as an
+          // "overdue · HH:mm — still takeable" line until its
           // catch-up band closes (auto-miss); only then does the line
           // advance to the next future slot.
           if (medication.nextDueOverdue && nextAt) {
@@ -367,9 +367,7 @@ export function MedicationCard({
       }
       asNeeded={medication.asNeeded === true}
       compliance={
-        compliance && !complianceNotApplicable
-          ? { rate30, streak, longDays }
-          : null
+        compliance && !complianceNotApplicable ? { rate30, longDays } : null
       }
       complianceError={complianceError}
       complianceNotApplicable={complianceNotApplicable}

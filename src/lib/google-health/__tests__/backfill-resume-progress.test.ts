@@ -44,7 +44,7 @@ describe("runGoogleHealthCollection under a backfill", () => {
     prismaMock.googleHealthConnection.update.mockResolvedValue({});
     const done = new Set<string>(["fetchSteps"]);
 
-    await runWithGoogleHealthBackfillResume("u1", done, () =>
+    await runWithGoogleHealthBackfillResume({ userId: "u1" }, done, () =>
       runGoogleHealthCollection("sleep", async () => 3),
     );
 
@@ -57,14 +57,29 @@ describe("runGoogleHealthCollection under a backfill", () => {
     });
   });
 
+  it("writes its note to the connection it started on only", async () => {
+    prismaMock.googleHealthConnection.update.mockResolvedValue({});
+    const account = { userId: "u1", id: "c1", googleUserId: "g1" };
+
+    await runWithGoogleHealthBackfillResume(account, new Set(), () =>
+      runGoogleHealthCollection("sleep", async () => 3),
+    );
+
+    expect(prismaMock.googleHealthConnection.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: account }),
+    );
+  });
+
   it("counts no progress when the note cannot be written", async () => {
     prismaMock.googleHealthConnection.update.mockRejectedValue(
       new Error("connection reset"),
     );
     const done = new Set<string>(["fetchSteps"]);
 
-    const { result } = await runWithGoogleHealthBackfillResume("u1", done, () =>
-      runGoogleHealthCollection("sleep", async () => 3),
+    const { result } = await runWithGoogleHealthBackfillResume(
+      { userId: "u1" },
+      done,
+      () => runGoogleHealthCollection("sleep", async () => 3),
     );
 
     // The rows are in, the collection did not fail, but it is not finished.
@@ -90,7 +105,7 @@ describe("the resume edge of a page-by-page collection", () => {
     const cursors = new Map<string, GoogleHealthBackfillCursor>();
 
     const { advanced } = await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(["sleep"]),
       async () => {
         await recordGoogleHealthBackfillPage("fetchHeartRate", {
@@ -136,7 +151,7 @@ describe("the resume edge of a page-by-page collection", () => {
     prismaMock.googleHealthConnection.update.mockResolvedValue({});
     const cursors = new Map<string, GoogleHealthBackfillCursor>();
     await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       () =>
         recordGoogleHealthBackfillPage("fetchWeight", {
@@ -160,7 +175,7 @@ describe("the resume edge of a page-by-page collection", () => {
       ],
     ]);
     const { advanced } = await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       () =>
         // The edge sample itself, read again: no further than before.
@@ -183,7 +198,7 @@ describe("the resume edge of a page-by-page collection", () => {
     );
     const cursors = new Map<string, GoogleHealthBackfillCursor>();
     const { advanced } = await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       new Set(),
       () =>
         recordGoogleHealthBackfillPage("fetchHeartRate", {
@@ -209,7 +224,7 @@ describe("the resume edge of a page-by-page collection", () => {
     ]);
     const done = new Set<string>();
     await runWithGoogleHealthBackfillResume(
-      "u1",
+      { userId: "u1" },
       done,
       () => runGoogleHealthCollection("fetchHeartRate", async () => 1),
       cursors,
@@ -227,7 +242,7 @@ describe("the resume edge of a page-by-page collection", () => {
     const walk = vi.fn(async () => 5);
     const budget = googleHealthSliceBudget(0, 100);
     const { result } = await runWithGoogleHealthClientOutcome(() =>
-      runWithGoogleHealthBackfillResume("u1", new Set(), () =>
+      runWithGoogleHealthBackfillResume({ userId: "u1" }, new Set(), () =>
         runWithGoogleHealthStop(
           () => false,
           () => runGoogleHealthCollection("fetchHeartRate", walk),
@@ -244,7 +259,7 @@ describe("the resume edge of a page-by-page collection", () => {
 
   it("marks the cycle incomplete when it leaves a collection for later", async () => {
     const { outcome } = await runWithGoogleHealthClientOutcome(() =>
-      runWithGoogleHealthBackfillResume("u1", new Set(), () =>
+      runWithGoogleHealthBackfillResume({ userId: "u1" }, new Set(), () =>
         runWithGoogleHealthStop(
           () => false,
           () => runGoogleHealthCollection("fetchWeight", async () => 0),

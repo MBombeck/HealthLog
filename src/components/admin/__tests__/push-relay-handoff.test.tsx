@@ -58,7 +58,7 @@ describe("<PushRelayHandoff>", () => {
       ["Needed a retry", "3"],
     ]);
     expect(html).toContain(
-      "From queueing on this server to the relay&#x27;s answer. The relay answers once Apple has accepted the push.",
+      "From queueing on this server to the relay&#x27;s answer.",
     );
   });
 

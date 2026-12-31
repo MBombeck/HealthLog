@@ -36,7 +36,7 @@ import { showErrorToast } from "@/lib/errors/error-toast";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
-import { SettingsInfoTile } from "@/components/settings/_info-tile";
+import { Notice } from "@/components/ui/notice";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -101,9 +101,7 @@ export function AboutMeNoteManager() {
     onSuccess: (next) => {
       const cleared = !next.aboutMe;
       toast.success(
-        cleared
-          ? t("settings.ai.aboutMe.clearedToast")
-          : t("settings.ai.aboutMe.savedToast"),
+        cleared ? t("settings.ai.aboutMe.clearedToast") : t("common.saved"),
       );
       setDraft(null);
       queryClient.invalidateQueries({ queryKey: queryKeys.coachAboutMe() });
@@ -120,7 +118,7 @@ export function AboutMeNoteManager() {
         toast.message(t("common.conflictReloaded"));
         return;
       }
-      showErrorToast(t("settings.ai.aboutMe.saveError"), { cause: err });
+      showErrorToast(t("common.saveFailed"), { cause: err });
     },
   });
 
@@ -156,7 +154,7 @@ export function AboutMeNoteManager() {
       </div>
 
       {pendingQuestions.length > 0 && (
-        <SettingsInfoTile
+        <Notice
           icon={MessageCircleQuestion}
           tone="primary"
           data-testid="settings-about-me-questions"
@@ -179,15 +177,11 @@ export function AboutMeNoteManager() {
               </Link>
             </p>
           ) : null}
-        </SettingsInfoTile>
+        </Notice>
       )}
 
       {query.isError && (
-        <QueryErrorRow
-          error={query.error}
-          message={t("settings.ai.aboutMe.loadError")}
-          onRetry={() => query.refetch()}
-        />
+        <QueryErrorRow error={query.error} onRetry={() => query.refetch()} />
       )}
 
       <SettingsCardActions>

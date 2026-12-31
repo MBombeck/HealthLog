@@ -10,7 +10,7 @@
  * refused rather than ignored — and the client types name exactly these fields
  * for the same reason (`src/lib/queries/use-managed-profiles.ts`).
  */
-import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/lib/validations/display-name-limit";
 import { z } from "zod/v4";
 import { dateOnlyDayKey } from "@/lib/validations/date-only";
 

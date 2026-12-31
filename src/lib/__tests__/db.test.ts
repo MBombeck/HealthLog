@@ -161,6 +161,13 @@ describe("getStatementTimeoutMs", () => {
     expect(getStatementTimeoutMs()).toBe(0);
   });
 
+  it("reads a value with its unit, which was 60 milliseconds", () => {
+    process.env.DATABASE_STATEMENT_TIMEOUT_MS = "60s";
+    expect(getStatementTimeoutMs()).toBe(60_000);
+    process.env.DATABASE_STATEMENT_TIMEOUT_MS = "2min";
+    expect(getStatementTimeoutMs()).toBe(120_000);
+  });
+
   it("falls back to the default on a malformed or negative value", () => {
     process.env.DATABASE_STATEMENT_TIMEOUT_MS = "not-a-number";
     expect(getStatementTimeoutMs()).toBe(60_000);

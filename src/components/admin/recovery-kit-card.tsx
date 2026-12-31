@@ -23,13 +23,13 @@ import { toast } from "sonner";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { SettingsCard } from "@/components/settings/settings-card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InlineAction } from "@/components/ui/inline-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
+import { StatusChip } from "@/components/ui/status-chip";
 import { ApiError, apiFetch, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -118,25 +118,26 @@ function KeyStatus({ k }: { k: KitKey }) {
   const { t } = useTranslations();
   if (k.problem === "unreadable") {
     return (
-      <Badge
-        variant="outline"
-        className="border-destructive/40 text-destructive"
-      >
-        {t("admin.recoveryKit.status.unreadable")}
-      </Badge>
+      <StatusChip
+        tone="error"
+        label={t("admin.recoveryKit.status.unreadable")}
+      />
     );
   }
   if (k.confirmed) {
     return (
-      <Badge variant="outline">{t("admin.recoveryKit.status.confirmed")}</Badge>
+      <StatusChip tone="done" label={t("admin.recoveryKit.status.confirmed")} />
     );
   }
   return (
-    <Badge variant="outline" className="border-warning/40 text-warning">
-      {k.problem === "not_configured"
-        ? t("admin.recoveryKit.status.notConfigured")
-        : t("admin.recoveryKit.status.new")}
-    </Badge>
+    <StatusChip
+      tone="attention"
+      label={
+        k.problem === "not_configured"
+          ? t("admin.recoveryKit.status.notConfigured")
+          : t("admin.recoveryKit.status.new")
+      }
+    />
   );
 }
 
@@ -354,10 +355,9 @@ export function RecoveryKitCard() {
         await invalidate();
         return;
       }
-      showErrorToast(
-        localizedApiError(err, t, "admin.recoveryKit.confirmFailed"),
-        { cause: err },
-      );
+      showErrorToast(localizedApiError(err, t, "common.saveFailed"), {
+        cause: err,
+      });
     },
   });
 
@@ -372,7 +372,6 @@ export function RecoveryKitCard() {
           <QueryErrorRow
             inset
             error={status.error}
-            message={t("admin.recoveryKit.loadError")}
             onRetry={() => void status.refetch()}
           />
         ) : (
@@ -394,11 +393,12 @@ export function RecoveryKitCard() {
         title={t("admin.recoveryKit.title")}
         status={
           kit.due ? (
-            <Badge variant="outline" className="border-warning/40 text-warning">
-              {t("admin.recoveryKit.badgeDue")}
-            </Badge>
+            <StatusChip
+              tone="attention"
+              label={t("admin.recoveryKit.badgeDue")}
+            />
           ) : (
-            <Badge variant="outline">{t("admin.recoveryKit.badgeDone")}</Badge>
+            <StatusChip tone="done" label={t("admin.recoveryKit.badgeDone")} />
           )
         }
       />

@@ -172,7 +172,7 @@ export function LowStockCard({
         setMsg(t("common.conflictReloaded"));
         setMsgType("error");
       } else {
-        setMsg(t("notifications.lowStock.saveError"));
+        setMsg(t("common.saveFailed"));
         setMsgType("error");
       }
       scheduleClear();
@@ -213,12 +213,12 @@ export function LowStockCard({
 
   function chooseDays(next: number) {
     if (next === days) return;
-    void persist(next, t("notifications.lowStock.savedToast"));
+    void persist(next, t("common.saved"));
   }
 
   function chooseLead(next: number) {
     if (next === leadDays) return;
-    void persistLead(next, t("notifications.lowStock.leadSavedToast"));
+    void persistLead(next, t("common.saved"));
   }
 
   return (

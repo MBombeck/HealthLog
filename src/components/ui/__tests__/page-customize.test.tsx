@@ -22,11 +22,11 @@ function render(node: React.ReactNode) {
 }
 
 describe("domain page blocks", () => {
-  it("names the wrench 'Customize page' and keeps the add off a phone", () => {
+  it("names the wrench 'Customize page' and lets a page keep the add off a phone", () => {
     const wrench = render(<PageCustomizeButton onClick={() => {}} />);
     expect(wrench).toContain('data-slot="page-customize"');
     expect(wrench).toContain('aria-label="Customize page"');
-    const add = render(<PageAddButton onClick={() => {}} />);
+    const add = render(<PageAddButton onPhone="hide" onClick={() => {}} />);
     expect(add).toContain("shell-mobile:hidden");
     expect(add).toContain("Add");
   });

@@ -192,7 +192,7 @@ export function SecurityKeysCard({
       setError(
         describeStepUp(
           err,
-          localizedApiError(err, t, "settings.security.keys.removeFailed"),
+          localizedApiError(err, t, "common.deleteFailed"),
           t("settings.security.stepUpRequired"),
         ),
       );

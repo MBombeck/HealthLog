@@ -21,6 +21,12 @@
  * stay a review question. `||` is allowed: it already treats the empty
  * string as unset, and client components need a literal
  * `process.env.NEXT_PUBLIC_X` for build-time inlining.
+ *
+ * The second half refuses a switch or a number read by hand. A comparison
+ * with one word took `False`, `0`, `no` and `off` for "not false", so the
+ * switch that keeps raw samples left the irreversible fold running, and
+ * `parseInt` took "60s" for sixty milliseconds. `envFlag` and `envNumber`
+ * read every spelling, and name the side an unreadable value takes.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -106,5 +112,77 @@ describe("an empty environment variable counts as unset", () => {
     expect([...reverted.matchAll(NULLISH_ENV_FALLBACK)].length).toBeGreaterThan(
       0,
     );
+  });
+});
+
+const READ = String.raw`(?:process\.env|\benv)(?:\.[A-Z][A-Z0-9_]*|\[[^\]]+\])`;
+const CALLS = String.raw`(?:\s*(?:\?\?\s*"[^"]*"\)|\?\?\s*""|\??\.[a-zA-Z]+\(\)))*`;
+const SWITCH_WORD = String.raw`\s*[!=]==\s*["'](?:true|false|1|0|yes|no|on|off)["']`;
+const NUMBER_CALL = String.raw`\b(?:Number\.)?(?:parseInt|parseFloat)\(\s*|\bNumber\(\s*`;
+
+/** Every hand-made reading of a switch or a number in `source`. */
+function handReadings(source: string): string[] {
+  const direct = [
+    new RegExp(`${READ}${CALLS}${SWITCH_WORD}`, "g"),
+    new RegExp(`(?:${NUMBER_CALL})\\(?${READ}`, "g"),
+  ].flatMap((re) => [...source.matchAll(re)].map((m) => m[0]));
+  // The same through a local: `const raw = process.env.X; parseInt(raw, 10)`.
+  const locals = [
+    ...source.matchAll(
+      new RegExp(`const (\\w+)(?:: [^=;]+)? =\\s*\\(?${READ}[^;]*;`, "g"),
+    ),
+  ].flatMap((m) =>
+    [
+      new RegExp(`\\b${m[1]}${CALLS}${SWITCH_WORD}`),
+      new RegExp(`(?:${NUMBER_CALL})${m[1]}\\b`),
+    ]
+      .map((re) => re.exec(source.slice(m.index, m.index + 700))?.[0])
+      .filter((hit) => hit !== undefined),
+  );
+  return [...direct, ...locals];
+}
+
+/** Read by hand on purpose. */
+const HAND_READ: Record<string, string> = {
+  "lib/ai/local-host-allowlist.ts":
+    "a host list whose retired form was the word true",
+};
+
+describe("a switch or a number from the environment", () => {
+  it("T4 — the matcher catches the readings it replaced", () => {
+    for (const shape of [
+      `if (process.env.DEMO_MODE === "true") {`,
+      `return env.DENSE_INTRADAY_RETENTION_ENABLED === "false";`,
+      `process.env.SMTP_SECURE?.trim().toLowerCase() === "true"`,
+      `(env.PUSH_RELAY_MODE ?? "allowed").trim() !== "off"`,
+      `parseInt(process.env.LOG_SLOW_THRESHOLD_MS || "3000", 10)`,
+      `const raw = process.env.X;\n  const parsed = Number.parseInt(raw, 10);`,
+      `const v = process.env[name]?.trim();\n  return v === "1";`,
+    ]) {
+      expect(handReadings(shape), shape).not.toEqual([]);
+    }
+    for (const allowed of [
+      `process.env.NODE_ENV === "production"`,
+      `envFlag("OIDC_ONLY")`,
+      `const raw = process.env.X;\n  return raw;`,
+    ]) {
+      expect(handReadings(allowed), allowed).toEqual([]);
+    }
+  });
+
+  it("T5 — is read through envFlag or envNumber everywhere", () => {
+    const found = Object.fromEntries(
+      sourceFiles()
+        .map(
+          (rel) =>
+            [rel, handReadings(readFileSync(join(SRC, rel), "utf8"))] as const,
+        )
+        .filter(([, hits]) => hits.length > 0),
+    );
+    for (const rel of Object.keys(HAND_READ)) {
+      expect(found, `${rel} no longer needs its entry`).toHaveProperty([rel]);
+      delete found[rel];
+    }
+    expect(found).toEqual({});
   });
 });

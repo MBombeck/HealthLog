@@ -29,8 +29,8 @@ Connect China** as the service. The key is only ever sent to the service you
 pick.
 
 After connecting, the last 30 days arrive within a minute and the rest of your
-history follows in the background. The card says "Older history is still
-loading" until it is done.
+history follows in the background. The card says "Older history is loading in
+the background" until it is done.
 
 ## Key expiry
 
@@ -94,7 +94,8 @@ Notes:
 - Weigh-ins are read back to the start of Garmin Connect, also from before
   your first watch, so a scale-only account gets its whole history.
 - A night you delete in Garmin Connect, or that Garmin turns into a nap, is
-  removed here on the next sync.
+  removed here on the next sync, as long as the sync still reads that night:
+  the last seven days, or further back after an outage.
 - Data Garmin does not provide for your account (a menstrual-cycle summary
   when you track none, for example) is skipped, does not count as an error,
   and is listed under **Details for a bug report** on the card.
@@ -131,7 +132,8 @@ routes** is switched on.
 
 A file Garmin does not serve, or one that cannot be read, is skipped and not
 asked for again that day; a refusal of the downloads does not count as a
-sync error. Activities from before you connected keep their summary only.
+sync error. Activities that started more than 30 days before they
+arrived here, such as those from before you connected, keep their summary only.
 To add the curve to one of them, export it in Garmin Connect (**Export
 original**) and drop the ZIP onto the **Activity file (FIT)** card: it finds
 the Garmin workout and adds the curve there instead of creating a second one.
@@ -151,8 +153,8 @@ and the heart rate of a workout still comes from the activity file.
 - The hourly sync reads yesterday and today, and up to a week back when the
   watch has not synced for a while. Your history is read once in the
   background, one day per request, newest first, as far back as your Garmin
-  history goes; a kind your watch of that time did not record stops after a
-  year of empty days. An account connected before this existed reads it back
+  history goes; a kind your watch of that time did not record stops after
+  60 days in a row without a reading. An account connected before this existed reads it back
   the same way after the update.
 - Each reading is stored under its own time, so reading the same day twice,
   or two ranges that overlap, adds nothing.
@@ -189,8 +191,8 @@ beside Body Battery.
 
 ## Without a key
 
-Garmin Connect also writes to Apple Health on iOS and to Google Health Connect
-on Android, so the [Apple Health](./apple-health.md) and
-[Google Health](./google-health.md) paths keep working for anyone who prefers
+Garmin Connect also writes to Apple Health on iOS and to Health Connect on
+Android, so the [Apple Health](./apple-health.md) and
+[Health Connect](./health-connect.md) paths keep working for anyone who prefers
 not to create a key. Body Battery, stress and Garmin's sleep score only come
 through the Personal API.

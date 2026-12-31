@@ -2,7 +2,7 @@
  * OpenAPI route table for person-defined symptoms (`/api/symptoms`, v1.40).
  *
  * Part of the OpenAPI route table; aggregated in `./index.ts`. Request bodies
- * and queries reuse the runtime Zod schemas from `@/lib/symptoms/shared` so the
+ * and queries reuse the runtime Zod schemas from `@/lib/symptoms/schemas` so the
  * wire contract stays single-source; response shapes mirror the DTOs the
  * routes serialise (decrypted label and note, the 30-day summary).
  *
@@ -14,13 +14,13 @@ import type { ZodOpenApiObject } from "zod-openapi";
 import { z } from "zod/v4";
 
 import {
-  MAX_ACTIVE_SYMPTOM_DEFINITIONS,
   symptomDefinitionCreateSchema,
   symptomDefinitionUpdateSchema,
   symptomEventCreateSchema,
   symptomEventListQuerySchema,
   symptomEventUpdateSchema,
-} from "@/lib/symptoms/shared";
+} from "@/lib/symptoms/schemas";
+import { MAX_ACTIVE_SYMPTOM_DEFINITIONS } from "@/lib/symptoms/shared";
 
 import { dayDoseOffsetField } from "@/lib/day/dose-offset-schema";
 import { symptomBatchPayloadSchema } from "@/lib/symptoms/batch-schema";

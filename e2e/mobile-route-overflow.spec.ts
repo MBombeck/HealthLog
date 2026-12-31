@@ -98,6 +98,8 @@ const DYNAMIC_ROUTES: Record<string, Resolver> = {
       "illness",
       "documents",
       "checkups",
+      "vaccinations",
+      "workouts",
     ].map((group) => `/settings/layout/${group}`),
   "/settings/modules/[module]": async () =>
     MODULE_SETTINGS_PAGE_IDS.map((module) => `/settings/modules/${module}`),

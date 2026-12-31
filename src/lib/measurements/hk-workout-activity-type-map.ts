@@ -67,7 +67,6 @@ export const HK_WORKOUT_ACTIVITY_TYPE_MAP: Record<string, WorkoutSportType> = {
   // ── High intensity / mixed ─────────────────────────────────
   HKWorkoutActivityTypeHighIntensityIntervalTraining: "hiit",
   HKWorkoutActivityTypeCrossTraining: "crossTraining",
-  HKWorkoutActivityTypeClimbing: "crossTraining",
   HKWorkoutActivityTypeMixedCardio: "mixedCardio",
   HKWorkoutActivityTypeMixedMetabolicCardioTraining: "mixedCardio",
   HKWorkoutActivityTypeJumpRope: "hiit",
@@ -89,6 +88,7 @@ export const HK_WORKOUT_ACTIVITY_TYPE_MAP: Record<string, WorkoutSportType> = {
   HKWorkoutActivityTypeTableTennis: "tennis",
   HKWorkoutActivityTypePickleball: "tennis",
   HKWorkoutActivityTypePaddleSports: "rowing",
+  HKWorkoutActivityTypeClimbing: "climbing",
   // Team sports without a bucket of their own, as every other source has them.
   HKWorkoutActivityTypeAmericanFootball: "other",
   HKWorkoutActivityTypeAustralianFootball: "other",
@@ -110,7 +110,8 @@ export const HK_WORKOUT_ACTIVITY_TYPE_MAP: Record<string, WorkoutSportType> = {
   HKWorkoutActivityTypeWaterFitness: "swimming",
   HKWorkoutActivityTypeWaterPolo: "swimming",
   HKWorkoutActivityTypeWaterSports: "swimming",
-  HKWorkoutActivityTypeSurfingSports: "other",
+  // Apple files surfing, kitesurfing and windsurfing under this one type.
+  HKWorkoutActivityTypeSurfingSports: "surfing",
   HKWorkoutActivityTypeSailing: "other",
   HKWorkoutActivityTypeFishing: "other",
 
@@ -164,6 +165,7 @@ export const HK_SPORT_BEFORE_PARITY: Readonly<
   HKWorkoutActivityTypeKickboxing: "strength",
   HKWorkoutActivityTypeMartialArts: "strength",
   HKWorkoutActivityTypeClimbing: "other",
+  HKWorkoutActivityTypeSurfingSports: "other",
 };
 
 /**

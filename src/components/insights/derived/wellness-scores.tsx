@@ -265,19 +265,24 @@ export function WellnessScores({
           max: v.device.scaleMax,
         })
       : null;
+    const stale = v.fresh === false;
     tiles.push({
       id: tile.id,
       href: metricHref(tile.slug) ?? "",
       icon: tile.icon,
       label: title,
       shortLabel: r.shortLabel ?? scoreShortLabel(tile.id, t),
-      score: v.score,
-      band: v.device ? undefined : v.band,
+      score: stale ? null : v.score,
+      band: stale || v.device ? undefined : v.band,
       load: true,
-      stale: false,
-      line:
-        [deviceValue, originLabel].filter((part) => part !== null).join(", ") ||
-        null,
+      stale,
+      line: stale
+        ? t("insights.scores.staleLast", {
+            score: Math.round(v.score),
+            date: fmt.dateShortSmartCalendar(v.asOfDay),
+          })
+        : [deviceValue, originLabel].filter((p) => p !== null).join(", ") ||
+          null,
     });
   }
 

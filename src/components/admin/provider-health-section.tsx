@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity } from "lucide-react";
 
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
-import { Badge } from "@/components/ui/badge";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
@@ -12,6 +11,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { EmptyState } from "@/components/ui/empty-state";
+import { StatusChip } from "@/components/ui/status-chip";
 
 /**
  * v1.37.31 — the delivery-health readout the `provider_health` ledger never
@@ -140,7 +140,6 @@ export function ProviderHealthSection() {
           inset
           error={error}
           slot="provider-health-error"
-          message={t("admin.providerHealth.loadError")}
           onRetry={() => void refetch()}
         />
       ) : providers.length === 0 ? (
@@ -179,21 +178,21 @@ export function ProviderHealthSection() {
               }
               trailing={
                 p.failing === 0 ? (
-                  <Badge variant="secondary">
-                    {t("admin.providerHealth.statusHealthy")}
-                  </Badge>
+                  <StatusChip tone="active" />
                 ) : p.pausedUsers ? (
-                  <Badge variant="destructive">
-                    {t("admin.providerHealth.statusPaused")}
-                  </Badge>
+                  <StatusChip
+                    tone="error"
+                    label={t("admin.providerHealth.statusPaused")}
+                  />
                 ) : (
-                  <Badge variant="destructive">
-                    {t("admin.providerHealth.statusFailing", {
+                  <StatusChip
+                    tone="error"
+                    label={t("admin.providerHealth.statusFailing", {
                       failing: p.failing,
                       tracked: p.tracked,
                       run: p.maxConsecutiveFailures,
                     })}
-                  </Badge>
+                  />
                 )
               }
             >

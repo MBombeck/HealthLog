@@ -115,11 +115,11 @@ describe("MoodForm — Reset confirm when dirty (v1.11.5)", () => {
     );
   });
 
-  it("mounts the confirm AlertDialog wired to resetForm on the destructive action", () => {
+  it("mounts the confirm dialog wired to resetForm on the destructive action", () => {
     expect(formSrc).toContain('t("mood.formResetConfirmTitle")');
     expect(formSrc).toContain('t("mood.formResetConfirmBody")');
     expect(formSrc).toContain('t("mood.formResetConfirmAction")');
-    expect(formSrc).toMatch(/<AlertDialogAction[\s\S]*onClick={resetForm}/);
+    expect(formSrc).toMatch(/<ConfirmDialog[\s\S]*onConfirm={resetForm}/);
   });
 });
 

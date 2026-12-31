@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { encrypt } from "@/lib/crypto";
 import { runMeasurementReminderTick } from "@/lib/jobs/measurement-reminder";
 import { runMoodReminderTick } from "@/lib/jobs/mood-reminder";
+import { satisfyReminder } from "@/lib/measurement-reminders/satisfy";
 import { recordChannelTransientFailure } from "@/lib/notifications/channel-state";
 import { handleCallback } from "@/lib/telegram-webhook-handlers";
 
@@ -124,6 +125,50 @@ it("a daily check-up put off today is asked for again tomorrow", async () => {
   await checkups(after(195));
   await checkups(after(24 * 60));
   expect(sent).toEqual([FIRST, after(195), after(24 * 60)]);
+});
+
+describe("later on a message whose check-up was answered since", () => {
+  const row = (id: string) =>
+    getPrismaClient().measurementReminder.findUniqueOrThrow({ where: { id } });
+
+  it.each([
+    // Read by the watch before the reminder went out, synced after it.
+    { answer: "a reading dated before the message", at: -30 },
+    { answer: "a reading dated after it", at: 20 },
+  ])("leaves its next date alone: $answer", async ({ at }) => {
+    const { id } = await checkup({ intervalDays: 7 });
+    await checkups(FIRST);
+    vi.setSystemTime(after(30));
+    await satisfyReminder(
+      getPrismaClient(),
+      await row(id),
+      "Europe/Berlin",
+      after(at),
+      "auto_measurement",
+    );
+    const { nextDueAt } = await row(id);
+    await tap(`measure_later:${id}:180`, after(40));
+    expect(await row(id)).toMatchObject({ nextDueAt, snoozedUntil: null });
+    for (const minutes of [220, 235]) await checkups(after(minutes));
+    expect(sent).toEqual([FIRST]);
+  });
+
+  it("still puts off the next one", async () => {
+    const { id } = await checkup({ intervalDays: 1 });
+    await checkups(FIRST);
+    vi.setSystemTime(after(30));
+    await satisfyReminder(
+      getPrismaClient(),
+      await row(id),
+      "Europe/Berlin",
+      after(20),
+      "auto_measurement",
+    );
+    const next = after(24 * 60);
+    await checkups(next);
+    await tap(`measure_later:${id}:180`, after(24 * 60 + 10));
+    expect((await row(id)).snoozedUntil).toEqual(after(24 * 60 + 190));
+  });
 });
 
 describe("a failed delivery", () => {

@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { showErrorToast } from "@/lib/errors/error-toast";
 import { Badge } from "@/components/ui/badge";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
@@ -133,12 +134,13 @@ export function UserManagementSection() {
   const [filter, setFilter] = useState<UserFilter>("all");
   const [logoutTarget, setLogoutTarget] = useState<AdminUser | null>(null);
 
-  const { data: users } = useQuery({
+  const usersQuery = useQuery({
     queryKey: queryKeys.adminUsers(),
     queryFn: async () => {
       return apiGet<AdminUser[]>("/api/admin/users");
     },
   });
+  const users = usersQuery.data;
 
   const filteredUsers = useMemo<AdminUser[] | undefined>(() => {
     if (!users) return undefined;
@@ -232,10 +234,9 @@ export function UserManagementSection() {
   }
 
   /**
-   * Action buttons are reused for both the desktop-table (cramped) row
-   * and the mobile-card layout. Pulling them into a single helper keeps
-   * the two layouts in lock-step — when we add a new admin action we
-   * never have to remember to add it to both.
+   * Action buttons for both the desktop-table (cramped) row and the
+   * mobile-card layout, in one helper so that a new admin action never
+   * has to be added twice.
    */
   const renderUserActions = (u: AdminUser) => (
     <>
@@ -365,12 +366,8 @@ export function UserManagementSection() {
             />
           </div>
         ) : (
-          <>
-            {/* Desktop table: kept verbatim — only the wrapping
-              `md:block hidden` swaps it out for the card-list below at
-              `< md`. Hiding the table-only wrapper (instead of just
-              the cells) saves DOM weight on mobile too. */}
-            <div className="relative hidden overflow-x-auto md:block">
+          <div className="@container">
+            <div className="relative hidden overflow-x-auto @4xl:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-muted-foreground border-b text-xs">
@@ -430,12 +427,9 @@ export function UserManagementSection() {
               </table>
             </div>
 
-            {/* Mobile card list: each user renders as a self-contained
-              card with the meta line + a flex-wrapping action row.
-              All four actions stay visible and tap-targetable; nothing
-              is hidden behind a horizontal scroll. */}
+            {/* The card's width decides: the table needs about 800 px. */}
             <ul
-              className="space-y-2 md:hidden"
+              className="space-y-2 @4xl:hidden"
               data-slot="admin-user-rows"
               data-testid="admin-users-mobile-list"
             >
@@ -474,8 +468,14 @@ export function UserManagementSection() {
                 </ListRow>
               ))}
             </ul>
-          </>
+          </div>
         )
+      ) : usersQuery.isError ? (
+        <QueryErrorRow
+          inset
+          error={usersQuery.error}
+          onRetry={() => void usersQuery.refetch()}
+        />
       ) : (
         <div className="flex items-center gap-2">
           <Loader2 className="text-muted-foreground h-4 w-4 animate-spin motion-reduce:animate-none" />
@@ -537,14 +537,15 @@ export function UserManagementSection() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="edit-email">{t("admin.userEmail")}</Label>
+              <Label htmlFor="edit-email" optional>
+                {t("admin.userEmail")}
+              </Label>
               <Input
                 id="edit-email"
                 type="email"
                 disabled={editingUser.managedProfile}
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
-                placeholder={t("common.optional")}
                 autoComplete="off"
                 data-lpignore="true"
                 data-1p-ignore="true"

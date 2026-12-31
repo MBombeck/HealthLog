@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { useTranslations, useTimeFormatPreference } from "@/lib/i18n/context";
 import { hourCycleOptions } from "@/lib/format-locale";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { useUnreadableDraft } from "@/components/ui/use-unreadable-draft";
 
 /**
@@ -50,7 +51,7 @@ const FIELD_HEIGHT_CLASSES =
 // focus) and `text-base md:pointer-fine:text-sm`
 // to keep iOS Safari from auto-zooming a sub-16 px input.
 const FIELD_BASE_CLASSES =
-  "border-input bg-background dark:bg-input/30 text-foreground placeholder:text-muted-foreground relative flex w-full min-w-0 items-center rounded-md border ps-3 pe-2 text-base md:pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-within:border-input-focus has-aria-invalid:border-destructive focus-within:outline-none";
+  "border-input bg-transparent dark:bg-input/30 text-foreground placeholder:text-muted-foreground relative flex w-full min-w-0 items-center rounded-md border ps-3 pe-2 text-base md:pointer-fine:text-sm shadow-xs transition-[color,box-shadow] focus-within:border-input-focus has-aria-invalid:border-destructive focus-within:outline-none";
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -181,7 +182,7 @@ export const TimeField = React.forwardRef<HTMLInputElement, TimeFieldProps>(
             aria-required={ariaRequired}
             onChange={(e) => draft.type(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (isEnterKey(e)) {
                 e.preventDefault();
                 commitTyped();
               }

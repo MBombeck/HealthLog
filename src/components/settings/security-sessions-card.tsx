@@ -28,7 +28,7 @@ import {
   useAccountGrants,
   useRevokeGrant,
 } from "@/lib/queries/use-account-grants";
-import { revokeBody } from "@/components/settings/access/grants-given-card";
+import { revokeBody } from "@/components/settings/access/revoke-body";
 import { accountLabel } from "@/lib/sharing/account-access-view";
 import { restoreWebPush } from "@/lib/notifications/web-push-subscription";
 import { cn } from "@/lib/utils";
@@ -170,12 +170,7 @@ export function SecuritySessionsCard({
         )}
 
         {isError && (
-          <QueryErrorRow
-            inset
-            error={error}
-            message={t("settings.security.sessionsLoadError")}
-            onRetry={() => refetch()}
-          />
+          <QueryErrorRow inset error={error} onRetry={() => refetch()} />
         )}
 
         {!isLoading && !isError && sessions.length === 0 && (

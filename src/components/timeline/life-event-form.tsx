@@ -38,7 +38,6 @@ import {
 } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useDisplayTimezone, useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 
 import {
   createBody,
@@ -56,6 +55,7 @@ import {
   LIFE_EVENT_PRECISION_KEY,
 } from "./label-keys";
 import { Segmented } from "@/components/ui/segmented";
+import { OptionChip } from "@/components/ui/option-chip";
 import { formatMonthLong } from "./timeline-dates";
 import { useLifeEventMutations } from "./use-timeline";
 import { todayFieldValue } from "@/lib/tz/instant-field";
@@ -101,23 +101,16 @@ function CategoryChips({
       {LIFE_EVENT_CATEGORIES.map((category, index) => {
         const checked = value === category;
         return (
-          <button
+          <OptionChip
             key={category}
-            type="button"
             role="radio"
-            aria-checked={checked}
+            selected={checked}
             data-value={category}
             onClick={() => onChange(category)}
             {...getRadioProps(index)}
-            className={cn(
-              "focus-visible:ring-ring/50 min-h-11 rounded-full border px-3.5 text-sm font-medium outline-none focus-visible:ring-2 sm:min-h-9",
-              checked
-                ? "bg-foreground text-background border-transparent"
-                : "border-border text-foreground hover:bg-accent",
-            )}
           >
             {t(LIFE_EVENT_CATEGORY_KEY[category])}
-          </button>
+          </OptionChip>
         );
       })}
     </div>
@@ -264,7 +257,7 @@ export function LifeEventForm({
       } else {
         await create.mutateAsync(createBody(draft));
       }
-      toastWrittenOutcome("success", t("lifeEvents.saved"));
+      toastWrittenOutcome("success", t("common.saved"));
       onSuccess?.();
     } catch (err) {
       setSaveError(localizedApiError(err, t, "lifeEvents.saveFailed"));
@@ -465,10 +458,7 @@ export function LifeEventForm({
       </p>
 
       {saveError && (
-        <div
-          role="alert"
-          className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
-        >
+        <div role="alert" className="text-destructive text-sm">
           {saveError}
         </div>
       )}

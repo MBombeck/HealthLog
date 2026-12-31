@@ -28,6 +28,7 @@ import {
   type BackupDirectoryStatus,
 } from "@/lib/database-backup/dump-core.mjs";
 import { isPlaceholderSecret } from "@/lib/auth/hmac";
+import { shouldEmitSecureCookie } from "@/lib/auth/secure-cookie";
 import { readLocalWalletConfig } from "@/lib/emergency-card/wallet-pass/local-signer";
 
 export interface ReadinessLine {
@@ -203,10 +204,7 @@ export function collectReadiness(
   });
 
   // --- Transport hint (a warning, never a blocker) ------------------------
-  const secureOverride = (env.SESSION_COOKIE_SECURE ?? "").trim().toLowerCase();
-  const secureFlagOn =
-    secureOverride === "true" ||
-    (secureOverride !== "false" && env.NODE_ENV === "production");
+  const secureFlagOn = shouldEmitSecureCookie(env);
   lines.push({
     label: "SESSION_COOKIE_SECURE",
     status: "ok",

@@ -63,7 +63,7 @@ export function AiUsageCard() {
     },
     // The toast carries the error id a 5xx needs for a support report.
     onError: (error) =>
-      showErrorToast(t("settings.ai.usage.saveError"), { cause: error }),
+      showErrorToast(t("common.saveFailed"), { cause: error }),
   });
 
   // An older server publishes no level: there is nothing to set.

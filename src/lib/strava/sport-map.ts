@@ -11,7 +11,7 @@
  * rows as the same sport clusters a same-source brick session (a Strava
  * "Ride" ending 15:00 immediately followed by a Strava "Run" starting
  * 15:03) into one and silently drops a leg. Google Health
- * (`mapGoogleHealthSportType()` in `src/lib/google-health/mappers.ts`) and
+ * (`mapGoogleHealthSportType()` in `src/lib/google-health/sport-map.ts`) and
  * WHOOP (`mapWhoopSportType()` in `src/lib/whoop/sport-map.ts`) all
  * normalise at ingest time; this module brings Strava to parity.
  *
@@ -35,8 +35,8 @@
  *     Kayaking/Paddleboarding).
  *   - racket / paddle-court sports (Padel, Pickleball, Racquetball, Squash,
  *     TableTennis, Tennis) → `"tennis"`; Badminton has its own bucket.
- *   - functional / mixed-modal training (Crossfit, RockClimbing) →
- *     `"crossTraining"`.
+ *   - functional / mixed-modal training (Crossfit) → `"crossTraining"`.
+ *   - Surfing, Windsurf and Kitesurf → `"surfing"`, as Apple has them.
  *   - recovery / mobility work (Pilates, PhysicalTherapy) → `"mindAndBody"`.
  *   - human-powered wheeled/pedaled locomotion with no dedicated bucket
  *     (EBikeRide, EMountainBikeRide, GravelRide, Handcycle,
@@ -47,8 +47,7 @@
  *   - `VirtualRow` / `VirtualRun` → the same bucket as their non-virtual
  *     counterpart (`"rowing"` / `"running"`); `VirtualRide` → `"cycling"`.
  *   - team / niche sports with no matching bucket (Cricket, IceSkate,
- *     InlineSkate, Kitesurf, Sail, Skateboard, Surfing, Volleyball,
- *     Wheelchair, Windsurf) → `"other"`, same as an unmapped Fitbit or
+ *     InlineSkate, Sail, Skateboard, Volleyball, Wheelchair) → `"other"`, same as an unmapped Fitbit or
  *     Google Health activity — the row still persists, just outside a
  *     canonical sport bucket.
  *   - the generic `"Workout"` label (Strava's own catch-all, and this
@@ -89,7 +88,7 @@ export const STRAVA_SPORT_TABLE: readonly StravaSportTableRow[] = [
   { name: "IceSkate", canonical: "other" },
   { name: "InlineSkate", canonical: "other" },
   { name: "Kayaking", canonical: "rowing" },
-  { name: "Kitesurf", canonical: "other" },
+  { name: "Kitesurf", canonical: "surfing" },
   { name: "MountainBikeRide", canonical: "cycling" },
   { name: "NordicSki", canonical: "other" },
   { name: "Padel", canonical: "tennis" },
@@ -98,7 +97,7 @@ export const STRAVA_SPORT_TABLE: readonly StravaSportTableRow[] = [
   { name: "Pilates", canonical: "mindAndBody" },
   { name: "Racquetball", canonical: "tennis" },
   { name: "Ride", canonical: "cycling" },
-  { name: "RockClimbing", canonical: "crossTraining" },
+  { name: "RockClimbing", canonical: "climbing" },
   { name: "RollerSki", canonical: "other" },
   { name: "Rowing", canonical: "rowing" },
   { name: "Run", canonical: "running" },
@@ -110,7 +109,7 @@ export const STRAVA_SPORT_TABLE: readonly StravaSportTableRow[] = [
   { name: "Squash", canonical: "tennis" },
   { name: "StairStepper", canonical: "stairClimber" },
   { name: "StandUpPaddling", canonical: "rowing" },
-  { name: "Surfing", canonical: "other" },
+  { name: "Surfing", canonical: "surfing" },
   { name: "Swim", canonical: "swimming" },
   { name: "TableTennis", canonical: "tennis" },
   { name: "Tennis", canonical: "tennis" },
@@ -123,7 +122,7 @@ export const STRAVA_SPORT_TABLE: readonly StravaSportTableRow[] = [
   { name: "Walk", canonical: "walking" },
   { name: "WeightTraining", canonical: "strength" },
   { name: "Wheelchair", canonical: "other" },
-  { name: "Windsurf", canonical: "other" },
+  { name: "Windsurf", canonical: "surfing" },
   { name: "Workout", canonical: "other" },
   { name: "Yoga", canonical: "yoga" },
 ] as const;

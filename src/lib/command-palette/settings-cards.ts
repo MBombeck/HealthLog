@@ -117,7 +117,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCardEntry> = [
   {
     section: "privacy",
     anchor: "privacy-posture",
-    titleKey: "settings.privacy.posture.title",
+    titleKey: "settings.rawData",
   },
   {
     section: "security",
@@ -567,6 +567,16 @@ export const SETTINGS_LAYOUT_PAGES: ReadonlyArray<{
     module: "inboundDocuments",
   },
   { slug: "checkups", titleKey: "settings.sections.layout.checkups.title" },
+  {
+    slug: "vaccinations",
+    titleKey: "modules.vaccinations.label",
+    module: "vaccinations",
+  },
+  {
+    slug: "workouts",
+    titleKey: "modules.workouts.label",
+    module: "workouts",
+  },
 ];
 
 /**

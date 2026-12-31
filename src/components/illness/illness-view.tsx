@@ -36,7 +36,10 @@ import {
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListGroup, ListHeading, ListItem } from "@/components/ui/list-row";
-import { PageCustomizeButton } from "@/components/ui/page-customize";
+import {
+  PageAddButton,
+  PageCustomizeButton,
+} from "@/components/ui/page-customize";
 import { PageHeader } from "@/components/ui/page-header";
 import { QueryErrorCard } from "@/components/ui/query-error-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -438,13 +441,7 @@ export function IllnessView() {
             {/* Hidden while there is no episode: the empty state below
                 carries the add action then. */}
             {canAddEpisode && (isLoading || isError || hasEpisodes) && (
-              <Button
-                onClick={() => setNewOpen(true)}
-                className="min-h-11 sm:min-h-9"
-              >
-                <Plus className="h-4 w-4" />
-                {t("common.add")}
-              </Button>
+              <PageAddButton onClick={() => setNewOpen(true)} />
             )}
           </>
         }
@@ -462,11 +459,7 @@ export function IllnessView() {
       ) : isError ? (
         // A read failure is NOT an empty journal — surface the error + Retry so
         // an outage never reads as "no episodes yet".
-        <QueryErrorCard
-          error={error}
-          title={t("illness.listLoadError")}
-          onRetry={() => void refetch()}
-        />
+        <QueryErrorCard error={error} onRetry={() => void refetch()} />
       ) : hasEpisodes ? (
         <>
           {/* Retrospective summary sits above the list so a long history

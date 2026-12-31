@@ -157,7 +157,7 @@ describe("/insights/nutrients page — overview read shares the micronutrients q
     const html = render(<InsightsNutrientsPage />, client);
 
     expect(html).toContain('data-slot="query-error-card"');
-    expect(html).toContain(np.loadError);
+    expect(html).toContain(en.common.loadFailed);
     expect(html).toContain(en.common.retry);
     expect(html).not.toContain(np.emptyTitle);
     // The three-card spine must not mount alongside the error notice.
@@ -301,7 +301,7 @@ describe("read-failure branch is wired on every swept surface", () => {
 });
 
 describe("the shared sleep-rhythm read has exactly one error notice", () => {
-  it("no rhythm card renders the load-error string itself", () => {
+  it("no rhythm card renders an error notice itself", () => {
     // One failed read used to paint the same sentence three times on
     // /insights/sleep, none of them offering a retry.
     for (const rel of [
@@ -310,13 +310,12 @@ describe("the shared sleep-rhythm read has exactly one error notice", () => {
       "src/components/insights/sleep/sleep-rhythm-section.tsx",
     ]) {
       const source = readFileSync(join(process.cwd(), rel), "utf8");
-      expect(source).not.toContain("rhythm.loadError");
+      expect(source).not.toMatch(/QueryError(Card|Row)/);
     }
     const page = readFileSync(
       join(process.cwd(), "src/app/insights/sleep/page.tsx"),
       "utf8",
     );
-    expect(page).toContain("rhythm.loadError");
     expect(page).toContain("QueryErrorCard");
   });
 });

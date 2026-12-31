@@ -6734,7 +6734,9 @@ paths:
             generic auth gate answers it before the route's own checks run. Otherwise: Refused: the body holds a kind of
             measurement that belongs to a section the grant does not open, such as `MINDFUL_MINUTES` under a grant
             without `mind` (`meta.errorCode` = `sharing.not_permitted`). Nothing of the request is written, the answer
-            is the same whether or not such a value exists, and the grant itself is alive: stay in the record.
+            is the same whether or not such a value exists, and the grant itself is alive: stay in the record. The same
+            code answers an add-only delegate whose entry would replace a stored one (a `PAP_*` night, a sleep stage) or
+            bring back a deleted one; that needs MANAGE.
 
 
             Refused: this request named a record the caller may not act on (`meta.errorCode` = `sharing.access.denied`).
@@ -7256,12 +7258,14 @@ paths:
       summary: Rate a night (own sleep quality, v1.51)
       description: "Stores the person's own rating of one night, keyed by its wake day (the key `GET /api/sleep/night?date=`
         answers for, which returns it as `rating`). One rating per night: a second PUT for the same `date` overwrites
-        the first (200), a first rating answers 201. Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source
-        `MANUAL`, `externalId` `sleep-rating:<date>`, `measuredAt` the main night's end or noon of the day), so it
-        lists, exports and backs up like any reading and is removed by deleting that reading (`DELETE
-        /api/measurements/{id}`). A night after today in the profile zone is refused (422, `meta.errorCode`
-        `sleep.rating.future_night`), and so is one more than a year back (422, `sleep.rating.too_old`). Cookie session
-        or a full-access token; gated on the sleep module. Feature `sleep.night-rating`."
+        the first (200), a first rating answers 201. A delegate with add-only access rates a night that never had a
+        rating; replacing one, or rating a night whose rating was deleted, needs MANAGE (403 `sharing.not_permitted`).
+        Stored as a `SLEEP_QUALITY_SELF` measurement (unit `score`, source `MANUAL`, `externalId` `sleep-rating:<date>`,
+        `measuredAt` the main night's end or noon of the day), so it lists, exports and backs up like any reading and is
+        removed by deleting that reading (`DELETE /api/measurements/{id}`). A night after today in the profile zone is
+        refused (422, `meta.errorCode` `sleep.rating.future_night`), and so is one more than a year back (422,
+        `sleep.rating.too_old`). Cookie session or a full-access token; gated on the sleep module. Feature
+        `sleep.night-rating`."
       requestBody:
         required: true
         content:
@@ -9915,6 +9919,15 @@ paths:
           schema:
             type: string
           required: true
+        - in: query
+          name: dryRun
+          schema:
+            description: "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything."
+            type: string
+            enum:
+              - "1"
+              - "true"
+          description: "Since v1.51.0: validates the rows and answers 200 with `repeatsEarlierImport` without importing anything."
       requestBody:
         required: true
         content:
@@ -9922,6 +9935,14 @@ paths:
             schema:
               $ref: "#/components/schemas/MedicationIntakeImportRequest"
       responses:
+        "200":
+          description: "With `dryRun` only. `repeatsEarlierImport` is true when most of these doses are already stored hours off,
+            at the times an earlier version read in the server's time zone, and at least one is not stored at its right
+            time: importing then stores doses a second time. It is a warning, never a refusal."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicationIntakeImportDryRunEnvelope"
         "202":
           description: "Accepted and enqueued. Nothing is imported yet: poll `statusUrl` for progress and the per-row skip reasons."
           content:
@@ -22666,16 +22687,17 @@ paths:
         "422":
           description: "Nothing was written. `meta.errorCode` = `labs.create.invalid` when the body failed validation (every issue
             under `details.issues`), `labs.unit.unset` when the marker has no unit and already holds numbers stored
-            without one (set the marker's unit first; `meta.reason` = `marker_unit_unset`), or `labs.unit.mismatch` when
-            a numeric reading states a `unit` other than the one its marker is tracked in AND the pair cannot be
-            converted (`meta.markerUnit`, `meta.readingUnit`, `meta.reason` = `unknown_analyte` | `unknown_unit` |
-            `not_finite`), or `labs.value.outOfRange` when the marker was made from a template with a value range (an
-            eye test's axis 0 to 180 degrees, ADD +0.25 to +4.00 dpt, PD 40 to 80 mm for both eyes or 20 to 40 mm for
-            one) and the value, in the marker's unit, lies outside it (`meta.min`, `meta.max`). A unit is compared only
-            when one is sent; with a `biomarkerId` it may be omitted and the marker's unit is then the stated one.
-            Spelling is forgiven (`mmol/l`, `ug/L` for `µg/L`); a different unit is converted when the marker's analyte
-            is known and the pair is in the unit-conversion registry (the 201 response then carries `converted: true`),
-            and refused otherwise, never relabelled."
+            without one (set the marker's unit first; `meta.reason` = `marker_unit_unset`; an add-only delegate gets
+            this for any marker without a unit, since giving it one needs MANAGE), or `labs.unit.mismatch` when a
+            numeric reading states a `unit` other than the one its marker is tracked in AND the pair cannot be converted
+            (`meta.markerUnit`, `meta.readingUnit`, `meta.reason` = `unknown_analyte` | `unknown_unit` | `not_finite`),
+            or `labs.value.outOfRange` when the marker was made from a template with a value range (an eye test's axis 0
+            to 180 degrees, ADD +0.25 to +4.00 dpt, PD 40 to 80 mm for both eyes or 20 to 40 mm for one) and the value,
+            in the marker's unit, lies outside it (`meta.min`, `meta.max`). A unit is compared only when one is sent;
+            with a `biomarkerId` it may be omitted and the marker's unit is then the stated one. Spelling is forgiven
+            (`mmol/l`, `ug/L` for `µg/L`); a different unit is converted when the marker's analyte is known and the pair
+            is in the unit-conversion registry (the 201 response then carries `converted: true`), and refused otherwise,
+            never relabelled."
           content:
             application/json:
               schema:
@@ -24719,9 +24741,9 @@ paths:
         Mints (or re-anchors) the booster reminder a logged dose suggests. The minted row is an ordinary `origin:
         VORSORGE` measurement reminder carrying the dose's primary antigen as a server-side match key; it lists on the
         preventive-care surface and rings through the same engine as every other checkup. Re-confirming re-anchors the
-        existing reminder instead of minting a second one: 201 carries a fresh mint (`minted: true`), 200 a re-anchor. A
-        free-text-only dose has no antigen to remind on and is refused with 422. Audits as
-        `vaccination.booster.planned`.
+        existing reminder instead of minting a second one: 201 carries a fresh mint (`minted: true`), 200 a re-anchor.
+        An add-only delegate gets an existing reminder back unchanged (200); changing it needs MANAGE. A free-text-only
+        dose has no antigen to remind on and is refused with 422. Audits as `vaccination.booster.planned`.
 
 
         The operation is declared under the health background and the row it mints belongs to the measurements section,
@@ -24742,7 +24764,7 @@ paths:
               $ref: "#/components/schemas/VaccinationBoosterRequest"
       responses:
         "200":
-          description: Existing booster reminder re-anchored.
+          description: Existing booster reminder re-anchored, or returned unchanged to an add-only delegate.
           content:
             application/json:
               schema:
@@ -27842,12 +27864,15 @@ paths:
         ONCE: the derivation marker is what stops a second confirm re-applying the questionnaire over decisions taken in
         Settings since, and `POST /api/onboarding/restart` clears the marker when the person asks for the questions
         again. The merge is one-directional — a module the answers name is switched on, a module they do not name is
-        switched off only where the record does not already carry an explicit on and holds no data in that domain. The
-        `cycle` key is not written here at all: it delegates to the cycle profile, which this route sets to `true` when
-        the cycle area was chosen and never to `false`. In the same derivation the dashboard order is seeded from the
-        answers — the tiles of the chosen areas (and the medication tile for a schedule) move to the front and are made
-        visible — but only while the layout column is still unset, so a person who already arranged their tiles is never
-        clobbered. A half-answered flow derives nothing and is not stamped as complete.
+        switched off only where the record does not already carry an explicit on and holds no data in that domain. Never
+        switched off are the modules a connection fills on its own (`glucose`, `sleep`, `recovery`, `workouts`,
+        `environment`) and `vaccinations`, which no question asks about, and a skipped areas question switches nothing
+        off: those keys stay absent, which reads as the default. The `cycle` key is not written here at all: it
+        delegates to the cycle profile, which this route sets to `true` when the cycle area was chosen and never to
+        `false`. In the same derivation the dashboard order is seeded from the answers — the tiles of the chosen areas
+        (and the medication tile for a schedule) move to the front and are made visible — but only while the layout
+        column is still unset, so a person who already arranged their tiles is never clobbered. A half-answered flow
+        derives nothing and is not stamped as complete.
 
 
         The response carries `onboarding` beside `completed`; a caller that never entered the needs flow gets the fixed
@@ -29298,8 +29323,9 @@ paths:
         - Integrations
       summary: Disconnect the caller's SparkyFitness instance
       description: Clears the stored URL, API key and full-sync timestamp, and parks the `sparkyfitness` ledger at
-        `disconnected`. Meals and nutrient day totals already imported stay in the record. Behind the opt-in `nutrients`
-        module. No body. Rate-limited 20 requests / 60 s per user. Auth via cookie or Bearer.
+        `disconnected`. Meals and nutrient day totals already imported stay in the record. Works while the `nutrients`
+        module is off, so the key can always be removed. No body. Rate-limited 20 requests / 60 s per user. Auth via
+        cookie or Bearer.
       responses:
         "200":
           description: The connection was cleared.
@@ -29308,7 +29334,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SparkyFitnessDisconnectEnvelope"
         "401": *a1
-        "403": *a28
+        "403": *a12
         "404":
           description: No SparkyFitness connection to clear (`meta.errorCode` = `sparkyfitness.not_connected`).
           content:
@@ -35276,7 +35302,8 @@ paths:
         - Integrations
       summary: Disconnect Dawarich (v1.43)
       description: "Forgets the connection; with `deleteData: true` the stored days go too. No body is `{ deleteData: false
-        }`. Disconnecting twice is harmless."
+        }`. Disconnecting twice is harmless. Works while the `environment` module is off, so the key can always be
+        removed."
       requestBody:
         required: false
         content:
@@ -35297,7 +35324,7 @@ paths:
                 $ref: "#/components/schemas/DawarichDisconnectEnvelope"
         "400": *a3
         "401": *a1
-        "403": *a28
+        "403": *a12
         "413": *a4
         "415": *a5
         "422": *a7
@@ -38374,11 +38401,13 @@ components:
             - H24
         dateFormat:
           description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+            DMY_SLASH pins the same order with slashes (dd/MM/yyyy), MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO
+            yyyy-MM-dd.
           type: string
           enum:
             - AUTO
             - DMY
+            - DMY_SLASH
             - MDY
             - YMD
         weekStart:
@@ -39259,6 +39288,8 @@ components:
                   - tennis
                   - basketball
                   - soccer
+                  - surfing
+                  - climbing
                   - crossTraining
                   - mixedCardio
                   - other
@@ -51886,6 +51917,7 @@ components:
           enum:
             - AUTO
             - DMY
+            - DMY_SLASH
             - MDY
             - YMD
       additionalProperties: false
@@ -58031,6 +58063,8 @@ components:
               - health-connect.pair-link
               - mutations.create-retry
               - medication.slot-dose
+              - profile.date-format-slashes
+              - workouts.surfing-climbing
               - auth.session-ends-at
               - nutrients.water-set-zero
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
@@ -58406,31 +58440,32 @@ components:
             ignore it. `checkups.recommendations`: GET /api/measurement-reminders/recommendations answers { country,
             missing, items, hidden }: the officially recommended check-ups that apply to the record, by the chosen
             country (DE, US or off). An item carries id, cadence, minAge, maxAge, condition, intervalDays (what the
-            create form opens with, null for a one-time check-up) and source { label, url }; word the name from id and
-            the line from the fields. missing names the profile fields (birthDate, sex) without which nothing is listed.
-            POST /api/measurement-reminders takes recommendationId, which takes the item off the list until that
-            reminder is deleted (a reminder named exactly like it in the account's language does too), and may leave out
-            both intervalDays and rrule when anchorDate is given: a reminder due once. Put an item away through
-            hiddenRecommendations and choose the country through recommendationCountry (null follows the account
-            language) of the vorsorge list on PUT /api/settings/module-list-layout. A server without the key refuses
-            these fields. `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices
-            (practice, location, phone, decrypted) and specialties the caller's own address book holds and, on the
-            caller's own record, those of the address books shared with them for reading, own first, then newest first,
-            at most 50 each, folded across case and spacing. Offer them while a practitioner is added; picking a
-            practice fills its address and phone into the fields still empty. `sleep.night-rating`: The person's own
-            rating of a night, 1 very poor to 5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating {
-            date, rating } stores it per wake day (201 first, 200 replaced; 422 sleep.rating.future_night for a night
-            after today, sleep.rating.too_old for one more than a year back), GET /api/sleep/night carries it as rating
-            (null when unrated). Stored as a SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>),
-            removed by deleting that reading, part of no score. GET /api/daily/digest asks may carry kind sleep_rating
-            (tier due, itemKey sleep_rating:<today>) once last night is in and unrated, only on the reader's own record
-            and, over Bearer, only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings
-            left unanswered within 14 days (Later, or the question delivered in a digest response, a background fetch
-            included, and the night not rated that day) with no night rated since pause it until the oldest leaves the
-            window: title Last night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the
-            five faces in a sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until
-            tomorrow). It follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account,
-            stored layouts included, unless every category is off), which a Bearer save keeps unless named in
+            create form opens with, null for a one-time check-up) and source { label, url }; word the name from id (for
+            cervical_cancer from the methods in cadence too) and the line from the fields. missing names the profile
+            fields (birthDate, sex) without which nothing is listed. POST /api/measurement-reminders takes
+            recommendationId, which takes the item off the list until that reminder is deleted (a reminder named exactly
+            like it in the account's language does too), and may leave out both intervalDays and rrule when anchorDate
+            is given: a reminder due once. Put an item away through hiddenRecommendations and choose the country through
+            recommendationCountry (null follows the account language) of the vorsorge list on PUT
+            /api/settings/module-list-layout. A server without the key refuses these fields.
+            `practitioners.suggestions`: GET /api/practitioners/suggestions returns the practices (practice, location,
+            phone, decrypted) and specialties the caller's own address book holds and, on the caller's own record, those
+            of the address books shared with them for reading, own first, then newest first, at most 50 each, folded
+            across case and spacing. Offer them while a practitioner is added; picking a practice fills its address and
+            phone into the fields still empty. `sleep.night-rating`: The person's own rating of a night, 1 very poor to
+            5 very good (Consensus Sleep Diary quality item): PUT /api/sleep/rating { date, rating } stores it per wake
+            day (201 first, 200 replaced; 422 sleep.rating.future_night for a night after today, sleep.rating.too_old
+            for one more than a year back), GET /api/sleep/night carries it as rating (null when unrated). Stored as a
+            SLEEP_QUALITY_SELF measurement (MANUAL, externalId sleep-rating:<date>), removed by deleting that reading,
+            part of no score. GET /api/daily/digest asks may carry kind sleep_rating (tier due, itemKey
+            sleep_rating:<today>) once last night is in and unrated, only on the reader's own record and, over Bearer,
+            only when the request names sleep_rating in X-HealthLog-Hero-Item-Kinds; three mornings left unanswered
+            within 14 days (Later, or the question delivered in a digest response, a background fetch included, and the
+            night not rated that day) with no night rated since pause it until the oldest leaves the window: title Last
+            night, body its time asleep; actions Rate (intent sleep.rate, no href: the web opens the five faces in a
+            sheet, the app its own) and Later (ask.later:ask-later:<today>:sleep_rating:<today>, until tomorrow). It
+            follows the ask-only category sleep_rating in enabledHeroItemKinds (on for every account, stored layouts
+            included, unless every category is off), which a Bearer save keeps unless named in
             X-HealthLog-Hero-Item-Kinds. `sleep.pap-nights`: What a sleep apnea device (CPAP, APAP, bilevel) reports for
             a night, four measurement types with one value a night each: PAP_USAGE (minutes), PAP_AHI (events/h, the
             device's own index), PAP_LEAK (L/min) and PAP_PRESSURE (cmH2O). POST /api/measurements takes them alone or
@@ -58584,14 +58619,21 @@ components:
             interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
             point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
             its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
-            list, and in intake on the dose history. `auth.session-ends-at`: Every answer with refreshTokenExpiresAt
-            (password, passkey, second factor, single sign-on and web handoff, password change, POST /api/auth/refresh)
-            carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals;
-            after it a refresh answers 401 and the person signs in again. The server setting
-            REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer. `nutrients.water-set-zero`:
-            POST /api/nutrients/water with mode set takes amountMl 0 and removes the hand-entered total, so undoing the
-            day's only entry leaves the day unrecorded, not recorded as 0; the total of another source stays, and the
-            answer carries amount 0. Before, 0 was refused with 422. mode add still needs at least 1."
+            list, and in intake on the dose history. `profile.date-format-slashes`: PATCH /api/user/profile takes
+            dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY (dots), MDY and YMD. Every
+            read that carries dateFormat carries dateFormatExact, the stored value: read that first. dateFormat answers
+            DMY for the slashed format. A server without the key refuses DMY_SLASH. `workouts.surfing-climbing`: surfing
+            (with kitesurfing and windsurfing) and climbing are values of sportType, in POST /api/workouts/batch and
+            every workout read; they used to arrive as other or crossTraining. Stored workouts whose source names the
+            activity move over, updated_at with them. A server without the key refuses either value in a batch with 422,
+            so send other there. `auth.session-ends-at`: Every answer with refreshTokenExpiresAt (password, passkey,
+            second factor, single sign-on and web handoff, password change, POST /api/auth/refresh) carries
+            sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals; after it
+            a refresh answers 401 and the person signs in again. The server setting REFRESH_TOKEN_MAX_LIFETIME_DAYS
+            decides the length, so read the newest answer. `nutrients.water-set-zero`: POST /api/nutrients/water with
+            mode set takes amountMl 0 and removes the hand-entered total, so undoing the day's only entry leaves the day
+            unrecorded, not recorded as 0; the total of another source stays, and the answer carries amount 0. Before, 0
+            was refused with 422. mode add still needs at least 1."
       required:
         - version
         - buildSha
@@ -77636,6 +77678,29 @@ components:
         - data
         - error
       additionalProperties: false
+    MedicationIntakeImportDryRunEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            repeatsEarlierImport:
+              type: boolean
+          required:
+            - repeatsEarlierImport
+          additionalProperties: false
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
     MedicationIntakeImportAcceptedEnvelope:
       type: object
       properties:
@@ -84484,8 +84549,19 @@ components:
             - DMY
             - MDY
             - YMD
-          description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -84548,6 +84624,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - dateFormatExact
         - weekStart
         - moodReminderEnabled
         - fullName
@@ -84633,8 +84710,19 @@ components:
             - DMY
             - MDY
             - YMD
-          description: Date-order display preference. AUTO follows the locale convention, DMY pins day-month-year (dd.MM.yyyy),
-            MDY pins month-day-year (MM/dd/yyyy), YMD pins ISO yyyy-MM-dd.
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -84694,6 +84782,7 @@ components:
         - timezone
         - timeFormat
         - dateFormat
+        - dateFormatExact
         - weekStart
         - moodReminderEnabled
         - fullName
@@ -91516,20 +91605,22 @@ components:
                   since 1.51 (green from 67, yellow 34 to 66, red up to 33); one from another device keeps the colour it
                   has always had."
               fresh:
-                description: "1.50, READINESS and SLEEP_SCORE only: true when the value describes today (`ReadinessValue.fresh`,
-                  `SleepScoreValue.fresh`: the night that ended this morning). False: show an empty ring face, no band,
-                  no sentence, at most 'last {score} on {asOfDay}'."
+                description: "1.50 READINESS and SLEEP_SCORE, since 1.51 RECOVERY_SCORE too: true when the value describes today
+                  (`ReadinessValue.fresh`, `SleepScoreValue.fresh`: the night that ended this morning;
+                  `WellnessScoreValue.fresh`, a device's recovery as well as HealthLog's own). False: show an empty ring
+                  face, no band, no sentence, at most 'last {score} on {asOfDay}'."
                 type: boolean
               asOfDay:
-                description: "1.50, READINESS and SLEEP_SCORE only: the local day (YYYY-MM-DD) the score belongs to
-                  (`ReadinessValue.asOfDay`, or the wake day `SleepScoreValue.night`)."
+                description: "1.50 READINESS and SLEEP_SCORE, since 1.51 RECOVERY_SCORE too: the local day (YYYY-MM-DD) the score
+                  belongs to (`ReadinessValue.asOfDay`, `WellnessScoreValue.asOfDay`, or the wake day
+                  `SleepScoreValue.night`)."
                 type: string
               source:
                 description: "1.50, RECOVERY_SCORE only: the `MeasurementSource` of the row the ring shows. `COMPUTED` is HealthLog's
                   own readiness blend stored at 04:45 (the proxy ring): it is left out when a READINESS ring with a band
-                  (fresh) is also present, and stays beside a stale READINESS ring (band null) so a client that skips
-                  that ring still shows one; the proxy ring retires in 1.51. Any other source is the device's own score,
-                  named after it (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge)."
+                  (fresh) is also present, and stays beside a stale READINESS ring, with a band only while it is fresh
+                  itself; the proxy ring retires in 1.51. Any other source is the device's own score, named after it
+                  (WHOOP Recovery, Oura Readiness, Polar Nightly Recharge)."
                 type: string
               doses:
                 description: MED_COMPLIANCE only — today's dose tally behind the progress score, for a 'taken/scheduled' ring display
@@ -92243,6 +92334,10 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        hasRecords:
+          type: boolean
+          description: Whether the record holds any entry at all, whenever it was recorded. False only while nothing has ever been
+            recorded; `totalMeasurements` counts 90 days.
         revalidating:
           type: boolean
           description: True when the body is served from last-good cache (stale-while-revalidate) while a fresh aggregation runs
@@ -92285,6 +92380,7 @@ components:
         - hasProvider
         - dataSpanDays
         - totalMeasurements
+        - hasRecords
         - revalidating
         - ai
       additionalProperties: false
@@ -98318,7 +98414,6 @@ components:
                   - tag-lift
                   - tag-drop
                   - in-target
-                  - streak
                   - time-of-day
               messageKey:
                 type: string
@@ -101406,6 +101501,11 @@ components:
           minimum: -9007199254740991
           maximum: 9007199254740991
           description: Total data rows parsed (excludes header).
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementType"
+          description: The measurement types the run wrote; empty in `dryRun`.
         dryRun:
           type: boolean
         rows:
@@ -101417,6 +101517,7 @@ components:
         - updated
         - skipped
         - total
+        - types
         - dryRun
         - rows
       additionalProperties: false
@@ -105868,9 +105969,8 @@ components:
       additionalProperties: false
       description: "What the write could not do, named. `links: 0` with an empty list is the ordinary answer. Anything else is
         a side effect the caller's grant did not reach — today only `checkupClosure`, the closing of a preventive-care
-        checkup, which is a measurements-domain write a health-background delegate cannot perform. The visit still
-        saves; the checkup stays due and the response says so, because somebody who believes a checkup was closed will
-        not look at it again."
+        checkup, which needs MANAGE over the measurements section. The visit still saves; the checkup stays due and the
+        response says so, because somebody who believes a checkup was closed will not look at it again."
     EncounterPreparation:
       type: object
       properties:
@@ -119022,6 +119122,26 @@ components:
           description: "#1113 — whether the navigation shows its counts (doses due on Medications, check-ups due on Checkups).
             `true` by default. When `false`, show no count and do not call `GET /api/nav/counts`. Set it with `PATCH
             /api/auth/me/show-nav-counts`."
+        dateFormat:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - MDY
+            - YMD
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
         weekStart:
           type: string
           enum:
@@ -119164,6 +119284,8 @@ components:
         - timezoneSet
         - medicineRegistry
         - showNavCounts
+        - dateFormat
+        - dateFormatExact
         - weekStart
         - weekStartDay
         - dismissedHints
@@ -121772,6 +121894,19 @@ components:
             - DMY
             - MDY
             - YMD
+          description: "Date-order display preference for clients that do not read `dateFormatExact`: day-month-year with slashes
+            reads `DMY` here. AUTO follows the locale convention, DMY pins day-month-year, MDY month-day-year
+            (MM/dd/yyyy), YMD ISO yyyy-MM-dd."
+        dateFormatExact:
+          type: string
+          enum:
+            - AUTO
+            - DMY
+            - DMY_SLASH
+            - MDY
+            - YMD
+          description: Since v1.51.0. The date format as stored; read it before `dateFormat`. `DMY` is day-month-year with dots
+            (dd.MM.yyyy), `DMY_SLASH` with slashes (dd/MM/yyyy). Set it with `dateFormat` on `PATCH /api/user/profile`.
       required:
         - displayName
         - heightCm
@@ -121782,6 +121917,7 @@ components:
         - unitPreference
         - timeFormat
         - dateFormat
+        - dateFormatExact
       additionalProperties: false
     RecordModuleSettings:
       type: object
@@ -128992,6 +129128,7 @@ components:
             - type: string
               enum:
                 - ok
+                - some_failed
                 - more_pending
                 - auth_refused
                 - api_disabled
@@ -129004,8 +129141,10 @@ components:
                 - root_missing
                 - quota_exceeded
             - type: "null"
-          description: How the last read ended. `ok` read the whole folder; `more_pending` stopped at the per-read or per-hour cap
-            and is due again in an hour; the rest are failures with a growing backoff.
+          description: How the last read ended. `ok` read the whole folder; `some_failed` did too, but could not store every file
+            and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap, or left a
+            server file that had only just changed, and is due again in an hour; the rest are failures with a growing
+            backoff.
         lastImportedCount:
           type: integer
           minimum: -9007199254740991
@@ -130138,6 +130277,14 @@ components:
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
           description: "`measuredAt` of the latest score."
+        fresh:
+          type: boolean
+          description: "1.51 — whether the score still stands for now. Recovery: it is today's. Stress and strain describe a whole
+            day, so yesterday's is the newest there can be; until local noon the day before still stands. False: show an
+            empty ring face, no band, no sentence, at most 'last {score} on {asOfDay}', as for `ReadinessValue.fresh`."
+        asOfDay:
+          type: string
+          description: 1.51 — the local day (`YYYY-MM-DD`) the latest score describes; for recovery the wake day.
         series:
           type: array
           items:
@@ -130227,6 +130374,8 @@ components:
         - trendDelta
         - daysInWindow
         - asOf
+        - fresh
+        - asOfDay
         - series
         - origin
         - deviceSource

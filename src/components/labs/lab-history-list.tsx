@@ -31,7 +31,8 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { useTableSort } from "@/hooks/use-table-sort";
-import { apiDelete, apiPost, apiPut } from "@/lib/api/api-fetch";
+import { apiDelete, apiPut } from "@/lib/api/api-fetch";
+import { restoreDeleted } from "@/lib/api/restore-deleted";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
@@ -147,7 +148,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
 
   async function restore(id: string) {
     try {
-      await apiPost("/api/labs/restore", { ids: [id] });
+      await restoreDeleted("/api/labs/restore", [id]);
       invalidate();
       toast.success(t("labs.restoredToast"));
     } catch (failure) {
@@ -164,7 +165,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       });
     },
     onError: (failure) =>
-      showErrorToast(t("labs.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   const updateMutation = useMutation({
@@ -187,7 +188,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }),
     onSuccess: () => {
       invalidate();
-      toast.success(t("labs.editedToast"));
+      toast.success(t("common.saved"));
       setEditSeed({
         value: editValue,
         valueText: editValueText,

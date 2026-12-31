@@ -21,6 +21,7 @@ import {
   importRowInstant,
 } from "@/lib/medications/intake-import-payload";
 import { intakeImportOrigin } from "@/lib/medications/intake-import-write";
+import { repeatsImportInServerZone } from "@/lib/medications/intake-import-repeat";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
@@ -181,6 +182,18 @@ export const POST = apiHandler(
     if (!parsed.ok) return parsed.error;
 
     const entries = parsed.data;
+    const dryRun = request.nextUrl.searchParams.get("dryRun");
+    if (dryRun === "1" || dryRun === "true") {
+      return apiSuccess({
+        repeatsEarlierImport: await repeatsImportInServerZone({
+          recordUserId: user.id,
+          medicationId: id,
+          rows: entries,
+          timeZone,
+        }),
+      });
+    }
+
     const normalized: MedicationImportPayload = {
       entries: buildMedicationImportEntries(id, entries, timeZone),
       origin: intakeImportOrigin(authMethod),

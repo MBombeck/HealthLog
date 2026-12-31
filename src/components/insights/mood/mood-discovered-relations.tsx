@@ -7,6 +7,8 @@ import {
   PatternDismissedNotice,
   usePatternDismissalOverrides,
 } from "@/components/insights/pattern-dismiss-action";
+import { FACTOR_CHANNEL_PREFIX } from "@/lib/insights/correlation-channels";
+import { metricName } from "@/lib/measurements/type-label-keys";
 
 /**
  * v1.11.5 — FDR-controlled discovered mood relations.
@@ -50,15 +52,14 @@ export interface CorrelationDiscoveryResponse {
   pairsTested: number;
   fdrQ: number;
   minPairs: number;
-  /** v1.42 — the record had findings before the seasonal adjustment. */
-  findingsBeforeSeasonalAdjustment?: boolean;
 }
 
 /** Map a discovery channel key to its localized measurement-type label. */
 const CHANNEL_LABEL_KEY: Record<string, string> = {
   TIME_IN_DAYLIGHT: "measurements.typeTimeInDaylight",
   BLOOD_GLUCOSE: "measurements.typeBloodGlucose",
-  BLOOD_PRESSURE_SYS: "measurements.typeBloodPressure",
+  BLOOD_PRESSURE_SYS: "thresholds.metricBpSys",
+  BLOOD_PRESSURE_DIA: "thresholds.metricBpDia",
   ACTIVITY_STEPS: "measurements.typeSteps",
   SLEEP_DURATION: "measurements.typeSleep",
   HEART_RATE_VARIABILITY: "measurements.typeHeartRateVariability",
@@ -93,16 +94,35 @@ const CHANNEL_LABEL_KEY: Record<string, string> = {
   ALCOHOL: "insights.mood.discovery.channel.ALCOHOL",
   WORKOUT_MINUTES: "insights.mood.discovery.channel.WORKOUT_MINUTES",
   TRAINING_LOAD: "insights.mood.discovery.channel.TRAINING_LOAD",
+  MEDICATION_COMPLIANCE: "insights.medicationCompliance",
+  SYMPTOM_SEVERITY: "insights.mood.discovery.channel.SYMPTOM_SEVERITY",
 };
 
 /** A micronutrient channel (`NUTRIENT:<code>`) reads under its catalog name. */
 const NUTRIENT_PREFIX = "NUTRIENT:";
 
-function channelLabelKey(channelKey: string): string {
+function channelLabelKey(channelKey: string): string | null {
   if (channelKey.startsWith(NUTRIENT_PREFIX)) {
     return `nutrients.names.${channelKey.slice(NUTRIENT_PREFIX.length)}`;
   }
-  return CHANNEL_LABEL_KEY[channelKey] ?? channelKey;
+  return CHANNEL_LABEL_KEY[channelKey] ?? null;
+}
+
+/**
+ * The name of the channel a mood pair is about: the page's own, then the one
+ * the server sends (a custom metric, a rated factor), then the metric's.
+ */
+export function moodChannelName(
+  channelKey: string,
+  serverLabel: string | undefined,
+  t: (key: string) => string,
+): string {
+  const key = channelLabelKey(channelKey);
+  if (key) return t(key);
+  return (
+    serverLabel ??
+    metricName(channelKey.replace(FACTOR_CHANNEL_PREFIX, ""), t).full
+  );
 }
 
 /** Keep only the discovered pairs that involve the mood channel. */
@@ -154,12 +174,7 @@ export function MoodDiscoveredRelations({
           const dynamicLabel = moodIsOutcome
             ? pair.behaviourLabel
             : pair.outcomeLabel;
-          // The page's own name first: the server also names a few
-          // channels, for the apps.
-          const factorLabel =
-            dynamicLabel && channelLabelKey(channelKey) === channelKey
-              ? dynamicLabel
-              : t(channelLabelKey(channelKey));
+          const factorLabel = moodChannelName(channelKey, dynamicLabel, t);
           if (
             patternId &&
             dismissal.isDismissed(patternId, pair.dismissed === true)

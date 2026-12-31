@@ -53,6 +53,7 @@ import {
   ENCOUNTER_QUESTION_TEXT_MAX,
   ENCOUNTER_QUESTIONS_MAX,
 } from "@/lib/encounters/question-limits";
+import { isEnterKey } from "@/lib/keyboard/text-entry";
 
 export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
   const { t } = useTranslations();
@@ -118,10 +119,9 @@ export function VisitQuestionsCard({ encounter }: { encounter: Encounter }) {
       await write.mutateAsync(change);
       return true;
     } catch (error) {
-      showErrorToast(
-        localizedApiError(error, t, "encounters.questions.saveFailed"),
-        { cause: error },
-      );
+      showErrorToast(localizedApiError(error, t, "common.saveFailed"), {
+        cause: error,
+      });
       return false;
     }
   };
@@ -306,7 +306,7 @@ function StrandedRow({
     >
       <p className="text-sm break-words whitespace-pre-wrap">{text}</p>
       <p role="status" className="text-muted-foreground text-xs">
-        {`${t("encounters.questions.saveFailed")} ${t(why)}`}
+        {`${t("common.saveFailed")} ${t(why)}`}
       </p>
       <ActionPair variant="compact">
         <Button type="button" variant="outline" size="sm" onClick={clear}>
@@ -355,7 +355,6 @@ function EditRow({
       >
         <Textarea
           autoFocus
-          className="bg-transparent"
           rows={2}
           value={text}
           maxLength={ENCOUNTER_QUESTION_TEXT_MAX}
@@ -366,8 +365,7 @@ function EditRow({
             if (left(event)) commit();
           }}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.shiftKey) return;
-            if (event.nativeEvent.isComposing) return;
+            if (!isEnterKey(event) || event.shiftKey) return;
             event.preventDefault();
             event.currentTarget.blur();
           }}

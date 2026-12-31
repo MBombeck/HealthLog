@@ -1,10 +1,10 @@
 import { z } from "zod/v4";
+import { MEDICATION_DELIVERY_FORM_VALUES } from "@/lib/medications/delivery-form";
 import { dateOnlyDayKey } from "@/lib/validations/date-only";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 
 import {
   medicationCategoryInputSchema,
-  MEDICATION_DELIVERY_FORM_VALUES,
   MEDICATION_TREATMENT_CLASS_VALUES,
   atcCodeField,
   injectionSiteEnum,

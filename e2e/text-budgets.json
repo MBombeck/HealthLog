@@ -1,16 +1,16 @@
 {
   "about": "Visible words per page in <main> on a phone (chromium-mobile), counted by text-budget.spec.ts. The rule is a heading plus at most one sentence per card; setup steps and long explanations sit behind the card's own disclosure. Lower a number when a page gets shorter; raise one only in a reviewed change that says why the words are needed. Measured against a seeded demo record on 2026-11-27 before the ceilings were set. Insights pages are left out: their words are the record's data and model text, not the page's copy.",
   "pages": {
-    "/settings/integrations": 120,
+    "/settings/integrations": 30,
     "/settings/export": 140,
     "/settings/notifications": 100,
-    "/settings/access": 205,
-    "/settings/ai": 380,
-    "/settings/health-record": 465,
-    "/settings/privacy": 370,
-    "/settings/api": 200,
-    "/admin/backups": 299,
-    "/achievements": 270
+    "/settings/access": 40,
+    "/settings/ai": 280,
+    "/settings/health-record": 210,
+    "/settings/privacy": 240,
+    "/settings/api": 40,
+    "/admin/backups": 270,
+    "/achievements": 210
   },
   "explainers": {
     "/admin": 2,
@@ -18,7 +18,6 @@
     "/admin/coach": 4,
     "/admin/encryption": 2,
     "/admin/general": 1,
-    "/admin/module-availability": 1,
     "/coach": 2,
     "/coach/plans": 1,
     "/cycle": 1,
@@ -27,7 +26,6 @@
     "/measurements": 0,
     "/medications": 1,
     "/mental-wellbeing": 1,
-    "/settings/access": 2,
     "/settings/anamnesis": 1,
     "/settings/export": 1,
     "/settings/health-record": 3,

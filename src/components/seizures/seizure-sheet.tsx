@@ -22,6 +22,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SheetSection } from "@/components/ui/sheet-section";
 import { Textarea } from "@/components/ui/textarea";
+import { OptionChip } from "@/components/ui/option-chip";
 import { toastWrittenOutcome } from "@/components/outcome/outcome-toast";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
@@ -41,7 +42,6 @@ import {
   type SeizureEventDTO,
   type SeizureTypeDTO,
 } from "@/lib/seizures/shared";
-import { cn } from "@/lib/utils";
 
 import { RescueDoses } from "./rescue-doses";
 import { typeName } from "./seizure-format";
@@ -226,11 +226,11 @@ export function SeizureSheet({
       }
       toastWrittenOutcome(
         "success",
-        t(editing ? "seizures.sheet.updated" : "seizures.sheet.created"),
+        t(editing ? "common.saved" : "seizures.sheet.created"),
       );
       onClose();
     } catch (err) {
-      setError(localizedApiError(err, t, "seizures.saveError"));
+      setError(localizedApiError(err, t, "common.saveFailed"));
     }
   }
 
@@ -301,7 +301,7 @@ export function SeizureSheet({
                 await remove.mutateAsync(event.id);
                 onClose();
               } catch (err) {
-                setError(localizedApiError(err, t, "seizures.saveError"));
+                setError(localizedApiError(err, t, "common.saveFailed"));
               }
             }}
           />
@@ -738,45 +738,16 @@ function DraftChips({
       <legend className="text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {values.map((v) => (
-          <Chip
+          <OptionChip
             key={v}
-            active={draft[field].includes(v)}
+            selected={draft[field].includes(v)}
             disabled={readOnly}
             onClick={() => set(field, toggle(draft[field], v))}
           >
             {t(`${prefix}.${v}`)}
-          </Chip>
+          </OptionChip>
         ))}
       </div>
     </fieldset>
-  );
-}
-
-function Chip({
-  active,
-  disabled,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "focus-visible:ring-ring/50 inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none sm:min-h-8",
-        active
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border text-foreground hover:bg-accent",
-      )}
-    >
-      {children}
-    </button>
   );
 }

@@ -36,6 +36,7 @@ import { QueryErrorRow } from "@/components/ui/query-error-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { StatusChip } from "@/components/ui/status-chip";
 import { useAuth } from "@/hooks/use-auth";
+import { AreaOffRows } from "@/components/layout/area-off-rows";
 import { apiGet, apiPost } from "@/lib/api/api-fetch";
 import { CONFIRMS_INLINE, TOASTS_ERROR } from "@/lib/api/mutation-feedback";
 import { showErrorToast } from "@/lib/errors/error-toast";
@@ -57,7 +58,6 @@ import { DocumentSourcesCard } from "./document-sources-card";
 import { GarminCard } from "./garmin-card";
 import { GoogleHealthCard } from "./google-health-card";
 import { IntegrationCard } from "./integration-card";
-import { IntegrationFallbackRow } from "./integration-fallback-row";
 import { formatInstant } from "@/lib/i18n/relative-time";
 import {
   INTEGRATION_BRINGS_KEY,
@@ -130,6 +130,9 @@ export function IntegrationSheet({
             onOpen={() => setExclusions(true)}
           />
         ) : null}
+        {item.group === "source" && item.setUp ? (
+          <SourceAreaRows item={item} />
+        ) : null}
         <IntegrationSheetSlotsContext.Provider
           value={{ actions: actionsEl, menu: menuEl }}
         >
@@ -148,6 +151,26 @@ export function IntegrationSheet({
       </div>
     </ResponsiveSheet>
   );
+}
+
+/** The areas this source brought values for that are switched off. */
+function SourceAreaRows({ item }: { item: IntegrationOverviewItem }) {
+  const { isAuthenticated } = useAuth();
+  const apple = item.key === "apple-health";
+  const { data: envelope } = useIntegrationStatuses(isAuthenticated && !apple);
+  const phone = useQuery({
+    queryKey: queryKeys.healthKitStatus(),
+    queryFn: () =>
+      apiGet<{ metricFreshness?: Array<{ type: string }> }>(
+        "/api/integrations/healthkit",
+      ),
+    enabled: isAuthenticated && apple,
+  });
+  const entries = apple
+    ? phone.data?.metricFreshness
+    : envelope?.integrations.find((entry) => entry.integration === item.key)
+        ?.metricFreshness;
+  return <AreaOffRows types={(entries ?? []).map((entry) => entry.type)} />;
 }
 
 /** The facts as rows: status, reason, last sync, what it brings. */
@@ -422,24 +445,20 @@ function IntegrationController({
       return <GarminCard viewModel={pickStatus(envelope, "garmin")} />;
     case "nightscout":
       return <NightscoutCard viewModel={pickStatus(envelope, "nightscout")} />;
-    case "dawarich": {
-      const viewModel = pickStatus(envelope, "dawarich");
-      // With the environment module off the card's forms have nowhere to
-      // write, so a stored connection shows its status read-only.
-      if (user?.modules?.environment !== true) {
-        return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
-      }
-      return <DawarichCard viewModel={viewModel} />;
-    }
-    case "sparkyfitness": {
-      const viewModel = pickStatus(envelope, "sparkyfitness");
-      // Behind the nutrients module: while it is off, show any stored
-      // connection read-only.
-      if (user?.modules?.nutrients !== true) {
-        return viewModel ? <IntegrationFallbackRow status={viewModel} /> : null;
-      }
-      return <SparkyFitnessCard viewModel={viewModel} />;
-    }
+    case "dawarich":
+      return (
+        <DawarichCard
+          viewModel={pickStatus(envelope, "dawarich")}
+          moduleOff={user?.modules?.environment !== true}
+        />
+      );
+    case "sparkyfitness":
+      return (
+        <SparkyFitnessCard
+          viewModel={pickStatus(envelope, "sparkyfitness")}
+          moduleOff={user?.modules?.nutrients !== true}
+        />
+      );
     case "health-connect-remote": {
       const viewModel = pickStatus(envelope, "health-connect-remote");
       return (

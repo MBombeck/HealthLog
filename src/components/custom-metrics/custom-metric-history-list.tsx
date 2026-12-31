@@ -26,7 +26,8 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { useTableSort } from "@/hooks/use-table-sort";
-import { apiDelete, apiPatch, apiPost } from "@/lib/api/api-fetch";
+import { apiDelete, apiPatch } from "@/lib/api/api-fetch";
+import { restoreDeleted } from "@/lib/api/restore-deleted";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import type { Locale } from "@/lib/i18n/config";
@@ -108,9 +109,8 @@ export function CustomMetricHistoryList({
 
   async function restoreEntry(id: string) {
     try {
-      await apiPost(`/api/custom-metrics/${customMetricId}/entries/restore`, {
-        ids: [id],
-      });
+      const entries = `/api/custom-metrics/${customMetricId}/entries`;
+      await restoreDeleted(`${entries}/restore`, [id]);
       invalidate();
       toast.success(t("customMetrics.entry.restoredToast"));
     } catch (failure) {
@@ -128,7 +128,7 @@ export function CustomMetricHistoryList({
       });
     },
     onError: (failure) =>
-      showErrorToast(t("customMetrics.entry.deleteError"), { cause: failure }),
+      showErrorToast(t("common.deleteFailed"), { cause: failure }),
   });
 
   const updateMutation = useMutation({
@@ -147,7 +147,7 @@ export function CustomMetricHistoryList({
       ),
     onSuccess: () => {
       invalidate();
-      toast.success(t("customMetrics.entry.editedToast"));
+      toast.success(t("common.saved"));
       setEditingId(null); // `closeEdit` still sees the save pending.
     },
     onError: (err) =>

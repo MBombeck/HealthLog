@@ -55,25 +55,16 @@ function render(prefs: Partial<ModuleListPrefs>) {
 describe("<LabsSettings> categories", () => {
   it("hides the open-on-load choice while categories are off", () => {
     const html = render({});
-    expect(html).toContain('data-slot="labs-group-by-none"');
-    expect(html).not.toContain('data-slot="labs-groups-open"');
+    expect(html).toContain('id="labs-group-by"');
+    expect(html).not.toContain('id="labs-groups-open"');
   });
 
   it("offers the three open-on-load choices while categories are on", () => {
     const html = render({ groupBy: "category", groupsOpen: "flagged" });
-    expect(html).toContain('data-slot="labs-groups-open"');
+    expect(html).toContain('id="labs-groups-open"');
     for (const value of ["expanded", "flagged", "collapsed"]) {
-      expect(html).toContain(`data-slot="labs-groups-open-${value}"`);
+      expect(html).toContain(`<option value="${value}"`);
     }
-  });
-
-  it("says the manual order applies within each category", () => {
-    expect(render({ groupBy: "category", sortDir: "manual" })).toContain(
-      "The order applies within each category.",
-    );
-    expect(render({ sortDir: "manual" })).not.toContain(
-      "The order applies within each category.",
-    );
   });
 
   it("offers the category order only while categories are on", () => {
@@ -90,11 +81,5 @@ describe("<LabsSettings> categories", () => {
     expect(at("Thyroid")).toBeGreaterThan(-1);
     expect(at("Thyroid")).toBeLessThan(at("Other"));
     expect(at("Other")).toBeLessThan(at("Lipids"));
-  });
-
-  it("says how the categories are ordered until the person moves one", () => {
-    expect(render({ groupBy: "category" })).toContain(
-      "Until you move one, built-in categories keep a fixed order, your own follow alphabetically and Other comes last.",
-    );
   });
 });
