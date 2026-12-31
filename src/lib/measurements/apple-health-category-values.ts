@@ -34,3 +34,18 @@ export function categoryCodepoint(
   if (/^\d+$/.test(rawValue)) return Number(rawValue);
   return ownValue(CATEGORY_VALUE_CODEPOINTS, rawValue);
 }
+
+/**
+ * HealthKit's string for the loud environment alert is still the name it had
+ * before iOS 14, while the constant, the mapping and the iPhone app's batch
+ * use the new one. It is the only category type whose string differs.
+ */
+const RENAMED_TYPES: Readonly<Record<string, string>> = {
+  HKCategoryTypeIdentifierAudioExposureEvent:
+    "HKCategoryTypeIdentifierEnvironmentalAudioExposureEvent",
+};
+
+/** The identifier the mapping knows a record's `type` under. */
+export function mappedTypeName(type: string): string {
+  return ownValue(RENAMED_TYPES, type) ?? type;
+}

@@ -206,6 +206,56 @@ describe("heart alerts of an Apple Health export", () => {
   });
 });
 
+describe("loud environment alerts of an Apple Health export", () => {
+  it("are read under the name HealthKit writes, as the phone's row", async () => {
+    const userId = await signIn();
+    // The string behind `...EnvironmentalAudioExposureEvent` in HealthKit.
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<HealthData locale="en_US">
+  <Record type="${HK}AudioExposureEvent" sourceName="Watch"
+          startDate="2026-05-14 08:00:00 +0200" endDate="2026-05-14 08:03:00 +0200"
+          value="HKCategoryValueEnvironmentalAudioExposureEventMomentaryLimit"/>
+</HealthData>`;
+    const alert = {
+      type: "AUDIO_EXPOSURE_EVENT",
+      value: 1,
+      unit: "count",
+      source: "APPLE_HEALTH",
+      measuredAt: new Date("2026-05-14T06:03:00Z"),
+      rhythmClassification: null,
+      deletedAt: null,
+    };
+    const result = await importExport(userId, xml);
+    expect(result.unknown).toEqual({});
+    expect(await stored(userId)).toEqual([alert]);
+
+    const { POST } = await import("@/app/api/measurements/batch/route");
+    const response = await POST(
+      new NextRequest("http://localhost/api/measurements/batch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          entries: [
+            {
+              hkIdentifier: `${HK}EnvironmentalAudioExposureEvent`,
+              value: 1,
+              unit: "event",
+              categoryValue: 1,
+              startDate: "2026-05-14T06:00:00Z",
+              endDate: "2026-05-14T06:03:00Z",
+              externalId: "6F1C2D3E-0000-4000-8000-00000000D001",
+            },
+          ],
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await stored(userId)).toEqual([alert]);
+    await importExport(userId, xml);
+    expect(await stored(userId)).toEqual([alert]);
+  });
+});
+
 describe("the severity of a stored walking steadiness warning", () => {
   const STEADINESS = "HKCategoryValueAppleWalkingSteadinessEvent";
   const SAMPLE_ID = "6F1C2D3E-0000-4000-8000-00000000C001";

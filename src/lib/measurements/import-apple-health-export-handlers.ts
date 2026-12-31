@@ -16,7 +16,10 @@ import {
   mapAppleHealthEntry,
   statedEventVerdict,
 } from "@/lib/measurements/apple-health-mapping";
-import { categoryCodepoint } from "@/lib/measurements/apple-health-category-values";
+import {
+  categoryCodepoint,
+  mappedTypeName,
+} from "@/lib/measurements/apple-health-category-values";
 import { isHealthLogOriginEntry } from "@/lib/apple-health/own-origin";
 import {
   routeClinicalRecord,
@@ -344,8 +347,8 @@ function openCycleRecord(
 function openRecord(ctx: ExportTagContext, attrs: TagAttributes): void {
   const { tally } = ctx;
   const { deferred, unknown } = tally;
-  const hkType = attrs.type;
-  if (!hkType) return;
+  if (!attrs.type) return;
+  const hkType = mappedTypeName(attrs.type);
   tally.recordsRead += 1;
 
   if (CycleImportAccumulator.handlesStatus(hkType)) {
