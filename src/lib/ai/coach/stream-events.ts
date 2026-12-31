@@ -763,12 +763,7 @@ export const coachStreamEventSchema = z
     z.object({ type: z.literal("reasoning"), text: z.string() }),
     z.object({
       type: z.literal("done"),
-      conversationId: z
-        .string()
-        .optional()
-        .describe(
-          "The thread the reply is kept in. Absent, like `messageId`, when it is kept in none (the fixed helplines when no model can answer): the client stays in the thread it is in.",
-        ),
+      conversationId: z.string().optional(),
       messageId: z.string().optional(),
       usage: coachUsageSchema.optional(),
       stop: coachStopSchema.optional(),

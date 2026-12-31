@@ -148,6 +148,17 @@ describe("withCrisisReply", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("gives a guardian the numbers of their own country", async () => {
+    requireAuth.mockResolvedValue({
+      user: { id: "kid", locale: "en-GB" },
+      actor: { id: "u1", locale: "en-US" },
+    });
+    const crisis = { message: "I want to kill myself", locale: "en" };
+    const response = await withCrisisReply(vi.fn())(chat(crisis));
+    const text = await response.text();
+    expect(text).toContain(crisisResourcesForLocale("en-US").emergencyNumber);
+  });
+
   it("does not answer a caller who is not signed in", async () => {
     requireAuth.mockRejectedValue(new Error("401"));
     const route = withCrisisReply(async () => {
@@ -264,6 +275,20 @@ describe("withCrisisReply for a message that only sounds like distress", () => {
       expect(last).toEqual({ type: "done" });
     },
   );
+
+  it("stops the model when the person leaves", async () => {
+    const cancel = vi.fn();
+    const endless = new ReadableStream({
+      start: (controller) =>
+        controller.enqueue(new TextEncoder().encode(token("Ich"))),
+      cancel,
+    });
+    const route = withCrisisReply(async () => new Response(endless));
+    const reader = (await route(chat(VAGUE))).body!.getReader();
+    await reader.read();
+    await reader.cancel();
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalled());
+  });
 
   it("leaves a harmless question its ordinary error", async () => {
     const answer = new Response(failed("coach.provider.timeout"));
