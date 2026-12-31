@@ -26,9 +26,19 @@
  * row's anchor holds it, it is USER_PIN, which is what the read ledger and the
  * compliance engine bind by anchor rather than by clock. Everything else is
  * band attribution, ad-hoc at the take's time on a miss.
+ *
+ * A dose counted from the last one, beside another plan, is no slot once it is
+ * taken, and the band gives a corrected time to whatever dose is near: 09:05
+ * put right to 09:02 went to the other plan, and the dose just taken was asked
+ * for again. Such a take keeps the dose it answered (`rollingDoseOfTake`).
  */
+import { prisma } from "@/lib/db";
 import { namesOpenRollingDose } from "@/lib/medications/scheduling/named-slot";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
+import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
+import { plansOfRows } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
+  loadAttributeMedication,
   mayConvergeOntoSuppliedSlot,
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
@@ -44,18 +54,27 @@ export async function resolveTakeSlotForExistingRow(input: {
   medicationId: string;
   userTz: string;
   rowScheduledFor: Date;
-  /** Whether the row was already taken before this write. */
-  rowWasTaken: boolean;
+  /** When the row was taken before this write, or null. */
+  rowTakenAt: Date | null;
   takenAt: Date;
 }): Promise<ExistingRowTakeSlot> {
   const { userId, medicationId, userTz, rowScheduledFor, takenAt } = input;
+  if (input.rowTakenAt) {
+    const kept = await rollingDoseOfTake({ ...input, was: input.rowTakenAt });
+    if (kept) {
+      return {
+        slotInstant: kept,
+        attributionSource: pinSource(kept, takenAt),
+      };
+    }
+  }
   const band = await resolveSlotForWriteByBand({
     userId,
     medicationId,
     userTz,
     takenAt,
   });
-  if (input.rowWasTaken && band.slotInstant !== null) {
+  if (input.rowTakenAt && band.slotInstant !== null) {
     return { slotInstant: band.slotInstant, attributionSource: "AUTO" };
   }
   if (
@@ -86,4 +105,44 @@ export async function resolveTakeSlotForExistingRow(input: {
     slotInstant: band.slotInstant ?? takenAt,
     attributionSource: "AUTO",
   };
+}
+
+/**
+ * The dose a take of a plan counted from the last one answered, where that
+ * plan stands beside another: the one open before the take. Null for any other
+ * take, and when the corrected time lies past another take of the plan.
+ */
+async function rollingDoseOfTake(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  was: Date;
+  takenAt: Date;
+}): Promise<Date | null> {
+  const { userTz, was, takenAt } = input;
+  const loaded = await loadAttributeMedication({ ...input, client: prisma });
+  const { rollingPlans, planRows = [] } = loaded?.medication ?? {};
+  if (!loaded || !rollingPlans) return null;
+  const takesOf = (id: string) => rollingPlans.get(id)?.takes ?? [];
+  const schedules = loaded.medication.schedules.filter(({ id }) =>
+    takesOf(id).some((take) => take.getTime() === was.getTime()),
+  );
+  const [from, to] = was < takenAt ? [was, takenAt] : [takenAt, was];
+  const passesAnother = schedules.some(({ id }) =>
+    takesOf(id).some(
+      (take) => take >= from && take <= to && take.getTime() !== was.getTime(),
+    ),
+  );
+  if (passesAnother) return null;
+  const before = plansOfRows(
+    loaded.medication,
+    userTz,
+    planRows.filter((row) => (row.takenAt ?? row.scheduledFor) < was),
+  );
+  const [open] = openDoseOfEachPlan(
+    { ...loaded.medication, schedules },
+    userTz,
+    (id) => before?.get(id)?.anchor ?? null,
+  );
+  return open?.at ?? null;
 }

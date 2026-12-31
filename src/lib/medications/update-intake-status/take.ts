@@ -109,7 +109,7 @@ async function targetSlotOf(
     medicationId: existing.medicationId,
     userTz,
     rowScheduledFor: existing.scheduledFor,
-    rowWasTaken: existing.takenAt !== null && !existing.skipped,
+    rowTakenAt: existing.skipped ? null : existing.takenAt,
     takenAt: resolvedTakenAt,
   });
   return {

@@ -298,7 +298,7 @@ async function resolveEditAttribution(
           medicationId: id,
           userTz: user.timezone,
           rowScheduledFor: ctx.event.scheduledFor,
-          rowWasTaken: ctx.event.takenAt !== null && !ctx.event.skipped,
+          rowTakenAt: ctx.event.skipped ? null : ctx.event.takenAt,
           takenAt: nextTakenAt,
         });
         resolvedScheduledFor = bound.slotInstant;

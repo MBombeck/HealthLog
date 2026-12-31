@@ -332,7 +332,7 @@ describe("a weekly plan beside a daily one", () => {
       await resolveTakeSlotForExistingRow({
         ...take,
         rowScheduledFor: tapped,
-        rowWasTaken: false,
+        rowTakenAt: null,
       }),
     ).toMatchObject({ slotInstant: tapped });
     expect(
