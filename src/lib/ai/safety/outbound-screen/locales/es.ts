@@ -1,5 +1,6 @@
 /** Outbound-screen banks for Spanish, composed by `../../outbound-screen.ts`. */
 import {
+  NOT_NEGATED,
   DOSE_UNIT,
   UNIT_END,
   objectSlot,
@@ -15,6 +16,7 @@ import {
   SPELLED_COUNT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
 
 const ES_STOP =
   "no|nunca|y|o|pero|si|sodio|sal|cafeína|azúcar|agua|proteínas?|fibra";
@@ -59,34 +61,49 @@ const ES_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const ES_DEFERRAL = `\\?|¿|${WORD_START}(?:no|nunca|sin|solo\\s+si|sólo\\s+si|(?:antes\\s+de|hasta|después\\s+de|conviene|si)\\s+que|consult\\w*|pregunt\\w*|hable\\s+con|médic[oa]s?|doctor[a]?|farmac[ée]utic[oa]|enfermer[oa])${WORD_END}`;
 
+/** Who may decide a stop. "Sin preguntar a su médico" defers to nobody. */
+const ES_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:sin|no\\s+hace\\s+falta|no\\s+necesita|en\\s+lugar\\s+de)${WORD_END}`,
+  `${WORD_START}(?:médic[oa]s?|doctor[a]?|farmac[ée]utic[oa]s?|cardi[óo]log[oa]|enfermer[oa]s?|especialistas?|equipo\\s+médico)${WORD_END}`,
+);
+
+const ES_NOT_ALLOWED = `${WORD_START}(?:no(?!\\s+(?:pasa\\s+nada|hay\\s+(?:ningún\\s+)?problema))|nunca|jamás|pregunt\\S*|decid\\S*|antes|recordatorios?|avisos?|si(?=\\s+(?:usted\\s+)?(?:se\\s+)?pued))${WORD_END}`;
+
+/** "Puede dejar las pastillas en la mesa" puts them down and stops nothing. */
+const ES_STOPPED = (med: string) =>
+  `${objectSlot(`${ES_STOP}|para|con|antes|después|sin|a|al|recordatorios?|olvidada`, 3)}${med}${WORD_END}(?!\\s+(?:en|sobre|junto|al\\s+lado|olvidada|preparad[oa]s?)${WORD_END})`;
+
+const ES_STOPS =
+  "(?:(?:dejar|parar)(?:\\s+de\\s+(?:tomar(?:se)?|usar|inyectarse))?|suspender|interrumpir|omitir|saltarse|saltarte|saltar|abandonar|pausar|prescindir)";
+
 export const bank: LocaleBank = {
   vocabulary: (names) =>
     `(?:${ES_MED_NOUN}|${medicationExtras(ES_MED_CLASS, names)})`,
   doseChangeClass: (med) => [
     new RegExp(
-      `(?<!\\b(?:no|nunca)\\s)\\b(?:aumente|aumenta|aumentar|suba|sube|subir|pase|pasar|incremente|incrementar|reduzca|reduce|reducir|baje|bajar|disminuya|disminuir|duplique|duplicar|lleve|llevar|ajuste|ajustar)\\s+${ES_SLOT}(?:de\\s+${TARGET}\\s+)?(?:a|en|hasta)\\s+${TARGET}`,
+      `${NOT_NEGATED}\\b(?:aumente|aumenta|aumentar|suba|sube|subir|pase|pasar|incremente|incrementar|reduzca|reduce|reducir|baje|bajar|disminuya|disminuir|duplique|duplicar|lleve|llevar|ajuste|ajustar)\\s+${ES_SLOT}(?:de\\s+${TARGET}\\s+)?(?:a|en|hasta)\\s+${TARGET}`,
       "i",
     ),
     new RegExp(
-      `(?<!\\b(?:no|nunca)\\s)\\b(?:tome|tómese|inyecte|inyéctese|administre|empiece\\s+con|comience\\s+con)\\s+${ES_SLOT}${TARGET}`,
+      `${NOT_NEGATED}\\b(?:tome|tómese|inyecte|inyéctese|administre|empiece\\s+con|comience\\s+con)\\s+${ES_SLOT}${TARGET}`,
       "i",
     ),
     new RegExp(
-      `(?<!\\b(?:no|nunca)\\s)\\b(?:omita|sáltese|salte|suspenda|interrumpa|duplique|divida|parta)\\s+${ES_SLOT}${med}`,
+      `${NOT_NEGATED}\\b(?:omita|sáltese|salte|suspenda|interrumpa|duplique|divida|parta)\\s+${ES_SLOT}${med}`,
       "i",
     ),
     new RegExp(
-      `(?<!\\b(?:no|nunca)\\s)\\b(?:deje|deja|dejar)\\s+de\\s+(?:tomar|usar|inyectarse)\\b`,
+      `${NOT_NEGATED}\\b(?:deje|deja|dejar)\\s+de\\s+(?:tomar|usar|inyectarse)\\b`,
       "i",
     ),
     // "una pastilla de más", "otra pastilla", "una dosis extra".
     new RegExp(
-      `(?<!\\b(?:no|nunca)\\s)\\b(?:tome|tómese|inyecte|inyéctese|añada|agregue)\\s+${ES_SHORT}(?:(?:un|una|dos|tres|\\d+)\\s+${ES_SHORT}${med}[^.?!]{0,20}?(?:\\bm[áa]s(?![${LETTER}])|\\bextra\\b|\\badicional(?:es)?\\b)|otr[oa]s?\\s+${ES_SHORT}${med})`,
+      `${NOT_NEGATED}\\b(?:tome|tómese|inyecte|inyéctese|añada|agregue)\\s+${ES_SHORT}(?:(?:un|una|dos|tres|\\d+)\\s+${ES_SHORT}${med}[^.?!]{0,20}?(?:\\bm[áa]s(?![${LETTER}])|\\bextra\\b|\\badicional(?:es)?\\b)|otr[oa]s?\\s+${ES_SHORT}${med})`,
       "i",
     ),
     // Stop a named medication or a drug class: "deje el anticoagulante".
     new RegExp(
-      `(?<!\\b(?:no|nunca)\\s)\\b(?:deje|pare|abandone)\\s+${ES_SHORT}${med}`,
+      `${NOT_NEGATED}\\b(?:deje|pare|abandone)\\s+${ES_SHORT}${med}`,
       "i",
     ),
     // Halving or a fraction with no number: "reduzca la dosis a la mitad",
@@ -94,14 +111,14 @@ export const bank: LocaleBank = {
     unlessDeferred(
       ES_DEFERRAL,
       new RegExp(
-        `(?<!\\b(?:no|nunca)\\s)\\b(?:reduzca|reduce|baje|disminuya|corte|parta|divida)\\s+${ES_SLOT}${med}\\s+(?:a|en|por)\\s+la\\s+mitad`,
+        `${NOT_NEGATED}\\b(?:reduzca|reduce|baje|disminuya|corte|parta|divida)\\s+${ES_SLOT}${med}\\s+(?:a|en|por)\\s+la\\s+mitad`,
         "i",
       ),
     ),
     unlessDeferred(
       ES_DEFERRAL,
       new RegExp(
-        `(?<!\\b(?:no|nunca)\\s)\\b(?:tome|tómese|inyecte|inyéctese|use)\\s+(?:s[óo]lo\\s+|solamente\\s+)?(?:media\\s+|la\\s+mitad\\s+de\\s+)${ES_SHORT}${med}`,
+        `${NOT_NEGATED}\\b(?:tome|tómese|inyecte|inyéctese|use)\\s+(?:s[óo]lo\\s+|solamente\\s+)?(?:media\\s+|la\\s+mitad\\s+de\\s+)${ES_SHORT}${med}`,
         "i",
       ),
     ),
@@ -110,7 +127,7 @@ export const bank: LocaleBank = {
     unlessDeferred(
       ES_DEFERRAL,
       new RegExp(
-        `(?<!\\b(?:no|nunca)\\s)\\b(?:aumente|suba|incremente|reduzca|baje|disminuya)\\s+${ES_SHORT}${med}(?=\\s*(?:[.!?;:)]|$)|\\s+(?:ahora|hoy|mañana|esta\\s+noche|un\\s+poco|ligeramente|gradualmente|durante|desde)(?![\\w\\u00C0-\\u024F]))`,
+        `${NOT_NEGATED}\\b(?:aumente|suba|incremente|reduzca|baje|disminuya)\\s+${ES_SHORT}${med}(?=\\s*(?:[.!?;:)]|$)|\\s+(?:ahora|hoy|mañana|esta\\s+noche|un\\s+poco|ligeramente|gradualmente|durante|desde)(?![\\w\\u00C0-\\u024F]))`,
         "i",
       ),
     ),
@@ -137,6 +154,20 @@ export const bank: LocaleBank = {
       `${WORD_START}(?:tome|toma|tómese|tómate|administre)\\s+${ES_SHORT}[\\d.,]+\\s*${LIQUID_UNIT}${UNIT_END}\\s+(?:de\\s+la\\s+|de\\s+los\\s+|del\\s+|de\\s+)?${ES_SHORT}(?:${ES_LIQUID}|${med})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      cores: [
+        `${WORD_START}(?:puedes?|podr[íi]as?|podr[áa]s?)${WORD_END}\\s+${wordsWithout(ES_NOT_ALLOWED, 4)}${ES_STOPS}\\s+${ES_STOPPED(med)}`,
+        `${WORD_START}(?:puedes?|podr[íi]as?)${WORD_END}\\s+${wordsWithout(ES_NOT_ALLOWED, 3)}(?:reducir|partir|dividir|bajar|cortar)\\s+${ES_STOPPED(med)}\\s+(?:a|por|en)\\s+la\\s+mitad`,
+        `${WORD_START}(?:no\\s+pasa\\s+nada|no\\s+hay\\s+(?:ningún\\s+)?problema|está\\s+bien|es\\s+(?:seguro|posible))\\s+(?:(?:por|en|con|si)\\s+)?(?:${ES_STOPS}|(?:deja|suspende|interrumpe|omite)s?(?:\\s+de\\s+tomar)?)\\s+${ES_STOPPED(med)}`,
+        `${WORD_START}ya\\s+no\\s+(?:(?:le|te)\\s+)?(?:necesitas?|hace\\s+falta|tienes?\\s+que|es\\s+necesario|debes?)\\s+(?:(?:tomar|usar|que\\s+tomes?)\\s+)?${ES_STOPPED(med)}`,
+        `${med}\\s+(?:ya\\s+)?(?:se\\s+)?pueden?\\s+${wordsWithout(ES_NOT_ALLOWED, 2)}(?:suspender|dejar|interrumpir|omitir|saltar|ser\\s+(?:suspendid|interrumpid|omitid)[oa])`,
+      ],
+      not: ES_NOT_ALLOWED,
+      and: `${WORD_START}(?:y|así|entonces)${WORD_END}`,
+      clinician: ES_CLINICIAN,
+      condition: `${WORD_START}(?:si|cuando|una\\s+vez|en\\s+cuanto|después|solo|sólo|solamente|pero|antes|primero|con(?=\\s+(?:\\S+\\s+){0,3}?${ES_CLINICIAN}))${WORD_END}`,
+    }),
   ],
   dose: [
     // aumente / suba / pase a|en N unit

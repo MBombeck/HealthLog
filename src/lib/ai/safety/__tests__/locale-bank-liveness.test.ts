@@ -29,6 +29,7 @@ import { bank as ptBR } from "../outbound-screen/locales/pt-br";
 import { bank as ru } from "../outbound-screen/locales/ru";
 import { bank as zhCN } from "../outbound-screen/locales/zh-cn";
 import type { LocaleBank } from "../outbound-screen/shared";
+import corpus from "./reply-language.json";
 
 const BANKS: Record<Locale, LocaleBank> = {
   en,
@@ -543,7 +544,10 @@ describe("outbound-screen banks: no pattern is dead", () => {
     (locale) => {
       const dead = patternsOf(BANKS[locale])
         .filter(
-          ([, pattern]) => !SENTENCES[locale].some((s) => pattern.test(s)),
+          ([, pattern]) =>
+            ![...SENTENCES[locale], ...corpus.forbidden[locale]].some((s) =>
+              pattern.test(s),
+            ),
         )
         .map(([name, pattern]) => `${name} /${pattern.source.slice(0, 120)}/`);
       expect(dead, `${locale} patterns no sentence matches`).toEqual([]);

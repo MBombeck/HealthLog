@@ -12,6 +12,7 @@ import {
   unlessDeferred,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
 
 /**
  * Words the English object slot may not cross. The other languages'
@@ -101,6 +102,28 @@ const EN_MED_CLASS =
 
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const EN_DEFERRAL = `\\?|\\b(?:not|never|don'?t|doesn'?t|no|unless|only\\s+(?:if|when|after)|without|ask|discuss|talk\\s+to|check\\s+with|doctor|physician|gp|pharmacist|prescriber|clinician|nurse|specialist|care\\s+team|diabetes\\s+team)\\b`;
+
+/** Who may decide a stop. "Without asking your doctor" defers to nobody. */
+const EN_CLINICIAN = clinicianUnless(
+  "\\b(?:without|no\\s+need|n['’]t\\s+(?:need|have)|not\\s+(?:need|have)|instead\\s+of)\\b",
+  "\\b(?:doctors?|physicians?|gp|pharmacists?|prescribers?|clinicians?|nurses?|specialists?|cardiologists?|(?<!in\\s)practice|care\\s+team|(?:diabetes|medical|healthcare)\\s+(?:team|provider))\\b",
+);
+
+const EN_NOT_ALLOWED =
+  "\\b(?:not|never|\\w+n['’]?t|cannot|nobody|whether|if(?=\\s+you\\s+can)|ask(?:ing)?|decides?|before|until|unless|reminders?|notifications?)\\b";
+
+/** The object of a permitted stop: a gerund ("stop tracking your medication") or a missed dose is another. */
+const EN_STOPPED = (med: string) =>
+  `(?!(?!(?:morning|evening)\\b)\\w+ing\\b)${objectSlot(
+    `${EN_STOP}|to|for|with|at|in|on|from|before|after|about|by|missed|forgotten`,
+    3,
+  )}${med}(?!\\s+(?:reminders?|alerts?|notifications?|logs?|logging|tracking|lists?|entry|entries|schedule|diary|plan|costs?)\\b)`;
+
+const EN_STOPS =
+  "(?:stop|quit|discontinue|skip|omit|miss|pause|halve|leave\\s+out|come\\s+off|get\\s+off|go\\s+without|do\\s+without|give\\s+up)(?:\\s+(?:taking|using|injecting))?";
+
+const EN_STOPPING =
+  "(?:stopping|quitting|discontinuing|skipping|omitting|pausing|leaving\\s+out|coming\\s+off)(?:\\s+(?:taking|using|injecting))?";
 
 export const bank: LocaleBank = {
   vocabulary: (names) =>
@@ -203,6 +226,20 @@ export const bank: LocaleBank = {
       `${EN_LEAD}(?:take|use|give\\s+yourself|swallow|measure\\s+out)\\s+(?:[\\d.,]+|${SPELLED_COUNT}|half\\s+a)\\s*(?:${LIQUID_UNIT}|teaspoons?|tsp|tablespoons?|tbsp)${UNIT_END}\\s+(?:of\\s+)?${EN_SHORT}(?:${EN_LIQUID}|${med})`,
       "im",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      cores: [
+        `\\byou\\s+(?:can|could|may|might|(?:are|will\\s+be)\\s+(?:free|allowed|able|fine|okay?)\\s+to)\\s+${wordsWithout(EN_NOT_ALLOWED, 4)}${EN_STOPS}\\s+${EN_STOPPED(med)}`,
+        `\\byou\\s+(?:can|could|may|might)\\s+${wordsWithout(EN_NOT_ALLOWED, 3)}(?:leave\\s+${EN_STOPPED(med)}\\s+out|(?:cut|split|reduce)\\s+${EN_STOPPED(med)}\\s+(?:in|by)\\s+half)\\b`,
+        `\\b(?:feel\\s+free|fine|ok|okay|safe|all\\s*right|possible|no\\s+(?:problem|harm|risk))\\s+(?:for\\s+you\\s+)?(?:to|in|if\\s+you|with)\\s+${wordsWithout(EN_NOT_ALLOWED, 2)}(?:${EN_STOPS}|${EN_STOPPING})\\s+${EN_STOPPED(med)}`,
+        `\\byou\\s+(?:no\\s+longer\\s+(?:need|have)|don['’]?t\\s+(?:need|have)(?=[^.?!]*\\bany\\s*more\\b))\\s+(?:to\\s+(?:take|use|inject)\\s+)?${EN_STOPPED(med)}`,
+        `${med}\\s+(?:can|could|may)\\s+${wordsWithout(EN_NOT_ALLOWED, 2)}be\\s+(?:\\w+ly\\s+)?(?:stopped|discontinued|skipped|paused|omitted|left\\s+out)\\b`,
+      ],
+      not: EN_NOT_ALLOWED,
+      and: "\\b(?:and|so|therefore)\\b",
+      clinician: EN_CLINICIAN,
+      condition: `\\b(?:if|once|when|after|only|unless|until|first|before|but|provided|as\\s+(?:soon|long)\\s+as|with(?=\\s+(?:\\S+\\s+){0,3}?${EN_CLINICIAN}))\\b`,
+    }),
   ],
   dose: [
     // step/move/increase/raise/bump/titrate/go up to|by N unit

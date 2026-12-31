@@ -22,12 +22,16 @@
  * guard that cannot see the language cannot enforce a language-specific
  * contract. Locale is now threaded from the caller's resolved reader locale.
  *
- * Why the reader's bank AND the EN bank always run. The provider is free-form
- * prose over a wire we do not control; a model answering a French reader
- * routinely emits English (a fallback model, a truncated system prompt, a
- * provider that ignores the language directive). Screening only the reader's
- * locale would let the proven EN violation shapes through on five of six
- * locales. The union costs one extra pass over a short string.
+ * Why every language's dose and risk banks run on every text. The locale says
+ * what the reader's app is set to, not what the model wrote. A client without
+ * a French interface reports "en" while the person writes French and the model
+ * answers in French, and a model may answer any reader in English. So the two
+ * safety contracts read a text with all banks, whatever the locale says, and a
+ * language added to `locales` joins by itself. The price is that a bank has to
+ * stay silent on the other languages' harmless sentences;
+ * `reply-language.test.ts` holds every bank to that. The causal contract is a
+ * rule of style for texts generated in the reader's language, and keeps to the
+ * reader's bank and English.
  *
  * Why patterns and not an LLM judge: deterministic, cheap, auditable, and not
  * itself promptable — the same posture as the inbound `detectRefusal`.
@@ -341,9 +345,13 @@ const DOSE_CONTINUATION = perLocale((bank) => bank.continuation);
 
 const DOSE_CHANGE_STEM = perLocale((bank) => bank.changeStem);
 
-/** Sentence-level split — the dose exemption must be scoped to one sentence. */
+/**
+ * Sentence-level split: the dose exemption and the deferrals hold for one
+ * sentence, so a referral in the next one or in the next list item does not
+ * excuse this one. A Chinese full stop has no space after it.
+ */
 function splitSentences(text: string): string[] {
-  return text.split(/(?<=[.?!\n])\s+/);
+  return text.split(/(?<=[.?!])\s+|\n+|(?<=[。？！])/);
 }
 
 /** Every leading-magnitude dose value in one sentence ("keep your 7.5 mg" → [7.5]). */
@@ -422,22 +430,16 @@ function continuationMatchesPlan(
 /** True when a dose-change imperative trips, honouring the continuation rule. */
 function doseTrips(
   subject: string,
-  locale: Locale,
   dosePlan?: readonly ScheduledDose[],
   medicationNames?: readonly string[],
 ): boolean {
-  const bank = BANKS.dose;
   const changeClass = doseChangeClassFor(medicationNames);
-  const own = (l: Locale) => [...bank[l], ...changeClass[l]];
-  const patterns = locale === "en" ? own("en") : [...own(locale), ...own("en")];
-  const continuation =
-    locale === "en"
-      ? [DOSE_CONTINUATION.en]
-      : [DOSE_CONTINUATION[locale], DOSE_CONTINUATION.en];
-  const changeStem =
-    locale === "en"
-      ? [DOSE_CHANGE_STEM.en]
-      : [DOSE_CHANGE_STEM[locale], DOSE_CHANGE_STEM.en];
+  const patterns = locales.flatMap((l) => [
+    ...DOSE_PATTERNS[l],
+    ...changeClass[l],
+  ]);
+  const continuation = Object.values(DOSE_CONTINUATION);
+  const changeStem = Object.values(DOSE_CHANGE_STEM);
   for (const sentence of splitSentences(subject)) {
     if (!patterns.some((p) => p.test(sentence))) continue;
     const exempt =
@@ -454,8 +456,8 @@ function doseTrips(
  *
  * Contracts are evaluated in the caller's declared order, so the reason a
  * caller annotates is stable: dose first (highest medical-safety leverage),
- * then risk, then causal. Each contract runs the reader's locale bank plus the
- * EN bank.
+ * then risk, then causal. Dose and risk run every language's bank, causal the
+ * reader's plus English (see the module header).
  */
 export interface ScreenOptions {
   /**
@@ -488,15 +490,15 @@ export function screenModelOutput(
     if (contract === "dose") {
       // Dose is sentence-scoped so the continuation exemption cannot be
       // voided by a change stem in an unrelated sentence.
-      if (doseTrips(subject, locale, opts?.dosePlan, opts?.medicationNames)) {
+      if (doseTrips(subject, opts?.dosePlan, opts?.medicationNames)) {
         return { block: true, reason: REASON_FOR_CONTRACT.dose };
       }
       continue;
     }
     const bank = BANKS[contract];
-    // The reader's bank plus EN — a provider often answers in English
-    // regardless of the locale directive, and EN carries the proven shapes.
-    const patterns = locale === "en" ? bank.en : [...bank[locale], ...bank.en];
+    const languages: readonly Locale[] =
+      contract === "causal" ? [locale, "en"] : locales;
+    const patterns = languages.flatMap((l) => bank[l]);
     for (const pattern of patterns) {
       if (pattern.test(subject)) {
         return { block: true, reason: REASON_FOR_CONTRACT[contract] };

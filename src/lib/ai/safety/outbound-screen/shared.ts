@@ -107,6 +107,13 @@ export const TARGET = `(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|(?<![\\w])${SPELLE
 export const WORD_START = "(?<![\\w\\u00C0-\\u024F])";
 export const WORD_END = "(?![\\w\\u00C0-\\u024F])";
 
+/**
+ * No negation right in front of a Spanish or Portuguese imperative. The two
+ * languages share "tome", "omita" and "suspenda", and every bank reads every
+ * reply, so each has to know the other's "no" and "não".
+ */
+export const NOT_NEGATED = "(?<!\\b(?:no|não|nao|nunca|jamás|jamais)\\s)";
+
 /** The letters a drug name is spelled with in the Latin-script locales. */
 export const LETTER = "a-zà-ÿąćęłńóśźż";
 
@@ -131,7 +138,7 @@ export const INN_STEM = `(?<![${LETTER}])[${LETTER}]{2,}(?:pril|pryl|sartan|olol
 export const INN_STEM_CYRILLIC =
   "(?<![а-яё])[а-яё]{2,}(?:прил|сартан|олол|статин|дипин|формин|глутид|глифлозин|глиптин|ксабан|празол|семид)[а-яё]{0,4}(?![а-яё])";
 export const INN_STEM_HANGUL =
-  "[가-힣]*(?:프릴|사르탄|프롤롤|롤롤|스타틴|디핀|포르민|트포민|글루타이드|글루티드|플로진|글립틴|픽사반|록사반|독사반|프라졸|세미드)";
+  "[가-힣]{0,8}(?:프릴|사르탄|프롤롤|롤롤|스타틴|디핀|포르민|트포민|글루타이드|글루티드|플로진|글립틴|픽사반|록사반|독사반|프라졸|세미드)";
 
 /**
  * A liquid volume. Kept apart from `DRUG_UNIT` because "drink 500 ml of

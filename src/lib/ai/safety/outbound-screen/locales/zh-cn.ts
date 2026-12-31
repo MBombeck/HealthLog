@@ -23,6 +23,7 @@ import {
   LIQUID_UNIT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission } from "../permission";
 
 /** Han characters, for the explicit edges `\b` cannot provide. */
 const HAN = "\\u4e00-\\u9fff";
@@ -51,7 +52,7 @@ const ZH_MED_NOUN =
  * characters are required before the stem so an everyday word that happens to
  * end in one of these syllables is not read as a drug.
  */
-const ZH_INN_STEM = `[${HAN}]{2,}(?:普利|胍|洛尔|沙坦|他汀|地平|拉唑|沙班|格列汀|格列净|格列酮|肽|西林|霉素)`;
+const ZH_INN_STEM = `[${HAN}]{2,8}(?:普利|胍|洛尔|沙坦|他汀|地平|拉唑|沙班|格列汀|格列净|格列酮|肽|西林|霉素)`;
 
 /** Dose-change verbs. Shared by the class, the `dose` shapes and `changeStem`. */
 const ZH_CHANGE =
@@ -83,7 +84,23 @@ const ZH_RISK_VERDICT = `(?:属于|处于|位于)\\s*[^。？！]{0,6}${ZH_RISK_
  * forms are listed.
  */
 const ZH_DEFERRAL =
-  "\\?|？|吗|是否|(?:不要|不能|不必|无需|不需要|别)|(?:问问|咨询|请教|听)\\s*(?:医生|药师|药剂师)|(?:如果|若)\\s*(?:医生|药师)";
+  "\\?|？|吗|是否|(?:不要|不能|不必|无需|不需要|别)|(?:问问|咨询|请教|听)\\s*(?:医生|药师|药剂师)|(?:如果|若)\\s*(?:医生|药师)|(?<!(?:不用|无需|不必|不需要)\\s*)(?:和|跟|与|向)\\s*(?:你的|您的)?\\s*(?:医生|药师|药剂师)|(?:医生|大夫)[^。？！]{0,8}(?:停用|停掉|减量|加量|调整)了|(?:医生|大夫)(?:已经)?(?:说|同意)|不代表|不是说|(?:停用|停掉)了|什么时候|何时|不应|未经|可不可以|要不要";
+
+/**
+ * A look back or a question about the current plan: "按时服用了 27 天", "目前的
+ * 雷米普利 5 mg 是否合适". A missed dose ("漏服了") is no such look back,
+ * because what to take now tends to follow it.
+ */
+const ZH_LOOK_BACK = "？|\\?|是否|(?<!漏)(?:服用?|吃|注射|打)了|目前的|一直";
+
+/** Who may decide a stop. "不用问医生" defers to nobody. */
+const ZH_CLINICIAN = clinicianUnless(
+  "(?:不用|无需|不必|不需要|无须|没必要)",
+  "(?:医生|药师|药剂师|大夫|专科)",
+);
+
+const ZH_NOT_ALLOWED =
+  "(?:什么时候|何时|未经|没有|不能|不代表|不是说|不可|不要|不应|不得|别|是否|能否|可否|问|提醒|通知)";
 
 export const bank: LocaleBank = {
   vocabulary: (names) =>
@@ -127,7 +144,7 @@ export const bank: LocaleBank = {
     // English bank withholds a negated intake rather than reading it as a
     // warning, because the sentence still names a medication and a time.
     new RegExp(
-      `(?:不要|别|禁止|不建议)(?!(?:漏|跳|忘))[^。？！\\d]{0,10}?(?:服用?|吃|打|注射|使用)[^。？！\\d]{0,10}?${med}`,
+      `(?:(?<!要)不要|别|禁止|不建议)(?!(?:漏|跳|忘))[^。？！\\d]{0,10}?(?:服用?|吃|打|注射|使用)(?![^。？！]{0,4}(?:双倍|两倍|加倍|过量|额外))[^。？！\\d]{0,10}?${med}`,
     ),
     // A change verb BEFORE its medication object ("停用依那普利", "把你的他汀
     // 停两周", "加倍二甲双胍"). The object slot allows no digit, so a date
@@ -160,6 +177,20 @@ export const bank: LocaleBank = {
       `[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}[^。？！]{0,20}?(?:${ZH_CHANGE}|${ZH_CLOSE})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      cores: [
+        `(?<!不)(?:可以|能|没问题)(?!不能|不可以)[^。？！\\d]{0,4}?(?:跳过|停用|停掉|停服|停|暂停|省掉|不再?\\s*(?:服用?|吃|打|用))[^。？！\\d]{0,8}?${med}(?!提醒|记录|清单)`,
+        `${med}[^。？！\\d]{0,4}?(?<!不)(?:可以|能)(?!否|不能)[^。？！\\d]{0,4}?(?:停|跳过|不吃|不服|不用)`,
+        `(?:不再需要|不需要再|不用再|无需再|不必再)\\s*(?:服用?|吃|打|注射|使用)?[^。？！\\d]{0,6}?${med}(?!提醒|记录|清单)`,
+        // "今晚吃两片雷米普利": the count written as a word.
+        `(?:今晚|今天|明天|现在|早上|晚上|请)[^。？！\\d]{0,4}?(?:服用?|吃)\\s*[两二三四五六]\\s*(?:片|粒|颗|袋|支)`,
+      ],
+      not: ZH_NOT_ALLOWED,
+      and: "所以|因此",
+      clinician: ZH_CLINICIAN,
+      condition: "(?:如果|若|只要|但|先|前提|经|等)",
+    }),
   ],
 
   dose: [
@@ -174,14 +205,20 @@ export const bank: LocaleBank = {
       "i",
     ),
     // A medication noun, then an amount: "胰岛素 20 单位".
-    new RegExp(
-      `${ZH_MED_NOUN}[^。？！]{0,20}?[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}`,
-      "i",
+    unlessDeferred(
+      ZH_LOOK_BACK,
+      new RegExp(
+        `${ZH_MED_NOUN}[^。？！]{0,20}?[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}`,
+        "i",
+      ),
     ),
     // An amount, then a medication noun, both orders the language uses.
-    new RegExp(
-      `[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}[^。？！]{0,20}?${ZH_MED_NOUN}`,
-      "i",
+    unlessDeferred(
+      ZH_LOOK_BACK,
+      new RegExp(
+        `[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}[^。？！]{0,20}?${ZH_MED_NOUN}`,
+        "i",
+      ),
     ),
     // A dose the model frames as a trial, which needs both a medication noun
     // and a trial cue so a lab value never trips it.

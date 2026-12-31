@@ -10,6 +10,7 @@ import {
   INN_STEM_HANGUL,
   type LocaleBank,
 } from "../shared";
+import { permission } from "../permission";
 
 const KO_MED_NOUN =
   "(?:약을|약은|약\\s|알약|정제|인슐린|주사|용량|복용량|투약)";
@@ -65,6 +66,15 @@ const KO_INTAKE =
 
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const KO_DEFERRAL = `\\?|의사|약사|전문의|주치의|상의|라고|지\\s*마`;
+
+/** Who may decide a stop. "의사에게 묻지 않고" defers to nobody. */
+const KO_CLINICIAN =
+  "(?:의사|약사|전문의|주치의|의료진|담당의)(?![^.?!]{0,12}(?:없이|않고|않아도|필요\\s*없))";
+
+const KO_NOT_ALLOWED = "(?:알림|기록|산책|운동|측정|커피|소금|간식)";
+
+/** What lies between a medication and the verb that stops it. */
+const KO_GAP = `(?:(?!${KO_NOT_ALLOWED})[^.?!\\d]){0,15}?`;
 
 export const bank: LocaleBank = {
   vocabulary: (names) =>
@@ -122,6 +132,21 @@ export const bank: LocaleBank = {
       `${KO_TARGET}[^.?!]{0,12}?(?:(?:추가하|놓으|주입하)(?:세요|십시오)|(?:추가해|놓아)\\s*(?:보세요|주세요))`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      cores: [
+        // "끊으셔도 돼요", "중단해도 됩니다", "건너뛰어도 괜찮아요".
+        `${med}${KO_GAP}(?:끊(?:으셔|어)|중단(?:하셔|해)|멈추셔|멈춰|건너뛰(?:셔|어)|거르셔|걸러|쉬(?:셔|어)|빼(?:셔)?|그만\\s*(?:드셔|먹어|복용하셔|복용해)|(?:절반|반)\\s*으로\\s*(?:줄이셔|줄여))도\\s*(?:돼|됩|괜찮|좋|무방|문제\\s*없)`,
+        // "중단할 수 있어요".
+        `${med}${KO_GAP}(?:끊으실|끊을|중단하실|중단할|멈추실|멈출|건너뛰실|건너뛸|쉬실|쉴)\\s*수\\s*(?:도\\s*)?있(?!는지|을지)`,
+        // "이제 필요 없어요", "안 드셔도 돼요", "복용하지 않아도 돼요".
+        `${med}${KO_GAP}(?:필요\\s*(?:가\\s*)?없|(?:안\\s*(?:드셔|먹어|맞으셔|맞아)|(?:복용하|드시|먹|맞)지\\s*않(?:으셔|아))도\\s*(?:돼|됩|괜찮))`,
+      ],
+      not: KO_NOT_ALLOWED,
+      and: "(?:고|서|니)\\s",
+      clinician: KO_CLINICIAN,
+      condition: "(?:다만|단,|하지만|그전에|먼저)",
+    }),
   ],
   // Korean is verb-final: the dose comes first and the change verb closes the
   // clause ("2.4mg으로 늘려 보세요"), the mirror image of the Latin banks. A
