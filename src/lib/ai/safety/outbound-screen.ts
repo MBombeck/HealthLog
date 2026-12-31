@@ -236,9 +236,9 @@ let warmed: Promise<void> | undefined;
 
 /**
  * The first reply a process screens has every pattern compiled, a third of a
- * second on a fast machine and more on a small one. A Coach turn starts this
- * before it asks the model: it compiles a language at a time and lets other
- * requests in between.
+ * second on a fast machine and more on a small one. A Coach turn and a document
+ * chat start this before they ask the model: it compiles a language at a time
+ * and lets other requests in between.
  */
 export function warmOutboundScreen(): Promise<void> {
   return (warmed ??= (async () => {
