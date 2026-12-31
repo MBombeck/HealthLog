@@ -66,10 +66,14 @@ const pulse = (day: string): Reading => ({
 });
 
 /**
- * Back up the person's record the way the nightly job does, and restore it as
- * a server does that never had the heart-rate series.
+ * Back up the person's record the way the nightly job does, and restore it.
+ * Unless told otherwise the heart-rate series are gone afterwards, as from a
+ * backup that did not hold them.
  */
-async function backUpAndRestore(userId: string): Promise<void> {
+async function backUpAndRestore(
+  userId: string,
+  withSeries = false,
+): Promise<void> {
   await handleDataBackup([
     { id: "job", name: "data-backup", data: null } as Job<null>,
   ]);
@@ -83,7 +87,7 @@ async function backUpAndRestore(userId: string): Promise<void> {
     ipAddress: null,
     restoreInstanceSettings: false,
   });
-  await prisma.workoutSamples.deleteMany();
+  if (!withSeries) await prisma.workoutSamples.deleteMany();
 }
 
 /** Two trained days, one of them with active energy as well. */
@@ -116,7 +120,7 @@ describe("an input that is gone without anyone having deleted it", () => {
     ["on the same server", false],
     ["on a new server", true],
   ])(
-    "keeps the strain after a restore, which brings no heart-rate series: %s",
+    "keeps the strain after a restore without the heart-rate series: %s",
     async (_name, newServer) => {
       const user = await trained();
       const before = await strains(user.id);
@@ -135,6 +139,19 @@ describe("an input that is gone without anyone having deleted it", () => {
       expect(await impulses(user.id)).toEqual(load);
     },
   );
+
+  it("finds the same impulse again on a new server when the series came along", async () => {
+    const user = await trained();
+    const before = await strains(user.id);
+    const load = await impulses(user.id);
+    await backUpAndRestore(user.id, true);
+    expect(await prisma.workoutSamples.count()).toBe(2);
+    await prisma.strainTrimpCache.deleteMany();
+    await catchUp(user.id);
+    await catchUp(user.id);
+    expect(await strains(user.id)).toEqual(before);
+    expect(await impulses(user.id)).toEqual(load);
+  });
 
   it("keeps the readiness on a new server, where the training load is gone", async () => {
     const user = await owner();
