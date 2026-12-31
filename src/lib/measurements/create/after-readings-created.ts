@@ -6,6 +6,7 @@
  * crisis range logged through an assistant raised no urgent notice.
  */
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
+import { earliestMeasuredAt } from "@/lib/cache/closed-block";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { maybeEnqueueMorningRefresh } from "@/lib/daily/morning-refresh-trigger";
 import type { Measurement } from "@/generated/prisma/client";
@@ -52,10 +53,27 @@ export async function afterReadingsCreated(
     replacedAt?: ReadonlyMap<string, Date>;
   },
 ): Promise<void> {
-  // Flush every cache that reflects this user's measurement set so the next
-  // read paints the new rows. An interactive create hard-evicts, so the SWR
-  // readers don't serve the pre-write body back to the user.
-  invalidateUserMeasurements(user.id);
+  // Every day the write touched: a replaced row names the one it left too.
+  const touched = rows.flatMap(({ id, type, measuredAt }) => {
+    const before = options.replacedAt?.get(id);
+    return [
+      { type, measuredAt },
+      ...(before ? [{ type, measuredAt: before }] : []),
+    ];
+  });
+
+  // Flush the caches the write can have changed so the next read paints the
+  // new rows. Closed blocks of older readings and cells of other types stay,
+  // as after a device sync.
+  invalidateUserMeasurements(
+    user.id,
+    touched.length > 0
+      ? {
+          touchedFrom: earliestMeasuredAt(touched),
+          types: touched.map((row) => row.type),
+        }
+      : undefined,
+  );
 
   // The reading may answer a check-up: resolved before the answer goes out,
   // so the due counts the page refetches are already right.
@@ -111,15 +129,8 @@ export async function afterReadingsCreated(
   // write surface cannot remember one leg and forget the other. Runs inline
   // so the next read of the comprehensive / analytics surface is correct
   // without waiting on pg-boss.
-  await afterMeasurementMutation(
-    user.id,
-    rows.flatMap(({ id, type, measuredAt }) => {
-      const before = options.replacedAt?.get(id);
-      return [
-        { type, measuredAt },
-        ...(before ? [{ type, measuredAt: before }] : []),
-      ];
-    }),
-    { source: "manual", label: TAIL_LABEL[options.via] },
-  );
+  await afterMeasurementMutation(user.id, touched, {
+    source: "manual",
+    label: TAIL_LABEL[options.via],
+  });
 }

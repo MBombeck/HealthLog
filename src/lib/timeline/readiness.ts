@@ -15,6 +15,7 @@
  *   medications   every medication has a start (or a first intake to stand
  *                 in); some without one is thin, with a link to the first
  *   vaccinations  at least one dose
+ *   imaging, ecg  at least one exam, at least one recording
  *   visits        at least one completed visit; only planned ones is thin
  *   labs          at least one result
  *   documents     at least one dated document; only undated ones is thin
@@ -112,6 +113,15 @@ function regular(
   }
   return lane(status, total, status === "carries" ? since : null, { detail });
 }
+
+/**
+ * Lanes nobody is missing: an exam is a rare thing and an ECG needs a watch
+ * that records one. Listed as empty they would read as homework.
+ */
+const LISTED_ONCE_FILLED: ReadonlySet<TimelineReadinessKey> = new Set([
+  "imaging",
+  "ecg",
+]);
 
 interface Frame {
   userId: string;
@@ -408,6 +418,40 @@ async function labsLane(frame: Frame) {
   });
 }
 
+async function imagingLane(frame: Frame) {
+  const where = { userId: frame.userId };
+  const [count, first] = await Promise.all([
+    prisma.imagingExam.count({ where }),
+    prisma.imagingExam.findFirst({
+      where,
+      orderBy: { performedAt: "asc" },
+      select: { performedAt: true },
+    }),
+  ]);
+  return first
+    ? lane("carries", count, dateOnlyKey(first.performedAt), {
+        detail: { key: "imaging", params: { count } },
+      })
+    : lane("empty", 0, null, { detail: EMPTY_DETAIL });
+}
+
+async function ecgLane(frame: Frame) {
+  const where = { userId: frame.userId };
+  const [count, first] = await Promise.all([
+    prisma.ecgRecording.count({ where }),
+    prisma.ecgRecording.findFirst({
+      where,
+      orderBy: { recordedAt: "asc" },
+      select: { recordedAt: true },
+    }),
+  ]);
+  return first
+    ? lane("carries", count, userDayKey(first.recordedAt, frame.tz), {
+        detail: { key: "ecg", params: { count } },
+      })
+    : lane("empty", 0, null, { detail: EMPTY_DETAIL });
+}
+
 async function seizuresLane(frame: Frame) {
   const rows = await prisma.seizureEvent.findMany({
     where: { userId: frame.userId },
@@ -519,6 +563,8 @@ export async function loadTimelineReadiness(args: {
     vaccinations: () => vaccinationsLane(frame),
     visits: () => visitsLane(frame),
     labs: () => labsLane(frame),
+    imaging: () => imagingLane(frame),
+    ecg: () => ecgLane(frame),
     documents: () => documentsLane(frame),
     cycle: () => cycleLane(frame),
   };
@@ -535,14 +581,19 @@ export async function loadTimelineReadiness(args: {
     readers.push(["environment", () => environmentLane(frame)]);
   }
 
-  const results = await Promise.all(readers.map(([, read]) => read()));
-  const lanes = readers.map(([key], i) => {
-    const { since: _since, ...rest } = results[i];
+  const listed = (
+    await Promise.all(
+      readers.map(async ([key, read]) => ({ key, result: await read() })),
+    )
+  ).filter(
+    ({ key, result }) =>
+      result.status !== "empty" || !LISTED_ONCE_FILLED.has(key),
+  );
+  const lanes = listed.map(({ key, result }) => {
+    const { since: _since, ...rest } = result;
     return { key, ...rest };
   });
-  const carrying = readers
-    .map(([key], i) => ({ key, result: results[i] }))
-    .filter(({ result }) => result.status === "carries");
+  const carrying = listed.filter(({ result }) => result.status === "carries");
   const verdict =
     carrying.length >= 3 && carrying.some(({ key }) => key === "values")
       ? "carries"

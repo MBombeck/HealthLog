@@ -28,8 +28,12 @@ import { isModuleEnabled } from "@/lib/modules/gate";
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { projectTodayIntakesAndRecompute } from "@/lib/medications/scheduling/project-today-intakes";
-import { DOSE_LEDGER_MEDICATION_INCLUDE } from "@/lib/medications/dose-state/ledger";
-import { loadNextDoses } from "@/lib/medications/dose-state/next-dose";
+import {
+  DOSE_LEDGER_MEDICATION_INCLUDE,
+  isLeftoverPlaceholder,
+  isTakeOnOwnSlot,
+} from "@/lib/medications/dose-state/ledger";
+import { loadNextDosesWithLedgers } from "@/lib/medications/dose-state/next-dose";
 import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import { formatInUserTz } from "@/lib/tz/format";
@@ -180,13 +184,31 @@ export async function buildMedsTodayBlock(
         ...SCHEDULED_DOSE_TODAY_WHERE,
       },
       select: {
+        id: true,
         medicationId: true,
         takenAt: true,
         skipped: true,
+        autoMissed: true,
         scheduledFor: true,
       },
     }),
   ]);
+
+  const { next: nextDoses, ledgers } = await loadNextDosesWithLedgers({
+    userId,
+    userTz,
+    now,
+    medications,
+  });
+  const medicationById = new Map(medications.map((m) => [m.id, m]));
+  const onLedger = (
+    rule: typeof isLeftoverPlaceholder,
+    e: (typeof todayEvents)[number],
+  ) => {
+    const medication = medicationById.get(e.medicationId);
+    const ledger = ledgers.get(e.medicationId);
+    return !!medication && !!ledger && rule(medication, ledger, e);
+  };
 
   // The day's scheduled doses only: an ad-hoc take (stored on its own
   // instant, `scheduledFor = takenAt`, as an extra dose or one before its
@@ -195,16 +217,16 @@ export async function buildMedsTodayBlock(
   // counts whatever its stored instants say.
   const slotEvents = todayEvents.filter(
     (e) =>
-      slotKeys.has(`${e.medicationId}|${e.scheduledFor.toISOString()}`) ||
-      e.takenAt === null ||
-      e.takenAt.getTime() !== e.scheduledFor.getTime(),
+      !onLedger(isLeftoverPlaceholder, e) &&
+      (slotKeys.has(`${e.medicationId}|${e.scheduledFor.toISOString()}`) ||
+        e.takenAt === null ||
+        e.takenAt.getTime() !== e.scheduledFor.getTime() ||
+        onLedger(isTakeOnOwnSlot, e)),
   );
   const takenToday = slotEvents.filter(
     (e) => e.takenAt !== null && !e.skipped,
   ).length;
   const skippedToday = slotEvents.filter((e) => e.skipped).length;
-
-  const nextDoses = await loadNextDoses({ userId, userTz, now, medications });
 
   const dueCandidates: MedsTodayDueCandidate[] = [];
   for (const m of medications) {

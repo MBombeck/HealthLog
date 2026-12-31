@@ -39,6 +39,7 @@ import {
   parseManagedRecordSettingsPatch,
   resolveGuardianRecordSettingsAccess,
 } from "@/lib/record-settings";
+import { hasOpenShareLink } from "@/lib/clinician-share/open-links";
 import { isCycleEnabled } from "@/lib/cycle/enabled";
 import {
   resolveInsightsLayout,
@@ -133,6 +134,55 @@ async function patchDocumentsSettings(
     settings: { autoAiRead: patch.autoAiRead },
     changed: consentMinted ? ["autoAiRead", "consent"] : ["autoAiRead"],
   };
+}
+
+/** The modules family: the module map and the delegated cycle switch. */
+async function patchModulesSettings(
+  recordId: string,
+  body: unknown,
+): Promise<{ settings: unknown; changed: readonly string[] }> {
+  const patch = parseManagedRecordSettingsPatch("modules", body);
+  const current = await prisma.user.findUnique({
+    where: { id: recordId },
+    select: { modulePreferencesJson: true, gender: true },
+  });
+  // One write path, shared with the setup flow's derivation. An
+  // explicit boolean is what the cycle gate honours over the
+  // sex-derived default, so a guardian turning Cycle off for a record
+  // whose sex says otherwise is recorded as the deliberate answer.
+  const written = await writeRecordModulePreferences({
+    recordId,
+    // Merged into what is stored at write time, under the row lock.
+    ...(patch.modulePreferences !== undefined
+      ? {
+          modulePreferences: (stored: unknown) => ({
+            ...managedModulePreferencesFrom(stored),
+            ...patch.modulePreferences,
+          }),
+        }
+      : {}),
+    ...(patch.cycleTrackingEnabled !== undefined
+      ? { cycleTrackingEnabled: patch.cycleTrackingEnabled }
+      : {}),
+  });
+  const settings = {
+    modulePreferences:
+      written.modulePreferences ??
+      managedModulePreferencesFrom(current?.modulePreferencesJson),
+    cycleTrackingEnabled: isCycleEnabled(current?.gender ?? null, {
+      cycleTrackingEnabled: written.cycleTrackingEnabled,
+    }),
+    openShareLinks: await hasOpenShareLink(recordId),
+  };
+  // The module keys themselves, so the trail says which module moved;
+  // `cycleTrackingEnabled` is named as the column it writes.
+  const changed = [
+    ...Object.keys(patch.modulePreferences ?? {}),
+    ...(patch.cycleTrackingEnabled !== undefined
+      ? ["cycleTrackingEnabled"]
+      : []),
+  ];
+  return { settings, changed };
 }
 
 /** The profile family: name, body, language, zone and formats. */
@@ -381,6 +431,7 @@ export const GET = apiHandler(
             record.modulePreferencesJson,
           ),
           cycleTrackingEnabled: isCycleEnabled(record.gender, cycleProfile),
+          openShareLinks: await hasOpenShareLink(access.recordId),
         };
         break;
       }
@@ -466,46 +517,10 @@ export const PATCH = apiHandler(
           break;
         }
         case "modules": {
-          const patch = parseManagedRecordSettingsPatch("modules", body);
-          const current = await prisma.user.findUnique({
-            where: { id: access.recordId },
-            select: { modulePreferencesJson: true, gender: true },
-          });
-          // One write path, shared with the setup flow's derivation. An
-          // explicit boolean is what the cycle gate honours over the
-          // sex-derived default, so a guardian turning Cycle off for a record
-          // whose sex says otherwise is recorded as the deliberate answer.
-          const written = await writeRecordModulePreferences({
-            recordId: access.recordId,
-            // Merged into what is stored at write time, under the row lock.
-            ...(patch.modulePreferences !== undefined
-              ? {
-                  modulePreferences: (stored: unknown) => ({
-                    ...managedModulePreferencesFrom(stored),
-                    ...patch.modulePreferences,
-                  }),
-                }
-              : {}),
-            ...(patch.cycleTrackingEnabled !== undefined
-              ? { cycleTrackingEnabled: patch.cycleTrackingEnabled }
-              : {}),
-          });
-          settings = {
-            modulePreferences:
-              written.modulePreferences ??
-              managedModulePreferencesFrom(current?.modulePreferencesJson),
-            cycleTrackingEnabled: isCycleEnabled(current?.gender ?? null, {
-              cycleTrackingEnabled: written.cycleTrackingEnabled,
-            }),
-          };
-          // The module keys themselves, so the trail says which module moved;
-          // `cycleTrackingEnabled` is named as the column it writes.
-          changed = [
-            ...Object.keys(patch.modulePreferences ?? {}),
-            ...(patch.cycleTrackingEnabled !== undefined
-              ? ["cycleTrackingEnabled"]
-              : []),
-          ];
+          ({ settings, changed } = await patchModulesSettings(
+            access.recordId,
+            body,
+          ));
           break;
         }
         case "notifications": {

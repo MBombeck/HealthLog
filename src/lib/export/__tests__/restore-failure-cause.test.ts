@@ -18,6 +18,7 @@ import {
   isPrimaryKeyConflict,
   RESTORE_FAILURE_CAUSE_MESSAGES,
   RESTORE_FAILURE_CAUSES,
+  restoreFailureForAudit,
 } from "@/lib/export/restore-failure-cause";
 
 function adapterError(prismaCode: string, sqlState: string, extra = {}) {
@@ -186,5 +187,30 @@ describe("isPrimaryKeyConflict", () => {
       ),
     ).toBe(false);
     expect(isPrimaryKeyConflict(new Error("measurements_pkey"))).toBe(false);
+  });
+});
+
+describe("restoreFailureForAudit", () => {
+  it("keeps the reason and drops the values of the rows it failed on", () => {
+    const err = Object.assign(
+      new Error(
+        [
+          "",
+          "Invalid `prisma.measurement.createMany()` invocation:",
+          "",
+          "{",
+          '  data: [{ type: "WEIGHT", value: 81.4, notes: "after the flu" }]',
+          "}",
+          "",
+          "Unique constraint failed on the fields: (`id`)",
+        ].join("\n"),
+      ),
+      { code: "P2002" },
+    );
+    const kept = restoreFailureForAudit(err);
+    expect(kept).toMatchObject({ cause: "other", code: "P2002" });
+    expect(kept.message).toContain("prisma.measurement.createMany()");
+    expect(kept.message).toContain("Unique constraint failed");
+    expect(kept.message).not.toMatch(/81\.4|flu/);
   });
 });

@@ -402,7 +402,7 @@ describe("assemblePeriodNarrativeContext — drivers (FDR-controlled)", () => {
     expect(driver).toBeDefined();
     // The prose strips the namespace prefix and reads "rated work", stays
     // causation-banned.
-    expect(driver!.interpretation).toContain("rated work");
+    expect(driver!.interpretation).toContain("“work” ratings");
     expect(driver!.interpretation).not.toContain("FACTOR:");
     expect(driver!.interpretation.toLowerCase()).toContain("not a cause");
   });

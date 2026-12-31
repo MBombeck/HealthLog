@@ -63,15 +63,10 @@ describe("German wording settled in v1.44", () => {
         de,
       ) as string;
 
-  it("names the Tracking group with a German word", () => {
-    expect(at("settings.shell.groups.tracking")).toBe("Erfassung");
-  });
-
   it("points to another Settings page with 'Unter …' and returns to the Modules", () => {
     expect(at("settings.sections.modules.backToHub")).toBe(
       "Zurück zu den Modulen",
     );
-    expect(at("settings.moduleState.change")).toBe("Unter Module ändern");
   });
 
   it("calls the Insights area Insights where a string names it", () => {

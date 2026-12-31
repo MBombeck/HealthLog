@@ -16,6 +16,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 
 import { apiHandler, requireAuth, requireRecentProof } from "@/lib/api-handler";
+import { requireModuleEnabled } from "@/lib/modules/gate";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { hashToken } from "@/lib/auth/hmac";
@@ -28,7 +29,7 @@ import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { refusalsKeepKey, withIdempotency } from "@/lib/idempotency";
 import { createOncePerKey } from "@/lib/idempotency-claim";
 import { resolveOrigin } from "@/lib/http/origin";
-import { guardianMintRefusal } from "@/lib/sharing/guardian-minted";
+import { refusedLinkCreators } from "@/lib/clinician-share/open-links";
 import {
   createShareLinkSchema,
   SHARE_LINK_FORBIDDEN_LEAVES,
@@ -160,6 +161,13 @@ export const POST = apiHandler(
       });
       if (!parsed.ok) return parsed.error;
       const input = parsed.data;
+
+      // With the doctor report off a link serves its documents and nothing
+      // else, so one without a document would open on an empty page.
+      if (!input.documentIds?.length) {
+        const report = await requireModuleEnabled(user.id, "doctorReport");
+        if (!report.enabled) return report.response;
+      }
 
       // v1.28.13 — a documents-only share carries NO report scope. Force it empty
       // here (not just at the client) so a document link can never serve a single
@@ -325,19 +333,9 @@ export const GET = apiHandler(async () => {
     select: shareLinkSummarySelect,
   });
 
-  // The rule the share surface applies on every read, asked once per creator.
-  const creators = [...new Set(rows.map((row) => row.createdById))];
-  const refused = new Set(
-    (
-      await Promise.all(
-        creators.map(async (createdById) => ({
-          createdById,
-          refusal: await guardianMintRefusal({ userId: user.id, createdById }),
-        })),
-      )
-    )
-      .filter(({ refusal }) => refusal !== null)
-      .map(({ createdById }) => createdById),
+  const refused = await refusedLinkCreators(
+    user.id,
+    rows.map((row) => row.createdById),
   );
 
   return apiSuccess({

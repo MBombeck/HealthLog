@@ -589,8 +589,9 @@ interface FactorDailySeries {
  * once. For each tz-anchored day, the mean of the factor's ratings across
  * the day's entries; an inverse factor's rating `r` maps to
  * `(scaleMin + scaleMax) - r` BEFORE averaging so "up" always reads as a
- * better day. Pure. Exported for the discovery-channel path (period
- * narrative) so the two consumers can never diverge on the flip.
+ * better day. Pure. This is for the crosstab, whose words are "your worse
+ * days"; the discovery scan speaks of the rating itself and reads it unturned
+ * (`factorDailyMeans` in `correlation-channel-series.ts`).
  */
 export function buildFactorDailySeries(
   entries: MoodAggregateEntry[],

@@ -25,7 +25,7 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, ReadonlyArray<string>>> =
     ],
     "nav:/labs": ["blood test", "bloodwork", "blutwerte", "labor", "labwerte"],
     "nav:/care": ["preventive", "vorsorge", "screening", "reminders"],
-    "nav:/coach": ["chat", "ai", "ki", "assistant", "assistent"],
+    "nav:/coach": ["chat", "ai", "ki", "assistant", "assistent", "коуч"],
     "nav:/documents": ["pdf", "scan", "befunde", "arztbrief", "letters"],
     "nav:/timeline": ["history", "verlauf", "lebenslauf", "chronik"],
     "nav:/illness": ["sick", "krank", "krankheit", "symptoms"],
@@ -171,6 +171,13 @@ export const PALETTE_KEYWORD_KEYS: Readonly<Record<string, string>> = {
   "settings:privacy#who-has-access": "palette.keywords.whoHasAccess",
   "settings:privacy#privacy-posture": "palette.keywords.briefingHistory",
   "settings:advanced": "palette.keywords.deleteOrReset",
+  // What these pages were called before: whoever learned the old name still
+  // types it.
+  "settings:account": "palette.keywords.account",
+  "settings:ai": "palette.keywords.ai",
+  "settings:mcp": "palette.keywords.mcp",
+  "settings:modules/mood": "palette.keywords.moodPage",
+  "admin:coach": "palette.keywords.adminAi",
   "admin:services": "palette.keywords.adminPush",
   "admin:system-status": "palette.keywords.adminSystemStatus",
 };

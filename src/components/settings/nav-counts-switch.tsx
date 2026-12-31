@@ -12,7 +12,7 @@ import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 
 /**
- * Settings > Account > Display: whether the sidebar and the More sheet show
+ * Settings > Profile & display > Display: whether the sidebar and the More sheet show
  * their counts (#1113), the doses due on Medications and the check-ups due on
  * Checkups. On by default. Saves on change through
  * `PATCH /api/auth/me/show-nav-counts`, then re-reads `/api/auth/me`, which

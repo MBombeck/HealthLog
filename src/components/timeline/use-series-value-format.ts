@@ -3,9 +3,12 @@
 import { useCallback, useMemo } from "react";
 
 import { useDayValueFormat } from "@/components/day/use-day-value-format";
+import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import {
   TIMELINE_SYMPTOM_SCALE,
+  timelineMetricId,
   timelineSymptomDefinitionId,
+  type TimelineResponse,
 } from "@/lib/day/contract";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
@@ -19,9 +22,12 @@ const MOOD_SERIES_KEY = "MOOD";
  * measurement series (unit preference, whole numbers for pressure and
  * pulse, sleep as a duration), one plain decimal for mood, which has no
  * measurement type behind it, and at most one decimal out of the scale's top
- * for a symptom ("6.5/10", "3/10", #981).
+ * for a symptom ("6.5/10", "3/10", #981). A line of the person's own metrics
+ * reads as on the metric's page: its own decimals and its own unit.
  */
-export function useSeriesValueFormat(): SeriesValueFormat {
+export function useSeriesValueFormat(
+  metrics?: TimelineResponse["customMetricSeries"],
+): SeriesValueFormat {
   const fmt = useFormatters();
   const { number, unitFor } = useDayValueFormat();
   return useMemo(() => {
@@ -31,19 +37,24 @@ export function useSeriesValueFormat(): SeriesValueFormat {
       const rounded = Math.round(value * 10) / 10;
       return fmt.number(rounded, Number.isInteger(rounded) ? 0 : 1);
     };
+    const decimals = new Map(metrics?.map((m) => [m.key, m.decimals]));
     return {
       number: (key, value, unit) =>
-        timelineSymptomDefinitionId(key) !== null
-          ? `${symptomNumber(value)}/${TIMELINE_SYMPTOM_SCALE.max}`
-          : key === MOOD_SERIES_KEY || unit === null
-            ? plain.number(key, value, unit)
-            : number({ type: key, unit }, value),
+        timelineMetricId(key) !== null
+          ? formatMetricValue(value, decimals.get(key), fmt.number)
+          : timelineSymptomDefinitionId(key) !== null
+            ? `${symptomNumber(value)}/${TIMELINE_SYMPTOM_SCALE.max}`
+            : key === MOOD_SERIES_KEY || unit === null
+              ? plain.number(key, value, unit)
+              : number({ type: key, unit }, value),
       unit: (key, unit) =>
-        key === MOOD_SERIES_KEY || unit === null
+        key === MOOD_SERIES_KEY ||
+        unit === null ||
+        timelineMetricId(key) !== null
           ? plain.unit(key, unit)
           : unitFor({ type: key, unit }),
     };
-  }, [fmt, number, unitFor]);
+  }, [fmt, metrics, number, unitFor]);
 }
 
 /**

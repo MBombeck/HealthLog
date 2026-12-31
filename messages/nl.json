@@ -96,6 +96,16 @@
     "shownOnce": "Alleen nu zichtbaar."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Dit bestand heeft een versleutelingssleutel nodig die deze server niet heeft. Voeg de oude sleutel toe aan ENCRYPTION_KEYS. Er is niets opgeslagen."
+      },
+      "upload": {
+        "too_large": "Dit back-upbestand is te groot om te uploaden. Staat de kopie nog op deze server, zet haar dan terug vanuit de lijst. Gebruik anders een dump van de hele database.",
+        "unreadable": "Dit bestand is beschadigd, onvolledig of geen HealthLog-back-up. Er is niets opgeslagen.",
+        "newer_version": "Dit bestand komt uit een nieuwere versie van HealthLog. Werk eerst deze server bij. Er is niets opgeslagen."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL is niet ingesteld, dus Telegram bereikt deze server niet.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Je sessie is verlopen, dus er is niets gewijzigd. Meld je opnieuw aan om verder te gaan.",
+      "payload_too_large": "Het bestand is groter dan de server of de proxy ervoor accepteert.",
       "rate_limited": "Er zijn net te veel verzoeken, dus er is niets gewijzigd. Wacht even en probeer het opnieuw.",
       "forbidden": "Je hebt hier geen toestemming voor, dus er is niets gewijzigd.",
       "invalid": "Sommige gegevens zijn niet geaccepteerd, dus er is niets gewijzigd. Controleer ze en probeer het opnieuw."
@@ -632,7 +643,11 @@
     "imagingColDate": "Datum",
     "imagingColExam": "Onderzoek",
     "imagingColFacility": "Praktijk",
-    "imagingColConclusion": "Conclusie"
+    "imagingColConclusion": "Conclusie",
+    "symptomsTitle": "Symptomen (intensiteit 0 tot 10)",
+    "symptomsColDays": "Dagen",
+    "symptomsColLast": "Laatst",
+    "otherUnitEntries": "{count, plural, one {# registratie in een andere eenheid} other {# registraties in een andere eenheid}}"
   },
   "errorBoundary": {
     "title": "Er is iets misgegaan",
@@ -671,7 +686,6 @@
     "collapseSidebarLabel": "Zijbalk inklappen",
     "expandSidebarLabel": "Zijbalk uitklappen",
     "userMenu": "Gebruikersmenu",
-    "accountSettings": "Accountinstellingen",
     "mood": "Stemming",
     "coach": "Coach",
     "skipToContent": "Naar de inhoud",
@@ -3124,56 +3138,56 @@
         "above": "boven",
         "below": "onder"
       },
-      "channelFactor": "beoordeelde {factor}",
+      "channelFactor": "de beoordeling van ‘{factor}’",
       "channel": {
-        "WEIGHT": "gewicht",
-        "BLOOD_GLUCOSE": "bloedglucose",
-        "BLOOD_PRESSURE_SYS": "systolische bloeddruk",
-        "BLOOD_PRESSURE_DIA": "diastolische bloeddruk",
-        "ACTIVITY_STEPS": "dagelijkse stappen",
-        "SLEEP_DURATION": "slaapduur",
-        "HEART_RATE_VARIABILITY": "hartslagvariabiliteit (SDNN)",
-        "RESTING_HEART_RATE": "rusthartslag",
-        "TIME_IN_DAYLIGHT": "tijd in daglicht",
-        "MOOD": "stemming",
-        "MEDICATION_COMPLIANCE": "therapietrouw",
-        "SYMPTOM_SEVERITY": "ernst van symptomen",
-        "ENV_TEMP_MEAN": "dagtemperatuur",
-        "ENV_TEMP_MIN": "laagste nachttemperatuur",
-        "ENV_SUNSHINE": "zonneschijn",
-        "ENV_DAYLIGHT": "daglicht",
-        "ENV_PRECIP": "neerslag",
-        "ENV_PRESSURE_MEAN": "luchtdruk",
-        "ENV_PRESSURE_DELTA": "luchtdrukschommeling gedurende de dag",
-        "ENV_PM25": "fijnstof (PM2.5)",
-        "ENV_OZONE_8H": "ozon",
-        "ENV_POLLEN_MAX": "pollen",
-        "HRV_RMSSD": "hartslagvariabiliteit (RMSSD)",
-        "HYDRATION": "waterinname",
-        "CAFFEINE": "cafeïne-inname",
+        "WEIGHT": "het gewicht",
+        "BLOOD_GLUCOSE": "de bloedglucose",
+        "BLOOD_PRESSURE_SYS": "de systolische bloeddruk",
+        "BLOOD_PRESSURE_DIA": "de diastolische bloeddruk",
+        "ACTIVITY_STEPS": "het aantal stappen per dag",
+        "SLEEP_DURATION": "de slaapduur",
+        "HEART_RATE_VARIABILITY": "de hartslagvariabiliteit (SDNN)",
+        "RESTING_HEART_RATE": "de rusthartslag",
+        "TIME_IN_DAYLIGHT": "de tijd in daglicht",
+        "MOOD": "de stemming",
+        "MEDICATION_COMPLIANCE": "de therapietrouw",
+        "SYMPTOM_SEVERITY": "de ernst van de symptomen",
+        "ENV_TEMP_MEAN": "de dagtemperatuur",
+        "ENV_TEMP_MIN": "de laagste nachttemperatuur",
+        "ENV_SUNSHINE": "de zonneschijnduur",
+        "ENV_DAYLIGHT": "de daglengte",
+        "ENV_PRECIP": "de hoeveelheid neerslag",
+        "ENV_PRESSURE_MEAN": "de luchtdruk",
+        "ENV_PRESSURE_DELTA": "de dagelijkse luchtdrukschommeling",
+        "ENV_PM25": "de fijnstofconcentratie (PM2.5)",
+        "ENV_OZONE_8H": "de ozonconcentratie",
+        "ENV_POLLEN_MAX": "de hoeveelheid pollen",
+        "HRV_RMSSD": "de hartslagvariabiliteit (RMSSD)",
+        "HYDRATION": "de waterinname",
+        "CAFFEINE": "de cafeïne-inname",
         "ENERGY_BALANCE": "de dagelijkse energiebalans",
-        "ALCOHOL": "alcoholgebruik",
-        "WORKOUT_MINUTES": "trainingsminuten",
-        "TRAINING_LOAD": "trainingsbelasting",
-        "EXERCISE_MINUTES": "beweegminuten",
-        "STAND_MINUTES": "staminuten",
-        "MINDFUL_MINUTES": "mindfulnessminuten",
-        "STATE_OF_MIND_VALENCE": "vastgelegde gemoedstoestand",
-        "INDOOR_CO2": "CO2 binnen",
-        "INDOOR_TEMPERATURE": "binnentemperatuur",
-        "INDOOR_HUMIDITY": "luchtvochtigheid binnen",
-        "SCREEN_TIME": "schermtijd",
-        "SCREEN_TIME_EVENING": "schermtijd na 21:00",
-        "MOVEMENT_AWAY": "tijd buitenshuis",
-        "MOVEMENT_DISTANCE": "afgelegde afstand"
+        "ALCOHOL": "het alcoholgebruik",
+        "WORKOUT_MINUTES": "het aantal trainingsminuten",
+        "TRAINING_LOAD": "de trainingsbelasting",
+        "EXERCISE_MINUTES": "het aantal beweegminuten",
+        "STAND_MINUTES": "het aantal staminuten",
+        "MINDFUL_MINUTES": "het aantal mindfulnessminuten",
+        "STATE_OF_MIND_VALENCE": "de vastgelegde gemoedstoestand",
+        "INDOOR_CO2": "de CO2-waarde binnen",
+        "INDOOR_TEMPERATURE": "de binnentemperatuur",
+        "INDOOR_HUMIDITY": "de luchtvochtigheid binnen",
+        "SCREEN_TIME": "de schermtijd",
+        "SCREEN_TIME_EVENING": "de schermtijd na 21:00",
+        "MOVEMENT_AWAY": "de tijd buitenshuis",
+        "MOVEMENT_DISTANCE": "de afgelegde afstand"
       },
       "daily": {
-        "high": "Bij hogere waarden voor {behaviour} ligt {outcome} de volgende dag in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "moderate": "Op basis van het bewijs tot nu toe lijkt {outcome} de volgende dag in je gegevens {direction} te liggen bij hogere waarden voor {behaviour}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "faint": "Bij hogere waarden voor {behaviour} is er in je gegevens hooguit een zwakke aanwijzing dat {outcome} de volgende dag {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak."
+        "high": "Na dagen waarop {behaviour} hoger lag, was {outcome} vaak {direction}.",
+        "moderate": "Na dagen waarop {behaviour} hoger lag, was {outcome} tot nu toe vaak {direction}.",
+        "faint": "Na dagen waarop {behaviour} hoger lag, was {outcome} misschien iets {direction}."
       },
       "lab": {
-        "default": "Hogere waarden voor {lab} vallen in je gegevens in dezelfde perioden samen met {outcome} dat {direction} ligt. Dit is een verband om samen met je zorgverlener in de gaten te houden, nooit een oorzaak.",
+        "default": "Hogere waarden voor {lab} vallen in je gegevens samen met perioden waarin {outcome} {direction} ligt. Dit is een verband om samen met je zorgverlener in de gaten te houden, nooit een oorzaak.",
         "faint": "Hogere waarden voor {lab} geven in je gegevens in dezelfde perioden hooguit een zwakke aanwijzing dat {outcome} {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak, maar wel de moeite waard om met je zorgverlener te bespreken."
       },
       "hypothesis": {
@@ -3190,16 +3204,18 @@
         "weightWeekday": "{weekday}: je gewicht ligt {delta} {unit} {direction} je gemiddelde op andere dagen, een patroon om in de gaten te houden."
       },
       "dailySameDay": {
-        "high": "Bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor ligt {outcome} in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "moderate": "Op basis van het bewijs tot nu toe lijkt {outcome} in je gegevens {direction} te liggen bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "faint": "Bij hogere waarden voor {behaviour} op dezelfde dag en de dag ervoor is er in je gegevens hooguit een zwakke aanwijzing dat {outcome} {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak."
+        "high": "Als {behaviour} op dezelfde dag en de dag ervoor hoger lag, was {outcome} vaak {direction}.",
+        "moderate": "Als {behaviour} op dezelfde dag en de dag ervoor hoger lag, was {outcome} tot nu toe vaak {direction}.",
+        "faint": "Als {behaviour} op dezelfde dag en de dag ervoor hoger lag, was {outcome} misschien iets {direction}."
       },
-      "channelNutrient": "inname van {nutrient}",
+      "channelNutrient": "de inname van {nutrient}",
       "dailyOvernight": {
-        "high": "Bij hogere waarden voor {behaviour} 's nachts ligt {outcome} die nacht in je gegevens vaak {direction}. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "moderate": "Op basis van het bewijs tot nu toe lijkt {outcome} die nacht in je gegevens {direction} te liggen bij hogere waarden voor {behaviour} 's nachts. Het is een patroon om in de gaten te houden, geen oorzaak.",
-        "faint": "Bij hogere waarden voor {behaviour} 's nachts is er in je gegevens hooguit een zwakke aanwijzing dat {outcome} die nacht {direction} ligt. Het is te klein om op te bouwen en nooit een oorzaak."
-      }
+        "high": "In nachten waarin {behaviour} hoger lag, was {outcome} vaak {direction}.",
+        "moderate": "In nachten waarin {behaviour} hoger lag, was {outcome} tot nu toe vaak {direction}.",
+        "faint": "In nachten waarin {behaviour} hoger lag, was {outcome} misschien iets {direction}."
+      },
+      "caution": "Een patroon, geen oorzaak.",
+      "channelCustom": "de waarde van ‘{name}’"
     },
     "noAnalysisYet": "Nog geen beoordeling.",
     "assessmentPreparing": "Je beoordeling wordt voorbereid…",
@@ -3219,7 +3235,6 @@
       "emptyTitle": "Alle kaarten zijn verborgen"
     },
     "bmiEmptyTitle": "Stel je lengte in om je BMI te zien",
-    "bmiEmptyAction": "Accountinstellingen openen",
     "heroRegenerating": "Opnieuw genereren",
     "regenerateAnalysis": "Beoordeling opnieuw uitvoeren",
     "regenerateSuccess": "Beoordeling vernieuwd",
@@ -3647,7 +3662,7 @@
       "errorNotPermitted": "De Coach is niet beschikbaar in een dossier dat iemand met je heeft gedeeld.",
       "errorUnavailable": "De Coach kon zijn instellingen zojuist niet controleren. Probeer het zo meteen opnieuw.",
       "errorOperatorOff": "AI is uitgeschakeld op deze server, dus de Coach kan niet antwoorden.",
-      "errorCoachOff": "De Coach is uitgeschakeld. Je kunt hem weer inschakelen bij Instellingen, Modules.",
+      "errorCoachOff": "De Coach is uitgeschakeld. Je kunt hem weer inschakelen bij Instellingen, {page}.",
       "frame": {
         "showPanel": "Gesprekken tonen",
         "hidePanel": "Gesprekken verbergen",
@@ -4678,19 +4693,7 @@
         "title": "Wat opvalt",
         "subheading": "Ontdekte verbanden",
         "footer": "Naar voren gekomen uit {tested, plural, one {# geteste paar} other {# geteste paren}} van dag op dag over al je waarden, na correctie voor fout-positieve ontdekkingen.",
-        "moodUp": "Hogere waarden voor {factor} gaan in je gegevens vaak samen met een hogere stemming de volgende dag.",
-        "moodDown": "Hogere waarden voor {factor} gaan in je gegevens vaak samen met een lagere stemming de volgende dag.",
-        "outcomeUp": "Een hogere stemming gaat in je gegevens vaak samen met hogere waarden voor {factor} de volgende dag.",
-        "outcomeDown": "Een hogere stemming gaat in je gegevens vaak samen met lagere waarden voor {factor} de volgende dag.",
-        "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, q = {q}",
-        "statLabel": "Hoe dit is berekend",
-        "explainerLabel": "Hoe dit is berekend",
-        "channel": {
-          "ALCOHOL": "alcoholgebruik",
-          "WORKOUT_MINUTES": "trainingsminuten",
-          "TRAINING_LOAD": "trainingsbelasting",
-          "SYMPTOM_SEVERITY": "ernst van symptomen"
-        }
+        "stat": "{n, plural, one {# gekoppelde dag} other {# gekoppelde dagen}}, r = {r}, {q}"
       },
       "inTargetTitle": "Binnen je bereik",
       "dimensions": {
@@ -5178,6 +5181,7 @@
       },
       "meta": {
         "recorded": "Opgenomen",
+        "deviceResult": "Resultaat van het apparaat",
         "duration": "Duur",
         "lead": "Afleiding",
         "averageHeartRate": "Gemiddelde hartslag",
@@ -5514,11 +5518,9 @@
       "groups": {
         "account": "Account",
         "healthProfile": "Gezondheidsprofiel",
-        "ai": "AI",
         "connectivity": "Verbindingen",
         "system": "Systeem",
-        "tracking": "Bijhouden",
-        "arrangement": "Indeling",
+        "app": "App",
         "notifications": "Meldingen",
         "connections": "Verbindingen",
         "data": "Gegevens",
@@ -5645,7 +5647,7 @@
     },
     "sections": {
       "account": {
-        "title": "Account"
+        "title": "Profiel en weergave"
       },
       "integrations": {
         "title": "Koppelingen",
@@ -5777,7 +5779,7 @@
         }
       },
       "ai": {
-        "title": "AI-provider"
+        "title": "AI"
       },
       "api": {
         "title": "API en tokens"
@@ -6244,7 +6246,18 @@
           "arrangementTitle": "Volgorde en weergave",
           "moduleSettingsTitle": "Module-instellingen"
         },
-        "customize": "{name} aanpassen"
+        "customize": "{name} aanpassen",
+        "groups": {
+          "wellbeing": "Stemming en welzijn",
+          "rest": "Meer functies"
+        },
+        "partOff": "{name} uit",
+        "partsOff": "{count} uit",
+        "doctorReportOff": {
+          "title": "Artsenrapport uitschakelen?",
+          "body": "Open deellinks tonen dan alleen nog de bijgevoegde documenten. Schakel je het weer in, dan tonen ze het rapport weer.",
+          "confirm": "Uitschakelen"
+        }
       },
       "health-record": {
         "title": "Artsenrapport"
@@ -6266,7 +6279,6 @@
       },
       "environment": {
         "title": "Locatie en weer",
-        "disabledHint": "Schakel de module Omgeving in om een thuislocatie in te stellen en dagelijks weer- en daglichtgegevens op te halen.",
         "searchPlaceholder": "Zoek een stad",
         "search": "Zoeken",
         "searchError": "Zoeken naar die plaats is mislukt.",
@@ -7194,7 +7206,7 @@
       "rangeCustomEnd": "Tot",
       "errorGeneric": "De export kon niet worden gegenereerd. Probeer het opnieuw.",
       "errorRateLimit": "Je hebt de exportlimiet voor dit uur bereikt.",
-      "errorModuleDisabled": "De export van het gezondheidsdossier is uitgeschakeld voor dit account.",
+      "errorModuleDisabled": "Het artsenrapport is uitgeschakeld.",
       "visitOffer": "Er staat een bezoek gepland op {when}: {what}.",
       "visitOfferApplyWindow": "Deze periode gebruiken"
     },
@@ -7224,7 +7236,6 @@
       "copyPassphrase": "Wachtwoordzin kopiëren",
       "protected": "Wachtwoordzin",
       "attachTitle": "Documenten bijvoegen",
-      "attachButton": "Documenten kiezen",
       "attachCount": "{count} van {max} geselecteerd",
       "attachFrozen": "Later niet te wijzigen.",
       "attachRemove": "{title} verwijderen",
@@ -7455,7 +7466,9 @@
       "encryption": {
         "title": "Versleuteld opgeslagen",
         "summary": "{algorithm}, {columns, plural, one {# veld} other {# velden}}",
-        "statement": "Je gevoelige gegevens worden versleuteld opgeslagen met AES-256-GCM."
+        "statement": "Je gevoelige gegevens worden versleuteld opgeslagen met AES-256-GCM.",
+        "detailTitle": "Wat versleuteld is en wat niet",
+        "detail": "HealthLog is zelf gehost: je gezondheidsgegevens staan in de database van je eigen instantie. Notities en andere vrije tekst, documenten, antwoorden op vragenlijsten, door AI geschreven tekst en toegangstokens worden versleuteld opgeslagen; meetwaarden, labuitslagen, medicijnnamen en stemmingsscores worden onversleuteld opgeslagen en zijn afhankelijk van de beveiliging van je server. AI-functies sturen alleen gegevens naar de AI-provider die voor je account is ingesteld, en er is geen analyse door derden van je gezondheidsgegevens."
       },
       "stored": {
         "title": "Wat wordt opgeslagen",
@@ -7518,8 +7531,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "Extern MCP-endpoint",
-      "enableDescription": "Een assistent leest je gegevens via een token.",
       "endpointLabel": "Connector-URL",
       "tokensTitle": "Connectortokens",
       "writeScopeToggleLabel": "Vastleggen toestaan",
@@ -7852,16 +7863,13 @@
     "passkeyRemovedToast": "Passkey verwijderd.",
     "integrationDisconnected": "{provider} ontkoppeld.",
     "integrationDisconnectFailed": "{provider} kon niet worden ontkoppeld.",
-    "moduleState": {
-      "change": "Wijzigen in Modules"
-    },
     "timezoneUseDevice": "Tijdzone van dit apparaat gebruiken ({zone})",
     "dangerZoneConfirmDescriptionGrace": "Hiermee wordt alles in je dossier verwijderd: metingen, medicatie, stemmingsregistraties, labuitslagen, cyclusregistraties, documenten, AI-gesprekken en alle koppelingen, samen met alles wat daarvan is afgeleid en alles wat je eerder hebt verwijderd. Deellinks die je aan een arts hebt gegeven, werken direct niet meer. Je account blijft bestaan, net als de inloggegevens waarmee je inlogt en weergave-instellingen zoals taal, tijdzone en eenheden. Een kopie van je dossier wordt {days, plural, one {# dag} other {# dagen}} bewaard, zodat een beheerder van deze server die tot dan kan terugzetten. Daarna is de verwijdering definitief.",
     "deleteAccountCardDetailGrace": "Direct vergrendeld, na {days, plural, one {# dag} other {# dagen}} gewist.",
     "deleteAccountConfirmDescriptionGrace": "Je wordt uitgelogd en je account wordt meteen vergrendeld. Na {days, plural, one {# dag} other {# dagen}} wordt het definitief gewist, met alle gezondheidsgegevens, passkeys, sessies en auditregels. Tot dan kan een beheerder van deze server de verwijdering ongedaan maken. Kopieën in back-ups van de hele database verlopen na hun bewaartermijn.",
     "deleteAccountScheduled": "Je account is vergrendeld en wordt op {date} gewist. Je wordt uitgelogd.",
     "dangerZoneSuccessGrace": "Je gezondheidsdossier is verwijderd. Een beheerder van deze server kan het tot {date} terugzetten.",
-    "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
+    "dangerZoneRestoreLimits": "Ook toegang eindigt: wat je met anderen deelt, wat anderen met jou delen en elke rol als verzorger. Terugzetten brengt het dossier terug zoals het nu is, maar zonder de GPS-routes en sensorgegevens van trainingen. Wat na het verwijderen is toegevoegd, wordt vervangen, en koppelingen, delen, verzorgersrollen en deellinks komen niet terug; die moeten opnieuw worden ingesteld.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Slaap, HRV, stress, hartslag, stappen, gewicht en activiteiten.",
@@ -8390,7 +8398,7 @@
         "title": "Bewaking"
       },
       "coach": {
-        "title": "Coach"
+        "title": "AI"
       },
       "reminders": {
         "title": "Herinneringen"
@@ -8510,6 +8518,7 @@
         "scheduleStaleTitle": "De wekelijkse back-up is gestopt",
         "scheduleStaleDescription": "De nieuwste geplande kopie is {days, plural, one {# dag} other {# dagen}} oud. Een goed werkende wekelijkse run laat nooit een kopie ouder worden dan {threshold, plural, one {# dag} other {# dagen}}.",
         "scheduleFailedTitle": "De laatste geplande back-uprun is mislukt",
+        "scheduleIncompleteTitle": "De laatste back-up heeft een account overgeslagen",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "geen reden vastgelegd",
         "scheduleRemedy": "Maak nu een back-up en controleer of er een nieuwe rij verschijnt. Als het opnieuw mislukt, staat in het workerlog bij welk account het is gestopt.",
@@ -8533,6 +8542,8 @@
         "restoreAria": "Back-up van {username} terugzetten",
         "restoreTitle": "Back-up terugzetten",
         "restoreDescription": "Hiermee worden ALLE huidige gegevens van {username} vervangen door de snapshot van {when}. Bestaande metingen, medicatie, innamegebeurtenissen en stemmingsregistraties worden verwijderd.",
+        "previewNewerTracks": "Ongedaan maken brengt de GPS-routes en sensorgegevens van {count, plural, one {# nieuwere training} other {# nieuwere trainingen}} niet terug.",
+        "previewNewerTracksUnknown": "Trainingen die sindsdien zijn toegevoegd, worden ook verwijderd, en geen enkele kopie bevat de GPS-routes en sensorgegevens daarvan.",
         "restoreInstanceSettingsLabel": "Ook instellingen van de instantie terugzetten",
         "restoreInstanceSettingsHint": "Registratie, MFA-verplichting, standaardtaal, beschikbaarheid van modules, configuratie van meldingen en AI, overgenomen uit de snapshot en toegepast op iedereen op deze installatie. Laat dit uit om alleen dit account terug te zetten.",
         "restorePromptLabel": "Typ RESTORE om door te gaan",
@@ -8558,9 +8569,9 @@
         "restoreInProgress": "Terugzetten…",
         "restoreSuccess": "Terugzetten voltooid",
         "restoreFailed": "Terugzetten mislukt",
-        "restoreSkippedToast": "Terugzetten voltooid, {links, plural, one {# symptoomkoppeling kon} other {# symptoomkoppelingen konden}} niet worden hersteld",
-        "restoreSkippedTitle": "{links, plural, one {# koppeling is} other {# koppelingen zijn}} niet hersteld",
-        "restoreSkippedDescription": "Het bestand verwijst naar items die deze installatie niet kent. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
+        "restoreSkippedToast": "Terugzetten voltooid, maar niet alles kon worden hersteld",
+        "restoreSkippedTitle": "Niet alles is hersteld",
+        "restoreSkippedDescription": "Wat hier staat, kon niet worden teruggezet. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
         "restoreSkippedLinks": "{count, plural, one {# koppeling} other {# koppelingen}}",
         "restoreSkippedCycleSymptom": "Cyclussymptoom",
         "restoreSkippedIllnessSymptom": "Ziektesymptoom",
@@ -8582,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Doelanalyt van medicatie",
         "restoreSkippedScheduleRevisionLink": "Opvolging van schemaperiodes",
         "restoreSkippedAccountSetting": "Accountinstelling",
+        "restoreLostWorkoutRoute": "GPS-routes zonder bijpassende training",
+        "restoreLostWorkoutSamples": "Sensorgegevens zonder bijpassende training",
+        "restoreLostWorkoutInsight": "Geschreven alinea's zonder bijpassende training",
+        "restoreLostSharedDocument": "Documenten op deellinks die niet in de kopie zitten",
+        "restoreLostCoachRating": "Beoordelingen van Coach-antwoorden die niet in de kopie zitten",
+        "restoreLostMedicationSnooze": "Uitsteltijden zonder bijpassend medicijn",
+        "restoreLostRemovedDoseStep": "Verwijderde dosisstappen zonder bijpassend medicijn",
         "restoreMissingTitle": "Terugzetten geweigerd: het bestand is onvolledig",
         "restoreMissingDescription": "Volgens het eigen manifest van het bestand bevat het de onderstaande sectie, maar die ontbreekt. Er is niets gewijzigd: terugzetten vervangt een complete categorie records, dus het terugzetten van een sectie die niet in het bestand staat, zou die categorie hebben leeggemaakt.",
         "restoreMissingRemedy": "Gebruik een van de accountkopieën van deze server of een kopie buiten de server, of exporteer het account opnieuw en upload het nieuwe bestand. Een sectie die het manifest als weggelaten opgeeft, is iets anders en wordt gewoon teruggezet.",
@@ -8683,7 +8701,7 @@
           "offhostLastUpload": "De nieuwste dump in de bucket is van {when}.",
           "offhostNeverUploaded": "Er is nog geen databasedump in de bucket aangekomen."
         },
-        "restorePreWipeLimits": "Deze kopie is gemaakt voordat de gegevens van het account werden verwijderd, en terugzetten maakt dat verwijderen ongedaan voor zover een kopie dat kan: wat het account sindsdien heeft toegevoegd, wordt vervangen, en koppelingen, delen, verzorgerstoegang en deellinks komen niet terug.",
+        "restorePreWipeLimits": "Deze kopie is gemaakt voordat de gegevens van het account werden verwijderd, en terugzetten maakt dat verwijderen ongedaan voor zover een kopie dat kan: wat het account sindsdien heeft toegevoegd, wordt vervangen, en koppelingen, delen, verzorgerstoegang en deellinks komen niet terug. Ook de GPS-routes en sensorgegevens van trainingen zitten er niet in.",
         "target": {
           "title": "In een ander account terugzetten",
           "description": "{file} hoort bij een account dat niet meer op deze server staat. Kies het account waar de records naartoe gaan. Terugzetten vervangt de records van een account, dus alleen een account zonder records kan ze opnemen. Het bestand wordt nog een keer geüpload.",
@@ -8715,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Nooddosis van een aanval gekoppeld aan een inname die niet in het bestand staat (bewaard zonder de koppeling)",
         "restoreSkippedMealCiphertext": "Naam van een maaltijd, verzegeld met een sleutel die deze server niet heeft (maaltijd zonder naam behouden)",
         "restoreSkippedImagingCiphertext": "Tekst van een beeldvormingsonderzoek, verzegeld met een sleutel die deze server niet heeft (onderzoek zonder tekst behouden)",
+        "restoreSkippedUnknownSection": "Onderdeel dat deze versie niet kent, waarschijnlijk uit een nieuwere (weggelaten)",
         "restoreSkippedScreenTimeCiphertext": "App-lijst van de schermtijd verzegeld met een sleutel die deze server niet heeft (dag zonder lijst behouden)",
         "localTitle": "Op deze server"
       },
@@ -9028,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "Er zijn nog geen accounts om te kopiëren.",
           "stale": "De oudste wekelijkse kopie is {days, plural, one {# dag} other {# dagen}} oud. Achterlopende accounts: {accounts}.",
+          "last_failed": "De laatste run kon niet elk account kopiëren. Accounts zonder nieuwe kopie: {accounts}.",
           "never": "Een account heeft al {days, plural, one {# dag} other {# dagen}} geen wekelijkse kopie. Achterlopende accounts: {accounts}.",
           "first_pending": "De eerste wekelijkse kopie wordt vroeg op zondag gemaakt.",
           "fresh": "Elk account heeft een kopie van de afgelopen week."
@@ -11144,7 +11164,7 @@
       "label": "Ziekte"
     },
     "mcp": {
-      "label": "Toegang voor externe assistent (MCP)"
+      "label": "MCP-connector"
     },
     "environment": {
       "label": "Locatie en weer"
@@ -12377,10 +12397,6 @@
       "mugwort": "bijvoet",
       "olive": "olijf",
       "ragweed": "ambrosia"
-    },
-    "movement": {
-      "awayFromHome": "Tijd buitenshuis",
-      "distance": "Afgelegde afstand"
     }
   },
   "documents": {
@@ -12754,7 +12770,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog is zelf gehost: je gezondheidsgegevens staan in de database van je eigen instantie. Notities en andere vrije tekst, documenten, antwoorden op vragenlijsten, door AI geschreven tekst en toegangstokens worden versleuteld opgeslagen; meetwaarden, labuitslagen, medicijnnamen en stemmingsscores worden onversleuteld opgeslagen en zijn afhankelijk van de beveiliging van je server. AI-functies sturen alleen gegevens naar de AI-provider die voor je account is ingesteld, en er is geen analyse door derden van je gezondheidsgegevens.",
     "notDiagnosis": "HealthLog beschrijft je eigen gegevens; het stelt geen diagnose.",
     "notCause": "Dit zijn patronen in je gegevens, geen oorzaken."
   },
@@ -13380,7 +13395,8 @@
     "leafMedicationSideEffects": "Bijwerkingen per medicijn",
     "leafWorkouts": "Trainingen (overzicht per sport)",
     "leafSeizures": "Aanvalsdagboek",
-    "leafImagingExams": "Beeldvormingsonderzoeken"
+    "leafImagingExams": "Beeldvormingsonderzoeken",
+    "leafSymptoms": "Symptomen met intensiteit"
   },
   "recordSharing": {
     "banner": {
@@ -13488,8 +13504,8 @@
       "deletedAccount": "Een verwijderd account"
     },
     "managedActivity": {
+      "empty": "Nog niets vastgelegd.",
       "title": "Activiteit in het profiel van {name}",
-      "you": "Jij",
       "opened": "{name} opende het profiel {count}×",
       "acted": "{name} heeft iets gewijzigd in het profiel",
       "settingsUpdate": "{name} heeft de instellingen van het profiel gewijzigd"
@@ -14527,7 +14543,13 @@
         "empty": "Nog geen",
         "seizuresOne": "{count} dag met aanvallen",
         "seizuresFew": "{count} dagen met aanvallen",
-        "seizuresOther": "{count} dagen met aanvallen"
+        "seizuresOther": "{count} dagen met aanvallen",
+        "imagingOne": "{count} onderzoek",
+        "imagingFew": "{count} onderzoeken",
+        "imagingOther": "{count} onderzoeken",
+        "ecgOne": "{count} opname",
+        "ecgFew": "{count} opnamen",
+        "ecgOther": "{count} opnamen"
       },
       "gap": {
         "valuesEmpty": "Bronnen koppelen",
@@ -14646,7 +14668,10 @@
       "seizuresFew": "{count} aanvallen",
       "seizuresOther": "{count} aanvallen",
       "pregnancy": "Zwangerschap",
-      "postpartum": "Na de bevalling"
+      "postpartum": "Na de bevalling",
+      "ecgRecordingsOne": "{count} opname",
+      "ecgRecordingsFew": "{count} opnamen",
+      "ecgRecordingsOther": "{count} opnamen"
     },
     "labs": {
       "menuTitle": "Labuitslagen",
@@ -14674,7 +14699,8 @@
       "daysFew": "gemiddelde van {count} dagen",
       "daysOther": "gemiddelde van {count} dagen"
     },
-    "pregnancyWeek": "zwangerschapsweek {week}"
+    "pregnancyWeek": "zwangerschapsweek {week}",
+    "metricsFull": "Maximaal {max, plural, one {# meting} other {# metingen}} tegelijk. Verwijder er een om een andere toe te voegen."
   },
   "lifeEvents": {
     "title": "Levensgebeurtenis",
@@ -14792,6 +14818,11 @@
       "adminPush": "push, relay, Web Push, VAPID, APNs, bezorging",
       "adminSystemStatus": "migraties, versie, update, kanaal, edge, database",
       "deleteOrReset": "Geavanceerd",
+      "account": "Account, Accountinstellingen",
+      "ai": "AI-provider",
+      "adminAi": "Coach",
+      "mcp": "Toegang voor externe assistent (MCP)",
+      "moodPage": "Stemmingstags",
       "briefingHistory": "AI-privacymodus"
     }
   },
@@ -15028,8 +15059,7 @@
     "outOfRange": "{metric}: verwacht {min} tot {max}",
     "openscale": {
       "imported": "Geïmporteerd",
-      "notImported": "Niet geïmporteerd",
-      "bonePercent": "procent, geen kg"
+      "notImported": "Niet geïmporteerd"
     },
     "skippedValues": "{count, plural, one {# waarde overgeslagen.} other {# waarden overgeslagen.}}"
   },

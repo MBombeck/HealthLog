@@ -84,6 +84,8 @@ export const DAY_INDEX_MAX_SPAN_DAYS = 366;
  *   seizures     seizures recorded in the seizure diary that day
  *   allergies    an allergy whose onset is this day
  *   labs         results drawn that day
+ *   imaging      imaging exams of that day
+ *   ecg          ECG recordings, with what the device reported
  *   visits       visits and procedures
  *   vaccinations doses given that day
  *   checkups     preventive check-ups completed that day
@@ -105,6 +107,8 @@ export const DAY_SECTION_KEYS = [
   "seizures",
   "allergies",
   "labs",
+  "imaging",
+  "ecg",
   "visits",
   "vaccinations",
   "checkups",
@@ -123,11 +127,14 @@ export type DaySectionKey = (typeof DAY_SECTION_KEYS)[number];
  * before anything leaves the instance (v1.42: life events go to no model).
  * The questionnaire administrations (`assessments`) go to none either: the
  * mental-wellbeing page promises that answers and scores stay out of every
- * AI feature. The full list of data kinds kept from a model lives in
+ * AI feature. Imaging exams go to none, and an ECG verdict only through the
+ * MCP tool that reads recordings. The full list of data kinds kept from a model lives in
  * `src/lib/ai/model-bound-data.ts`.
  */
 export const MODEL_EXCLUDED_DAY_SECTIONS = [
   "assessments",
+  "imaging",
+  "ecg",
   "lifeEvents",
 ] as const satisfies readonly DaySectionKey[];
 
@@ -233,6 +240,11 @@ export const DAY_EVENT_KINDS = [
   // A meal a food tracker logged (#1116); `meta` is
   // `<mealType> <kcal> <protein g>`.
   "meal",
+  // `title` is the examined region in the person's own words, `meta` is
+  // `<modality> <side>` as codes, the side left out when none is set.
+  "imagingExam",
+  // `meta` is `<device verdict or NONE> <mean heart rate or nothing>`.
+  "ecgRecording",
 ] as const;
 
 export type DayEventKind = (typeof DAY_EVENT_KINDS)[number];
@@ -301,6 +313,8 @@ export type TimelineBucket = (typeof TIMELINE_BUCKETS)[number];
  *   vaccinations doses
  *   visits       visits and procedures
  *   labs         days with results
+ *   imaging      imaging exams
+ *   ecg          days with ECG recordings
  *   documents    dated documents
  *   cycle        cycles, only with the module on; since v1.49 also the
  *                pregnancy and postpartum stretches the owner set
@@ -314,6 +328,8 @@ export const TIMELINE_LANE_KEYS = [
   "vaccinations",
   "visits",
   "labs",
+  "imaging",
+  "ecg",
   "documents",
   "cycle",
 ] as const;
@@ -338,6 +354,8 @@ export const TIMELINE_ITEM_KINDS = [
   "treatmentSeries",
   "labDay",
   "seizureDay",
+  "imagingExam",
+  "ecgDay",
   "document",
   "cycle",
   "pregnancy",
@@ -453,6 +471,10 @@ export type TimelineSymptomSeries = TimelineResponse["symptomSeries"][number];
 export type TimelineSymptomPoint = TimelineSymptomSeries["points"][number];
 export type TimelineSymptomOption =
   TimelineResponse["availableSymptoms"][number];
+export type TimelineCustomMetricSeries =
+  TimelineResponse["customMetricSeries"][number];
+export type TimelineCustomMetricOption =
+  TimelineResponse["availableCustomMetrics"][number];
 
 /**
  * A lab marker's line is named in `values` as `lab:<biomarkerId>` (#1299),
@@ -505,9 +527,40 @@ export function timelineSymptomKey(definitionId: string): string {
 }
 
 /**
- * `keys` with every lab marker past the first `TIMELINE_LAB_SERIES_MAX` and
- * every symptom past the first `TIMELINE_SYMPTOM_SERIES_MAX` left out,
- * everything else in its place. The server applies it to what it is asked
+ * One of the person's own metrics is named in `values` as
+ * `metric:<metricId>`, on the same terms as a symptom.
+ */
+export const TIMELINE_METRIC_KEY_PREFIX = "metric:";
+
+/** The most of the person's own metrics one request draws. */
+export const TIMELINE_METRIC_SERIES_MAX = 24;
+
+/** The metric id a `values` entry names, or null when it names none. */
+export function timelineMetricId(key: string): string | null {
+  if (!key.startsWith(TIMELINE_METRIC_KEY_PREFIX)) return null;
+  const id = key.slice(TIMELINE_METRIC_KEY_PREFIX.length);
+  return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null;
+}
+
+/** The `values` entry for one of the person's own metrics. */
+export function timelineMetricKey(metricId: string): string {
+  return `${TIMELINE_METRIC_KEY_PREFIX}${metricId}`;
+}
+
+/** Whether a `values` entry names a row of the record rather than a type. */
+export function isTimelineRecordKey(key: string): boolean {
+  return (
+    timelineLabMarkerId(key) !== null ||
+    timelineSymptomDefinitionId(key) !== null ||
+    timelineMetricId(key) !== null
+  );
+}
+
+/**
+ * `keys` with every lab marker past the first `TIMELINE_LAB_SERIES_MAX`,
+ * every symptom past the first `TIMELINE_SYMPTOM_SERIES_MAX` and every own
+ * metric past the first `TIMELINE_METRIC_SERIES_MAX` left out, everything
+ * else in its place. The server applies it to what it is asked
  * for and the page to what it asks, so a stored list longer than a cap
  * (another device, an older build) loads its first lines instead of failing
  * the page.
@@ -515,12 +568,16 @@ export function timelineSymptomKey(definitionId: string): string {
 export function capTimelineSeriesKeys(keys: readonly string[]): string[] {
   let labs = 0;
   let symptoms = 0;
+  let metrics = 0;
   return keys.filter((key) => {
     if (timelineLabMarkerId(key) !== null) {
       return ++labs <= TIMELINE_LAB_SERIES_MAX;
     }
     if (timelineSymptomDefinitionId(key) !== null) {
       return ++symptoms <= TIMELINE_SYMPTOM_SERIES_MAX;
+    }
+    if (timelineMetricId(key) !== null) {
+      return ++metrics <= TIMELINE_METRIC_SERIES_MAX;
     }
     return true;
   });

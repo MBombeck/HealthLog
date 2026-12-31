@@ -188,7 +188,7 @@ export function buildBandsForMedication(
     // here (intakes drive the anchors), so the interval is the right signal.
     const family: "daily" | "weekly" =
       schedule.rollingIntervalDays >= 2 ? "weekly" : "daily";
-    const bands = mintBands(occ, family, userTz, schedule);
+    const bands = mintBands(occ, family, userTz, schedule, true);
     return { bands, hasExpectedSlots: true, family, rolling: true };
   }
 
@@ -271,6 +271,7 @@ function mintBands(
   family: "daily" | "weekly",
   userTz: string,
   schedule: CanonicalSchedule,
+  anchoredAtTakes = false,
 ): SlotBand[] {
   // The persisted per-dose windows (the maintainer's "07:00–09:00" lever). When a slot's
   // `timeOfDay` matches an entry, the on-time band is the explicit `[start,
@@ -282,7 +283,23 @@ function mintBands(
       ? weeklyWindow(occ, userTz, explicit.get(occ.timeOfDay) ?? null)
       : dailyWindow(occ, userTz, explicit.get(occ.timeOfDay) ?? null),
   );
-  return buildSlotBands(withSecondPass(inputs, userTz));
+  const slots = anchoredAtTakes ? inputs.map(holdingItsAnchor) : inputs;
+  return buildSlotBands(withSecondPass(slots, userTz));
+}
+
+/**
+ * The slot of a plan counted from the last take is the take itself, at any
+ * hour. A dose window of its own (08:00 to 09:00) lies elsewhere on that day,
+ * so the band is widened to its anchor: a dose taken at 06:00 otherwise read
+ * as an extra one beside its own open slot.
+ */
+function holdingItsAnchor(slot: SlotWindowInput): SlotWindowInput {
+  const at = slot.at.getTime();
+  return {
+    ...slot,
+    onTimeStart: new Date(Math.min(slot.onTimeStart.getTime(), at)),
+    lateGraceMs: Math.max(slot.lateGraceMs, at - slot.onTimeEnd.getTime()),
+  };
 }
 
 /** Name the second pass of a slot whose clock time a change repeats. */

@@ -772,6 +772,7 @@ describe("<MessageThread>", () => {
 // v1.4.25 — pin the error-code → i18n-key resolver so future code
 // changes can't silently demote the daily-limit / rate-limit copy
 // back to the generic provider-unavailable fallback.
+import { coachSwitchPageKey } from "../use-coach-error-text";
 import { errorCodeToI18nKey } from "../message-thread";
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 
@@ -873,6 +874,11 @@ describe("errorCodeToI18nKey", () => {
     expect(errorCodeToI18nKey("module.disabled")).toBe(
       "insights.coach.errorCoachOff",
     );
+  });
+
+  it("names the page that has the Coach's switch in the record on screen", () => {
+    expect(coachSwitchPageKey("self")).toBe("settings.sections.ai.title");
+    expect(coachSwitchPageKey("managed")).toBe("settings.sections.coach.title");
   });
 
   it("forward-compats unknown codes with the namespaced key", () => {

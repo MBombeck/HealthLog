@@ -50,6 +50,10 @@ vi.mock("@/lib/db", () => ({
     seizureEvent: { findMany: vi.fn(), findFirst: vi.fn() },
     seizureDiarySettings: { findUnique: vi.fn() },
     imagingExam: { findMany: vi.fn() },
+    // What the person records themselves: symptoms, ECGs, own metrics.
+    symptomEvent: { findMany: vi.fn().mockResolvedValue([]) },
+    ecgRecording: { findMany: vi.fn().mockResolvedValue([]) },
+    customMetric: { findMany: vi.fn().mockResolvedValue([]) },
     familyHistoryEntry: { findMany: vi.fn() },
     userHealthProfile: { findUnique: vi.fn() },
     healthProfileFactRevision: { findMany: vi.fn() },

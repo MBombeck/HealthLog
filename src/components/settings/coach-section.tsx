@@ -7,8 +7,8 @@
  * their own dedicated entry so the AI section owns only provider / model /
  * BYOK configuration. This section gathers the Coach-specific surface:
  *
- *   1. Coach state       — on or off, a row that leads to the one switch in
- *                          Settings > Modules (first, so a person who wants
+ *   1. Coach state       — on or off, a row that leads to the one switch on
+ *                          the AI page (first, so a person who wants
  *                          the surface gone finds the way at once), and under
  *                          it the row to the proactive nudges, which are set
  *                          in Settings > Notifications with the other
@@ -52,7 +52,7 @@ import { isSurfaceVisible } from "@/lib/modules/surface";
 export function CoachSection() {
   const { isAuthenticated, user } = useAuth();
   const { t } = useTranslations();
-  // The same reading the Modules switch shows, so both say one thing.
+  // The same reading the switch on the AI page shows, so both say one thing.
   const moduleSwitchState = useModuleEnabledState();
   // Mirror the AI section's hydration-safe gating: the auth query can
   // resolve before this boundary hydrates, so gate the child props on

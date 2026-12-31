@@ -19,7 +19,9 @@ import { queryKeys } from "@/lib/query-keys";
 
 const mocks = vi.hoisted(() => ({
   queries: [] as Array<Record<string, unknown>>,
-  apiGet: vi.fn(async () => ({ summary: {} })),
+  apiGet: vi.fn(async () => ({ summary: {}, newerTracks: 0 })),
+  /** The preview query's own answer, where a case needs one. */
+  preview: null as Record<string, unknown> | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -37,6 +39,7 @@ vi.mock("@/lib/api/api-fetch", async (importOriginal) => {
 vi.mock("@tanstack/react-query", () => ({
   useQuery: (options: Record<string, unknown>) => {
     mocks.queries.push(options);
+    if (mocks.preview) return mocks.preview;
     return {
       data: {
         rows: [
@@ -57,6 +60,7 @@ vi.mock("@tanstack/react-query", () => ({
           stale: false,
           lastRun: null,
           lastRunFailed: false,
+          lastRunIncomplete: false,
         },
       },
       isLoading: false,
@@ -110,6 +114,43 @@ describe("restore preview query", () => {
     ];
     expect(path).toBe("/api/admin/backups/b1/summary");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe("the newer workouts an undo does not bring back whole", () => {
+  const render = (preview: Record<string, unknown>) => {
+    mocks.preview = preview;
+    const html = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <RestorePreview backupId="b1" open />
+      </I18nProvider>,
+    );
+    mocks.preview = null;
+    return html;
+  };
+  const answered = (newerTracks: number) =>
+    render({ isSuccess: true, data: { summary: {}, newerTracks } });
+
+  it("says how many there are, and nothing when there are none", () => {
+    expect(answered(3)).toContain("sample data of 3 newer workouts.");
+    expect(answered(1)).toContain("sample data of 1 newer workout.");
+    expect(answered(0)).not.toContain("GPS");
+  });
+
+  it("warns without a number while the answer is still on its way", () => {
+    const loading = render({ isLoading: true, error: null });
+    expect(loading).toContain("no copy holds their GPS routes");
+  });
+
+  it("still warns, without a number, when the copy could not be read", () => {
+    const failed = (error: unknown) => render({ isError: true, error });
+    expect(failed(new ApiError("boom", 500))).toContain(
+      "no copy holds their GPS routes",
+    );
+    // The restore would refuse this one, so nothing is at risk.
+    expect(
+      failed(new ApiError("key", 422, { errorCode: "backup.key.missing" })),
+    ).not.toContain("GPS");
   });
 });
 

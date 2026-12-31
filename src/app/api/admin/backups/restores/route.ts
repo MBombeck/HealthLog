@@ -8,7 +8,7 @@
  */
 import { apiHandler, requireAdmin } from "@/lib/api-handler";
 import { apiSuccess } from "@/lib/api-response";
-import { evictAfterRestore } from "@/lib/jobs/backup-restore";
+import { evictAfterRestore } from "@/lib/jobs/backup-restore-evict";
 import { listRecentBackupRestoreJobs } from "@/lib/jobs/backup-restore-view";
 import { annotate } from "@/lib/logging/context";
 

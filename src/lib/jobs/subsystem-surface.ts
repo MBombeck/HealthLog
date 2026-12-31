@@ -107,6 +107,7 @@ const subsystemSurface = {
   "offhost-backup-purge": { audience: "system" },
   "account-deletion-purge": { audience: "system" },
   "backup-restore": { audience: "system" },
+  "backup-restore-sweep": { audience: "system" },
   "host-metric-sample": { audience: "system" },
   "feedback-aggregator": { audience: "system" },
   "geo-backfill": { audience: "system" },

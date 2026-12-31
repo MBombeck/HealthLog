@@ -223,7 +223,6 @@ const STATIC_SURFACE_MODULE = {
   "score-ring:CYCLE": "cycle",
 
   // ── Settings sections ──
-  "settings:environment": "environment",
   "settings:coach": "coach",
 
   // ── Settings, Layout groups ──
@@ -291,6 +290,7 @@ const STATIC_SURFACE_MODULE = {
   "day-section:symptoms": "illness",
   "day-section:seizures": "seizures",
   "day-section:labs": "labs",
+  "day-section:imaging": "imaging",
   "day-section:vaccinations": "vaccinations",
   "day-section:documents": "inboundDocuments",
   "day-section:workouts": "workouts",
@@ -308,6 +308,7 @@ const STATIC_SURFACE_MODULE = {
   "timeline-lane:medications": "medications",
   "timeline-lane:vaccinations": "vaccinations",
   "timeline-lane:labs": "labs",
+  "timeline-lane:imaging": "imaging",
   "timeline-lane:seizures": "seizures",
   "timeline-lane:documents": "inboundDocuments",
   "timeline-lane:cycle": "cycle",
@@ -440,4 +441,20 @@ export function correlationChannelSurfaceId(channelKey: string): string {
   // log like water and caffeine.
   if (channelKey.startsWith("NUTRIENT:")) return "correlation:NUTRIENT";
   return `correlation:${channelKey}`;
+}
+
+/**
+ * Whether a Settings section is offered for the record on screen. A section
+ * goes with its module, except inside a managed profile: there the page also
+ * holds the module's switch (the Coach's), and a guardian who turned it off
+ * could not turn it on again.
+ */
+export function isSettingsSectionOffered(
+  slug: string,
+  modules: Parameters<typeof isSurfaceVisible>[1],
+  recordKind?: string | null,
+): boolean {
+  return (
+    recordKind === "managed" || isSurfaceVisible(`settings:${slug}`, modules)
+  );
 }

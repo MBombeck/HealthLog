@@ -33,6 +33,8 @@ export interface IntakeWrite {
   isDelegated: boolean;
   resolvedInjectionSite: InjectionSiteKey | null;
   resolvedDoseTaken: string | null;
+  /** The named slot is held by an earlier dose: do not converge onto it. */
+  heldByAnotherDose?: true;
 }
 
 /**
@@ -286,6 +288,7 @@ export async function writeIntake(
   // late-morning dose silently consuming the 21:00 slot). It records
   // standalone (ad-hoc) instead.
   const existingSlotRow =
+    !write.heldByAnotherDose &&
     scheduledFor !== undefined &&
     mayConvergeOntoSuppliedSlot({
       skipped,

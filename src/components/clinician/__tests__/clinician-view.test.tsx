@@ -92,6 +92,36 @@ function render(
 }
 
 describe("<ClinicianView>", () => {
+  it("says how many entries of an own metric are in another unit", () => {
+    const report = makeReport({
+      customMetricsOtherUnit: [{ name: "Water", count: 12 }],
+    });
+    const html = render(report);
+    expect(html).toContain("Water");
+    expect(html).toContain("12 entries in another unit");
+    expect(
+      render(report, { selection: selectionFromLeaves(["WEIGHT"]) }),
+    ).not.toContain("Water");
+  });
+
+  it("says that an ECG result is the device's", () => {
+    const html = render(
+      makeReport({
+        ecg: {
+          recordings: [
+            {
+              recordedAt: "2026-01-20T08:00:00.000Z",
+              result: "NOT_DETECTED",
+              averageHeartRate: 61,
+            },
+          ],
+          truncation: null,
+        } as DoctorReportData["ecg"],
+      }),
+    );
+    expect(html).toContain("Device result: ");
+  });
+
   it("renders selected anamnesis and allergy facts with the PDF vocabulary", () => {
     const html = render(
       makeReport({

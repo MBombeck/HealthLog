@@ -69,10 +69,19 @@ const InfoPopover = dynamic(
 const HEADING_CLASS =
   "min-w-0 text-2xl font-bold tracking-tight wrap-break-word";
 
+/**
+ * The (i) follows the last word of the title and never starts a line of its
+ * own. The heading runs inline and keeps the glyph's room (8 px gap + 28 px
+ * glyph) as padding behind its last word; the glyph is pulled back into that
+ * room, so it asks for no width and cannot wrap away from the word.
+ */
+const INFO_ROOM_CLASS = "pe-9";
+
 export function PageHeader({
   title,
   titleId,
   info,
+  infoSlots,
   meta,
   headingAs = "h1",
   backLink,
@@ -87,6 +96,8 @@ export function PageHeader({
   titleId?: string;
   /** The (i) beside the title: what the page is, for those who ask. */
   info?: ReactNode;
+  /** Names the (i) and its body for a test that looks for one page's hint. */
+  infoSlots?: { trigger: string; body?: string };
   /** One meta line of record data under the title (pattern B only). */
   meta?: ReactNode;
   headingAs?: "h1" | "div";
@@ -102,9 +113,15 @@ export function PageHeader({
   titleAccessory?: ReactNode;
   className?: string;
 }) {
+  const hasAccessory = Boolean(info || titleAccessory);
+  const headingClass = cn(
+    HEADING_CLASS,
+    hasAccessory && "inline",
+    info && INFO_ROOM_CLASS,
+  );
   const heading =
     headingAs === "div" ? (
-      <div id={titleId} role="heading" aria-level={1} className={HEADING_CLASS}>
+      <div id={titleId} role="heading" aria-level={1} className={headingClass}>
         {title}
       </div>
     ) : (
@@ -113,7 +130,7 @@ export function PageHeader({
         id={titleId}
         tabIndex={focusable ? -1 : undefined}
         className={cn(
-          HEADING_CLASS,
+          headingClass,
           focusable &&
             "focus-visible:ring-ring/50 rounded-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
         )}
@@ -121,23 +138,26 @@ export function PageHeader({
         {title}
       </h1>
     );
-  const accessory =
-    info || titleAccessory ? (
-      <>
-        {info ? (
+  const titleBlock = hasAccessory ? (
+    // The title's own font size, so `align-middle` centres on its letters.
+    <div
+      className="min-w-0 text-2xl wrap-break-word"
+      data-slot="page-header-title"
+    >
+      {heading}
+      {info ? (
+        <span className="-ms-7 inline-flex align-middle">
           <InfoPopover
             content={info}
             align="start"
-            triggerDataSlot="page-header-info"
+            triggerDataSlot={infoSlots?.trigger ?? "page-header-info"}
+            bodyDataSlot={infoSlots?.body}
           />
-        ) : null}
-        {titleAccessory}
-      </>
-    ) : null;
-  const titleBlock = accessory ? (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      {heading}
-      {accessory}
+        </span>
+      ) : null}
+      {titleAccessory ? (
+        <span className="ms-2 inline-flex align-middle">{titleAccessory}</span>
+      ) : null}
     </div>
   ) : (
     heading

@@ -30,6 +30,25 @@ describe("a backup run the process died under", () => {
     expect(run?.error).toMatch(/restarted or ran out of memory/);
   });
 
+  it("says what a completed run left out, and nothing about a clean one", async () => {
+    const completed = (did: Record<string, unknown>) => [
+      {
+        state: "completed",
+        completed_on: new Date("2026-10-04T02:40:00Z"),
+        output: JSON.stringify({ ok: true, did }),
+        expire_seconds: 7200,
+      },
+    ];
+    queryRaw.mockResolvedValueOnce(
+      completed({ partial_failed: true, items_attempted: 3, items_failed: 1 }),
+    );
+    const partial = await readLastQueueRun("data-backup");
+    expect(partial?.state).toBe("completed");
+    expect(partial?.error).toContain("1 of 3 items");
+    queryRaw.mockResolvedValueOnce(completed({ partial_failed: false }));
+    expect((await readLastQueueRun("data-backup"))?.error).toBeNull();
+  });
+
   it("says since when a run is in progress, and nothing when none is", async () => {
     queryRaw.mockResolvedValueOnce([
       { started_on: new Date("2026-10-04T02:30:00Z") },

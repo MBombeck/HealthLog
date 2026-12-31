@@ -20,11 +20,15 @@ const CARD_FLUSH_INSET = "px-4 py-2 md:px-6";
  * `flush` is for a `<SettingsCard flush>` whose body is `SettingRows`: the
  * card has no padding of its own, so the loading line and the failure row
  * take the rows' inset.
+ *
+ * `rows` is how many setting rows the answer brings: the loading line holds
+ * their height, so the cards below do not jump when it lands.
  */
 export function CardQueryBody({
   query,
   slot,
   flush = false,
+  rows,
   children,
 }: {
   query: {
@@ -36,6 +40,7 @@ export function CardQueryBody({
   /** `data-slot` prefix of the loading line, for tests. */
   slot: string;
   flush?: boolean;
+  rows?: number;
   children: ReactNode;
 }) {
   const { t } = useTranslations();
@@ -56,6 +61,8 @@ export function CardQueryBody({
           "text-muted-foreground flex min-h-11 items-center gap-2 text-sm",
           flush && CARD_FLUSH_INSET,
         )}
+        // One `SettingRow` is 56 px high (`min-h-14`).
+        style={rows ? { minHeight: `${rows * 3.5}rem` } : undefined}
         data-slot={`${slot}-loading`}
         role="status"
       >

@@ -1370,7 +1370,7 @@ const doseHistoryRow = z
     kind: z
       .enum(["slot", "ad_hoc"])
       .describe(
-        "`slot` — a scheduled dose window; `ad_hoc` — a standalone off-schedule intake.",
+        "`slot` — a scheduled dose window; `ad_hoc` — an entry on no slot: an off-schedule take (`status` `ad_hoc`), or a skipped or missed dose (`status` `skipped` or `missed`).",
       ),
     at: isoDateTime().describe(
       "The slot anchor instant, or the ad-hoc take's own time.",
