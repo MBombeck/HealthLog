@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 257,
-  "total": 78161,
+  "total": 78148,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 272,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -189,7 +189,7 @@
     "lib/analytics/score/reader.ts :: computeUserHealthScore": 271,
     "lib/analytics/summaries-slice.ts :: computeFromRollups": 354,
     "lib/api-handler.ts :: apiHandler": 205,
-    "lib/auth/profile-update.ts :: applyProfileUpdate": 320,
+    "lib/auth/profile-update.ts :: applyProfileUpdate": 307,
     "lib/cycle/backup.ts :: restoreCycleData": 222,
     "lib/cycle/day-log-write.ts :: writeDayLog": 281,
     "lib/daily/digest.ts :: buildDailyDigest": 223,

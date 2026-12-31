@@ -44,7 +44,7 @@ import { coachChartTitle, selectCoachChartTokens } from "./coach-chart-tokens";
  * `message-actions.tsx`, and the follow-up chips under the latest answer)
  * and the typing indicator. Which charts a turn shows is decided in
  * `coach-chart-tokens.ts`; the error-code → i18n resolver lives in
- * `coach-error-key.ts`.
+ * `@/lib/ai/coach/error-sentence`.
  * `message-thread.tsx` re-exports the previously public names so external
  * call sites are unchanged.
  */

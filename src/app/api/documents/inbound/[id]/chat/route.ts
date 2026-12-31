@@ -23,6 +23,12 @@
  */
 import { type NextRequest } from "next/server";
 
+import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
+import {
+  asCrisisReply,
+  crisisReply,
+  withCrisisReply,
+} from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
 import { apiHandler, requireRecordAuth, HttpError } from "@/lib/api-handler";
 import {
@@ -70,7 +76,7 @@ type RouteParams = { params: Promise<{ id: string }> };
 // ─── POST — send a turn, stream the reply ───────────────────────────────────
 
 export const POST = apiHandler(
-  async (request: NextRequest, { params }: RouteParams) => {
+  withCrisisReply(async (request: NextRequest, { params }: RouteParams) => {
     // Metered by the document chat's own bucket below, not the shared
     // ceiling.
     const { user } = await requireRecordAuth("guardian", "documents", {
@@ -166,6 +172,21 @@ export const POST = apiHandler(
       documentIds = [id];
     }
 
+    // ── A plain crisis, before every other reading of the message ──
+    if (mentionsCrisis(message)) {
+      return asCrisisReply(
+        await streamFencedRefusal({
+          conversationId: workingConversationId,
+          message,
+          refusalText: crisisReply({
+            request,
+            locale,
+            userLocale: user.locale,
+          }),
+        }),
+      );
+    }
+
     // ── Inbound refusal / replay-injection guard ───────────────────────────
     const screen = screenFencedInbound({ message, priorTurns, locale });
     if (screen.refuse) {
@@ -216,7 +237,7 @@ export const POST = apiHandler(
       signal: request.signal,
       alsoRequires: [],
     });
-  },
+  }),
 );
 
 // ─── GET — the document's chat history ──────────────────────────────────────

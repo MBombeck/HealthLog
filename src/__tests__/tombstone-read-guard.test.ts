@@ -51,6 +51,14 @@ const ALLOWED: Record<string, string> = {
     "Freshness probe on updatedAt: a delete bumps it and must invalidate the rollup.",
   "measurement@lib/insights/feature-cache.ts":
     "Input fingerprint on updatedAt: a soft delete bumps it and must invalidate the cached feature read.",
+  "moodEntry@lib/insights/daily-results/refresh.ts":
+    "Which days a write touched: a deleted entry changes its day's result, so the day is due again.",
+  "measurement@lib/insights/daily-results/refresh.ts":
+    "The stamps of the stored scores: a taken-back score keeps the moment its inputs were read, or its day would come up on every pass.",
+  "measurement@lib/insights/strain-persist.ts":
+    "The zone a day's stored strain is filed under, which a score the person deleted keeps; its value is read only from a live row.",
+  "measurement@lib/insights/strain-stale.ts":
+    "Write path, not analysis: marks the stored strain around a deleted workout, and a score the person deleted follows its day too.",
   "moodEntry@lib/rollups/mood-rollups.ts":
     "Freshness probe on updatedAt: a delete bumps it and must invalidate the rollup.",
   "coachFact@lib/ai/coach/memory/trail-read.ts":

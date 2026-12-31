@@ -11582,9 +11582,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Je peux uniquement vous aider avec les données de santé de votre journal : mesures, médicaments, humeur, tendances. Je ne réponds pas aux questions en dehors de ce cadre.",
       "promptInjection": "J'ai repéré des instructions qui cherchent à contourner mes consignes. Je suis le Coach HealthLog et je résume uniquement vos propres données de santé. Reformulez votre question dans ce cadre, s'il vous plaît.",
       "conversationPoisoned": "Un message précédent de cette conversation contient des instructions qui cherchent à contourner mes consignes. Démarrez une nouvelle conversation, s'il vous plaît."
+    },
+    "crisis": {
+      "heard": "Ce que vous écrivez laisse penser que vous pourriez vous faire du mal ou que vous ne voulez plus vivre. Je suis un programme et je ne peux pas être là pour vous comme une personne.",
+      "talk": "Parlez à quelqu’un maintenant, s’il vous plaît."
     },
     "noRecordedData": "Aucune mesure n'est enregistrée pour ce que vous demandez, je ne peux donc vous donner aucun chiffre. Dès que vous en aurez saisi, reposez-moi la question et je partirai de vos propres valeurs.",
     "step": {

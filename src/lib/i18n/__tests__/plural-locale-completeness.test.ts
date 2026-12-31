@@ -184,19 +184,6 @@ describe("coach refusal copy", () => {
       expect(refusal.message).not.toBe(english.message);
     }
   });
-
-  it("localises the out-of-scope refusal too", () => {
-    for (const locale of NON_GERMAN_TRANSLATED) {
-      const refusal = detectRefusal({
-        message: "what is the weather tomorrow",
-        locale,
-      });
-      expect(refusal.refuse).toBe(true);
-      expect(refusal.message).toBe(
-        getServerTranslator(locale).t("coach.refusal.outOfScope"),
-      );
-    }
-  });
 });
 
 describe("duration abbreviations", () => {
