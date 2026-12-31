@@ -318,8 +318,10 @@ async function bindPassedRollingDose(
 /**
  * The open dose of a plan counted from the last take that a pin names, or
  * null. It is no slot of the plan yet (the take will be), so the pin cannot
- * hold it to one; it means what a tap on that dose means, however early: the
- * next one is counted from the take. A dose after the open one stays refused.
+ * hold it to one; it means what a tap on that dose means. The take controls pin
+ * a dose up to six hours ahead (`take-rule.ts`), further ahead stays refused.
+ * Beside another plan it counts however early: the next one is counted from the
+ * take. A dose after the open one stays refused.
  */
 export async function pinnedOpenRollingDose(input: {
   userId: string;
@@ -335,7 +337,9 @@ export async function pinnedOpenRollingDose(input: {
     includeOpenRollingOccurrence: true,
   });
   if (!band) return null;
-  const open = (await openRollingDosesOf(input)).find(isAt(band.at));
+  const doses = await openRollingDosesOf(input);
+  if (doses.length === 0 && !isWithinReach(pin, takenAt)) return null;
+  const open = doses.find(isAt(band.at));
   return open?.since && takenAt <= open.since ? null : band.at;
 }
 
