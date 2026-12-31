@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 
 import {
   afterIdentityFieldsChanged,
+  IDENTITY_SELECT,
+  identityChange,
   writeUserTimezone,
 } from "@/lib/auth/identity-change";
 import {
@@ -181,6 +183,63 @@ async function patchModulesSettings(
       : []),
   ];
   return { settings, changed };
+}
+
+/** The profile family: name, body, language, zone and formats. */
+async function patchProfileSettings(
+  recordId: string,
+  body: unknown,
+): Promise<{ settings: unknown; changed: readonly string[] }> {
+  const patch = parseManagedRecordSettingsPatch("profile", body);
+  const data = {
+    ...(patch.displayName !== undefined
+      ? { displayName: patch.displayName }
+      : {}),
+    ...(patch.heightCm !== undefined ? { heightCm: patch.heightCm } : {}),
+    ...(patch.dateOfBirth !== undefined
+      ? {
+          dateOfBirth: patch.dateOfBirth
+            ? dayKeyAsUtcMidnight(patch.dateOfBirth)
+            : null,
+        }
+      : {}),
+    ...(patch.gender !== undefined ? { gender: patch.gender } : {}),
+    ...(patch.locale !== undefined ? { locale: patch.locale } : {}),
+    ...(patch.timezone !== undefined ? { timezone: patch.timezone } : {}),
+    ...(patch.unitPreference !== undefined
+      ? { unitPreference: patch.unitPreference }
+      : {}),
+    ...(patch.timeFormat !== undefined ? { timeFormat: patch.timeFormat } : {}),
+    ...(patch.dateFormat !== undefined ? { dateFormat: patch.dateFormat } : {}),
+  };
+  const write = async (db: Pick<Prisma.TransactionClient, "user">) => {
+    const before = await db.user.findUnique({
+      where: { id: recordId },
+      select: IDENTITY_SELECT,
+    });
+    const record = await db.user.update({
+      where: { id: recordId },
+      data,
+      select: PROFILE_SETTINGS_SELECT,
+    });
+    return { record, moved: identityChange(before, data) };
+  };
+  const { record, moved } = await (patch.timezone === undefined
+    ? write(prisma)
+    : writeUserTimezone(recordId, write));
+  // Units and locale reach the profile's caches as well.
+  invalidateUserProfile(recordId);
+  await afterIdentityFieldsChanged(recordId, moved);
+  if (patch.unitPreference !== undefined) {
+    fireAndForget(() => refreshTextsAfterUnitChange(recordId), {
+      action: "insights.unit_change.refresh",
+    });
+  }
+  const settings = {
+    ...record,
+    dateOfBirth: record.dateOfBirth ? dateOnlyKey(record.dateOfBirth) : null,
+  };
+  return { settings, changed: Object.keys(patch) };
 }
 
 /** The notifications family: the mood reminder and the medication lead days. */
@@ -451,62 +510,10 @@ export const PATCH = apiHandler(
 
       switch (family) {
         case "profile": {
-          const patch = parseManagedRecordSettingsPatch("profile", body);
-          const data = {
-            ...(patch.displayName !== undefined
-              ? { displayName: patch.displayName }
-              : {}),
-            ...(patch.heightCm !== undefined
-              ? { heightCm: patch.heightCm }
-              : {}),
-            ...(patch.dateOfBirth !== undefined
-              ? {
-                  dateOfBirth: patch.dateOfBirth
-                    ? dayKeyAsUtcMidnight(patch.dateOfBirth)
-                    : null,
-                }
-              : {}),
-            ...(patch.gender !== undefined ? { gender: patch.gender } : {}),
-            ...(patch.locale !== undefined ? { locale: patch.locale } : {}),
-            ...(patch.timezone !== undefined
-              ? { timezone: patch.timezone }
-              : {}),
-            ...(patch.unitPreference !== undefined
-              ? { unitPreference: patch.unitPreference }
-              : {}),
-            ...(patch.timeFormat !== undefined
-              ? { timeFormat: patch.timeFormat }
-              : {}),
-            ...(patch.dateFormat !== undefined
-              ? { dateFormat: patch.dateFormat }
-              : {}),
-          };
-          const write = (db: Pick<Prisma.TransactionClient, "user">) =>
-            db.user.update({
-              where: { id: access.recordId },
-              data,
-              select: PROFILE_SETTINGS_SELECT,
-            });
-          const record = await (patch.timezone === undefined
-            ? write(prisma)
-            : writeUserTimezone(access.recordId, write));
-          await afterIdentityFieldsChanged(access.recordId, {
-            anthropometrics: true,
-            // A zone in the patch counts as changed; the refresh is idempotent.
-            timezone: patch.timezone !== undefined,
-          });
-          if (patch.unitPreference !== undefined) {
-            fireAndForget(() => refreshTextsAfterUnitChange(access.recordId), {
-              action: "insights.unit_change.refresh",
-            });
-          }
-          settings = {
-            ...record,
-            dateOfBirth: record.dateOfBirth
-              ? dateOnlyKey(record.dateOfBirth)
-              : null,
-          };
-          changed = Object.keys(patch);
+          ({ settings, changed } = await patchProfileSettings(
+            access.recordId,
+            body,
+          ));
           break;
         }
         case "modules": {

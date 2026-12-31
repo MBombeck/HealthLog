@@ -456,7 +456,9 @@ describe("a segment the person has changed since", () => {
 
   it("comes back to a full token as the stored row", async () => {
     const prisma = getPrismaClient();
-    await prisma.apiToken.updateMany({ data: { permissions: ["*"] } });
+    await prisma.apiToken.updateMany({
+      data: { permissions: ["*"], expiresAt: new Date("2099-01-01T00:00:00Z") },
+    });
     const manual = { ...segment, source: "MANUAL" };
     const first = (await (await POST(post(manual))).json()) as Created;
     await prisma.measurement.update({

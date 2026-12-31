@@ -53,6 +53,21 @@ export interface MappedFhirLab {
   note: string | null;
 }
 
+/**
+ * An Observation status that states a result. Any other but a withdrawn one
+ * (preliminary, registered, unknown, none) is not final yet.
+ */
+export const OBSERVATION_FINAL: ReadonlySet<string> = new Set([
+  "final",
+  "amended",
+  "corrected",
+  "missing",
+]);
+export const OBSERVATION_WITHDRAWN: ReadonlySet<string> = new Set([
+  "entered-in-error",
+  "cancelled",
+]);
+
 export const FHIR_LAB_SKIP_REASONS = [
   "not_observation",
   "not_lab",
@@ -67,6 +82,27 @@ export const FHIR_LAB_SKIP_REASONS = [
   "too_large",
 ] as const;
 export type FhirLabSkipReason = (typeof FHIR_LAB_SKIP_REASONS)[number];
+
+/** Why a vital sign is not taken, beside the reasons it shares with labs. */
+export const FHIR_VITAL_SKIP_REASONS = [
+  "not_observation",
+  "not_final",
+  "withdrawn",
+  "panel_header",
+  "no_value",
+  "unsupported_value",
+  "no_date",
+  "future_date",
+  "invalid_date",
+  "too_large",
+  "unsupported_vital",
+  "unit_mismatch",
+  "computed_value",
+  "out_of_range",
+  "profile_height_set",
+  "deleted_in_healthlog",
+] as const;
+export type FhirVitalSkipReason = (typeof FHIR_VITAL_SKIP_REASONS)[number];
 
 export const FHIR_LAB_FAILURE_REASONS = [
   "missing_unit",

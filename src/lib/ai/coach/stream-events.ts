@@ -763,8 +763,8 @@ export const coachStreamEventSchema = z
     z.object({ type: z.literal("reasoning"), text: z.string() }),
     z.object({
       type: z.literal("done"),
-      conversationId: z.string(),
-      messageId: z.string(),
+      conversationId: z.string().optional(),
+      messageId: z.string().optional(),
       usage: coachUsageSchema.optional(),
       stop: coachStopSchema.optional(),
       withheldResults: z

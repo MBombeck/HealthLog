@@ -122,7 +122,7 @@ describe("requireFreshMfaIfEnrolled", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(MFA_USER as never);
     vi.mocked(prisma.apiToken.update).mockResolvedValue({} as never);

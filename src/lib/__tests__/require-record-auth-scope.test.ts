@@ -90,7 +90,7 @@ function armBearer(permissions: string[], selector?: string): void {
     userId: HOLDER_ID,
     permissions,
     revoked: false,
-    expiresAt: null,
+    expiresAt: new Date("2099-01-01T00:00:00Z"),
   } as never);
   vi.mocked(prisma.user.findUnique).mockResolvedValue(HOLDER as never);
 }

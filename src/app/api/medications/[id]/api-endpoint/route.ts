@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { liveTokenWhere } from "@/lib/auth/live-tokens";
 import { apiHandler, requireSelfAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -30,12 +31,7 @@ export const GET = apiHandler(
     const now = new Date();
 
     const activeTokenCount = await prisma.apiToken.count({
-      where: {
-        userId: user.id,
-        revoked: false,
-        permissions: { has: scope },
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
+      where: { userId: user.id, ...liveTokenWhere(scope, now) },
     });
 
     annotate({
@@ -90,12 +86,7 @@ export const PUT = apiHandler(
 
     if (enabled) {
       const existing = await prisma.apiToken.count({
-        where: {
-          userId: user.id,
-          revoked: false,
-          permissions: { has: scope },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
+        where: { userId: user.id, ...liveTokenWhere(scope) },
       });
 
       if (existing > 0) {

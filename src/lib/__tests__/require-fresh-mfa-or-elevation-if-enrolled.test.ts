@@ -96,7 +96,7 @@ function mockBearer(opts: {
     userId: "user-1",
     permissions: opts.permissions ?? ["*"],
     revoked: false,
-    expiresAt: null,
+    expiresAt: new Date("2099-01-01T00:00:00Z"),
   } as never);
   vi.mocked(prisma.user.findUnique).mockResolvedValue(opts.user as never);
   vi.mocked(prisma.apiToken.update).mockResolvedValue({} as never);

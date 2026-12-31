@@ -933,6 +933,8 @@ describe("the doctor report", () => {
         doseChanges: {
           create: [
             { effectiveFrom: at(1, "00:30"), doseValue: 5, doseUnit: "mg" },
+            // Raised after the week, which is why the row says 10 mg.
+            { effectiveFrom: new Date(), doseValue: 10, doseUnit: "mg" },
           ],
         },
       },

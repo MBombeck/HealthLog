@@ -8,7 +8,7 @@
  */
 import type { Locale } from "@/lib/i18n/config";
 
-import { COUNT_UNITS } from "./dose-units";
+import { COUNT_UNITS, isUnmeasuredDose } from "./dose-units";
 import { formatDose } from "./format-dose";
 import { formatUnitsPerDose, parseUnitsPerDoseInput } from "./units-per-dose";
 
@@ -111,4 +111,14 @@ export function slotDoseValue(
   return slot.dose || (slot.units !== null && slot.unit)
     ? slotDoseText(slot, t, locale).replaceAll("\u00a0", " ")
     : null;
+}
+
+/**
+ * The amount as it is stored ("2 tablets", the unit as a key), or "": for one
+ * that cannot be named, and for an application, which says nothing.
+ */
+export function storedDoseText(slot: SlotDose | null): string {
+  if (!slot || slot.ambiguous || isUnmeasuredDose(slot.dose)) return "";
+  if (slot.dose) return slot.dose;
+  return slot.units !== null && slot.unit ? `${slot.units} ${slot.unit}` : "";
 }

@@ -17,6 +17,8 @@ import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import {
   afterIdentityFieldsChanged,
+  IDENTITY_SELECT,
+  identityChange,
   writeUserTimezone,
 } from "@/lib/auth/identity-change";
 import { releaseUnbackedClientApps } from "@/lib/integrations/oauth-kit/connect-target";
@@ -480,7 +482,7 @@ export async function updateManagedProfile(input: {
   guardianId: string;
   patch: ManagedProfileEdit;
 }): Promise<ManagedProfileView> {
-  let priorTimezone: string | null = null;
+  let changed = { anthropometrics: false, timezone: false };
   const view = await prisma.$transaction(async (tx) => {
     return withManagedProfileLock(tx, input.profileId, async (profile) => {
       if (!profile || profile.deletionRequestedAt) {
@@ -489,16 +491,6 @@ export async function updateManagedProfile(input: {
       if (!profile.managedProfileAt) {
         throw new ManagedProfileLifecycleError("not_managed");
       }
-      if (input.patch.timezone !== undefined) {
-        priorTimezone =
-          (
-            await tx.user.findUnique({
-              where: { id: profile.id },
-              select: { timezone: true },
-            })
-          )?.timezone ?? null;
-      }
-
       const guardian = await tx.accountGrant.findFirst({
         where: {
           grantorId: profile.id,
@@ -526,12 +518,20 @@ export async function updateManagedProfile(input: {
         ...(patch.gender !== undefined ? { gender: patch.gender } : {}),
       };
 
-      const write = () =>
-        tx.user.update({
+      const write = async () => {
+        changed = identityChange(
+          await tx.user.findUnique({
+            where: { id: profile.id },
+            select: IDENTITY_SELECT,
+          }),
+          data,
+        );
+        return tx.user.update({
           where: { id: profile.id },
           data,
           select: MANAGED_PROFILE_VIEW_SELECT,
         });
+      };
       // Inside the record lock, which every other change to a managed
       // profile takes before the row.
       const updated = await (patch.timezone === undefined
@@ -555,13 +555,7 @@ export async function updateManagedProfile(input: {
   });
   // After the commit, the same refresh the person's own profile edit runs:
   // the record's day grid, compliance and age- and sex-dependent targets.
-  await afterIdentityFieldsChanged(input.profileId, {
-    anthropometrics:
-      input.patch.dateOfBirth !== undefined || input.patch.gender !== undefined,
-    timezone:
-      input.patch.timezone !== undefined &&
-      input.patch.timezone !== priorTimezone,
-  });
+  await afterIdentityFieldsChanged(input.profileId, changed);
   return view;
 }
 

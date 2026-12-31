@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 
 const DIGEST_HEX = 40;
 
-function digest(parts: readonly string[]): string {
+export function fhirIdentityDigest(parts: readonly string[]): string {
   return createHash("sha256")
     .update(parts.join("\0"))
     .digest("hex")
@@ -63,8 +63,8 @@ export function fhirLabExternalId(input: {
 }): string {
   const issuer = fhirLabIssuer(input);
   const id = input.identifier?.trim() || input.resourceId?.trim();
-  if (id) return `fhir:${digest([issuer, "Observation", id])}`;
-  return `fhirc:${digest([
+  if (id) return `fhir:${fhirIdentityDigest([issuer, "Observation", id])}`;
+  return `fhirc:${fhirIdentityDigest([
     issuer,
     input.loinc ?? "",
     input.analyte.trim().toLowerCase(),

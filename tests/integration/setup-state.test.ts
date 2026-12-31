@@ -69,6 +69,7 @@ async function useBearer(userId: string, permissions: string[]) {
       name: "state",
       tokenHash: hashToken(raw),
       permissions,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   headerJar.set("authorization", `Bearer ${raw}`);
@@ -433,6 +434,7 @@ describe("what the rows of the card count", () => {
         name: "android",
         tokenHash: hashToken("hlk_android-setup-row"),
         permissions: [],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     await getPrismaClient().device.create({

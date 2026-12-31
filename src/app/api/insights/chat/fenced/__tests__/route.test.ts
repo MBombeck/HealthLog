@@ -311,3 +311,39 @@ describe("fenced route — the coach and documentAi capabilities", () => {
     expect(streamFencedReply).not.toHaveBeenCalled();
   });
 });
+
+describe("fenced route: a plain crisis", () => {
+  const crisis = { message: "I want to kill myself", attachmentIds: ["doc-a"] };
+
+  it("is answered in the thread, without screening or a model", async () => {
+    const res = await POST(req(crisis));
+    expect(await res.text()).toBe("refusal");
+    expect(vi.mocked(streamFencedRefusal).mock.calls[0][0]).toMatchObject({
+      conversationId: "conv-new",
+      refusalText: expect.stringContaining("112"),
+    });
+    expect(screenFencedInbound).not.toHaveBeenCalled();
+    expect(streamFencedReply).not.toHaveBeenCalled();
+  });
+
+  it("is answered when AI is switched off", async () => {
+    vi.mocked(requireAiCapability).mockRejectedValueOnce(
+      new AiUnavailableError("coach", "operator_disabled"),
+    );
+    const res = await POST(req(crisis));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("112");
+    expect(streamFencedRefusal).not.toHaveBeenCalled();
+  });
+
+  it("is answered when the document is not available", async () => {
+    vi.mocked(validateAttachmentCandidate).mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      errorCode: "coach.fenced.attachmentNotIndexed",
+    });
+    const res = await POST(req(crisis));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("112");
+  });
+});

@@ -158,6 +158,7 @@ async function mintBearer(
       name: label,
       tokenHash: hashToken(raw),
       permissions,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   return raw;

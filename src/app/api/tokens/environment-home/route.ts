@@ -30,6 +30,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { liveTokenWhere } from "@/lib/auth/live-tokens";
 import { prisma } from "@/lib/db";
 import { issueApiToken } from "@/lib/auth/issue-token";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
@@ -86,9 +87,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const live = await prisma.apiToken.count({
     where: {
       userId: user.id,
-      revoked: false,
-      permissions: { has: ENVIRONMENT_HOME_ACTIVATE_SCOPE },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      ...liveTokenWhere(ENVIRONMENT_HOME_ACTIVATE_SCOPE),
     },
   });
   if (live >= MAX_LIVE_TOKENS) {
@@ -110,7 +109,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
     // defaults to `["*"]` when this property is absent, which is why the unit
     // suite asserts this array and not merely the 201.
     permissions: [ENVIRONMENT_HOME_ACTIVATE_SCOPE],
-    expiresInDays: parsed.data.expiresInDays ?? DEFAULT_EXPIRY_DAYS,
+    // Null is an answer (no expiry): only an absent field takes the default.
+    expiresInDays:
+      parsed.data.expiresInDays === undefined
+        ? DEFAULT_EXPIRY_DAYS
+        : parsed.data.expiresInDays,
   });
 
   await auditLog("tokens.environment_home.create", {
@@ -119,6 +122,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     details: {
       tokenId: issued.tokenId,
       scope: ENVIRONMENT_HOME_ACTIVATE_SCOPE,
+      noExpiry: issued.expiresAt === null,
     },
   });
 

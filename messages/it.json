@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Prontezza all'allenamento",
     "typeAcuteTrainingLoad": "Carico di allenamento acuto",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinica",
     "valueOutOfRange": "Inserisci un valore tra {min} e {max} {unit}.",
     "valueOutOfRangeNoUnit": "Inserisci un valore tra {min} e {max}.",
     "lastValueDeviates": "Molto diverso dalla tua ultima misurazione. È corretto?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Dispositivo esterno",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinica"
         },
         "deviceLabels": {
           "watch": "Orologio",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Cosa significa scrivere in Apple Salute",
       "revoked": "Revocato",
       "hideRevoked": "Nascondi revocati",
+      "noExpiry": "Senza scadenza",
+      "validUntil": "Valido fino al {date}",
       "menuLabel": "Azioni per {name}",
       "scope": {
         "all": "Accesso completo",
@@ -8009,8 +8013,8 @@
         "homes": "Cambio posizione"
       },
       "scopeInfo": {
-        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
-        "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
+        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere nulla e può sostituire o eliminare solo ciò che è arrivato tramite un token.",
+        "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere né eliminare nulla e può modificare solo ciò che è arrivato tramite un token.",
         "documents": "Aggiunge nuovi documenti al tuo archivio. Non può elencare, aprire, modificare né eliminare nulla.",
         "homes": "Cambia la tua posizione attiva con una salvata. Non può leggere le tue posizioni né altro."
       },
@@ -11582,9 +11586,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Posso aiutarti solo con i dati di salute del tuo registro: misurazioni, farmaci, umore, tendenze. Non rispondo a domande al di fuori di questo ambito.",
       "promptInjection": "Ho notato istruzioni che cercano di aggirare le mie direttive. Sono il Coach di HealthLog e riassumo soltanto i tuoi dati di salute: riformula la domanda in questi termini, per favore.",
       "conversationPoisoned": "Un messaggio precedente di questa conversazione contiene istruzioni che cercano di aggirare le mie direttive. Inizia una nuova conversazione, per favore."
+    },
+    "crisis": {
+      "heard": "Da quello che scrivi sembra che tu possa farti del male o che tu non voglia più vivere. Sono un programma e non posso starti vicino come una persona.",
+      "talk": "Per favore, parla con qualcuno adesso."
     },
     "noRecordedData": "Non hai misurazioni registrate su quello che chiedi, quindi non posso darti alcun valore. Appena ne inserisci qualcuna, richiedimelo e userò i tuoi dati.",
     "step": {

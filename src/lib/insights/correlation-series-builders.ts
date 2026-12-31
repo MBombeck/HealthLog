@@ -460,10 +460,9 @@ export function buildWorkoutMinutesSeries(
 
 /**
  * TRAINING_LOAD: the stored day-total TRIMP, zero-filled between the first and
- * the last stored day. The nightly strain run writes a row only on a scored
+ * the last stored day. Strain writes a row only on a scored
  * day, so a missing day inside the span carried no training impulse. The day
- * keys are the strain engine's UTC days (the same tolerance the DAY rollups
- * carry). Pure.
+ * keys are the person's own days. Pure.
  */
 export function buildTrainingLoadSeries(
   rows: ReadonlyArray<{ day: string; dayTrimp: number }>,

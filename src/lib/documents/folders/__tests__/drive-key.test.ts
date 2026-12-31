@@ -108,11 +108,14 @@ describe("driveFolderIdFrom", () => {
 });
 
 describe("folderFileRole", () => {
-  it("takes documents by extension and the Health Connect export by name", () => {
+  it("takes documents by extension and any ZIP as an archive, by name or type", () => {
     expect(folderFileRole("Lab 2026-03.PDF")).toBe("document");
     expect(folderFileRole("scan.heic")).toBe("document");
-    expect(folderFileRole("Health Connect.zip")).toBe("healthConnectExport");
-    expect(folderFileRole("other.zip")).toBe(null);
+    expect(folderFileRole("Health Connect.zip")).toBe("archive");
+    expect(folderFileRole("other.ZIP")).toBe("archive");
+    expect(folderFileRole("Health Connect", "application/zip")).toBe("archive");
+    expect(folderFileRole("Health Connect", "text/plain")).toBe(null);
+    expect(folderFileRole(".hidden.zip", "application/zip")).toBe(null);
     expect(folderFileRole("notes.docx")).toBe(null);
     expect(folderFileRole(".hidden.pdf")).toBe(null);
     expect(folderFileRole("pdf")).toBe(null);

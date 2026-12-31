@@ -135,7 +135,7 @@ describe("requireAuth — Bearer token path", () => {
       userId: "user-1",
       permissions: [],
       revoked: true,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
 
     await expect(requireAuth()).rejects.toMatchObject({
@@ -195,7 +195,7 @@ describe("requireAuth — Bearer token path", () => {
       userId: "user-1",
       permissions: ["something:else"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
 
     await expect(requireAuth("medication:ingest")).rejects.toMatchObject({
@@ -263,7 +263,7 @@ describe("requireAuth — Bearer token path", () => {
       userId: "user-1",
       permissions: ["fhir:read"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(FAKE_USER as never);
 
@@ -281,7 +281,7 @@ describe("requireAuth — Bearer token path", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue(FAKE_USER as never);
 
@@ -353,7 +353,7 @@ describe("requireAuth — MCP-audience tokens have no REST reach", () => {
       userId: "user-1",
       permissions,
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
   }
 
@@ -384,7 +384,7 @@ describe("requireAuth — MCP-audience tokens have no REST reach", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     } as never);
     const res = await call("POST");
     expect(res.status).toBe(200);
@@ -428,7 +428,7 @@ describe("requireAuth — cookie path remains intact", () => {
       userId: "user-1",
       permissions: ["*"],
       revoked: false,
-      expiresAt: null,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     });
 
     const ctx = await requireAuth();

@@ -2420,6 +2420,11 @@ enum MeasurementSource {
   // single-POST surfaces reject it like the other providers. iOS DTO must
   // mirror this spelling so the /api/sync/changes delta feed decodes the rows.
   GARMIN
+  // v1.51 (#2175) — vital signs a clinic recorded, from Apple Health's Health
+  // Records. Server-resolved: only `POST /api/labs/fhir-batch` writes these
+  // rows, so the batch + single-POST surfaces reject it. A source of its own,
+  // so a clinic reading is never averaged into the Apple Health day.
+  CLINIC
 
   @@map("measurement_source")
 }
@@ -2506,7 +2511,9 @@ model Measurement {
   /// the column and every writer that does not send one. The local day of a
   /// reading is its own zone's day when set, the profile zone's otherwise
   /// (`readingZone()` in src/lib/tz/reading-zone.ts, `readingWallSql()` for
-  /// SQL). Rollup buckets are UTC and do not read it.
+  /// SQL). Rollup buckets are UTC and do not read it. A stored daily score
+  /// (source COMPUTED) names the zone whose day it describes; one without a
+  /// zone is from before 1.51 and describes a UTC day.
   timeZone              String?                           @map("time_zone")
   notes                 String? // LEGACY plaintext — superseded by `notesEncrypted` (v1.23). New writes go to the encrypted column and null this; the boot-time backfill migrates the remaining rows. Column drop is a follow-up release once the backfill reports zero remaining.
   // v1.23 — free-text measurement note, AES-256-GCM at rest (Bytes, matching
@@ -2608,7 +2615,10 @@ model Measurement {
   /// When the phone computed this `stats:` day total (`computedAt` on the
   /// batch entry). A write of the same row carrying an earlier `computedAt`
   /// is refused as `stale`, so an out-of-order replay never replaces a newer
-  /// total. Null on every other row, and on a total written without one.
+  /// total. On a daily score the server computed: when its inputs were read,
+  /// so a day whose data moved on is worked out again
+  /// (`insights/daily-results/refresh.ts`). Null on every other row, and on a
+  /// total written without one.
   statsComputedAt       DateTime?                         @map("stats_computed_at")
   createdAt             DateTime                          @default(now()) @map("created_at")
   updatedAt             DateTime                          @updatedAt @map("updated_at")
@@ -8923,13 +8933,13 @@ model InsightStatusCache {
   /// AES-256-GCM ciphertext of per-item notes as JSON, for a card that carries
   /// them (medication compliance: one line per medication). Null otherwise.
   itemsEncrypted Bytes?    @map("items_encrypted")
-  /// Cheap fingerprint of the salient inputs (count + newest reading).
+  /// Cheap fingerprint of the salient inputs (count + newest reading and value).
   inputHash      String?   @map("input_hash")
   /// Fingerprint of the full data snapshot the note was written from.
   snapshotHash   String?   @map("snapshot_hash")
   /// The person's local YYYY-MM-DD the note counts as current for.
   dateKey        String    @map("date_key")
-  /// When the note was written, or last re-dated by an unchanged-data run.
+  /// When the note was written. An unchanged-data run moves `dateKey` only.
   generatedAt    DateTime? @map("generated_at")
   /// Negative cache: while in the future, a read does not enqueue another
   /// generation. Cleared when a note is written.
@@ -11096,11 +11106,14 @@ model DocumentFolderSource {
   /// The closed outcome of the last read (`ok`, `auth_refused`,
   /// `folder_not_found`, `rate_limited`, ...).
   lastOutcome                String?   @map("last_outcome") @db.VarChar(32)
-  /// Documents the last read stored.
+  /// Documents the last read stored, and one for a Health Connect export it
+  /// handed to the import.
   lastImportedCount          Int       @default(0) @map("last_imported_count")
-  /// The checksum of the last Health Connect export found in the folder and
-  /// handed to its import (Drive's MD5, or size and time of change on this
-  /// server), so an unchanged export is not read again.
+  /// The last Health Connect export found in the folder and handed to its
+  /// import, `<checksum>@<epoch ms of its last change>` (Drive's MD5, or size
+  /// and time of change on this server), so an unchanged export is not read
+  /// again and an older one never after it. Rows from before the time was kept
+  /// hold the checksum alone.
   lastExportChecksum         String?   @map("last_export_checksum") @db.VarChar(128)
   consecutiveFailures        Int       @default(0) @map("consecutive_failures")
   createdAt                  DateTime  @default(now()) @map("created_at")

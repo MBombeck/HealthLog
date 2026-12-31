@@ -32,7 +32,6 @@ import { writeFhirLabReadings } from "@/lib/labs/fhir-import/write";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
-import { importValue } from "@/lib/integrations/import-value";
 
 import {
   FHIR_BUNDLE_MAX_UPLOAD_BYTES,
@@ -51,8 +50,7 @@ import {
   RECORD_RESOURCE_TYPES,
   type RecordResourceType,
 } from "./records";
-import { BP_PANEL_CODES, loincCodes, VITAL_LOINC, vitalValue } from "./vitals";
-import { ownValue } from "@/lib/own-key";
+import { BP_PANEL_CODES, loincCodes, vitalReadings } from "./vitals";
 
 export const MAX_ENTRIES = 50_000;
 /** `LabResult.source` and `Measurement.source` of what this import writes. */
@@ -115,38 +113,16 @@ export function mapVital(
   );
   if (!at) return { reason: "no_date" };
   if (at > now) return { reason: "future_date" };
-  const codes = loincCodes(resource.code);
-  const rows: ImportedMeasurement[] = [];
-  if (codes.some((c) => BP_PANEL_CODES.has(c))) {
-    for (const component of arr(resource.component)) {
-      const c = obj(component);
-      const code = loincCodes(c?.code).find((x) => ownValue(VITAL_LOINC, x));
-      if (!c || !code) continue;
-      const spec = ownValue(VITAL_LOINC, code)!;
-      const value = vitalValue(spec, c.valueQuantity);
-      if ("reason" in value) return { reason: value.reason };
-      rows.push({
-        type: spec.type,
-        value: value.value,
-        measuredAt: at,
-        externalId: vitalId(issuer, resource, `:${code}`),
-      });
-    }
-    return rows.length > 0 ? rows : { reason: "no_value" };
-  }
-  const code = codes.find((c) => ownValue(VITAL_LOINC, c));
-  if (!code) return { reason: "unsupported_vital" };
-  const spec = ownValue(VITAL_LOINC, code)!;
-  const value = vitalValue(spec, resource.valueQuantity);
-  if ("reason" in value) return { reason: value.reason };
-  return [
-    {
-      type: spec.type,
-      value: importValue(value.value),
-      measuredAt: at,
-      externalId: vitalId(issuer, resource, ""),
-    },
-  ];
+  const read = vitalReadings(resource);
+  if ("reason" in read) return read;
+  // Only a panel's halves carry their code: one id, two rows.
+  const panel = loincCodes(resource.code).some((c) => BP_PANEL_CODES.has(c));
+  return read.map(({ type, value, code }) => ({
+    type,
+    value,
+    measuredAt: at,
+    externalId: vitalId(issuer, resource, panel ? `:${code}` : ""),
+  }));
 }
 
 export async function importFhirBundleFile(input: {

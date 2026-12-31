@@ -73,16 +73,18 @@ import {
   type PrismaClient,
 } from "@/generated/prisma/client";
 import { oneExternalWriterPerHourSql } from "@/lib/analytics/source-rank-sql";
-import { loadBaselineProfile } from "@/lib/insights/derived/baseline";
+import {
+  loadBaselineProfile,
+  profileAsOf,
+} from "@/lib/insights/derived/baseline";
 import { readLatestCanonical } from "@/lib/measurements/latest-canonical";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import type { ProfileSex } from "@/lib/profile/sex";
+import type { ScoreDay } from "@/lib/insights/score-row";
 import {
-  scoreDayKey,
-  scoreExternalId,
-  scoreMeasuredAt,
-  upsertScoreRow,
-} from "@/lib/insights/score-row";
+  workoutDuplicateClusterKeys,
+  type WorkoutPickerRow,
+} from "@/lib/measurements/pick-canonical-workout-rows";
 import { shiftDateKey } from "@/lib/tz/format";
 import {
   canonicalWorkoutTrimps,
@@ -173,16 +175,6 @@ export const STRAIN_PERSONAL_REF_FLOOR = 10;
 
 /** Which anchor produced a day's score. */
 export type StrainAnchor = "personal" | "population";
-
-/** The full `externalId` for a given run's Strain score row. */
-export function strainExternalId(now: Date): string {
-  return scoreExternalId(STRAIN_SCORE_EXTERNAL_ID_PREFIX, now);
-}
-
-/** Noon UTC on the scored (previous) day — same convention as the other scores. */
-export function strainMeasuredAt(now: Date): Date {
-  return scoreMeasuredAt(now);
-}
 
 /** Tanaka 2001 age-predicted maximum heart rate. */
 export function tanakaHrMax(ageYears: number): number {
@@ -375,6 +367,18 @@ export interface StrainComputeResult {
   dayActiveEnergy: number;
   /** Workouts with a usable HR series on the day. */
   workoutsWithSeries: number;
+  /** The day's workouts, whether or not they gave an impulse. */
+  workoutIds: string[];
+  /**
+   * The impulse may lack a part: no workout, a synced one without its
+   * heart-rate series, or no resting pulse or age to read a series against.
+   */
+  incomplete: boolean;
+  /**
+   * One of the workouts without a series has an average heart rate, so it was
+   * recorded with one and may have counted.
+   */
+  lostSeries: boolean;
   /**
    * v1.10.3 — which anchor the score was mapped against. `personal` once the
    * user has ≥ `STRAIN_MIN_TRAINING_DAYS` training days of history (TRIMP
@@ -394,7 +398,7 @@ export interface StrainProfile {
 }
 
 /**
- * Compute the Strain score for one user as of `now`. Reads the day's
+ * Compute the Strain score of one of the person's days. Reads the day's
  * workouts (+ HR series) and active-energy total, computes day-total TRIMP,
  * and maps it to 0–100. Falls back to an active-energy-only proxy when no
  * HR series is usable. Pure of persistence. Gates (null score) when the
@@ -405,16 +409,13 @@ export async function computeStrainScore(
   userId: string,
   profile: StrainProfile,
   hrRest: number | null,
-  now: Date,
+  day: ScoreDay,
   anchorHistory: StrainAnchorHistory = {
     trainingDayTrimps: [],
     priorRefPersonal: null,
   },
 ): Promise<StrainComputeResult> {
-  const dayKey = scoreDayKey(now);
-  // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: UTC day window of the UTC-day score engines (scoreDayKey)
-  const dayStart = new Date(`${dayKey}T00:00:00.000Z`);
-  const dayEnd = new Date(dayStart.getTime() + MS_PER_DAY);
+  const { start: dayStart, end: dayEnd } = day;
 
   // Day-total active energy first — it is the fallback signal and cheap. One
   // row per source and device type, summed in Postgres: the source picker
@@ -470,6 +471,7 @@ export async function computeStrainScore(
           sportType: true,
           startedAt: true,
           durationSec: true,
+          avgHeartRate: true,
           samples: { select: { samples: true } },
         },
         take: 100,
@@ -520,6 +522,13 @@ export async function computeStrainScore(
     trimpOf,
     (at) => startsInRange(workouts.range, at),
   );
+  const today = rowsInRange(workouts);
+  const without = withoutSeries(workouts.rows, today);
+  const facts = {
+    workoutIds: today.map((w) => w.id),
+    incomplete: today.length === 0 || !canTrimp || without.length > 0,
+    lostSeries: without.some((w) => w.avgHeartRate != null),
+  };
   for (const trimp of sessions) {
     if (!(trimp > 0)) continue;
     dayTrimp += trimp;
@@ -546,6 +555,7 @@ export async function computeStrainScore(
       dayTrimp,
       dayActiveEnergy,
       workoutsWithSeries,
+      ...facts,
       anchor: ref.anchor,
       trainingDays: ref.trainingDays,
       refPersonalToPersist: ref.refPersonalToPersist,
@@ -564,6 +574,7 @@ export async function computeStrainScore(
       dayTrimp: 0,
       dayActiveEnergy,
       workoutsWithSeries: 0,
+      ...facts,
       anchor: "population",
       trainingDays: ref.trainingDays,
       refPersonalToPersist: ref.refPersonalToPersist,
@@ -575,16 +586,41 @@ export async function computeStrainScore(
   return {
     score: null,
     reason:
-      rowsInRange(workouts).length > 0 && !canTrimp
+      today.length > 0 && !canTrimp
         ? "insufficient_profile"
         : "insufficient_inputs",
     dayTrimp: 0,
     dayActiveEnergy,
     workoutsWithSeries: 0,
+    ...facts,
     anchor: "population",
     trainingDays: ref.trainingDays,
     refPersonalToPersist: ref.refPersonalToPersist,
   };
+}
+
+/**
+ * The synced workouts of the day without a heart-rate series, unless a copy
+ * from another source has one. One entered by hand never had any.
+ */
+function withoutSeries<
+  T extends WorkoutPickerRow & {
+    id: string;
+    samples: { samples: unknown } | null;
+  },
+>(rows: readonly T[], ofDay: readonly T[]): T[] {
+  const keys = workoutDuplicateClusterKeys(rows);
+  const covered = new Set(
+    keys.filter((_, i) => {
+      const series = rows[i]!.samples?.samples;
+      return Array.isArray(series) && series.length > 1;
+    }),
+  );
+  const ids = new Set(ofDay.map((row) => row.id));
+  return rows.filter(
+    (row, i) =>
+      ids.has(row.id) && row.source !== "MANUAL" && !covered.has(keys[i]!),
+  );
 }
 
 /**
@@ -612,27 +648,32 @@ export function canonicalDayActiveEnergy<
 export async function loadStrainInputs(
   prisma: PrismaClient,
   userId: string,
-  now: Date,
+  day: ScoreDay,
 ): Promise<{ profile: StrainProfile; hrRest: number | null }> {
   // Reuse the shared profile loader, then narrow to the Strain profile
   // (age + sex; height is not a TRIMP input). One loader for all three
   // engines + the derived route.
-  const base = await loadBaselineProfile(prisma, userId);
+  const base = profileAsOf(
+    await loadBaselineProfile(prisma, userId),
+    day.start,
+    day.tz,
+  );
   const profile: StrainProfile = {
     ageYears: base.ageYears,
     sex: base.sex,
   };
 
-  // The resting-HR tile's headline within a 30-day window (of the latest
-  // day, the reading of the source the person's order puts first) is the
-  // HRrest input for the TRIMP reserve fraction. Null when the user has no
-  // recent RHR.
-  const since = new Date(now.getTime() - 30 * MS_PER_DAY);
+  // The resting-HR tile's headline as it stood at the end of the day (of the
+  // latest day within 30, the reading of the source the person's order puts
+  // first) is the HRrest input for the TRIMP reserve fraction. Null when the
+  // user has no recent RHR. A later reading never moves an earlier day.
+  const since = new Date(day.end.getTime() - 30 * MS_PER_DAY);
   const [rhr] = await readLatestCanonical(
     userId,
     await loadUserSourcePriority(userId),
     since,
     ["RESTING_HEART_RATE"],
+    day.end,
   );
   return { profile, hrRest: rhr?.value ?? null };
 }
@@ -651,9 +692,8 @@ export async function loadStrainInputs(
 export async function loadStrainAnchorHistory(
   prisma: PrismaClient,
   userId: string,
-  now: Date,
+  dayKey: string,
 ): Promise<StrainAnchorHistory> {
-  const dayKey = scoreDayKey(now);
   const windowStart = shiftDateKey(dayKey, -STRAIN_CHRONIC_WINDOW_DAYS);
 
   // The chronic window of cached rows, excluding the scored day itself (its
@@ -681,108 +721,4 @@ export async function loadStrainAnchorHistory(
   const priorRefPersonal = warmedRow ? warmedRow.refPersonal : null;
 
   return { trainingDayTrimps, priorRefPersonal };
-}
-
-/**
- * v1.10.3 — upsert the scored day's Strain anchor cache row (day-total TRIMP +
- * the EWMA reference + the anchor used + the training-day count). Idempotent on
- * `(userId, day)` so a re-fired nightly tick overwrites in place. Server-only.
- */
-export async function upsertStrainTrimpCache(
-  prisma: PrismaClient,
-  args: {
-    userId: string;
-    now: Date;
-    dayTrimp: number;
-    refPersonal: number;
-    anchor: StrainAnchor;
-    trainingDays: number;
-  },
-): Promise<void> {
-  const day = scoreDayKey(args.now);
-  await prisma.strainTrimpCache.upsert({
-    where: { userId_day: { userId: args.userId, day } },
-    create: {
-      userId: args.userId,
-      day,
-      dayTrimp: args.dayTrimp,
-      refPersonal: args.refPersonal,
-      anchor: args.anchor,
-      trainingDays: args.trainingDays,
-    },
-    update: {
-      dayTrimp: args.dayTrimp,
-      refPersonal: args.refPersonal,
-      anchor: args.anchor,
-      trainingDays: args.trainingDays,
-    },
-  });
-}
-
-export interface PersistStrainResult {
-  outcome: "stored" | "insufficient";
-  score: number | null;
-  reason: StrainComputeResult["reason"];
-  /** v1.10.3 — which anchor produced the score (drives the honesty label). */
-  anchor: StrainAnchor;
-}
-
-/**
- * Compute + persist one user's Strain score for the `now` day. Upserts on
- * the `(userId, type, source, externalId)` key (idempotent per user per
- * day). Writes NOTHING when the inputs gate.
- */
-export async function persistStrainScore(
-  prisma: PrismaClient,
-  userId: string,
-  now: Date,
-): Promise<PersistStrainResult> {
-  const { profile, hrRest } = await loadStrainInputs(prisma, userId, now);
-  const anchorHistory = await loadStrainAnchorHistory(prisma, userId, now);
-  const result = await computeStrainScore(
-    prisma,
-    userId,
-    profile,
-    hrRest,
-    now,
-    anchorHistory,
-  );
-  const {
-    score,
-    reason,
-    dayTrimp,
-    anchor,
-    trainingDays,
-    refPersonalToPersist,
-  } = result;
-
-  if (score === null) {
-    return { outcome: "insufficient", score: null, reason, anchor };
-  }
-
-  await upsertScoreRow(prisma, {
-    userId,
-    type: "STRAIN_SCORE",
-    externalIdPrefix: STRAIN_SCORE_EXTERNAL_ID_PREFIX,
-    score,
-    now,
-  });
-
-  // Persist the day's TRIMP + the EWMA reference so the next night's chronic
-  // window reads cheap cached values. Only the TRIMP path contributes a
-  // training day; the active-energy fallback (dayTrimp === 0) still writes a
-  // row so the cache reflects a non-training day, but it never counts toward
-  // the personal distribution. `refPersonalToPersist` is null only when there
-  // is no training history at all — fall back to the population reference for
-  // the stored EWMA seed so the column stays non-null.
-  await upsertStrainTrimpCache(prisma, {
-    userId,
-    now,
-    dayTrimp,
-    refPersonal: refPersonalToPersist ?? STRAIN_TRIMP_REFERENCE,
-    anchor,
-    trainingDays,
-  });
-
-  return { outcome: "stored", score, reason, anchor };
 }

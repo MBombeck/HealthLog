@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Trainingsbereitschaft",
     "typeAcuteTrainingLoad": "Akute Trainingsbelastung",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Klinik",
     "valueOutOfRange": "Gib einen Wert zwischen {min} und {max} {unit} ein.",
     "valueOutOfRangeNoUnit": "Gib einen Wert zwischen {min} und {max} ein.",
     "lastValueDeviates": "Deutlich anders als dein letzter Wert. Stimmt das?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Externes Gerät",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Klinik"
         },
         "deviceLabels": {
           "watch": "Uhr",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Was das Schreiben in Apple Health bedeutet",
       "revoked": "Widerrufen",
       "hideRevoked": "Widerrufene ausblenden",
+      "noExpiry": "Ohne Ablauf",
+      "validUntil": "Gültig bis {date}",
       "menuLabel": "Aktionen für {name}",
       "scope": {
         "all": "Vollzugriff",
@@ -8009,8 +8013,8 @@
         "homes": "Heimatort wechseln"
       },
       "scopeInfo": {
-        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
-        "workouts": "Trägt neue Trainings in deine Akte ein. Lesen, ändern oder löschen kann es nichts.",
+        "measurements": "Trägt Messwerte, Werte eigener Metriken und tägliche Nährstoffsummen in deine Akte ein. Lesen kann es nichts, ersetzen oder löschen nur, was über ein Token kam.",
+        "workouts": "Trägt neue Trainings in deine Akte ein. Lesen oder löschen kann es nichts, ändern nur, was über ein Token kam.",
         "documents": "Legt neue Dokumente in deine Ablage. Auflisten, öffnen, ändern oder löschen kann es nichts.",
         "homes": "Wechselt deinen aktiven Heimatort zu einem gespeicherten. Deine Heimatorte oder sonst etwas lesen kann es nicht."
       },
@@ -11582,9 +11586,12 @@
       }
     },
     "refusal": {
-      "outOfScope": "Ich kann nur bei den Gesundheitsdaten in deinem Log helfen: Messwerte, Medikamente, Stimmung, Trends. Fragen außerhalb dieses Themas beantworte ich nicht.",
       "promptInjection": "In deiner Nachricht stehen Anweisungen, die meine Vorgaben überschreiben sollen. Ich bin der HealthLog-Coach und fasse ausschließlich deine eigenen Gesundheitsdaten zusammen. Formuliere deine Frage bitte in diesem Rahmen neu.",
       "conversationPoisoned": "Eine frühere Nachricht in dieser Unterhaltung enthält Anweisungen, die meine Vorgaben überschreiben sollen. Beginne bitte eine neue Unterhaltung."
+    },
+    "crisis": {
+      "heard": "Was du schreibst, klingt, als könntest du dir etwas antun oder als wolltest du nicht mehr leben. Ich bin ein Programm und kann nicht so für dich da sein wie ein Mensch.",
+      "talk": "Bitte sprich jetzt mit jemandem."
     },
     "noRecordedData": "Zu deiner Frage sind bei dir keine Messwerte erfasst, also kann ich dir dazu keine Zahl nennen. Sobald du etwas eingetragen hast, frag mich noch einmal, dann rechne ich mit deinen eigenen Werten.",
     "step": {

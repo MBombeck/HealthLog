@@ -151,6 +151,7 @@ describe("shared intake import attribution", () => {
         name: "shared import status",
         tokenHash: hashToken(token),
         permissions: ["*"],
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
       },
     });
     headerJar.set("authorization", `Bearer ${token}`);

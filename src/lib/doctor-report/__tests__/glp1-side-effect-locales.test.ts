@@ -37,6 +37,7 @@ function block(tagRows: string[]) {
     weightSeries: [],
     moodTagRows: tagRows.map((tags) => ({ tags })),
     stopped: new Map(),
+    window: { lastDay: new Date("2026-06-30"), timeZone: "UTC" },
   });
 }
 
