@@ -6518,12 +6518,12 @@
     "rawData": "Gedetailleerde geschiedenis in de briefing",
     "rawDataOnDescription": "De briefing krijgt ook gemiddelden per dag, week en maand. Geen naam, geen e-mail.",
     "rawDataOffDescription": "De briefing krijgt alleen samenvattingen. Statusnotities en Coach versturen dagwaarden.",
-    "regenerateInsights": "Rapporten opnieuw genereren",
-    "regenerateSuccess": "Rapporten opnieuw gegenereerd",
+    "regenerateInsights": "Dagelijkse briefing opnieuw maken",
+    "regenerateSuccess": "Dagelijkse briefing opnieuw gemaakt",
     "regenerateRateLimit": "Even geduld: je hebt de limiet voor analyses per uur bereikt.",
     "lastGeneratedAt": "Laatst gegenereerd",
     "ai": {
-      "connectedSince": "Gekoppeld sinds {when}.",
+      "connectedSince": "Gekoppeld sinds {when}",
       "deviceCodeHeading": "Rond het koppelen af op chatgpt.com",
       "deviceCodeStep1": "Open deze link op een willekeurig apparaat:",
       "deviceCodeStep2": "Voer deze eenmalige code in:",
@@ -6633,8 +6633,7 @@
         "disconnectTitle": "ChatGPT ontkoppelen?",
         "disconnectBody": "De opgeslagen aanmelding wordt verwijderd, samen met je gecachete inzichtteksten. Om opnieuw te koppelen moet je weer inloggen via de apparaatcodeprocedure.",
         "disconnectConfirm": "Ontkoppelen",
-        "modelSlugLabel": "Modelslug",
-        "lastInsight": "Laatste inzicht: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "OpenAI van beheerder",

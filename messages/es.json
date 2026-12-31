@@ -6518,12 +6518,12 @@
     "rawData": "Historial detallado en el resumen diario",
     "rawDataOnDescription": "El resumen diario recibe también promedios por día, semana y mes. Ni nombre ni correo.",
     "rawDataOffDescription": "Solo cifras agregadas en el resumen. Las notas de estado y el Coach envían valores diarios.",
-    "regenerateInsights": "Regenerar informes",
-    "regenerateSuccess": "Informes regenerados correctamente",
+    "regenerateInsights": "Volver a generar el resumen del día",
+    "regenerateSuccess": "Resumen del día generado de nuevo",
     "regenerateRateLimit": "Espera un momento: has alcanzado el límite por hora de análisis.",
     "lastGeneratedAt": "Generado por última vez",
     "ai": {
-      "connectedSince": "Conectado desde {when}.",
+      "connectedSince": "Conectado desde {when}",
       "deviceCodeHeading": "Termina de conectar en chatgpt.com",
       "deviceCodeStep1": "Abre este enlace en cualquier dispositivo:",
       "deviceCodeStep2": "Introduce este código de un solo uso:",
@@ -6633,8 +6633,7 @@
         "disconnectTitle": "¿Desconectar ChatGPT?",
         "disconnectBody": "Se descarta el inicio de sesión guardado junto con el texto de tus análisis en caché. Volver a conectar exige repetir el flujo de código de dispositivo.",
         "disconnectConfirm": "Desconectar",
-        "modelSlugLabel": "Slug del modelo",
-        "lastInsight": "Último análisis: {when}"
+        "modelInUse": "Modelo {model}"
       },
       "adminOpenai": {
         "title": "OpenAI de administrador",

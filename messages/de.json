@@ -6518,12 +6518,12 @@
     "rawData": "Ausführlicher Verlauf im Briefing",
     "rawDataOnDescription": "Das Briefing erhält auch Tages-, Wochen- und Monatsmittel. Kein Name, keine E-Mail.",
     "rawDataOffDescription": "Das Briefing erhält nur Zusammenfassungen. Statushinweise und Coach senden Tageswerte.",
-    "regenerateInsights": "Reports neu generieren",
-    "regenerateSuccess": "Reports wurden neu generiert",
+    "regenerateInsights": "Tagesbriefing neu erstellen",
+    "regenerateSuccess": "Tagesbriefing neu erstellt",
     "regenerateRateLimit": "Bitte warte, du hast das stündliche Limit für Analysen erreicht.",
-    "lastGeneratedAt": "Zuletzt generiert",
+    "lastGeneratedAt": "Zuletzt erstellt",
     "ai": {
-      "connectedSince": "Verbunden seit {when}.",
+      "connectedSince": "Verbunden seit {when}",
       "deviceCodeHeading": "Verbindung auf chatgpt.com abschließen",
       "deviceCodeStep1": "Öffne diesen Link auf einem beliebigen Gerät:",
       "deviceCodeStep2": "Gib diesen Einmalcode ein:",
@@ -6633,8 +6633,7 @@
         "disconnectTitle": "ChatGPT trennen?",
         "disconnectBody": "Die gespeicherte Anmeldung wird zusammen mit deinem zwischengespeicherten Insight-Text verworfen. Für eine neue Verbindung musst du dich erneut über den Gerätecode-Ablauf anmelden.",
         "disconnectConfirm": "Trennen",
-        "modelSlugLabel": "Modell-Slug",
-        "lastInsight": "Letzte Analyse: {when}"
+        "modelInUse": "Modell {model}"
       },
       "adminOpenai": {
         "title": "Admin-OpenAI",

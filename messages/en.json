@@ -6518,12 +6518,12 @@
     "rawData": "Detailed history in the briefing",
     "rawDataOnDescription": "The briefing also gets daily, weekly and monthly averages. No name, no email.",
     "rawDataOffDescription": "The briefing gets summaries only. Status notes and the Coach still send daily values.",
-    "regenerateInsights": "Regenerate reports",
-    "regenerateSuccess": "Reports regenerated successfully",
+    "regenerateInsights": "Regenerate daily briefing",
+    "regenerateSuccess": "Daily briefing regenerated",
     "regenerateRateLimit": "Please wait: you've hit the hourly limit for analyses.",
     "lastGeneratedAt": "Last generated",
     "ai": {
-      "connectedSince": "Connected since {when}.",
+      "connectedSince": "Connected since {when}",
       "deviceCodeHeading": "Finish connecting on chatgpt.com",
       "deviceCodeStep1": "Open this link on any device:",
       "deviceCodeStep2": "Enter this one-time code:",
@@ -6633,8 +6633,7 @@
         "disconnectTitle": "Disconnect ChatGPT?",
         "disconnectBody": "The stored sign-in is dropped along with your cached insight text. Reconnecting means signing in through the device-code flow again.",
         "disconnectConfirm": "Disconnect",
-        "modelSlugLabel": "Model slug",
-        "lastInsight": "Last insight: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "Admin OpenAI",

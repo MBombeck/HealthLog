@@ -6518,12 +6518,12 @@
     "rawData": "Подробная история в сводке",
     "rawDataOnDescription": "Сводка получает также средние за день, неделю и месяц. Без имени и почты.",
     "rawDataOffDescription": "В сводку идут только итоги. Заметки о состоянии и Коуч отправляют дневные значения.",
-    "regenerateInsights": "Пересоздать отчёты",
-    "regenerateSuccess": "Отчёты успешно пересозданы",
+    "regenerateInsights": "Пересоздать ежедневную сводку",
+    "regenerateSuccess": "Ежедневная сводка пересоздана",
     "regenerateRateLimit": "Подождите: вы достигли почасового лимита анализов.",
     "lastGeneratedAt": "Последнее создание",
     "ai": {
-      "connectedSince": "Подключено с {when}.",
+      "connectedSince": "Подключено с {when}",
       "deviceCodeHeading": "Завершите подключение на chatgpt.com",
       "deviceCodeStep1": "Откройте эту ссылку на любом устройстве:",
       "deviceCodeStep2": "Введите этот одноразовый код:",
@@ -6633,8 +6633,7 @@
         "disconnectTitle": "Отключить ChatGPT?",
         "disconnectBody": "Сохранённый вход будет удалён вместе с кэшированным текстом аналитики. Для повторного подключения потребуется снова войти через поток с кодом устройства.",
         "disconnectConfirm": "Отключить",
-        "modelSlugLabel": "Идентификатор модели",
-        "lastInsight": "Последняя аналитика: {when}"
+        "modelInUse": "Модель {model}"
       },
       "adminOpenai": {
         "title": "OpenAI администратора",

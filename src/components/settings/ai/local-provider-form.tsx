@@ -138,7 +138,7 @@ export function LocalProviderForm({
         <Label htmlFor="ai-local-key" optional>
           {t("settings.ai.localKeyLabel")}
         </Label>
-        <div className="mt-1 flex items-center gap-2 [&>div]:min-w-0 [&>div]:flex-1">
+        <div className="mt-1 flex flex-wrap items-center gap-2 [&>div]:min-w-0 [&>div]:flex-[1_1_12rem]">
           <PasswordInput
             id="ai-local-key"
             value={apiKey}

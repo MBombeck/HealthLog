@@ -58,7 +58,7 @@ export function RemoveSavedKeyButton({ field }: { field: SavedKeyField }) {
       slot={`settings-ai-remove-key-${field}`}
       destructive
       variant="outline"
-      className="shrink-0"
+      className="ml-auto shrink-0"
       icon={<Trash2 className="size-4" aria-hidden />}
       label={t("settings.ai.removeKey.label")}
       title={t("settings.ai.removeKey.title")}

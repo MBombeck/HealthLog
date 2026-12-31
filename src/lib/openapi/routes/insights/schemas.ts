@@ -3443,6 +3443,13 @@ export const insightsSettingsResponse = z
     codexConnectedAt: isoDateTime()
       .nullable()
       .describe("When that connection was made; null when never connected."),
+    codexModel: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The model that last answered on that connection, while the server remembers it. Null without a connection, and until a first answer after a restart. Absent on servers before 1.51.",
+      ),
     hasAdminKey: z
       .boolean()
       .describe(

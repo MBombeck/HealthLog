@@ -95108,6 +95108,12 @@ components:
               pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
             - type: "null"
           description: When that connection was made; null when never connected.
+        codexModel:
+          description: The model that last answered on that connection, while the server remembers it. Null without a connection,
+            and until a first answer after a restart. Absent on servers before 1.51.
+          type:
+            - string
+            - "null"
         hasAdminKey:
           type: boolean
           description: "Presence only: whether the operator has stored a shared AI key. The key itself never leaves the server."
@@ -96954,6 +96960,7 @@ components:
       required:
         - events
         - hasEvents
+        - card
       additionalProperties: false
       description: Timeline of device-flagged EVENT rows (irregular-rhythm / high-HR / low-HR / walking-steadiness /
         breathing-disturbance) the user's wearable (Apple Watch / Withings ScanWatch) already produced and synced.

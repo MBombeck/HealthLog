@@ -6518,12 +6518,12 @@
     "rawData": "Cronologia dettagliata nel briefing",
     "rawDataOnDescription": "Il briefing riceve anche medie per giorno, settimana e mese. Né nome né e-mail.",
     "rawDataOffDescription": "Il briefing riceve solo riepiloghi. Note di stato e Coach inviano valori giornalieri.",
-    "regenerateInsights": "Rigenera i report",
-    "regenerateSuccess": "Report rigenerati correttamente",
+    "regenerateInsights": "Rigenera il briefing del giorno",
+    "regenerateSuccess": "Briefing del giorno rigenerato",
     "regenerateRateLimit": "Attendi: hai raggiunto il limite orario di analisi.",
     "lastGeneratedAt": "Ultima generazione",
     "ai": {
-      "connectedSince": "Connesso da {when}.",
+      "connectedSince": "Connesso da {when}",
       "deviceCodeHeading": "Completa la connessione su chatgpt.com",
       "deviceCodeStep1": "Apri questo link su qualsiasi dispositivo:",
       "deviceCodeStep2": "Inserisci questo codice monouso:",
@@ -6633,8 +6633,7 @@
         "disconnectTitle": "Disconnettere ChatGPT?",
         "disconnectBody": "L’accesso salvato viene eliminato insieme al testo degli approfondimenti in cache. Per riconnetterti dovrai ripetere il flusso con codice dispositivo.",
         "disconnectConfirm": "Disconnetti",
-        "modelSlugLabel": "Slug del modello",
-        "lastInsight": "Ultima analisi: {when}"
+        "modelInUse": "Modello {model}"
       },
       "adminOpenai": {
         "title": "OpenAI amministratore",
