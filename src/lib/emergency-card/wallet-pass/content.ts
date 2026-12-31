@@ -164,7 +164,12 @@ export function contactValue(contacts: string, max: number): string | null {
   if (!line) return null;
   if (chars(line) <= max) return line;
   const number = phoneNumbersIn(line).find((n) => chars(n.text) <= max);
-  return number ? number.text : cut(line, max);
+  if (number) return number.text;
+  // Never part of a number: the digits the cut would run through go too.
+  const short = cut(line, max);
+  if (!/\d[\s()/.\-\u2013]*…$/u.test(short)) return short;
+  const words = short.replace(/[\s+(]*\d[\d\s()/.\-\u2013]*…$/u, "");
+  return words ? `${words}…` : null;
 }
 
 /** A date field: Wallet formats it in the phone's language. */

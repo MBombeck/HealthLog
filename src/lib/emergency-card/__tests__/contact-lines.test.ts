@@ -26,10 +26,19 @@ describe("emergency contact lines", () => {
     ["+49 170 0000000", ["", "", "+49 170 0000000"]],
     ["Duty desk, 112", ["Duty desk", "", "112"]],
     ["Sam, 01.02.1980", ["Sam, 01.02.1980", "", ""]],
-    // Two numbers, or words after one: the line stays whole.
+    // Two numbers stand together in the phone field.
     [
       "Sam 030 1234567 / 0170 7654321",
-      ["Sam 030 1234567 / 0170 7654321", "", ""],
+      ["Sam", "", "030 1234567 / 0170 7654321"],
+    ],
+    [
+      "Sam (GP), 030 1234567, 0170 7654321",
+      ["Sam", "GP", "030 1234567, 0170 7654321"],
+    ],
+    // Words between or after them: the line stays whole.
+    [
+      "Sam 030 1234567, Alex 0170 7654321",
+      ["Sam 030 1234567, Alex 0170 7654321", "", ""],
     ],
     [
       "Call Sam 030 1234567 after six",
@@ -73,5 +82,9 @@ describe("emergency contact lines", () => {
       expect(parseContactLine(line)).toEqual({ ...contact, stored: line });
       expect(phoneNumbersIn(line)).toHaveLength(1);
     }
+    const two = "Sam Doe, 030 1234567 / 0170 7654321";
+    expect(formatContactLine({ ...parseContactLine(two), stored: null })).toBe(
+      two,
+    );
   });
 });

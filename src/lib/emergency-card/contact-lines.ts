@@ -32,12 +32,17 @@ const SHORT_NUMBER = /^(.*\S), (\d[\d ]{1,6}\d|\d{2})$/;
 export function parseContactLine(stored: string): ContactLine {
   const line = stored.trim();
   const numbers = phoneNumbersIn(line);
-  const last = numbers.at(-1);
+  const [first] = numbers;
+  // Several numbers stay together, as written, when nothing but separators
+  // stands between and after them: "030 1234567 / 0170 7654321".
+  const apart = numbers.every((number, i) =>
+    /^[\s,;/|\-\u2013]*$/.test(line.slice(number.end, numbers[i + 1]?.start)),
+  );
   let rest = line;
   let phone = "";
-  if (numbers.length === 1 && last && last.end === line.length) {
-    rest = line.slice(0, last.start).replace(/[\s,;:\-\u2013\u2014]+$/, "");
-    phone = last.text;
+  if (first && apart && numbers.at(-1)!.end === line.length) {
+    rest = line.slice(0, first.start).replace(/[\s,;:\-\u2013\u2014]+$/, "");
+    phone = line.slice(first.start);
   } else if (numbers.length === 0) {
     const short = SHORT_NUMBER.exec(line);
     if (short && short[2].replace(/ /g, "").length <= 6) {

@@ -638,5 +638,15 @@ describe("fitting free text on the front", () => {
       "Someone with no number at…",
     );
     expect(contactValue(" \n ", 26)).toBeNull();
+    // A number is printed whole or not at all.
+    expect(contactValue("Sam 0044 20 7946 0000 (work)", 26)).toBe(
+      "0044 20 7946 0000",
+    );
+    expect(contactValue("Samantha Longname +55 11 2123-1200", 26)).toBe(
+      "+55 11 2123-1200",
+    );
+    expect(contactValue("Samantha Longname 123 4567 89 Sam", 26)).toBe(
+      "Samantha Longname…",
+    );
   });
 });

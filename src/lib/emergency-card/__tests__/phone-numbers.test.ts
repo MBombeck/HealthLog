@@ -24,6 +24,42 @@ describe("phoneNumbersIn", () => {
     ["Sam Doe (sister), 333 1234567", ["3331234567"]],
     ["Sam 01 02 19 80 44", ["0102198044"]],
     ["Sam +49 30 12 1980 34", ["+493012198034"]],
+    // A group that starts with a zero is no second number.
+    ["Sam 0044 20 7946 0000", ["00442079460000"]],
+    ["Sam, +49 2361 5312 0345", ["+49236153120345"]],
+    ["Sam, +43 664 1234 05678", ["+43664123405678"]],
+    // Nor are two groups that look like hours the end of it.
+    ["Sam +49 5151 1000-1200", ["+49515110001200"]],
+    ["Sam +55 11 2123-1200", ["+551121231200"]],
+    ["Sam +852 2123-1200", ["+85221231200"]],
+    ["Desk 0800 1200-1300", ["080012001300"]],
+    ["Sam 040 19801212", ["04019801212"]],
+    // What stands after the number is not dialled along.
+    ["Notdienst 0201 1234567 (24h)", ["02011234567"]],
+    ["Notdienst 0201 1234567 24h", ["02011234567"]],
+    ["Notdienst 0201 1234567 24/7", ["02011234567"]],
+    ["Notdienst 0201 1234567 (24/7)", ["02011234567"]],
+    ["Sam 0170 1234567 (2. Nummer)", ["01701234567"]],
+    ["Sam 0170 1234567 (1)", ["01701234567"]],
+    ["Sam 0170 1234567 (0201 7654321)", ["01701234567", "02017654321"]],
+    ["Sam 0201 1234567 18 Uhr", ["02011234567"]],
+    ["Sam 0201 1234567 9 bis 17 Uhr", ["02011234567"]],
+    ["Sam 0201 1234567 80 Jahre", ["02011234567"]],
+    ["Sam 0201 1234567 - 2. Stock", ["02011234567"]],
+    ["Sam +41 79 155 74 89 - 2. Stock", ["+41791557489"]],
+    ["Sam 0170 157 49 15 9 bis 17 Uhr", ["01701574915"]],
+    ["Sam 0201 1234567 9am to 5pm", ["02011234567"]],
+    ["Sam 01 23 45 67 89 Alex 0170 1234567", ["0123456789", "01701234567"]],
+    ["Sam 1980 0170 1234567", ["01701234567"]],
+    ["Sam 0170 1234567 1980", ["01701234567"]],
+    // A number of a country whose numbers begin with neither + nor 0.
+    ["Sam 347 1234567", ["3471234567"]],
+    ["Sam: 612 345 678", ["612345678"]],
+    ["\u738b 13800138000", ["13800138000"]],
+    ["Sam (11) 91234-5678", ["11912345678"]],
+    ["Sam 8 (495) 123-45-67", ["84951234567"]],
+    ["Sam 347 1234567 (24h)", ["3471234567"]],
+    ["Sam 01 23 45 67 89 Alex", ["0123456789"]],
   ])("reads %s", (line, expected) => {
     expect(dials(line)).toEqual(expected);
   });
@@ -44,6 +80,13 @@ describe("phoneNumbersIn", () => {
     "Sam 0800-1200",
     "Sam, room 101",
     "Sam, 112",
+    // One number or two, hours or its end: not to be told, so not dialled.
+    "Sam 0511 123 1200-1300",
+    "Sam 030 1234 01021980",
+    "Sam 0170 123 4567 80 guests",
+    "Sam 0201 1234567 9-17",
+    "Sam 0176 123456 78 Alex",
+    "Sam 12 01 02 1980",
     "012",
     "",
   ])("finds nothing to dial in %j", (line) => {
@@ -55,6 +98,74 @@ describe("phoneNumbersIn", () => {
     expect(dials("Sam +49 170 1234567 01.02.1980")).toEqual(["+491701234567"]);
     expect(dials("Sam 0170 1234567 08:30")).toEqual(["01701234567"]);
     expect(dials("Sam 030 1234567 8-12 Uhr")).toEqual(["0301234567"]);
+  });
+});
+
+describe("every digit typed, or nothing", () => {
+  // A fixed sequence, so a failure names the same line on every run.
+  let seed = 20261231;
+  const digit = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return String(Math.floor(seed / 65536) % 10);
+  };
+  const FORMATS = [
+    "+49 2361 ####-####",
+    "+49 2361 #### ####",
+    "+49 2361 53120-##",
+    "+49 (0)170 #######",
+    "+49 170 #######",
+    "+49-170-#######",
+    "0044 20 #### ####",
+    "+44 20 #### ####",
+    "+43 664 #### #####",
+    "+41 79 ### ## ##",
+    "+33 6 ## ## ## ##",
+    "+1 555 ###-####",
+    "+1 (555) ###-####",
+    "+55 11 ####-####",
+    "+55 11 9####-####",
+    "+852 ####-####",
+    "+39 347 #######",
+    "+48 601 ### ###",
+    "0170 #######",
+    "0170/#######",
+    "0170 ### ## ##",
+    "0170 #### ####",
+    "0201 / ######",
+    "(030) ########",
+    "040 ########",
+    "06 ## ## ## ##",
+    "0800 ####-####",
+    "555-###-####",
+    "347 #######",
+    "(11) 9####-####",
+  ];
+  const NOTES = [
+    "",
+    " (24h)",
+    " 24/7",
+    " 18 Uhr",
+    " (2. Nummer)",
+    " (1)",
+    " 9 bis 17 Uhr",
+    " - 2. Stock",
+    " 80 Jahre",
+  ];
+
+  it.each(FORMATS)("%s", (format) => {
+    let read = 0;
+    const wrong: string[] = [];
+    for (let i = 0; i < 600; i += 1) {
+      const number = format.replace(/#/g, digit);
+      const line = `Sam ${number}${NOTES[i % NOTES.length]}`;
+      const whole = number.replace("(0)", "").replace(/[^\d+]/g, "");
+      const got = dials(line);
+      if (got.length === 0) continue;
+      if (got.length === 1 && got[0] === whole) read += 1;
+      else wrong.push(`${line} => ${got.join(" ")}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(read).toBeGreaterThan(540);
   });
 });
 
