@@ -55,6 +55,11 @@ import { pregnancyStretches, pregnancyWeekOn } from "./pregnancy-week";
 import { formatDayMonthYear } from "./timeline-dates";
 import type { TimelineLayout } from "./timeline-geometry";
 import { useSeriesCountText } from "./use-series-value-format";
+import {
+  UsualRangeLine,
+  useUsualRangeText,
+  type UsualRange,
+} from "./usual-range";
 
 /** Hit target across, in px: bigger than the dot, a comfortable aim. */
 export const POINT_TARGET = 24;
@@ -119,6 +124,8 @@ export function SeriesPointTips({
   seriesLabel,
   seriesColor,
   fmt,
+  usual = null,
+  onHold,
   bucketLabel,
   onSelect,
   onOpenDay,
@@ -128,6 +135,10 @@ export function SeriesPointTips({
   seriesLabel: (key: string) => string;
   seriesColor: (key: string) => string;
   fmt: SeriesValueFormat;
+  /** The usual range of the line that is tapped or focused. */
+  usual?: UsualRange | null;
+  /** Which value line is tapped or focused, or null. */
+  onHold?: (key: string | null) => void;
   /** The stretch a point is the mean of, worded ("July 2026"). */
   bucketLabel: (t: string) => string;
   onSelect: (date: string) => void;
@@ -142,31 +153,27 @@ export function SeriesPointTips({
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   // The point the keyboard holds, the card a pointer leaving gives back to.
   const focused = useRef<{ key: string; t: string } | null>(null);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+
+  const usualText = useHeldRange({
+    held:
+      active && (active.pinned || active.key === focusedKey)
+        ? active.key
+        : null,
+    layout,
+    usual,
+    fmt,
+    onHold,
+  });
 
   // The card's real width, once drawn, for the clamping below.
   useLayoutEffect(() => {
     const width = cardRef.current?.offsetWidth;
     if (width && width !== cardWidth) setCardWidth(width);
-  }, [active, cardWidth]);
+    // The range arrives after the card and makes it wider.
+  }, [active, cardWidth, usualText]);
 
-  // A card pinned by a tap goes away with a tap anywhere else.
-  const pinned = active?.pinned ?? false;
-  useEffect(() => {
-    if (!pinned) return;
-    const away = (event: PointerEvent) => {
-      const target = event.target as Element | null;
-      if (
-        target?.closest(
-          '[data-slot="timeline-point-tip"], [data-slot="timeline-point-target"]',
-        )
-      ) {
-        return;
-      }
-      setActive(null);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [pinned]);
+  useTapAway(active?.pinned ?? false, setActive);
 
   const lines = useTipLines({
     layout,
@@ -239,11 +246,13 @@ export function SeriesPointTips({
               }}
               onFocus={() => {
                 focused.current = { key: s.key, t: p.t };
+                setFocusedKey(s.key);
                 setStops((st) => ({ ...st, [s.key]: p.t }));
                 setActive({ key: s.key, t: p.t, pinned: false });
               }}
               onBlur={() => {
                 focused.current = null;
+                setFocusedKey(null);
                 setActive((a) => releaseCard(a, s.key, p.t, null));
               }}
               onKeyDown={(event) => {
@@ -258,6 +267,8 @@ export function SeriesPointTips({
               onClick={(event) => {
                 event.stopPropagation();
                 if (pointerType.current === "mouse") {
+                  // Not every browser focuses a button it is clicked on.
+                  event.currentTarget.focus();
                   onSelect(p.day);
                   return;
                 }
@@ -294,12 +305,63 @@ export function SeriesPointTips({
           seriesKey={line.key}
           point={point}
           pinned={active?.pinned ?? false}
+          usualText={usualText}
           left={tipLeft(point.x, cardWidth, layout.width)}
           layoutHeight={layout.height}
           onOpenDay={onOpenDay}
         />
       ) : null}
+      {/* The card is not read out; its range is, once per line. */}
+      <p className="sr-only" role="status">
+        {usualText}
+      </p>
     </div>
+  );
+}
+
+/** A card pinned by a tap goes away with a tap anywhere else. */
+function useTapAway(pinned: boolean, setActive: (active: null) => void) {
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (
+        !target?.closest(
+          '[data-slot="timeline-point-tip"], [data-slot="timeline-point-target"]',
+        )
+      ) {
+        setActive(null);
+      }
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [pinned, setActive]);
+}
+
+/**
+ * Reports which value line is held and words its range once it is there. A
+ * lab line has its reference range on the card and is not reported.
+ */
+function useHeldRange({
+  held,
+  layout,
+  usual,
+  fmt,
+  onHold,
+}: {
+  held: string | null;
+  layout: TimelineLayout;
+  usual: UsualRange | null;
+  fmt: SeriesValueFormat;
+  onHold?: (key: string | null) => void;
+}): string | null {
+  const series = layout.series.find((s) => s.key === held);
+  const key = series?.key ?? null;
+  useEffect(() => onHold?.(key), [key, onHold]);
+  return useUsualRangeText(
+    key !== null && usual?.key === key ? usual : null,
+    series?.unit ?? null,
+    fmt,
   );
 }
 
@@ -309,6 +371,7 @@ function PointCard({
   seriesKey,
   point,
   pinned,
+  usualText,
   left,
   layoutHeight,
   onOpenDay,
@@ -317,6 +380,7 @@ function PointCard({
   seriesKey: string;
   point: TipPoint;
   pinned: boolean;
+  usualText: string | null;
   left: number;
   layoutHeight: number;
   onOpenDay: (date: string) => void;
@@ -344,7 +408,12 @@ function PointCard({
         active
         label={point.label}
         rows={[point.row]}
-        action={tipAction(point, pinned, () => onOpenDay(point.day))}
+        action={
+          <>
+            {usualText ? <UsualRangeLine text={usualText} /> : null}
+            {tipAction(point, pinned, () => onOpenDay(point.day))}
+          </>
+        }
       />
     </div>
   );

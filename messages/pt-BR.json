@@ -14721,7 +14721,8 @@
       "up": "subiu no período mostrado",
       "down": "caiu no período mostrado",
       "legend": "Subiu ou caiu claramente no período mostrado"
-    }
+    },
+    "usualRange": "Sua faixa habitual: de {lo} a {hi}"
   },
   "lifeEvents": {
     "title": "Evento de vida",

@@ -14721,7 +14721,8 @@
       "up": "gestegen in de getoonde periode",
       "down": "gedaald in de getoonde periode",
       "legend": "Duidelijk gestegen of gedaald in de getoonde periode"
-    }
+    },
+    "usualRange": "Je gebruikelijke bereik: {lo} tot {hi}"
   },
   "lifeEvents": {
     "title": "Levensgebeurtenis",

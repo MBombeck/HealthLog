@@ -78,6 +78,7 @@ import { SERIES_HEIGHT, type ScaledSeries } from "./series-geometry";
 import { SeriesLines } from "./series-lines";
 import { isTold } from "./compare-model";
 import type { SeriesValueFormat } from "./series-format";
+import type { UsualRange } from "./usual-range";
 
 export interface TimelineChartProps {
   timeline: TimelineResponse;
@@ -93,6 +94,10 @@ export interface TimelineChartProps {
   seriesFormat: SeriesValueFormat;
   /** The averages before and after an entry, while they are compared. */
   compare?: TimelineCompareResponse | null;
+  /** The usual range of the line that is tapped or focused. */
+  usual?: UsualRange | null;
+  /** Which value line is tapped or focused, or null. */
+  onHold?: (key: string | null) => void;
   onSelect: (date: string) => void;
   onOpenDay: (date: string) => void;
 }
@@ -127,6 +132,8 @@ export function TimelineChart({
   seriesColor,
   seriesFormat,
   compare = null,
+  usual = null,
+  onHold,
   onSelect,
   onOpenDay,
 }: TimelineChartProps) {
@@ -261,6 +268,7 @@ export function TimelineChart({
               t={t}
               fmt={fmt}
               compare={compare}
+              usual={usual}
               labValueText={labValueText}
             />
           </svg>
@@ -276,6 +284,8 @@ export function TimelineChart({
               seriesLabel={seriesLabel}
               seriesColor={seriesColor}
               fmt={fmt}
+              usual={usual}
+              onHold={onHold}
               bucketLabel={(start) =>
                 bucketText(start, timeline.bucket, intl, t)
               }
@@ -385,6 +395,7 @@ interface ChartBodyProps {
   t: ReturnType<typeof useTranslations>["t"];
   fmt: SeriesValueFormat;
   compare: TimelineCompareResponse | null;
+  usual: UsualRange | null;
   labValueText: LabValueText;
 }
 
@@ -403,6 +414,7 @@ function ChartBody({
   t,
   fmt,
   compare,
+  usual,
   labValueText,
 }: ChartBodyProps) {
   const { scale, height, width } = layout;
@@ -517,6 +529,7 @@ function ChartBody({
         seriesColor={seriesColor}
         fmt={fmt}
         compare={compare}
+        usual={usual}
       />
 
       {/* Lab lines (#1299): single readings, under the value lines. */}

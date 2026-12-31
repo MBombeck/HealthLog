@@ -14721,7 +14721,8 @@
       "up": "risen over the time shown",
       "down": "fallen over the time shown",
       "legend": "Clearly risen or fallen over the time shown"
-    }
+    },
+    "usualRange": "Your usual range: {lo} to {hi}"
   },
   "lifeEvents": {
     "title": "Life event",

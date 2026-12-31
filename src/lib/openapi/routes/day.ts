@@ -25,6 +25,10 @@ import {
   timelineResponseSchema,
 } from "@/lib/day/wire-schemas";
 import {
+  timelineUsualRangeQuerySchema,
+  timelineUsualRangeResponseSchema,
+} from "@/lib/day/timeline-usual-range-schemas";
+import {
   timelineCompareQuerySchema,
   timelineCompareResponseSchema,
 } from "@/lib/day/timeline-compare-schemas";
@@ -175,6 +179,30 @@ export const dayPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(
                 timelineCompareResponseSchema,
                 "TimelineCompareEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+        ...recordRefusal(TIMELINE_OFF),
+      },
+    },
+  },
+  "/api/timeline/usual-range": {
+    get: {
+      tags: ["Records"],
+      summary: "The usual range behind one value line",
+      description:
+        "The person's own usual range for one series of `GET /api/timeline`, the range the day view shows beside that value. Read when a line is tapped or focused and drawn as a pale band behind it, on the line's own scale. It describes and does not grade. Requires the opt-in `timeline` module.",
+      requestParams: { query: timelineUsualRangeQuerySchema },
+      responses: {
+        "200": {
+          description: "The range, or null without one.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                timelineUsualRangeResponseSchema,
+                "TimelineUsualRangeEnvelope",
               ),
             },
           },

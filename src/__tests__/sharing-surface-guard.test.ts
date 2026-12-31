@@ -1272,6 +1272,10 @@ const DELEGABLE_ROUTES: Record<string, DelegableEntry> = {
     domain: "record",
     why: "The timeline's value series averaged over the weeks before and after one day, and the entries that begin or end in them. Read-only, scoped to the resolved user, module-gated like the timeline, each series and lane narrowed to what the grant covers.",
   },
+  "app/api/timeline/usual-range/route.ts": {
+    domain: "record",
+    why: "The usual range of one timeline value, as the day view shows it. Read-only, scoped to the resolved user, module-gated like the timeline, null for a series the grant does not cover.",
+  },
   "app/api/timeline/readiness/route.ts": {
     domain: "record",
     why: "Counts per timeline lane with an in-app link per gap. Counts only, no record content; scoped to the resolved user and module-gated like the timeline.",
@@ -2814,8 +2818,9 @@ const ACTOR_ROUTES: Record<string, string> = {
  * cancel route) joins the record and write lists. 375 -> 379.
  * The recommended check-ups join the record list. 379 -> 380.
  * The timeline's comparison joins it. 380 -> 381.
+ * A timeline value's usual range joins it. 381 -> 382.
  */
-const FROZEN_ENTRY_COUNT = 381;
+const FROZEN_ENTRY_COUNT = 382;
 
 /**
  * The two surfaces that authenticate a Bearer token outside `requireAuth` —

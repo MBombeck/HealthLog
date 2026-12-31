@@ -42,6 +42,7 @@ export const SERVER_FEATURES = [
   "care.treatment-series",
   "sleep.night-overlays",
   "timeline.compare",
+  "timeline.usual-range",
   "profile.emergency-card-apple-wallet",
   "profile.emergency-card-apple-wallet-state",
   "profile.emergency-card-wallet-ready-push",
@@ -213,6 +214,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "GET /api/sleep/night carries overlays (SleepNightOverlays: night metrics resolved and bucketed on the server, drawn as given over the main night's timeline; null without a main night or for a reconstructed one), and the sleepNight chart slot of the dashboard preferences stores overlayLines (at most two).",
   "timeline.compare":
     "GET /api/timeline/compare?date=&values= answers each value line's mean over the 28 local days before date and the 28 from it on, with the measured days of each side, change (up, down, same; null with fewer than 14 measured days on a side) and lanes, the entries that began or ended in those weeks, shaped as on GET /api/timeline. after.complete is false while the 28 days still run, and after.to is then today. Show change as given; it states a direction, never a cause.",
+  "timeline.usual-range":
+    "GET /api/timeline/usual-range?value=&date= answers band (lo, hi, n) or null: the person's own usual range for one value line, the same range GET /api/day/{date} gives that value. Read it when a line is tapped, draw it as a pale band behind the line, and call it the person's usual range, never normal or healthy.",
   "profile.emergency-card-apple-wallet":
     "GET /api/emergency-card/wallet/apple (also emergencyCard.wallet.apple on /api/auth/me) says whether an Apple Wallet pass of the emergency card can be made, who signs it and the pass it has; GET /api/emergency-card/wallet/apple/pass serves the signed .pkpass to a cookie or a full-access token, and an installed pass is kept current. Making and withdrawing the pass are cookie-only.",
   "profile.emergency-card-apple-wallet-state":

@@ -342,3 +342,73 @@ describe("GET /api/timeline/compare", () => {
     expect((await compare(`date=${DATE}`)).status).toBe(403);
   });
 });
+
+describe("GET /api/timeline/usual-range", () => {
+  const usualRange = async (query: string): Promise<Response> => {
+    const { GET } = await import("@/app/api/timeline/usual-range/route");
+    return (GET as Handler)(
+      new NextRequest(`http://localhost/api/timeline/usual-range?${query}`),
+      { params: Promise.resolve({}) },
+    );
+  };
+  const band = async (query: string) => {
+    const response = await usualRange(query);
+    expect(response.status).toBe(200);
+    return (
+      (await response.json()) as {
+        data: { band: { lo: number; hi: number; n: number } | null };
+      }
+    ).data.band;
+  };
+
+  it("is the range the day view shows for the same value and day", async () => {
+    const user = await makeUser();
+    await signIn(user.id);
+    await seedWeights(
+      user.id,
+      shiftDateKey(DATE, -20),
+      21,
+      (i) => 80 + (i % 3),
+    );
+    const { GET } = await import("@/app/api/day/[date]/route");
+    const day = await (GET as Handler)(
+      new NextRequest(`http://localhost/api/day/${DATE}`),
+      { params: Promise.resolve({ date: DATE }) },
+    );
+    expect(day.status).toBe(200);
+    const values = JSON.stringify(
+      ((await day.json()) as { data: unknown }).data,
+    );
+    const found = await band(`date=${DATE}&value=WEIGHT`);
+    expect(found?.n).toBe(20);
+    expect(values).toContain(JSON.stringify(found));
+  });
+
+  it("needs seven days, and has none for mood, sleep or a lab marker", async () => {
+    const user = await makeUser();
+    await signIn(user.id);
+    await seedWeights(user.id, shiftDateKey(DATE, -6), 6, (i) => 80 + (i % 2));
+    expect(await band(`date=${DATE}&value=WEIGHT`)).toBeNull();
+    for (const value of ["MOOD", "SLEEP_DURATION", "lab:any"]) {
+      expect(await band(`date=${DATE}&value=${value}`)).toBeNull();
+    }
+  });
+
+  it("refuses no value, two values, a day to come, a switched-off module and no session", async () => {
+    const today = userDayKey(new Date(), TZ);
+    expect((await usualRange(`date=${DATE}&value=WEIGHT`)).status).toBe(401);
+    const user = await makeUser();
+    await signIn(user.id);
+    for (const query of [
+      `date=${DATE}`,
+      `date=${DATE}&value=WEIGHT,PULSE`,
+      `date=${DATE}&value=NOPE`,
+      `date=${shiftDateKey(today, 1)}&value=WEIGHT`,
+    ]) {
+      expect((await usualRange(query)).status, query).toBe(422);
+    }
+    const off = await makeUser({ timeline: false });
+    await signIn(off.id);
+    expect((await usualRange(`date=${DATE}&value=WEIGHT`)).status).toBe(403);
+  });
+});

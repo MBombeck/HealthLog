@@ -10,6 +10,7 @@ import { seriesRowsEnd, type SeriesLayout } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
 import { EXTREME_FONT_SIZE, extremeLabels } from "./series-extremes";
 import type { layoutTimeline, Scale } from "./timeline-geometry";
+import { UsualBand, type UsualRange } from "./usual-range";
 
 /**
  * The value lines under the lanes, each in its own colour: the swatch beside
@@ -26,6 +27,7 @@ export function SeriesLines({
   seriesColor,
   fmt,
   compare = null,
+  usual = null,
 }: {
   layout: NonNullable<ReturnType<typeof layoutTimeline>>;
   width: number;
@@ -34,6 +36,8 @@ export function SeriesLines({
   seriesColor: (key: string) => string;
   fmt: SeriesValueFormat;
   compare?: TimelineCompareResponse | null;
+  /** The usual range of the line that is tapped or focused. */
+  usual?: UsualRange | null;
 }) {
   const { t } = useTranslations();
   const { scale, seriesTop } = layout;
@@ -66,6 +70,9 @@ export function SeriesLines({
             data-color={color}
             color={color}
           >
+            {!compare && usual?.key === series.key && (
+              <UsualBand series={series} range={usual} scale={scale} />
+            )}
             <SeriesRowLabel
               top={series.top}
               columnRight={scale.x0 - 12}

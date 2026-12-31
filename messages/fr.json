@@ -14721,7 +14721,8 @@
       "up": "en hausse sur la période affichée",
       "down": "en baisse sur la période affichée",
       "legend": "Nettement en hausse ou en baisse sur la période affichée"
-    }
+    },
+    "usualRange": "Votre plage habituelle : de {lo} à {hi}"
   },
   "lifeEvents": {
     "title": "Événement de vie",

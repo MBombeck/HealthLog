@@ -75,7 +75,7 @@ type DayCustomMetric = NonNullable<DayResponse["customMetrics"]>[number];
  * rule. The app knows no floor for a metric it did not define, so the range
  * stays at or above zero only while every day did.
  */
-function usualRange(
+export function usualRange(
   prior: CustomMetricReadings["entries"],
   tz: string,
 ): DayCustomMetric["band"] {

@@ -14721,7 +14721,8 @@
       "up": "salito nel periodo mostrato",
       "down": "sceso nel periodo mostrato",
       "legend": "Chiaramente salito o sceso nel periodo mostrato"
-    }
+    },
+    "usualRange": "Il tuo intervallo abituale: da {lo} a {hi}"
   },
   "lifeEvents": {
     "title": "Evento di vita",

@@ -22,6 +22,9 @@ export const timelineKeys = {
   /** `GET /api/timeline/compare`: one day, and the values asked for. */
   timelineCompare: (date: string | null, values: string) =>
     ["timeline", "compare", date, values] as const,
+  /** `GET /api/timeline/usual-range`: one value line, as of a day. */
+  timelineUsualRange: (value: string | null, date: string) =>
+    ["timeline", "usual-range", value, date] as const,
   /** `GET /api/timeline/readiness`. */
   timelineReadiness: () => ["timeline", "readiness"] as const,
   /** `GET /api/life-events`. */

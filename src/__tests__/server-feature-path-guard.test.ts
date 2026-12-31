@@ -74,6 +74,7 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
   "/api/health-cards": "records.smart-health-card",
   "/api/practitioners/suggestions": "practitioners.suggestions",
   "/api/timeline/compare": "timeline.compare",
+  "/api/timeline/usual-range": "timeline.usual-range",
 };
 
 /** Paths added since v1.49.0 that no client gates on, each with its reason. */

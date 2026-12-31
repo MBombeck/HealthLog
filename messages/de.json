@@ -14721,7 +14721,8 @@
       "up": "im gezeigten Zeitraum gestiegen",
       "down": "im gezeigten Zeitraum gefallen",
       "legend": "Im gezeigten Zeitraum deutlich gestiegen oder gefallen"
-    }
+    },
+    "usualRange": "Dein üblicher Bereich: {lo} bis {hi}"
   },
   "lifeEvents": {
     "title": "Lebensereignis",

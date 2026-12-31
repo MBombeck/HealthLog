@@ -50,6 +50,7 @@ import type {
   timelineReadinessResponseSchema,
   timelineResponseSchema,
 } from "./wire-schemas";
+import type { timelineUsualRangeResponseSchema } from "./timeline-usual-range-schemas";
 import type { timelineCompareResponseSchema } from "./timeline-compare-schemas";
 
 /* ─── Calendar dates ──────────────────────────────────────────────────────── */
@@ -591,6 +592,9 @@ export function timelineLabKey(biomarkerId: string): string {
 }
 
 /** `GET /api/timeline/compare` → `data`. */
+export type TimelineUsualRangeResponse = z.infer<
+  typeof timelineUsualRangeResponseSchema
+>;
 export type TimelineCompareResponse = z.infer<
   typeof timelineCompareResponseSchema
 >;

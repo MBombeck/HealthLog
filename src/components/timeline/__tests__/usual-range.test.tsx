@@ -1,0 +1,62 @@
+/** The usual range behind the held line: inside its row, and in words. */
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { primeLocales } from "@/__tests__/helpers/prime-locales";
+import { I18nProvider } from "@/lib/i18n/context";
+import { numberPair } from "@/lib/i18n/number-pair";
+
+import type { SeriesValueFormat } from "../series-format";
+import { usualBand, useUsualRangeText } from "../usual-range";
+
+primeLocales("de");
+
+const row = { top: 100, height: 40, lo: 80, hi: 90 };
+
+describe("usualBand", () => {
+  it("lies on the line's own scale", () => {
+    expect(usualBand(row, { lo: 82.5, hi: 87.5 })).toEqual({
+      y: 110,
+      height: 20,
+    });
+  });
+
+  it("is cut off at the row instead of moving the scale", () => {
+    expect(usualBand(row, { lo: 70, hi: 85 })).toEqual({ y: 120, height: 20 });
+    expect(usualBand(row, { lo: 0, hi: 500 })).toEqual({ y: 100, height: 40 });
+  });
+
+  it("is left out where the row shows none of it", () => {
+    expect(usualBand(row, { lo: 95, hi: 99 })).toBeNull();
+    expect(usualBand(row, { lo: 60, hi: 70 })).toBeNull();
+  });
+});
+
+describe("useUsualRangeText", () => {
+  const format: SeriesValueFormat = {
+    number: (_key, value) => String(value),
+    unit: () => "kg",
+    pair: (_key, from, to, unit) =>
+      numberPair(from, to, 1, (v, d) => v.toFixed(d), unit ?? ""),
+  };
+  function Line({ held }: { held: boolean }) {
+    const range = held ? { key: "WEIGHT", lo: 78, hi: 82.5 } : null;
+    return <p>{useUsualRangeText(range, "kg", format)}</p>;
+  }
+  const read = (held: boolean) =>
+    renderToStaticMarkup(
+      <I18nProvider initialLocale="de">
+        <Line held={held} />
+      </I18nProvider>,
+    );
+
+  it("says both ends with the same decimals, and never grades", () => {
+    expect(read(true)).toBe(
+      "<p>Dein üblicher Bereich: 78.0 bis 82.5\u00a0kg</p>",
+    );
+  });
+
+  it("says nothing without a range", () => {
+    expect(read(false)).toBe("<p></p>");
+  });
+});

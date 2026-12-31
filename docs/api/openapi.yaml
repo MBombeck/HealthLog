@@ -34559,6 +34559,41 @@ paths:
         "403": *a96
         "422": *a7
         "429": *a8
+  /api/timeline/usual-range:
+    get:
+      tags:
+        - Records
+      summary: The usual range behind one value line
+      description: The person's own usual range for one series of `GET /api/timeline`, the range the day view shows beside
+        that value. Read when a line is tapped or focused and drawn as a pale band behind it, on the line's own scale.
+        It describes and does not grade. Requires the opt-in `timeline` module.
+      parameters:
+        - in: query
+          name: value
+          schema:
+            type: string
+            minLength: 1
+            description: One value series, named as in `values` of `GET /api/timeline`.
+          required: true
+          description: One value series, named as in `values` of `GET /api/timeline`.
+        - in: query
+          name: date
+          schema:
+            type: string
+            description: The last day of the span shown, in the record's own time zone.
+          required: true
+          description: The last day of the span shown, in the record's own time zone.
+      responses:
+        "200":
+          description: The range, or null without one.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineUsualRangeEnvelope"
+        "401": *a1
+        "403": *a96
+        "422": *a7
+        "429": *a8
   /api/timeline/readiness:
     get:
       tags:
@@ -58018,6 +58053,7 @@ components:
               - care.treatment-series
               - sleep.night-overlays
               - timeline.compare
+              - timeline.usual-range
               - profile.emergency-card-apple-wallet
               - profile.emergency-card-apple-wallet-state
               - profile.emergency-card-wallet-ready-push
@@ -58201,11 +58237,14 @@ components:
             the 28 from it on, with the measured days of each side, change (up, down, same; null with fewer than 14
             measured days on a side) and lanes, the entries that began or ended in those weeks, shaped as on GET
             /api/timeline. after.complete is false while the 28 days still run, and after.to is then today. Show change
-            as given; it states a direction, never a cause. `profile.emergency-card-apple-wallet`: GET
-            /api/emergency-card/wallet/apple (also emergencyCard.wallet.apple on /api/auth/me) says whether an Apple
-            Wallet pass of the emergency card can be made, who signs it and the pass it has; GET
-            /api/emergency-card/wallet/apple/pass serves the signed .pkpass to a cookie or a full-access token, and an
-            installed pass is kept current. Making and withdrawing the pass are cookie-only.
+            as given; it states a direction, never a cause. `timeline.usual-range`: GET
+            /api/timeline/usual-range?value=&date= answers band (lo, hi, n) or null: the person's own usual range for
+            one value line, the same range GET /api/day/{date} gives that value. Read it when a line is tapped, draw it
+            as a pale band behind the line, and call it the person's usual range, never normal or healthy.
+            `profile.emergency-card-apple-wallet`: GET /api/emergency-card/wallet/apple (also emergencyCard.wallet.apple
+            on /api/auth/me) says whether an Apple Wallet pass of the emergency card can be made, who signs it and the
+            pass it has; GET /api/emergency-card/wallet/apple/pass serves the signed .pkpass to a cookie or a
+            full-access token, and an installed pass is kept current. Making and withdrawing the pass are cookie-only.
             `profile.emergency-card-apple-wallet-state`: emergencyCard.wallet.apple carries state (available | relay_off
             | relay_not_ready | not_configured | no_https_origin | api_disabled | not_allowed), relayAction (enable |
             ask_admin, only with relay_off, by the caller's own role) and relayHintDismissed; POST
@@ -126676,6 +126715,54 @@ components:
         - before
         - after
         - change
+      additionalProperties: false
+    TimelineUsualRangeEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/TimelineUsualRange"
+        error:
+          type: "null"
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+          additionalProperties: false
+      required:
+        - data
+        - error
+      additionalProperties: false
+    TimelineUsualRange:
+      type: object
+      properties:
+        key:
+          type: string
+        band:
+          anyOf:
+            - type: object
+              properties:
+                lo:
+                  type: number
+                hi:
+                  type: number
+                n:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                  description: Measured days behind the range.
+              required:
+                - lo
+                - hi
+                - n
+              additionalProperties: false
+            - type: "null"
+          description: "The usual range of the thirty days before `date`, in the series' unit: the `band` the day view shows
+            beside this value on `date`. Null under seven measured days and for a series the day view gives no range
+            (sleep, mood, a symptom, a lab marker, what a sleep apnea device reports)."
+      required:
+        - key
+        - band
       additionalProperties: false
     TimelineReadinessEnvelope:
       type: object

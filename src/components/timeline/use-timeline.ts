@@ -19,6 +19,7 @@ import type {
   LifeEventUpdateInput,
   TimelineCompareResponse,
   TimelineReadinessResponse,
+  TimelineUsualRangeResponse,
   TimelineResponse,
   TimelineZoom,
 } from "@/lib/day/contract";
@@ -69,6 +70,18 @@ export function useTimelineCompare(
       if (values.length > 0) params.set("values", values.join(","));
       return apiGet<TimelineCompareResponse>(`/api/timeline/compare?${params}`);
     },
+  });
+}
+
+/** The usual range behind the line `value`; asks nothing without one. */
+export function useUsualRange(value: string | null, date: string) {
+  return useQuery({
+    queryKey: queryKeys.timelineUsualRange(value, date),
+    enabled: value !== null,
+    queryFn: () =>
+      apiGet<TimelineUsualRangeResponse>(
+        `/api/timeline/usual-range?${new URLSearchParams({ value: value!, date })}`,
+      ),
   });
 }
 
