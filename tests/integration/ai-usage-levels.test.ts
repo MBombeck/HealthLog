@@ -160,6 +160,7 @@ async function putBounds(aiUsage: Record<string, unknown>) {
 
 /** A stored status note for `scope`, written `hoursAgo` hours ago. */
 async function noteWritten(userId: string, scope: string, hoursAgo: number) {
+  const written = new Date(Date.now() - hoursAgo * 60 * 60 * 1000);
   await getPrismaClient().insightStatusCache.create({
     data: {
       userId,
@@ -167,7 +168,9 @@ async function noteWritten(userId: string, scope: string, hoursAgo: number) {
       locale: "en",
       textEncrypted: Buffer.from("ciphertext"),
       dateKey: new Date().toISOString().slice(0, 10),
-      generatedAt: new Date(Date.now() - hoursAgo * 60 * 60 * 1000),
+      generatedAt: written,
+      // The gap counts from the last writing or confirming of the row.
+      updatedAt: written,
     },
   });
 }

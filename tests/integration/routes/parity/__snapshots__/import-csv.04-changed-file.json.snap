@@ -6,6 +6,11 @@
       "updated": 2,
       "skipped": 1,
       "total": 4,
+      "types": [
+        "WEIGHT",
+        "SLEEP_DURATION",
+        "PULSE"
+      ],
       "dryRun": false,
       "rows": [
         {
