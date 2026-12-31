@@ -28,6 +28,7 @@ import {
 import {
   listOpenscaleUsers,
   openscaleUserOfToken,
+  rememberOpenscaleUser,
 } from "@/lib/ingest/openscale/user";
 import { annotate } from "@/lib/logging/context";
 import { MEASUREMENTS_WRITE_SCOPE } from "@/lib/measurements/scopes";
@@ -93,6 +94,10 @@ async function postOpenscale(request: NextRequest): Promise<Response> {
     { tz: await resolveStoredTimezone(user.timezone) },
   );
 
+  if (!chosen.known && answer.weighIns > 0) {
+    await rememberOpenscaleUser(user.id, tokenId, chosen.user);
+  }
+
   // Counts only: never a value, a time or a name.
   const { skippedByReason, ...counts } = answer;
   if (message.event !== "test") {
@@ -133,7 +138,9 @@ async function chosenUser(
   message: OpenscaleMessage,
   userId: string,
   tokenId: string,
-): Promise<{ ok: true; user: number } | { ok: false; refusal: Response }> {
+): Promise<
+  { ok: true; user: number; known: boolean } | { ok: false; refusal: Response }
+> {
   const sent = message.users.size > 0 ? listOpenscaleUsers(message.users) : "";
   const query = openscaleWebhookQuerySchema.safeParse({
     user: request.nextUrl.searchParams.get("user") || undefined,
@@ -178,5 +185,5 @@ async function chosenUser(
       ),
     };
   }
-  return { ok: true, user };
+  return { ok: true, user, known: held !== null };
 }

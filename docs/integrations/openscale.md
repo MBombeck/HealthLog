@@ -18,10 +18,11 @@ has to reach your HealthLog address, at home or from outside.
    is shown once.
 2. In openScale-sync, open the **Webhook** service and switch it on.
 3. **Webhook URL:** `https://healthlog.example.com/api/ingest/openscale?user=1`
-   with your own server in front.
-4. **Authorization header:** the word `Bearer`, a space, then the token.
-5. Run the connection test. Then start a full sync once, which sends the
-   history openScale has.
+   with your own server in front. Enter the final `https` address: on a
+   redirect the phone can lose the token.
+4. **Authorization header (optional):** the word `Bearer`, a space, then the token.
+5. Tap **Test connection**. Then tap **Sync with Webhook** once, which sends
+   the history openScale has.
 
 `user` is the number of your openScale user. If you do not know it, leave `1`
 in: until the first weigh-in is stored, a number that fits nobody is answered
@@ -59,18 +60,28 @@ weigh-in is stored.
 
 ## Corrections and deletions
 
-| What happens                                   | In HealthLog                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| You change a weigh-in in openScale             | The reading follows, unless you corrected it in HealthLog         |
-| You delete a weigh-in in openScale             | The readings this webhook wrote go too, unless you corrected them |
-| You correct or delete a reading in HealthLog   | It stays that way, whatever openScale sends later                 |
-| openScale-sync sends everything again          | Nothing changes, nothing is stored twice                          |
-| openScale-sync reports that a user was cleared | Nothing is removed                                                |
-| The weigh-in is here from the CSV import       | It stays as imported; later changes in openScale do not reach it  |
+| What happens                                 | In HealthLog                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| You change a weigh-in in openScale           | The reading follows, unless you corrected it in HealthLog         |
+| You delete a weigh-in in openScale           | The readings this webhook wrote go too, unless you corrected them |
+| You correct or delete a reading in HealthLog | It stays that way at that time, whatever openScale sends later    |
+| openScale-sync sends everything again        | Nothing changes, nothing is stored twice                          |
+| You clear a user in openScale                | Your readings stay                                                |
+| The weigh-in is here from the CSV import     | It stays as imported; later changes in openScale do not reach it  |
 
-Deleting many weigh-ins in openScale, or a whole user, can reach HealthLog as
-one deletion per weigh-in on the next sync. Those are followed. To keep the
-history here, remove the address in openScale-sync first.
+When the phone cannot report a cleared user, it sends one deletion per weigh-in
+instead, and HealthLog cannot tell those from single ones. So it follows three
+deleted weigh-ins a day. At the fourth, or when the last of several would go,
+it keeps the rest and brings back what openScale deleted in the week before.
+To remove more, delete the readings in HealthLog.
+
+A changed time arrives as a deletion and a new weigh-in, with nothing that links
+the two. Where HealthLog keeps the old one, because it came from the CSV import,
+you corrected or deleted it here, or it was the fourth that day, the new time
+appears as a second weigh-in. Delete the one you do not want in HealthLog.
+
+After reinstalling openScale and importing its history again, weigh-ins can go
+missing here. **Sync with Webhook** brings them back.
 
 ## Webhook or Health Connect
 
@@ -82,17 +93,19 @@ reading, and Health Connect does not carry every metric.
 
 ## When something is refused
 
-openScale-sync shows the answer, keeps the weigh-in and sends it again later.
-After three refusals in a row it pauses until the next sync, so nothing is lost
-while you put it right.
+openScale-sync shows the answer, keeps the weigh-in and sends it again with the
+next weigh-in or when you open the app. **Periodic background sync**, about
+every six hours, is off until you switch it on. After three refusals in a row
+the app stops until the next of these, and nothing is lost while you put it
+right.
 
-| Answer     | What to do                                                                          |
-| ---------- | ----------------------------------------------------------------------------------- |
-| `HTTP 401` | The token is wrong, revoked or expired (a year at most). Create a new one.          |
-| `HTTP 403` | The token is of another kind. Create one with the access **Readings**.              |
-| `HTTP 409` | The token already belongs to another openScale user. Create a new one.              |
-| `HTTP 422` | The number after `user=` is missing or fits nobody. The answer names the ones sent. |
-| `HTTP 503` | HealthLog could not store everything right now. The app sends it again.             |
+| Answer     | What to do                                                                                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `HTTP 401` | The token is wrong, revoked or expired (a year at most), or the address redirects. Enter the final address or create a new token. |
+| `HTTP 403` | The token is of another kind. Create one with the access **Readings**.                                                            |
+| `HTTP 409` | The token already belongs to another openScale user. Create a new one.                                                            |
+| `HTTP 422` | The number after `user=` is missing or fits nobody. The answer names the ones sent.                                               |
+| `HTTP 503` | HealthLog could not store everything right now. The app sends it again.                                                           |
 
 For the request itself see `POST /api/ingest/openscale` in the
 [API contract](../api/openapi.yaml).

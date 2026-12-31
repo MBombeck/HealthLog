@@ -15,6 +15,7 @@ import {
   type OpenscaleWeighIn,
 } from "@/lib/validations/openscale-webhook";
 
+import { deleteWeighIn } from "./delete";
 import { readWeighIn } from "./weigh-in";
 import { removeWeighIns, writeWeighIns, type OpenscaleBridge } from "./write";
 
@@ -74,20 +75,27 @@ export async function receiveMessage(
   const read = mine.map((weighIn) => readWeighIn(weighIn, { tz, now }));
   const written = await writeWeighIns(bridge, read);
 
-  // A deletion names its weigh-in. An update lists every value the weigh-in
-  // has, so one that is missing was removed there. `clear` empties a user in
-  // openScale; HealthLog keeps what it has.
-  const removals =
+  // `clear` empties a user in openScale; HealthLog keeps what it has, also
+  // when the phone sends it as single deletions (`delete.ts`).
+  const deletion =
     message.event === "delete" && message.deletion && forMe
-      ? [{ measuredAt: message.deletion }]
-      : message.event === "update"
-        ? read.flatMap((r, i) =>
-            mine[i]!.values?.length && r.named.size > 0
-              ? [{ measuredAt: r.measuredAt, except: r.named }]
-              : [],
-          )
-        : [];
-  const removed = await removeWeighIns(bridge, removals);
+      ? await deleteWeighIn(bridge, message.deletion, now)
+      : null;
+  // An update lists every value the weigh-in has, so one that is missing was
+  // removed in openScale.
+  const removals =
+    message.event === "update"
+      ? read.flatMap((r, i) =>
+          mine[i]!.values?.length && r.named.size > 0
+            ? [{ measuredAt: r.measuredAt, except: r.named }]
+            : [],
+        )
+      : [];
+  const removed = [
+    ...(deletion?.removed ?? []),
+    ...(await removeWeighIns(bridge, removals)),
+  ];
+  const restored = deletion?.restored ?? [];
 
   await enqueueRecordJobs({
     userId,
@@ -108,11 +116,15 @@ export async function receiveMessage(
       { action: "arrival.emit" },
     );
   }
-  await afterMeasurementMutation(userId, [...written.touched, ...removed], {
-    source: "sync",
-    label: "ingest.openscale",
-    refold: mine.length > INLINE_REFOLD_WEIGH_INS ? "queued" : "inline",
-  });
+  await afterMeasurementMutation(
+    userId,
+    [...written.touched, ...removed, ...restored],
+    {
+      source: "sync",
+      label: "ingest.openscale",
+      refold: mine.length > INLINE_REFOLD_WEIGH_INS ? "queued" : "inline",
+    },
+  );
 
   const skippedByReason = ownRecord<number>();
   const skip = (reason: string, count: number) => {
@@ -124,18 +136,18 @@ export async function receiveMessage(
   }
   const single = message.event === "delete" || message.event === "clear";
   return {
-    failed: written.failed,
+    failed: written.failed + (deletion?.failed ?? 0),
     answer: {
       event: message.event,
       weighIns: mine.length,
       otherUsers: single
         ? Number(!forMe)
         : message.weighIns.length - mine.length,
-      inserted: written.inserted,
+      inserted: written.inserted + restored.length,
       updated: written.updated,
       unchanged: written.unchanged,
       duplicates: written.duplicates,
-      kept: written.kept,
+      kept: written.kept + (deletion?.kept ?? 0),
       deleted: removed.length,
       skipped: Object.values(skippedByReason).reduce((a, b) => a + b, 0),
       skippedByReason,
