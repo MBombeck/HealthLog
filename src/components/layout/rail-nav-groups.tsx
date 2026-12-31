@@ -127,7 +127,13 @@ function RailNavLink({
         )}
       >
         <Icon aria-hidden="true" className="size-4 shrink-0" />
-        <RailLabel collapsed={collapsed}>{label}</RailLabel>
+        {/* Nothing stands after it: a long name may use the row's padding. */}
+        <RailLabel
+          collapsed={collapsed}
+          className={count > 0 ? undefined : "-mr-2"}
+        >
+          {label}
+        </RailLabel>
         {count > 0 ? (
           <span
             // It changes its place, not its position: it appears at the icon
