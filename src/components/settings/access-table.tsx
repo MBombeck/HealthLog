@@ -7,11 +7,15 @@
  * The anatomy is the Settings > API & tokens table: name, what it grants as a
  * chip, a date, when it was last used (or why it no longer works), and a
  * "..." menu (`RowMenu`) whose revoke asks through `ConfirmDialog`. Closed
- * entries sit behind one muted toggle. On a phone both date columns are hidden
- * and the lines under the name carry the row's `phoneMeta`, or its `meta` when
- * it names none (a token shows both dates, a share link when it ends). There
- * the name wraps instead of being cut: a phone has no hover title to read the
- * rest from.
+ * entries sit behind one muted toggle.
+ *
+ * The columns follow the card's own width, not the window's: a sidebar takes
+ * room no breakpoint knows about. Below 42rem both date columns are hidden and
+ * the lines under the name carry the row's `phoneMeta`, or its `meta` when it
+ * names none (a token shows both dates, a share link when it ends). There the
+ * name wraps instead of being cut: a phone has no hover title to read the rest
+ * from. The owner stands under the name until 50rem; as a column it would
+ * leave the name 40 px.
  *
  * Where a token stands comes from the server (`state`, `src/lib/auth/
  * token-state.ts`); no list compares `expiresAt` with the device clock.
@@ -171,22 +175,22 @@ export function AccessTable({
 
   return (
     <div
-      className="border-t"
+      className="@container/access border-t"
       role="region"
       aria-labelledby={captionId}
       data-testid={testId}
     >
       {visible.length > 0 ? (
-        <table className="w-full text-sm md:table-fixed">
+        <table className="w-full text-sm @min-[42rem]/access:table-fixed">
           <caption id={captionId} className="sr-only">
             {caption}
           </caption>
-          <thead className="max-md:sr-only">
+          <thead className="@max-[42rem]/access:sr-only">
             <tr className="text-muted-foreground border-b text-xs">
               {columns.owner ? (
                 <th
                   scope="col"
-                  className="hidden w-32 py-2 pl-6 text-left font-medium md:table-cell"
+                  className="hidden w-32 py-2 pl-6 text-left font-medium @min-[50rem]/access:table-cell"
                 >
                   {columns.owner}
                 </th>
@@ -195,26 +199,27 @@ export function AccessTable({
                 scope="col"
                 className={cn(
                   "px-4 py-2 text-left font-medium",
-                  columns.owner ? "md:pl-2" : "md:pl-6",
+                  "md:pl-6",
+                  columns.owner && "@min-[50rem]/access:pl-2",
                 )}
               >
                 {columns.name}
               </th>
               <th
                 scope="col"
-                className="w-28 px-2 py-2 text-left font-medium md:w-36"
+                className="w-28 px-2 py-2 text-left font-medium @min-[42rem]/access:w-36"
               >
                 {columns.access}
               </th>
               <th
                 scope="col"
-                className="hidden w-36 px-2 py-2 text-left font-medium md:table-cell"
+                className="hidden w-36 px-2 py-2 text-left font-medium @min-[42rem]/access:table-cell"
               >
                 {columns.date}
               </th>
               <th
                 scope="col"
-                className="hidden w-44 px-2 py-2 text-left font-medium md:table-cell"
+                className="hidden w-44 px-2 py-2 text-left font-medium @min-[42rem]/access:table-cell"
               >
                 {columns.meta}
               </th>
@@ -238,29 +243,31 @@ export function AccessTable({
                 data-testid={rowTestId}
               >
                 {columns.owner ? (
-                  <td className="hidden truncate py-3 pl-6 md:table-cell">
+                  <td className="hidden truncate py-3 pl-6 @min-[50rem]/access:table-cell">
                     {row.owner}
                   </td>
                 ) : null}
                 <th
                   scope="row"
                   className={cn(
-                    "w-full max-w-0 px-4 py-3 text-left font-medium md:w-auto md:max-w-none",
-                    columns.owner ? "md:pl-2" : "md:pl-6",
+                    "w-full max-w-0 px-4 py-3 text-left font-medium @min-[42rem]/access:w-auto @min-[42rem]/access:max-w-none",
+                    "md:pl-6",
+                    columns.owner && "@min-[50rem]/access:pl-2",
                   )}
                 >
                   <span
-                    className="block break-words md:truncate"
+                    className="block break-words @min-[42rem]/access:truncate"
                     title={row.name}
                   >
                     {row.name}
                   </span>
-                  <span className="text-muted-foreground block font-normal break-words md:hidden">
-                    {[
-                      row.owner,
-                      ...(row.phoneMeta ?? [row.meta]),
-                      row.metaDetail,
-                    ]
+                  {row.owner ? (
+                    <span className="text-muted-foreground block font-normal break-words @min-[42rem]/access:truncate @min-[50rem]/access:hidden">
+                      {row.owner}
+                    </span>
+                  ) : null}
+                  <span className="text-muted-foreground block font-normal break-words @min-[42rem]/access:hidden">
+                    {[...(row.phoneMeta ?? [row.meta]), row.metaDetail]
                       .filter(Boolean)
                       .map((line) => (
                         <span key={line} className="block">
@@ -270,10 +277,10 @@ export function AccessTable({
                   </span>
                 </th>
                 <td className="px-2 py-3 whitespace-nowrap">{row.access}</td>
-                <td className="text-muted-foreground hidden px-2 py-3 md:table-cell">
+                <td className="text-muted-foreground hidden px-2 py-3 @min-[42rem]/access:table-cell">
                   {row.date}
                 </td>
-                <td className="text-muted-foreground hidden px-2 py-3 md:table-cell">
+                <td className="text-muted-foreground hidden px-2 py-3 @min-[42rem]/access:table-cell">
                   <span className="block truncate">{row.meta}</span>
                   {row.metaDetail ? (
                     <span className="block truncate">{row.metaDetail}</span>

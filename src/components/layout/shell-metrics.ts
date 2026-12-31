@@ -132,6 +132,13 @@ export const RAIL_WIDTH_COLLAPSED = "w-[calc(4rem+var(--safe-area-left))]";
 export const RAIL_WIDTH_EXPANDED = "w-[calc(16rem+var(--safe-area-left))]";
 
 /**
+ * A strip across the whole window (the banners) runs back out over the side
+ * insets the shell pads by, and keeps its text clear of the notch.
+ */
+export const SHELL_STRIP_BLEED =
+  "-mr-(--safe-area-right) -ml-(--safe-area-left) pr-[calc(1rem+var(--safe-area-right))] pl-[calc(1rem+var(--safe-area-left))]";
+
+/**
  * A rail band that draws a border across the rail (the logo band, the footer
  * group's scroll edge, the account band) reaches back over the left inset, so
  * its line runs to the window's edge like the top bar's does, and adds the

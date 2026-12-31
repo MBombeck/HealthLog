@@ -36,7 +36,7 @@ export function PullToRefreshIndicator({
       data-slot="pull-to-refresh-indicator"
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-2 z-50 flex justify-center"
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-area-top)+0.5rem)] z-50 flex justify-center"
       style={{
         transform: `translateY(${offset}px)`,
         opacity: 0.35 + progress * 0.65,

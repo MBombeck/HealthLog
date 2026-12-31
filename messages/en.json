@@ -8321,7 +8321,7 @@
     "deleteAllData": "Delete all data globally",
     "deleteAllDescription": "Deletes every record every account holds; the accounts and their sign-in credentials are kept.",
     "deleteAllConfirm": "Really delete all data?",
-    "deleteAllConfirmDescription": "This permanently deletes every account's records across the whole database, not a selection of tables. Kept: the user accounts and the credentials that sign into them, the instance configuration, and the delegation grants that keep managed profiles reachable. A receipt for this wipe is written to the audit log afterwards; the audit history before it goes with everything else.",
+    "deleteAllConfirmDescription": "Permanently deletes every record of every account. The accounts and their sign-in credentials, the instance settings and access to managed profiles are kept.",
     "deleteButton": "Delete all data",
     "deleteAllPromptLabel": "Type {token} to continue",
     "finalDelete": "Delete permanently",

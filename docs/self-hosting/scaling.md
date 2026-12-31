@@ -245,6 +245,21 @@ database directly to keep the instant wake-up. A budget too small to spare
 the connection (a worker with `DB_CONNECTION_LIMIT` below 7) skips LISTEN
 and polls the same way.
 
+Migrations take a lock that belongs to a database session. In transaction
+mode PgBouncer keeps that session open after the container has stopped, and
+the lock with it. A start that has migrations to apply, soon after another
+start that migrated, can then wait for a container that is already gone. The
+log says
+
+```
+HealthLog: another start is migrating this database; waiting up to 10 minutes for it to finish, then migrating without touching its rows.
+```
+
+When no other container is migrating, restart PgBouncer and then the app. To
+rule it out, update with `DATABASE_URL` pointing at Postgres itself or at a
+session-mode pool. A start with nothing to migrate does not wait for the lock;
+in 1.50.1 to 1.50.3 a plain restart could wait here too.
+
 ### Overriding the per-container pool ceiling
 
 With the bundled compose, set `DB_CONNECTION_LIMIT` in `.env`; it

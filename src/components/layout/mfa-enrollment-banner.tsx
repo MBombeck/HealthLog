@@ -7,6 +7,8 @@ import { ShieldAlert, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useServerSetup } from "@/lib/queries/use-server-setup";
+import { cn } from "@/lib/utils";
+import { SHELL_STRIP_BLEED } from "@/components/layout/shell-metrics";
 
 /**
  * How long before the date the strip shows for an owner who answered the
@@ -63,7 +65,10 @@ export function MfaEnrollmentBanner() {
     <div
       role="status"
       data-slot="mfa-enrollment-banner"
-      className="bg-warning/15 border-warning/40 flex items-start gap-3 border-b px-3 py-2 text-xs sm:items-center"
+      className={cn(
+        "bg-warning/15 border-warning/40 flex items-start gap-3 border-b px-3 py-2 text-xs sm:items-center",
+        SHELL_STRIP_BLEED,
+      )}
     >
       <ShieldAlert
         className="text-foreground mt-0.5 size-3.5 shrink-0 sm:mt-0"

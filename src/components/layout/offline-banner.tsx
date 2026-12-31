@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { useTranslations } from "@/lib/i18n/context";
 import { isOfflineNavigationClick } from "@/lib/pwa/offline-navigation";
+import { cn } from "@/lib/utils";
+import { SHELL_STRIP_BLEED } from "@/components/layout/shell-metrics";
 
 /**
  * The strip that says the connection is down, and the guard that keeps the
@@ -76,7 +78,10 @@ export function OfflineBanner() {
       ) : (
         <div
           data-slot="offline-banner"
-          className="bg-warning/15 border-warning/40 text-foreground flex items-center justify-center gap-2 border-b px-3 py-2 text-xs"
+          className={cn(
+            "bg-warning/15 border-warning/40 text-foreground flex items-center justify-center gap-2 border-b px-3 py-2 text-xs",
+            SHELL_STRIP_BLEED,
+          )}
         >
           <WifiOff className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="text-center">

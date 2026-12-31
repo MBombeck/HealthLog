@@ -44,7 +44,7 @@ export function CoachHero({ composer }: CoachHeroProps) {
   return (
     <div
       data-slot="coach-hero"
-      className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6"
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       {/* Atmospheric backdrop — a faint purple radial glow behind the
           hero, never busy. Pointer-events-none + aria-hidden so it is
@@ -57,44 +57,53 @@ export function CoachHero({ composer }: CoachHeroProps) {
         )}
       />
 
-      <div className="flex w-full max-w-2xl flex-col items-center gap-6 text-center">
-        {/* Sparkle mark */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "bg-primary flex size-12 items-center justify-center rounded-2xl shadow-sm",
-            "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-500",
-          )}
-        >
-          <CoachIcon className="text-background size-6" />
-        </div>
+      {/* The greeting and the field scroll when a long question makes them
+          taller than the page (a phone held sideways). Centred with auto
+          margins: `justify-center` puts the start of tall content out of
+          reach of the scroller. */}
+      <div
+        data-slot="coach-hero-scroller"
+        className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain px-4 py-8 sm:px-6"
+      >
+        <div className="my-auto flex w-full max-w-2xl shrink-0 flex-col items-center gap-6 text-center">
+          {/* Sparkle mark */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "bg-primary flex size-12 items-center justify-center rounded-2xl shadow-sm",
+              "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-500",
+            )}
+          >
+            <CoachIcon className="text-background size-6" />
+          </div>
 
-        {/* Greeting — one line. A slightly larger, tighter display
+          {/* Greeting — one line. A slightly larger, tighter display
             treatment of the existing font (weight/tracking/size only, no
             new font). The earlier two-line subline was dropped: the
             new-chat surface reads as a single calm invitation. */}
-        <div
-          className={cn(
-            "flex flex-col",
-            "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500",
-          )}
-          style={{ animationDelay: "80ms", animationFillMode: "both" }}
-        >
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight sm:text-3xl">
-            {t("insights.coach.heroGreeting")}
-          </h1>
-        </div>
+          <div
+            className={cn(
+              "flex flex-col",
+              "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500",
+            )}
+            style={{ animationDelay: "80ms", animationFillMode: "both" }}
+          >
+            <h1 className="text-foreground text-2xl font-semibold tracking-tight sm:text-3xl">
+              {t("insights.coach.heroGreeting")}
+            </h1>
+          </div>
 
-        {/* Composer — the live <CoachInput>, centred. */}
-        <div
-          data-slot="coach-hero-composer"
-          className={cn(
-            "w-full",
-            "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500",
-          )}
-          style={{ animationDelay: "160ms", animationFillMode: "both" }}
-        >
-          {composer}
+          {/* Composer — the live <CoachInput>, centred. */}
+          <div
+            data-slot="coach-hero-composer"
+            className={cn(
+              "w-full",
+              "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500",
+            )}
+            style={{ animationDelay: "160ms", animationFillMode: "both" }}
+          >
+            {composer}
+          </div>
         </div>
       </div>
     </div>

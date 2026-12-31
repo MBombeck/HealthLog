@@ -8321,7 +8321,7 @@
     "deleteAllData": "Alle gegevens wereldwijd verwijderen",
     "deleteAllDescription": "Verwijdert alle gegevens van elk account; de accounts en hun inloggegevens blijven behouden.",
     "deleteAllConfirm": "Echt alle gegevens verwijderen?",
-    "deleteAllConfirmDescription": "Hiermee worden de gegevens van elk account in de hele database permanent verwijderd, niet een selectie van tabellen. Behouden blijven: de gebruikersaccounts en de inloggegevens waarmee daarop wordt ingelogd, de configuratie van de instantie en de delegatierechten die beheerde profielen bereikbaar houden. Na afloop wordt een bewijs van deze wisactie in het auditlog geschreven; de audithistorie van daarvoor verdwijnt samen met al het andere.",
+    "deleteAllConfirmDescription": "Verwijdert alle gegevens van elk account definitief. De accounts met hun inloggegevens, de instellingen van de instantie en de toegang tot beheerde profielen blijven behouden.",
     "deleteButton": "Alle gegevens verwijderen",
     "deleteAllPromptLabel": "Typ {token} om door te gaan",
     "finalDelete": "Definitief verwijderen",

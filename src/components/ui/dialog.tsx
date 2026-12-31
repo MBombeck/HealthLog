@@ -63,6 +63,8 @@ function DialogContent({
       <DialogOverlay />
       <ModalContent
         data-slot="dialog-content"
+        // The keyboard rules in `globals.css` hold for every centred dialog.
+        data-dialog-panel=""
         className={cn(
           // v1.4.27 — cap `<DialogContent>` at the viewport's
           // dynamic height with internal scroll so long forms (medication
@@ -87,7 +89,7 @@ function DialogContent({
           // its own `overflow-x-auto` wrapper. Consumers that set `overflow-*`
           // themselves still win — `<ResponsiveSheet>` passes
           // `overflow-hidden` and scrolls its body instead.
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-clip overflow-y-auto rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] scroll-pb-20 grid-cols-[minmax(0,1fr)] gap-(--dialog-gap) overflow-x-clip overflow-y-auto rounded-lg border p-(--dialog-pad) shadow-lg duration-200 outline-none [--dialog-gap:--spacing(4)] [--dialog-pad:--spacing(6)] sm:max-w-lg",
           className,
         )}
         {...props}
@@ -114,6 +116,14 @@ function DialogContent({
   );
 }
 
+/**
+ * Shared with `AlertDialogFooter`; the padding is the panel's own. Browsers
+ * measure `bottom` from inside the scroller's padding, so the offset takes
+ * that padding back; `bottom-0` lifted the row over the field above it.
+ */
+export const DIALOG_FOOTER_CLASS =
+  "bg-background sticky -bottom-(--dialog-pad) z-10 -mx-(--dialog-pad) -mt-(--dialog-gap) -mb-(--dialog-pad) flex px-(--dialog-pad) pt-(--dialog-gap) pb-(--dialog-pad)";
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -127,6 +137,10 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 /**
  * The dialog's actions, laid out by `ActionPair`: at most two buttons, equal
  * width, at the right edge, a "⋯" `ActionMenu` at the left for the rest.
+ *
+ * It stays at the dialog's bottom edge while a dialog taller than the screen
+ * scrolls under it. The negative margins and the padding cancel out, so in a
+ * dialog that fits it stands where a plain row would.
  */
 function DialogFooter({
   className,
@@ -134,7 +148,11 @@ function DialogFooter({
   ...props
 }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="dialog-footer" className={cn("flex", className)} {...props}>
+    <div
+      data-slot="dialog-footer"
+      className={cn(DIALOG_FOOTER_CLASS, className)}
+      {...props}
+    >
       <ActionPair>{children}</ActionPair>
     </div>
   );

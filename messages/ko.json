@@ -8298,7 +8298,7 @@
     "deleteAllData": "전체 데이터 삭제",
     "deleteAllDescription": "모든 계정이 가진 기록을 전부 삭제해요. 계정과 로그인 자격 증명은 남아요.",
     "deleteAllConfirm": "정말 전체 데이터를 삭제할까요?",
-    "deleteAllConfirmDescription": "일부 테이블이 아니라 데이터베이스 전체에서 모든 계정의 기록을 영구히 삭제해요. 남는 것: 사용자 계정과 로그인에 쓰이는 자격 증명, 인스턴스 설정, 관리 프로필 접근을 유지하는 위임 권한. 삭제 후 감사 로그에 이번 삭제 기록이 남고, 그 이전의 감사 기록은 나머지와 함께 사라져요.",
+    "deleteAllConfirmDescription": "모든 계정의 기록을 영구히 삭제해요. 계정과 로그인 자격 증명, 인스턴스 설정, 관리 프로필 접근 권한은 남아요.",
     "deleteButton": "전체 데이터 삭제",
     "deleteAllPromptLabel": "계속하려면 {token} 입력",
     "finalDelete": "영구 삭제",

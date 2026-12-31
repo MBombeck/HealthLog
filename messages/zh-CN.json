@@ -8321,7 +8321,7 @@
     "deleteAllData": "全局删除所有数据",
     "deleteAllDescription": "删除每个账户的全部记录；账户与登录凭据保留。",
     "deleteAllConfirm": "确实要删除所有数据？",
-    "deleteAllConfirmDescription": "这会永久删除整个数据库中每个账户的记录，而不是某几张表。保留：用户账户及其登录凭据、实例配置，以及使受管档案仍可访问的委托授权。此次清空之后会向审计日志写入一条回执；此前的审计历史会与其他内容一同删除。",
+    "deleteAllConfirmDescription": "永久删除每个账户的全部记录。账户与登录凭据、实例配置以及对受管档案的访问权限会保留。",
     "deleteButton": "删除所有数据",
     "deleteAllPromptLabel": "输入 {token} 以继续",
     "finalDelete": "永久删除",

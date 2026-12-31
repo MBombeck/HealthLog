@@ -19,6 +19,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createServer, connect as dial, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "pg";
@@ -29,6 +30,7 @@ import {
   PRISMA_MIGRATE_LOCK,
   precheckFailedMigration,
 } from "../../scripts/migrate-deploy.mjs";
+import { migrationState } from "../../scripts/pending-migrations.mjs";
 
 const SCHEMA = "lock_retry_probe";
 const NAME = "0412_measurement_hot_updates";
@@ -107,6 +109,7 @@ function add0412(dir: string, { marked }: { marked: boolean }): void {
 
 function migrateDeploy(
   dir: string,
+  url = probeUrl(),
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const child = spawn(
@@ -120,7 +123,7 @@ function migrateDeploy(
         cwd: ROOT,
         env: {
           ...process.env,
-          DATABASE_URL: probeUrl(),
+          DATABASE_URL: url,
           HEALTHLOG_PRISMA_CLI: join(
             ROOT,
             "node_modules",
@@ -316,6 +319,7 @@ describe("migration 0412 under a held lock", () => {
 /** `migrate-deploy.mjs --precheck`, the step the entrypoint runs before the dump. */
 function precheck(
   dir: string,
+  url = probeUrl(),
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const child = spawn(
@@ -330,7 +334,7 @@ function precheck(
         cwd: ROOT,
         env: {
           ...process.env,
-          DATABASE_URL: probeUrl(),
+          DATABASE_URL: url,
           HEALTHLOG_PRISMA_CLI: join(
             ROOT,
             "node_modules",
@@ -534,5 +538,432 @@ describe("a failed migration found at boot (P3009)", () => {
     const result = await precheck(dir);
     expect(result.code, result.stderr).toBe(0);
     expect(result.stdout).toBe("");
+  }, 90_000);
+
+  it("does not wait for a lock left behind when every migration is applied", async () => {
+    // Behind a transaction pooler the session of a stopped container stays
+    // open and keeps Prisma's lock.
+    const dir = await migrationsDir();
+    const holder = await connect();
+    try {
+      await holder.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
+      const checked = await precheck(dir);
+      expect(checked.code, checked.stderr).toBe(0);
+      expect(checked.stdout).toBe("");
+      const deployed = await migrateDeploy(dir);
+      expect(deployed.code, deployed.stderr).toBe(0);
+      expect(deployed.stdout).toContain("skipped prisma migrate deploy");
+      expect(deployed.stdout).not.toContain("migrations found");
+    } finally {
+      await holder.end();
+    }
+  }, 90_000);
+
+  it("still deploys when a migration is pending beside applied ones", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    const deployed = await migrateDeploy(dir);
+    expect(deployed.code, deployed.stderr).toBe(0);
+    const db = await connect();
+    try {
+      expect((await state(db)).migrations).toContainEqual(
+        expect.objectContaining({ migration_name: NAME, finished: true }),
+      );
+    } finally {
+      await db.end();
+    }
+  }, 90_000);
+});
+
+describe("skipping the deploy", () => {
+  const SKIPPED = "skipped prisma migrate deploy";
+  const PROBE = "0001_probe_table";
+  const TABLE = `${SCHEMA}._prisma_migrations`;
+
+  /** Prisma's own answer, without the wrapper. */
+  function bareDeploy(dir: string): Promise<{ code: number; output: string }> {
+    return new Promise((resolve) => {
+      const child = spawn(
+        process.execPath,
+        [
+          join(ROOT, "node_modules", "prisma", "build", "index.js"),
+          "migrate",
+          "deploy",
+          "--schema",
+          join(dir, "schema.prisma"),
+        ],
+        { cwd: ROOT, env: { ...process.env, DATABASE_URL: probeUrl() } },
+      );
+      let output = "";
+      child.stdout.on("data", (chunk) => (output += chunk));
+      child.stderr.on("data", (chunk) => (output += chunk));
+      child.on("close", (code) => resolve({ code: code ?? 1, output }));
+    });
+  }
+
+  /** Runs the statements on the probe database. */
+  async function sql(...statements: string[]): Promise<void> {
+    const db = await connect();
+    try {
+      for (const statement of statements) await db.query(statement);
+    } finally {
+      await db.end();
+    }
+  }
+
+  /** A second row for the probe migration, finished or not, rolled back or not. */
+  const secondRow = (finished: string, rolledBack: string) =>
+    `INSERT INTO ${TABLE} (id, checksum, migration_name, started_at, finished_at, rolled_back_at, applied_steps_count)
+     SELECT 'second', checksum, migration_name, now(), ${finished}, ${rolledBack}, 0 FROM ${TABLE} WHERE migration_name = '${PROBE}'`;
+
+  it("does not skip a failed row beside a finished one, which Prisma refuses", async () => {
+    const dir = await migrationsDir();
+    await sql(secondRow("NULL", "NULL"));
+    const bare = await bareDeploy(dir);
+    expect(bare.code).not.toBe(0);
+    expect(bare.output).toContain("P3009");
+    const run = await migrateDeploy(dir);
+    expect(run.stdout).not.toContain(SKIPPED);
+    expect(run.code).not.toBe(0);
+  }, 90_000);
+
+  it("skips a finished row beside a rolled-back one, as Prisma has nothing to do", async () => {
+    const dir = await migrationsDir();
+    await sql(secondRow("NULL", "now()"));
+    const bare = await bareDeploy(dir);
+    expect(bare.code, bare.output).toBe(0);
+    expect(bare.output).toContain("No pending migrations");
+    expect((await migrateDeploy(dir)).stdout).toContain(SKIPPED);
+  }, 90_000);
+
+  it("deploys a migration whose only row is rolled back", async () => {
+    const dir = await migrationsDir();
+    await sql(
+      `UPDATE ${TABLE} SET rolled_back_at = now(), finished_at = NULL`,
+      `DROP TABLE ${SCHEMA}.measurements`,
+    );
+    const run = await migrateDeploy(dir);
+    expect(run.code, run.stderr).toBe(0);
+    expect(run.stdout).not.toContain(SKIPPED);
+    await sql(`SELECT 1 FROM ${SCHEMA}.measurements`);
+  }, 90_000);
+
+  it("skips on a database a newer image migrated, as Prisma has nothing to do", async () => {
+    const dir = await migrationsDir();
+    await sql(
+      `INSERT INTO ${TABLE} (id, checksum, migration_name, started_at, finished_at, applied_steps_count)
+       VALUES ('newer', 'x', '9999_from_a_newer_image', now(), now(), 1)`,
+    );
+    const bare = await bareDeploy(dir);
+    expect(bare.code, bare.output).toBe(0);
+    expect((await migrateDeploy(dir)).stdout).toContain(SKIPPED);
+  }, 90_000);
+
+  it("leaves a database without a migrations table to Prisma, empty or not", async () => {
+    const dir = await migrationsDir();
+    await sql(`DROP TABLE ${TABLE}`);
+    const bare = await bareDeploy(dir);
+    const withTables = await migrateDeploy(dir);
+    expect(withTables.stdout).not.toContain(SKIPPED);
+    expect(withTables.code).toBe(bare.code);
+    expect(withTables.code).not.toBe(0);
+
+    await sql(`DROP SCHEMA ${SCHEMA} CASCADE`);
+    const empty = await migrateDeploy(dir);
+    expect(empty.code, empty.stderr).toBe(0);
+    expect(empty.stdout).not.toContain(SKIPPED);
+    await sql(`SELECT 1 FROM ${SCHEMA}.measurements`);
+  }, 90_000);
+
+  it("still names an invalid index", async () => {
+    const dir = await migrationsDir();
+    await sql(
+      `INSERT INTO ${SCHEMA}.measurements (id, value) VALUES (1, 7), (2, 7)`,
+    );
+    await expect(
+      sql(
+        `CREATE UNIQUE INDEX CONCURRENTLY probe_invalid ON ${SCHEMA}.measurements (value)`,
+      ),
+    ).rejects.toThrow();
+    const run = await migrateDeploy(dir);
+    expect(run.stdout).toContain(SKIPPED);
+    expect(run.stderr).toContain("index probe_invalid is INVALID");
+  }, 90_000);
+
+  it("skips when an applied file was edited later, as Prisma goes on too", async () => {
+    const dir = await migrationsDir();
+    await sql(`UPDATE ${TABLE} SET checksum = 'other'`);
+    const bare = await bareDeploy(dir);
+    expect(bare.code, bare.output).toBe(0);
+    expect((await migrateDeploy(dir)).stdout).toContain(SKIPPED);
+  }, 90_000);
+
+  it("leaves a folder without its file, and an image without migrations, to Prisma", async () => {
+    const dir = await migrationsDir();
+    mkdirSync(join(dir, "migrations", "0002_no_file"));
+    const bare = await bareDeploy(dir);
+    expect(bare.output).toContain("P3015");
+    const noFile = await migrateDeploy(dir);
+    expect(noFile.stdout).not.toContain(SKIPPED);
+    expect(noFile.code).toBe(bare.code);
+
+    rmSync(join(dir, "migrations"), { recursive: true });
+    mkdirSync(join(dir, "migrations"));
+    expect((await migrateDeploy(dir)).stdout).not.toContain(SKIPPED);
+  }, 90_000);
+
+  it("leaves a migrations table it cannot read to Prisma", async () => {
+    const dir = await migrationsDir();
+    await sql(`ALTER TABLE ${TABLE} RENAME COLUMN finished_at TO done_at`);
+    const bare = await bareDeploy(dir);
+    const run = await migrateDeploy(dir);
+    expect(run.stdout).not.toContain(SKIPPED);
+    expect(run.code).toBe(bare.code);
+    expect(run.code).not.toBe(0);
+  }, 90_000);
+
+  /**
+   * A proxy in front of the test database. `on` sees every chunk a client
+   * sends and says what becomes of its connection.
+   */
+  async function proxied(
+    on: (chunk: string) => "pass" | "cut" | "stall" | "refuse",
+    run: (url: string) => Promise<void>,
+  ): Promise<void> {
+    const database = new URL(probeUrl());
+    const sockets = new Set<Socket>();
+    const server = createServer((client) => {
+      const upstream = dial(
+        Number(database.port || 5432),
+        database.hostname.replace(/^\[|\]$/g, ""),
+      );
+      let stalled = false;
+      for (const socket of [client, upstream]) {
+        sockets.add(socket);
+        socket.on("error", () => {});
+      }
+      client.on("close", () => upstream.destroy());
+      upstream.on("close", () => client.destroy());
+      upstream.on("data", (chunk) => {
+        if (!stalled) client.write(chunk);
+      });
+      client.on("data", (chunk) => {
+        const verdict = stalled ? "stall" : on(chunk.toString("latin1"));
+        if (verdict === "pass") upstream.write(chunk);
+        else if (verdict === "stall") stalled = true;
+        else if (verdict === "cut") client.destroy();
+        else {
+          const fields =
+            "SFATAL\0C08P01\0Munsupported startup parameter: statement_timeout\0\0";
+          const head = Buffer.alloc(5);
+          head.write("E");
+          head.writeInt32BE(fields.length + 4, 1);
+          client.end(Buffer.concat([head, Buffer.from(fields)]));
+        }
+      });
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("no port");
+    const target = new URL(database);
+    target.hostname = "127.0.0.1";
+    target.port = String(address.port);
+    try {
+      await run(target.toString());
+    } finally {
+      for (const socket of sockets) socket.destroy();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }
+
+  const CHECK = "BEGIN READ ONLY";
+  const LOCK = "pg_try_advisory_xact_lock";
+
+  for (const [what, needle] of [
+    ["the check", CHECK],
+    ["the lock queries", LOCK],
+  ]) {
+    it(`starts and deploys when the connection is lost during ${what}`, async () => {
+      const dir = await migrationsDir();
+      add0412(dir, { marked: true });
+      let cuts = 0;
+      await proxied(
+        (chunk) => {
+          if (!chunk.includes(needle)) return "pass";
+          cuts++;
+          return "cut";
+        },
+        async (url) => {
+          const checked = await precheck(dir, url);
+          expect(checked.code, checked.stderr).toBe(0);
+          const run = await migrateDeploy(dir, url);
+          expect(run.code, run.stderr).toBe(0);
+          expect(run.stdout).not.toContain(SKIPPED);
+        },
+      );
+      expect(cuts).toBeGreaterThan(1);
+      await sql(`SELECT sync_version FROM ${SCHEMA}.measurements`);
+      const db = await connect();
+      try {
+        expect((await state(db)).migrations).toContainEqual(
+          expect.objectContaining({ migration_name: NAME, finished: true }),
+        );
+      } finally {
+        await db.end();
+      }
+    }, 90_000);
+  }
+
+  it("deploys when the check fails although nothing is pending", async () => {
+    const dir = await migrationsDir();
+    await proxied(
+      (chunk) => (chunk.includes(CHECK) ? "cut" : "pass"),
+      async (url) => {
+        const run = await migrateDeploy(dir, url);
+        expect(run.code, run.stderr).toBe(0);
+        expect(run.stdout).not.toContain(SKIPPED);
+        expect(run.stdout).toContain("No pending migrations");
+      },
+    );
+  }, 90_000);
+
+  it("gives a check that gets no answer ten seconds in total, then deploys", async () => {
+    const dir = await migrationsDir();
+    await proxied(
+      (chunk) => (chunk.includes(CHECK) ? "stall" : "pass"),
+      async (url) => {
+        const started = Date.now();
+        const run = await migrateDeploy(dir, url);
+        expect(run.code, run.stderr).toBe(0);
+        expect(run.stdout).toContain("No pending migrations");
+        expect(Date.now() - started).toBeGreaterThan(9_000);
+        expect(Date.now() - started).toBeLessThan(30_000);
+      },
+    );
+  }, 90_000);
+
+  it("ends its transaction before it disconnects, so a pooler keeps the connection", async () => {
+    const dir = await migrationsDir();
+    const sent: string[] = [];
+    await proxied(
+      (chunk) => {
+        sent.push(chunk);
+        return "pass";
+      },
+      async (url) => {
+        const seen = await migrationState({
+          migrationsDir: join(dir, "migrations"),
+          connectionString: url,
+        });
+        expect(seen.settled).toBe(true);
+      },
+    );
+    const wire = sent.join("");
+    const goodbye = wire.lastIndexOf("X\0\0\0\x04");
+    expect(wire.indexOf(CHECK)).toBeGreaterThan(-1);
+    expect(goodbye).toBeGreaterThan(-1);
+    expect(wire.indexOf("ROLLBACK")).toBeGreaterThan(wire.indexOf(CHECK));
+    expect(wire.indexOf("ROLLBACK")).toBeLessThan(goodbye);
+  }, 90_000);
+
+  it("goes on when the lock queries get no answer", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    // Without a limit on the query this never ends and runs into the timeout.
+    let stalls = 0;
+    await proxied(
+      (chunk) => {
+        if (!chunk.includes(LOCK)) return "pass";
+        stalls++;
+        return "stall";
+      },
+      async (url) => {
+        const checked = await precheck(dir, url);
+        expect(checked.code, checked.stderr).toBe(0);
+        const run = await migrateDeploy(dir, url);
+        expect(run.code, run.stderr).toBe(0);
+        expect(run.stdout).not.toContain(SKIPPED);
+      },
+    );
+    expect(stalls).toBe(2);
+  }, 180_000);
+
+  it("bounds a check whose later query or whose goodbye gets no answer", async () => {
+    const dir = await migrationsDir();
+    const input = {
+      migrationsDir: join(dir, "migrations"),
+      limitMs: 1_000,
+    };
+    // The first one stalls from the first byte on: no answer to the connect.
+    for (const needle of ["", "to_regclass", "rolled_back_at IS NULL"]) {
+      await proxied(
+        (chunk) => (chunk.includes(needle) ? "stall" : "pass"),
+        async (url) => {
+          const started = Date.now();
+          await expect(
+            migrationState({ ...input, connectionString: url }),
+          ).rejects.toThrow();
+          expect(Date.now() - started).toBeLessThan(4_000);
+        },
+      );
+    }
+    // The terminate message: the answer is known, only the close is not.
+    await proxied(
+      (chunk) => (chunk.startsWith("X\0\0\0\x04") ? "stall" : "pass"),
+      async (url) => {
+        const started = Date.now();
+        const seen = await migrationState({ ...input, connectionString: url });
+        expect(seen.settled).toBe(true);
+        expect(Date.now() - started).toBeLessThan(4_000);
+      },
+    );
+  }, 90_000);
+
+  it("reads through a pooler that refuses statement_timeout at the start", async () => {
+    const dir = await migrationsDir();
+    await proxied(
+      (chunk) => (chunk.includes("statement_timeout\0") ? "refuse" : "pass"),
+      async (url) => {
+        const refused = new URL(url);
+        refused.searchParams.delete("schema");
+        const client = new Client({
+          connectionString: refused.toString(),
+          statement_timeout: 5_000,
+        });
+        await expect(client.connect()).rejects.toThrow("unsupported startup");
+        expect((await migrateDeploy(dir, url)).stdout).toContain(SKIPPED);
+      },
+    );
+  }, 90_000);
+
+  it("stops waiting for the lock once every migration is applied", async () => {
+    const dir = await migrationsDir();
+    add0412(dir, { marked: true });
+    const holder = await connect();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await holder.query("SELECT pg_advisory_lock($1)", [PRISMA_MIGRATE_LOCK]);
+      const started = Date.now();
+      const waiting = precheckFailedMigration({
+        connectionString: probeUrl(),
+        migrationsDir: join(dir, "migrations"),
+        lockWaitMs: 20_000,
+        lockPollMs: 100,
+      });
+      await vi.waitFor(() =>
+        expect(log.mock.calls.flat().join("\n")).toContain("another start"),
+      );
+      await sql(
+        `INSERT INTO ${TABLE} (id, checksum, migration_name, started_at, finished_at, applied_steps_count)
+         VALUES ('other-start', 'x', '${NAME}', now(), now(), 1)`,
+      );
+      expect(await waiting).toBe(0);
+      expect(Date.now() - started).toBeLessThan(15_000);
+    } finally {
+      log.mockRestore();
+      await holder.end();
+    }
   }, 90_000);
 });

@@ -55,7 +55,7 @@ import { CoachSettingsOverlay } from "./coach-settings-overlay";
 import { CoachTopBarTrail } from "./coach-top-bar-trail";
 import { ConversationsPanel } from "./conversations-panel";
 import { MobileRailTray } from "./mobile-rail-tray";
-import { NewChatFab } from "./new-chat-fab";
+import { NewChatButton, PageNewChatButton } from "./new-chat-button";
 import { SelfContextAdoptOffer } from "./self-context-adopt-offer";
 import { SourcesRail } from "./sources-rail";
 import { AttachmentPills, type AttachmentPillItem } from "./attachment-pills";
@@ -1058,11 +1058,11 @@ function renderPageSurface({
             </div>
             <div
               data-slot="coach-page-composer"
-              className="@container/composer relative shrink-0 px-4 pt-2 pb-3 sm:px-6 sm:pb-4"
+              className="shrink-0 px-4 pt-2 pb-3 sm:px-6 sm:pb-4"
             >
               <div className="mx-auto w-full max-w-2xl">{composerStack}</div>
-              <NewChatFab onNewChat={handleNewChat} />
             </div>
+            <PageNewChatButton onNewChat={handleNewChat} />
           </>
         )}
       </div>
@@ -1195,10 +1195,9 @@ function renderDrawerSurface({
           />
         }
         composer={composerStack}
-        // New conversation floats in the conversation itself, once there is
-        // one to leave.
+        // Once there is a conversation to leave.
         newChat={
-          threadStarted ? <NewChatFab onNewChat={handleNewChat} /> : null
+          threadStarted ? <NewChatButton onNewChat={handleNewChat} /> : null
         }
         onHistoryClick={onRequestFullView ?? (() => setHistoryTrayOpen(true))}
         onOpenSourcesTray={() => setSourcesTrayOpen(true)}
