@@ -381,7 +381,10 @@ test.describe("the bottom sheet", () => {
       await touchDrag(page, 195, 320, { dy: 90, ms: 400, holdMs: 120 });
       expect(await ptrSeen()).toBeGreaterThan(0);
     }).toPass();
-    await page.waitForTimeout(300);
+    // The control's disc has to be gone, or it counts for the sheet's pull.
+    await expect(
+      page.locator('[data-slot="pull-to-refresh-indicator"]'),
+    ).toHaveCount(0);
     await page.evaluate(() => {
       (window as unknown as { ptrSeen: number }).ptrSeen = 0;
     });

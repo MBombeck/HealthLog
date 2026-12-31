@@ -65,6 +65,48 @@ export interface DoseLedger {
   intakes: HistoryIntake[];
 }
 
+/**
+ * Whether an open row stands for a dose that is no longer open. A plan
+ * counted from the last dose keeps its slot at the minute of the take, so the
+ * row put down for the planned time beforehand stays behind unanswered: it
+ * said "due" until midnight about a dose just taken or skipped.
+ */
+export function isLeftoverPlaceholder(
+  medication: DoseLedgerMedication,
+  ledger: DoseLedger,
+  row: LedgerIntake,
+): boolean {
+  return (
+    row.takenAt === null &&
+    !row.skipped &&
+    !row.autoMissed &&
+    countsFromLastDose(medication) &&
+    !ledger.rows.some((r) => r.kind === "slot" && r.intake?.id === row.id) &&
+    nearestAnchorBand(row.scheduledFor, ledger.openRollingBands) === null
+  );
+}
+
+/** Whether a take is the scheduled dose of a plan counted from the last one. */
+export function isTakeOnOwnSlot(
+  medication: DoseLedgerMedication,
+  ledger: DoseLedger,
+  row: LedgerIntake,
+): boolean {
+  return (
+    row.takenAt !== null &&
+    countsFromLastDose(medication) &&
+    ledger.rows.some((r) => r.kind === "slot" && r.intake?.id === row.id)
+  );
+}
+
+type LedgerIntake = Pick<
+  WindowIntake,
+  "id" | "scheduledFor" | "takenAt" | "skipped" | "autoMissed"
+>;
+
+const countsFromLastDose = (medication: DoseLedgerMedication) =>
+  medication.schedules.some((s) => s.rollingIntervalDays !== null);
+
 /** What the window read selects of each intake row. */
 const WINDOW_INTAKE_SELECT = {
   id: true,

@@ -46,16 +46,27 @@ export interface NextDose extends ResolvedDose {
   slotDose: SlotDose | null;
 }
 
-/** The next dose of each medication that has one, by medication id. */
-export async function loadNextDoses(input: {
+interface NextDoseInput {
   userId: string;
   userTz: string;
   now: Date;
   medications: readonly DoseLedgerMedication[];
-}): Promise<Map<string, NextDose>> {
+}
+
+/** The next dose of each medication that has one, by medication id. */
+export async function loadNextDoses(
+  input: NextDoseInput,
+): Promise<Map<string, NextDose>> {
+  return (await loadNextDosesWithLedgers(input)).next;
+}
+
+/** {@link loadNextDoses} with the ledgers it read, for a caller that counts. */
+export async function loadNextDosesWithLedgers(
+  input: NextDoseInput,
+): Promise<{ next: Map<string, NextDose>; ledgers: Map<string, DoseLedger> }> {
   const { userId, userTz, now, medications } = input;
   const out = new Map<string, NextDose>();
-  if (medications.length === 0) return out;
+  if (medications.length === 0) return { next: out, ledgers: new Map() };
   const { start, end } = getUserTodayBounds(now, userTz);
   const ledgers = await loadDoseLedgers({
     userId,
@@ -97,7 +108,7 @@ export async function loadNextDoses(input: {
     ]).publish(dose.slotInstant, dose.scheduleId);
     out.set(medication.id, { ...dose, slotDose });
   }
-  return out;
+  return { next: out, ledgers };
 }
 
 function nextOnLedger(

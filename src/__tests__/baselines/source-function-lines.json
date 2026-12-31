@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
-  "count": 262,
-  "total": 79338,
+  "count": 261,
+  "total": 79135,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 272,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -247,7 +247,6 @@
     "lib/measurements/drain-per-sample-cumulative.ts :: drainPerSampleCumulative": 337,
     "lib/medications/efficacy/build-efficacy.ts :: buildMedicationEfficacy": 257,
     "lib/medications/list-read.ts :: buildMedicationsList": 235,
-    "lib/medications/scheduling/dose-history.ts :: reconstructDoseHistory": 203,
     "lib/multipart/stream-to-disk.ts :: streamMultipartToDisk": 241,
     "lib/notifications/dispatcher.ts :: dispatchNotification": 318,
     "lib/notifications/senders/apns.ts :: sendViaApns": 265,
