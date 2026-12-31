@@ -96,6 +96,16 @@
     "shownOnce": "Shown only now."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "This file needs an encryption key this server does not have. Add the old key to ENCRYPTION_KEYS. Nothing was stored."
+      },
+      "upload": {
+        "too_large": "This backup file is too large to upload. If the copy is still on this server, restore it from the list. Otherwise use a dump of the whole database.",
+        "unreadable": "This file is damaged, incomplete or not a HealthLog backup. Nothing was stored.",
+        "newer_version": "This file comes from a newer HealthLog version. Update this server first. Nothing was stored."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL is not set, so Telegram cannot reach this server.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Your session has ended, so nothing was changed. Sign in again to continue.",
+      "payload_too_large": "The file is larger than the server or the proxy in front of it accepts.",
       "rate_limited": "There are too many requests just now, so nothing was changed. Wait a moment and try again.",
       "forbidden": "You don't have permission for this, so nothing was changed.",
       "invalid": "Some of the entries were not accepted, so nothing was changed. Check them and try again."
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "You are signed out and your account is locked right away. After {days, plural, one {# day} other {# days}} it is erased for good, with all health data, passkeys, sessions and audit entries. Until then, an admin of this server can undo the deletion. Copies in backups of the whole database age out after their retention period.",
     "deleteAccountScheduled": "Your account is locked and will be erased on {date}. Signing you out.",
     "dangerZoneSuccessGrace": "Your health record has been deleted. An admin of this server can restore it until {date}.",
-    "dangerZoneRestoreLimits": "Access ends too: what you share with others, what they share with you, and any Guardian role. A restore puts the record back as it is now. Anything added after the deletion is replaced, and integration connections, sharing, Guardian roles and share links do not come back; they have to be set up again.",
+    "dangerZoneRestoreLimits": "Access ends too: what you share with others, what they share with you, and any Guardian role. A restore puts the record back as it is now, but without the GPS routes and sample data of workouts. Anything added after the deletion is replaced, and integration connections, sharing, Guardian roles and share links do not come back; they have to be set up again.",
     "garmin": "Garmin",
     "garminTag": "Personal API",
     "garminDescription": "Sleep, HRV, stress, heart rate, steps, weight and activities.",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "The weekly backup has stopped",
         "scheduleStaleDescription": "The newest scheduled copy is {days, plural, one {# day} other {# days}} old. A working weekly run never leaves one older than {threshold, plural, one {# day} other {# days}}.",
         "scheduleFailedTitle": "The last scheduled backup run failed",
+        "scheduleIncompleteTitle": "The last backup run left out an account",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "no reason recorded",
         "scheduleRemedy": "Run a backup now and check that a fresh row appears. If it fails again, the worker log names the account it stopped on.",
@@ -8530,6 +8542,8 @@
         "restoreAria": "Restore from backup for {username}",
         "restoreTitle": "Restore from backup",
         "restoreDescription": "This will replace ALL current data for {username} with the snapshot from {when}. Existing measurements, medications, intake events and mood entries will be deleted.",
+        "previewNewerTracks": "Undoing the restore will not bring back the GPS routes and sample data of {count, plural, one {# newer workout} other {# newer workouts}}.",
+        "previewNewerTracksUnknown": "Workouts added since are deleted too, and no copy holds their GPS routes and sample data.",
         "restoreInstanceSettingsLabel": "Also restore instance settings",
         "restoreInstanceSettingsHint": "Registration, MFA requirement, default locale, module availability, notification and AI configuration, taken from the snapshot and applied to everybody on this installation. Leave it clear to restore this account alone.",
         "restorePromptLabel": "Type RESTORE to continue",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "Restoring…",
         "restoreSuccess": "Restore complete",
         "restoreFailed": "Restore failed",
-        "restoreSkippedToast": "Restore complete, {links, plural, one {# symptom link} other {# symptom links}} could not be put back",
-        "restoreSkippedTitle": "{links, plural, one {# link was} other {# links were}} not restored",
-        "restoreSkippedDescription": "The file references entries this installation does not know. Everything else was restored. The same list is in the audit log.",
+        "restoreSkippedToast": "Restore complete, but not everything could be put back",
+        "restoreSkippedTitle": "Not everything was restored",
+        "restoreSkippedDescription": "What is listed here could not be put back. Everything else was restored. The same list is in the audit log.",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Cycle symptom",
         "restoreSkippedIllnessSymptom": "Illness symptom",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "Medication target analyte",
         "restoreSkippedScheduleRevisionLink": "Schedule era succession",
         "restoreSkippedAccountSetting": "Account setting",
+        "restoreLostWorkoutRoute": "GPS routes without a matching workout",
+        "restoreLostWorkoutSamples": "Sample data without a matching workout",
+        "restoreLostWorkoutInsight": "Written paragraphs without a matching workout",
+        "restoreLostSharedDocument": "Documents on share links that are not in the copy",
+        "restoreLostCoachRating": "Ratings of Coach answers that are not in the copy",
+        "restoreLostMedicationSnooze": "Snooze times without a matching medication",
+        "restoreLostRemovedDoseStep": "Removed dose steps without a matching medication",
         "restoreMissingTitle": "Restore refused: the file is incomplete",
         "restoreMissingDescription": "The file's own manifest says it carries the section below, and it does not. Nothing was changed: a restore replaces a whole class of records, so putting back a section that is not in the file would have emptied it.",
         "restoreMissingRemedy": "Use one of this server's account copies or an off-host copy, or export the account again and upload the new file. A section the manifest declares as omitted is a different thing and restores normally.",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "The newest dump in the bucket is from {when}.",
           "offhostNeverUploaded": "No database dump has reached the bucket yet."
         },
-        "restorePreWipeLimits": "This copy was taken before the account's data was deleted, and restoring it undoes that deletion as far as a copy can: whatever the account added since is replaced, and integration connections, sharing and Guardian access, and share links do not come back.",
+        "restorePreWipeLimits": "This copy was taken before the account's data was deleted, and restoring it undoes that deletion as far as a copy can: whatever the account added since is replaced, and integration connections, sharing and Guardian access, and share links do not come back. The GPS routes and sample data of workouts are not in it either.",
         "target": {
           "title": "Restore into another account",
           "description": "{file} belongs to an account that is no longer on this server. Choose the account its records go into. A restore replaces an account's records, so only an account without records can take them. The file is uploaded once more.",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
         "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
         "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)",
+        "restoreSkippedUnknownSection": "Section this version does not know, probably from a newer one (left out)",
         "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)",
         "localTitle": "On this server"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "There are no accounts to copy yet.",
           "stale": "The oldest weekly copy is {days, plural, one {# day} other {# days}} old. Accounts behind: {accounts}.",
+          "last_failed": "The last run could not copy every account. Accounts without a new copy: {accounts}.",
           "never": "An account has had no weekly copy for {days, plural, one {# day} other {# days}}. Accounts behind: {accounts}.",
           "first_pending": "The first weekly copy is made early on Sunday.",
           "fresh": "Every account has a copy from the last week."

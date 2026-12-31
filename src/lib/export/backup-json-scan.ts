@@ -77,8 +77,13 @@ export class BackupJsonError extends Error {
 class Collector {
   private parts: Buffer[] = [];
   private bytes = 0;
+  /**
+   * The value belongs to a skipped member. That can be a gigabyte of
+   * documents, so none of it is gathered.
+   */
+  skipping = false;
   add(chunk: Buffer, from: number, to: number): void {
-    if (to > from) {
+    if (to > from && !this.skipping) {
       this.parts.push(chunk.subarray(from, to));
       this.bytes += to - from;
     }
@@ -126,7 +131,6 @@ export async function scanBackupJson(
   // Nesting depth inside the current value or element (0 = not inside one).
   let depth = 0;
   let key = "";
-  let skipping = false;
   // Inside a key string.
   let keyOpen = false;
   // Inside a streamed array, after an element: the next byte must be `,` or `]`.
@@ -135,8 +139,8 @@ export async function scanBackupJson(
   const value = new Collector();
 
   const finishValue = () => {
+    if (value.skipping) return;
     const text = value.take();
-    if (skipping) return;
     try {
       document[key] = JSON.parse(text);
     } catch {
@@ -268,7 +272,7 @@ export async function scanBackupJson(
             throw new BackupJsonError("Malformed backup: expected ':'");
           }
           phase = streamKeys.has(key) ? "array-start" : "value";
-          skipping = skipKeys.has(key);
+          value.skipping = !streamKeys.has(key) && skipKeys.has(key);
           break;
         case "value":
           phase = "in-value";

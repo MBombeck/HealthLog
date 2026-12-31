@@ -96,6 +96,16 @@
     "shownOnce": "仅现在显示。"
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "此文件需要此服务器没有的加密密钥。请将旧密钥添加到 ENCRYPTION_KEYS。未保存任何内容。"
+      },
+      "upload": {
+        "too_large": "此备份文件过大，无法上传。如果副本仍在此服务器上，请从列表中恢复。否则请使用整个数据库的转储。",
+        "unreadable": "此文件已损坏、不完整，或不是 HealthLog 备份。未保存任何内容。",
+        "newer_version": "此文件来自更新版本的 HealthLog。请先更新此服务器。未保存任何内容。"
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "未设置 APP_URL，Telegram 无法访问此服务器。",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "你的会话已结束，未做任何改动。请重新登录以继续。",
+      "payload_too_large": "文件超过了服务器或其前面代理允许的大小。",
       "rate_limited": "目前请求过多，未做任何改动。请稍等片刻后重试。",
       "forbidden": "你无权执行此操作，未做任何改动。",
       "invalid": "部分条目未被接受，未做任何改动。请检查后重试。"
@@ -7858,7 +7869,7 @@
     "deleteAccountConfirmDescriptionGrace": "你会立即被登出，账户同时锁定。{days, plural, other {#天}}后将被永久抹除，包括全部健康数据、通行密钥、会话与审计条目。在此期间，本服务器的管理员可以撤销该删除。整个数据库备份中的副本会在保留期过后过期。",
     "deleteAccountScheduled": "你的账户已锁定，将于 {date} 被抹除。正在将你登出。",
     "dangerZoneSuccessGrace": "你的健康记录已删除。本服务器的管理员可在 {date} 之前恢复它。",
-    "dangerZoneRestoreLimits": "访问权也会终止：你与他人共享的内容、他人与你共享的内容，以及任何监护人角色。恢复会把记录还原为当前状态。删除之后新增的任何内容都会被替换，而集成连接、共享、监护人角色与分享链接不会恢复，需要重新设置。",
+    "dangerZoneRestoreLimits": "访问权也会终止：你与他人共享的内容、他人与你共享的内容，以及任何监护人角色。恢复会把记录还原为当前状态，但不包含运动的 GPS 路线与采样数据。删除之后新增的任何内容都会被替换，而集成连接、共享、监护人角色与分享链接不会恢复，需要重新设置。",
     "garmin": "Garmin",
     "garminTag": "个人 API",
     "garminDescription": "睡眠、心率变异性、压力、心率、步数、体重与活动。",
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "每周备份已停止",
         "scheduleStaleDescription": "最新的计划副本已有 {days, plural, other {#天}}。正常运行的每周备份不会留下超过 {threshold, plural, other {#天}}的副本。",
         "scheduleFailedTitle": "上次计划备份失败",
+        "scheduleIncompleteTitle": "上次备份漏掉了账户",
         "scheduleFailedDescription": "{when}：{reason}",
         "scheduleFailedNoReason": "未记录原因",
         "scheduleRemedy": "立即运行一次备份，并确认出现一条新记录。如果再次失败，任务日志会指出它停在了哪个账户。",
@@ -8530,6 +8542,8 @@
         "restoreAria": "从备份恢复 {username}",
         "restoreTitle": "从备份恢复",
         "restoreDescription": "这会用 {when} 的快照替换 {username} 的全部现有数据。现有的测量、用药、服药事件与心情记录都会被删除。",
+        "previewNewerTracks": "撤销恢复也无法找回 {count, plural, other {#}} 次较新运动的 GPS 路线与采样数据。",
+        "previewNewerTracksUnknown": "此后新增的运动也会被删除，而任何副本都不包含这些运动的 GPS 路线与采样数据。",
         "restoreInstanceSettingsLabel": "同时恢复实例设置",
         "restoreInstanceSettingsHint": "从快照中读取注册、MFA 要求、默认语言区域、模块可用性、通知与 AI 配置，并应用到本安装的所有人。保持未勾选则只恢复该账户。",
         "restorePromptLabel": "输入 RESTORE 以继续",
@@ -8555,9 +8569,9 @@
         "restoreInProgress": "正在恢复……",
         "restoreSuccess": "恢复完成",
         "restoreFailed": "恢复失败",
-        "restoreSkippedToast": "恢复完成，{links, plural, other {#个症状关联}}无法放回",
-        "restoreSkippedTitle": "{links, plural, other {#个关联}}未能恢复",
-        "restoreSkippedDescription": "该文件引用了本安装不认识的条目。其余内容均已恢复。同样的清单也记录在审计日志中。",
+        "restoreSkippedToast": "恢复完成，但并非所有内容都能放回",
+        "restoreSkippedTitle": "并非所有内容都已恢复",
+        "restoreSkippedDescription": "此处列出的内容未能恢复。其余内容均已恢复。同样的清单也记录在审计日志中。",
         "restoreSkippedLinks": "{count, plural, other {#个关联}}",
         "restoreSkippedCycleSymptom": "周期症状",
         "restoreSkippedIllnessSymptom": "疾病症状",
@@ -8579,6 +8593,13 @@
         "restoreSkippedMedicationTarget": "用药目标分析物",
         "restoreSkippedScheduleRevisionLink": "方案版本接续",
         "restoreSkippedAccountSetting": "账户设置",
+        "restoreLostWorkoutRoute": "没有对应运动的 GPS 路线",
+        "restoreLostWorkoutSamples": "没有对应运动的采样数据",
+        "restoreLostWorkoutInsight": "没有对应运动的说明段落",
+        "restoreLostSharedDocument": "副本中没有的分享链接文档",
+        "restoreLostCoachRating": "副本中没有的教练回答评价",
+        "restoreLostMedicationSnooze": "没有对应药物的稍后提醒时间",
+        "restoreLostRemovedDoseStep": "没有对应药物的已删除剂量调整",
         "restoreMissingTitle": "恢复被拒绝：文件不完整",
         "restoreMissingDescription": "文件自身的清单声明它包含下列小节，但实际上没有。未做任何改动：恢复会替换整整一类记录，因此放回文件中并不存在的小节会把那一类清空。",
         "restoreMissingRemedy": "请使用本服务器的某份账户副本或异地副本，或者重新导出该账户并上传新文件。清单声明为“已省略”的小节是另一回事，可以正常恢复。",
@@ -8680,7 +8701,7 @@
           "offhostLastUpload": "存储桶中最新的转储来自 {when}。",
           "offhostNeverUploaded": "还没有任何数据库转储送达存储桶。"
         },
-        "restorePreWipeLimits": "该副本是在账户数据被删除之前取的，恢复它能在副本所能及的范围内撤销那次删除：此后该账户新增的内容都会被替换，而集成连接、共享与监护人访问、分享链接不会回来。",
+        "restorePreWipeLimits": "该副本是在账户数据被删除之前取的，恢复它能在副本所能及的范围内撤销那次删除：此后该账户新增的内容都会被替换，而集成连接、共享与监护人访问、分享链接不会回来。运动的 GPS 路线与采样数据也不在该副本中。",
         "target": {
           "title": "恢复到另一个账户",
           "description": "{file} 属于一个已不在本服务器上的账户。请选择其记录要放入的账户。恢复会替换账户的记录，因此只有尚无记录的账户才能接收。该文件需要再次上传。",
@@ -8712,6 +8733,7 @@
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
         "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
         "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）",
+        "restoreSkippedUnknownSection": "此版本不认识的部分，可能来自更新的版本（已略过）",
         "restoreSkippedScreenTimeCiphertext": "屏幕使用时间的应用列表使用本服务器没有的密钥加密（该日已保留，但不含列表）",
         "localTitle": "本服务器上"
       },
@@ -9025,6 +9047,7 @@
         "weekly_copy": {
           "no_accounts": "还没有可复制的账户。",
           "stale": "最旧的每周副本已有 {days, plural, other {#天}}。落后的账户：{accounts}。",
+          "last_failed": "上次运行未能复制所有账户。没有新副本的账户：{accounts}。",
           "never": "有账户已有 {days, plural, other {#天}}没有每周副本。落后的账户：{accounts}。",
           "first_pending": "第一份每周副本会在周日凌晨生成。",
           "fresh": "每个账户都有上周的副本。"

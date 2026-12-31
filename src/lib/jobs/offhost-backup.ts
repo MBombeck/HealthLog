@@ -25,7 +25,7 @@ import { envOr } from "@/lib/env";
 import { Buffer } from "node:buffer";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { Readable, Transform } from "node:stream";
-import { createGunzip, createGzip, gunzipSync, gzipSync } from "node:zlib";
+import { createGzip, gunzipSync, gzipSync } from "node:zlib";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createRawStreamEncryptor, decryptRawStream } from "@/lib/crypto";
 import { createBackupKeyIdTextScanner } from "@/lib/export/backup-key-ids";
@@ -48,9 +48,9 @@ import {
   type OffhostLifecycle,
 } from "./offhost-lifecycle";
 
-const ALGORITHM = "aes-256-gcm";
-const IV_LENGTH = 12;
-const TAG_LENGTH = 16;
+export const ALGORITHM = "aes-256-gcm";
+export const IV_LENGTH = 12;
+export const TAG_LENGTH = 16;
 
 export interface OffhostBackupConfig {
   endpoint: string;
@@ -155,9 +155,9 @@ export function loadOffhostConfig(): OffhostBackupConfig | null {
  * neither `scripts/restore-backup.ts` nor the monthly restore drill needs to
  * know which it got.
  */
-const BACKUP_ENVELOPE_PLAIN = 0x01;
+export const BACKUP_ENVELOPE_PLAIN = 0x01;
 const BACKUP_ENVELOPE_GZIP = 0x02;
-const BACKUP_ENVELOPE_STREAM = 0x03;
+export const BACKUP_ENVELOPE_STREAM = 0x03;
 /**
  * Version 4 adds two things version 3 did not have, and changes nothing else.
  *
@@ -171,11 +171,11 @@ const BACKUP_ENVELOPE_STREAM = 0x03;
  * the bucket, or to another date, decrypted as if it belonged there; now it
  * does not open at all.
  */
-const BACKUP_ENVELOPE_KEYED = 0x04;
+export const BACKUP_ENVELOPE_KEYED = 0x04;
 const OFFHOST_AAD_PREFIX = "healthlog/offhost-backup/v4|";
-const MAGIC = "HLBK";
+export const MAGIC = "HLBK";
 /** magic(4) + version(1). Where the per-version body begins. */
-const PREAMBLE_LENGTH = 5;
+export const PREAMBLE_LENGTH = 5;
 
 /** The off-host keys a reader may use: the current one, then the retired. */
 export interface OffhostKeyRing {
@@ -188,11 +188,11 @@ export function offhostKeyRing(cfg: OffhostBackupConfig): OffhostKeyRing {
   return { active: cfg.encryptionKey, previous: cfg.previousEncryptionKeys };
 }
 
-function asKeyRing(key: Buffer | OffhostKeyRing): OffhostKeyRing {
+export function asKeyRing(key: Buffer | OffhostKeyRing): OffhostKeyRing {
   return Buffer.isBuffer(key) ? { active: key, previous: [] } : key;
 }
 
-function offhostAad(objectKey: string): Buffer {
+export function offhostAad(objectKey: string): Buffer {
   return Buffer.from(`${OFFHOST_AAD_PREFIX}${objectKey}`, "utf8");
 }
 
@@ -200,7 +200,7 @@ function offhostAad(objectKey: string): Buffer {
  * Open the gzip bytes of a version-4 object: find its key by id, verify the
  * tag with the object key as associated data.
  */
-function openKeyed(
+export function openKeyed(
   buf: Buffer,
   ring: OffhostKeyRing,
   objectKey: string | undefined,
@@ -214,6 +214,15 @@ function openKeyed(
   const keyId = buf
     .subarray(PREAMBLE_LENGTH + 1, PREAMBLE_LENGTH + 1 + idLen)
     .toString("latin1");
+  return decryptRawStream(
+    buf.subarray(PREAMBLE_LENGTH + 1 + idLen),
+    keyById(ring, keyId),
+    offhostAad(objectKey),
+  );
+}
+
+/** The key of the ring with this fingerprint. */
+export function keyById(ring: OffhostKeyRing, keyId: string): Buffer {
   const key = [ring.active, ...ring.previous].find(
     (candidate) => offhostKeyId(candidate) === keyId,
   );
@@ -222,11 +231,7 @@ function openKeyed(
       `Backup object was written under off-host key ${keyId}, which is neither BACKUP_ENCRYPTION_KEY nor in BACKUP_ENCRYPTION_PREVIOUS_KEYS`,
     );
   }
-  return decryptRawStream(
-    buf.subarray(PREAMBLE_LENGTH + 1 + idLen),
-    key,
-    offhostAad(objectKey),
-  );
+  return key;
 }
 
 /**
@@ -234,7 +239,10 @@ function openKeyed(
  * current first. GCM refuses a wrong key outright, so the first key that
  * opens it is the one it was written under.
  */
-function withEachKey<T>(ring: OffhostKeyRing, open: (key: Buffer) => T): T {
+export function withEachKey<T>(
+  ring: OffhostKeyRing,
+  open: (key: Buffer) => T,
+): T {
   let lastError: unknown = null;
   for (const key of [ring.active, ...ring.previous]) {
     try {
@@ -246,7 +254,7 @@ function withEachKey<T>(ring: OffhostKeyRing, open: (key: Buffer) => T): T {
   throw lastError ?? new Error("No off-host key configured");
 }
 
-function isKnownVersion(version: number): boolean {
+export function isKnownVersion(version: number): boolean {
   return (
     version === BACKUP_ENVELOPE_PLAIN ||
     version === BACKUP_ENVELOPE_GZIP ||
@@ -308,7 +316,7 @@ export function decryptBackup(
 }
 
 /** Versions 1 and 2: iv | tag | ciphertext. */
-function openLeadingTag(buf: Buffer, key: Buffer): Buffer {
+export function openLeadingTag(buf: Buffer, key: Buffer): Buffer {
   const iv = buf.subarray(PREAMBLE_LENGTH, PREAMBLE_LENGTH + IV_LENGTH);
   const tag = buf.subarray(
     PREAMBLE_LENGTH + IV_LENGTH,
@@ -318,41 +326,6 @@ function openLeadingTag(buf: Buffer, key: Buffer): Buffer {
   const dec = createDecipheriv(ALGORITHM, key, iv);
   dec.setAuthTag(tag);
   return Buffer.concat([dec.update(ct), dec.final()]);
-}
-
-/**
- * An off-host object → a source of its JSON as byte chunks, openable as often
- * as needed. `decryptBackup` answers one string, which the JSON of a large
- * record cannot be: 662 MB for an account of 1.25 million measurements, past
- * the longest string V8 allows (#1031). The tag is verified whole on the
- * compressed ciphertext before a source exists, exactly as `decryptBackup`
- * does; only the decompression is streamed.
- */
-export function openBackupObject(
-  buf: Buffer,
-  keys: Buffer | OffhostKeyRing,
-  objectKey?: string,
-): () => AsyncIterable<Buffer> {
-  const magic = buf.subarray(0, 4).toString("binary");
-  const version = buf[PREAMBLE_LENGTH - 1];
-  if (magic !== MAGIC || !isKnownVersion(version)) {
-    throw new Error("Invalid backup envelope (bad magic or version)");
-  }
-  const ring = asKeyRing(keys);
-  let plaintext: Buffer;
-  if (version === BACKUP_ENVELOPE_KEYED) {
-    plaintext = openKeyed(buf, ring, objectKey);
-  } else if (version === BACKUP_ENVELOPE_STREAM) {
-    plaintext = withEachKey(ring, (key) =>
-      decryptRawStream(buf.subarray(PREAMBLE_LENGTH), key),
-    );
-  } else {
-    plaintext = withEachKey(ring, (key) => openLeadingTag(buf, key));
-  }
-  if (version === BACKUP_ENVELOPE_PLAIN) {
-    return () => Readable.from([plaintext]);
-  }
-  return () => Readable.from([plaintext]).pipe(createGunzip());
 }
 
 /**
@@ -609,6 +582,8 @@ export interface S3Like {
    */
   putStream(key: string, body: Readable): Promise<void>;
   getObject(key: string): Promise<Buffer>;
+  /** The same object in the pieces it arrives in, never held whole. */
+  getObjectStream(key: string): Promise<AsyncIterable<Uint8Array>>;
   headObject(key: string): Promise<boolean>;
   listObjects(
     prefix: string,
@@ -645,6 +620,13 @@ export async function getS3Client(cfg: OffhostBackupConfig): Promise<S3Like> {
       chunks.push(Buffer.from(c as Uint8Array));
     }
     return Buffer.concat(chunks);
+  };
+
+  const getObjectStream = async (key: string) => {
+    const out = await client.send(
+      new mod.GetObjectCommand({ Bucket: cfg.bucket, Key: key }),
+    );
+    return out.Body as unknown as AsyncIterable<Uint8Array>;
   };
 
   return {
@@ -685,12 +667,8 @@ export async function getS3Client(cfg: OffhostBackupConfig): Promise<S3Like> {
         }),
       );
     },
-    getObject: async (key) => {
-      const out = await client.send(
-        new mod.GetObjectCommand({ Bucket: cfg.bucket, Key: key }),
-      );
-      return collect(out.Body);
-    },
+    getObject: async (key) => collect(await getObjectStream(key)),
+    getObjectStream,
     headObject: async (key) => {
       try {
         await client.send(

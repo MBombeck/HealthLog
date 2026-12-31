@@ -57,9 +57,17 @@ import {
   RESTORE_FAILURE_CAUSE_MESSAGES,
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
-import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
+import {
+  settleFailedRestore,
+  type RestoreClaim,
+} from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
+  putBackKeptRows,
+  setAsideKeptRows,
+} from "@/lib/export/restore-set-aside";
+import {
+  auditRefusal,
   checkBackupBeforeRestore,
   copyFailedRefusal,
   keepLateChanges,
@@ -72,6 +80,7 @@ import {
   type ReadBackup,
 } from "@/lib/export/restore-preflight";
 import {
+  recordUnknownSections,
   summarizeRestoreSkips,
   type RestoreSkipLog,
   type RestoreSkipSummary,
@@ -101,6 +110,7 @@ import {
   type BackupSummary,
 } from "@/lib/validations/backup-summary";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { restoredCounts } from "./restore-counts";
 
 export { RESTORE_SECTION_STEPS } from "@/lib/export/restore-context";
 export {
@@ -147,14 +157,15 @@ export type RestoreProgressSink = (
   progress: RestoreProgress,
 ) => void;
 
-/**
- * Why a restore did not happen, as a stable code. Every one of them is decided
- * before the first delete or rolls the whole transaction back, so each means
- * the account is unchanged.
- */
 /** A retargeted copy whose rows another account already holds. */
 const ROWS_EXIST_ELSEWHERE_CODE = "backup.restore.rows_exist_elsewhere";
 
+/**
+ * Why a restore did not happen, as a stable code. Every one of them is decided
+ * before the first delete or rolls the whole transaction back, so each means
+ * the account is unchanged. The one exception is `outcome_unknown`: the
+ * database went away around the commit, and nothing says which side of it.
+ */
 export type RestoreFailureCode =
   | "backup_not_found"
   | "backup_changed"
@@ -171,6 +182,7 @@ export type RestoreFailureCode =
   | "copy_failed"
   | "time_budget"
   | "transaction_failed"
+  | "outcome_unknown"
   | "interrupted"
   | "unexpected";
 
@@ -196,6 +208,11 @@ export interface RestoreBackupInput {
    * present state with the restored one.
    */
   recordCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
+  /**
+   * How this restore stands by its caller's own record of it, read afresh.
+   * Absent when the caller keeps none.
+   */
+  claim?: RestoreClaim;
   /** Awaited right after the transaction commits, before anything else. */
   onCommitted?: () => Promise<void>;
   /**
@@ -296,7 +313,7 @@ async function replaceAccount(
   retargeted: boolean,
   tracker: RestoreProgressTracker,
   prepass: MeasurementRestorePrepass,
-  recordCommit: RestoreBackupInput["recordCommit"],
+  { recordCommit, claim }: RestoreBackupInput,
   kept: KeptState,
 ): Promise<TransactionResult> {
   const { transactionTimeoutMs } = kept;
@@ -315,6 +332,8 @@ async function replaceAccount(
       // it. An accumulator that outlived a failed attempt would carry drops
       // that never happened into the next one.
       const skips: RestoreSkipLog = [];
+      const { backupPayloadSchema } = await import("@/lib/validations/backup");
+      recordUnknownSections(skips, read.payload, backupPayloadSchema.shape);
       const ctx: RestoreContext = {
         tx,
         ownerId,
@@ -339,15 +358,24 @@ async function replaceAccount(
           tracker.report("measurements");
         },
       };
+      // Routes, sample series and the like: in no copy, and gone with their
+      // parents' delete unless they are set aside first.
+      await setAsideKeptRows(tx, ownerId);
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
+      await putBackKeptRows(
+        tx,
+        ownerId,
+        ctx.links.medicationIdBySourceId,
+        skips,
+      );
 
       const cleared = orderedCleared(ctx.cleared);
       assertNoNewForeignReferences(
         foreignBefore,
         await countForeignReferences(tx, ownerId, tenantEdges),
       );
-      await keepLateChanges(ownerId, kept);
+      await keepLateChanges(ownerId, kept, claim);
       // Paired clients' delta cursors are no longer valid (see
       // `User.syncResetAt`). Stamped as the last write, so it commits with
       // the data, and stamped again right after the commit to cover a cursor
@@ -359,6 +387,7 @@ async function replaceAccount(
       tracker.progress.sectionsDone = RESTORE_SECTION_STEPS.length;
       tracker.report("sections", true);
       await recordCommit?.(tx);
+      kept.commitSent = true;
       return {
         cleared,
         skipped: summarizeRestoreSkips(skips),
@@ -452,6 +481,40 @@ async function transactionRefusal(
   );
 }
 
+/**
+ * The transaction ended in an error and was not rolled back, or nothing says
+ * that it was. The copy of the state before stays. A commit whose answer was
+ * lost is a step after the commit that failed, so the error goes on to the
+ * caller, which has been told of the commit.
+ */
+async function unansweredCommit(
+  input: RestoreBackupInput,
+  ownerId: string,
+  preRestoreCopyId: string,
+  state: "committed" | "unknown",
+  err: unknown,
+): Promise<RestoreBackupOutcome> {
+  if (state === "committed") await input.onCommitted?.();
+  await bestEffort(
+    () =>
+      auditRefusal(input, {
+        ownerId,
+        reason:
+          state === "committed" ? "failed_after_commit" : "outcome_unknown",
+        message: err instanceof Error ? err.message : String(err),
+        preRestoreCopyId,
+      }),
+    "restore_outcome_audit_failed",
+    "restore_outcome_audit_error",
+  );
+  if (state === "committed") throw err;
+  return refused(
+    503,
+    "outcome_unknown",
+    "The connection to the database was lost at the end of the restore, so it is not certain whether the data was replaced. The copy of the data from before is kept.",
+  );
+}
+
 /** Best-effort work after the commit; a failure is noted, never thrown. */
 async function bestEffort(
   work: () => Promise<unknown>,
@@ -468,43 +531,6 @@ async function bestEffort(
       },
     });
   }
-}
-
-/** The counts the audit row lists under `restored`, in its order. */
-function restoredCounts(summary: BackupSummary) {
-  return {
-    measurements: summary.measurements,
-    medications: summary.medications,
-    intakeEvents: summary.intakeEvents,
-    moodEntries: summary.moodEntries,
-    cycles: summary.cycles,
-    cycleDayLogs: summary.cycleDayLogs,
-    labResults: summary.labResults,
-    biomarkers: summary.biomarkers,
-    nutrientDays: summary.nutrientDays,
-    illnessEpisodes: summary.illnessEpisodes,
-    illnessDayLogs: summary.illnessDayLogs,
-    allergies: summary.allergies,
-    familyHistory: summary.familyHistory,
-    workouts: summary.workouts,
-    workoutTombstones: summary.workoutTombstones,
-    documents: summary.documents,
-    healthProfile: summary.healthProfile,
-    healthProfileFactRevisions: summary.healthProfileFactRevisions,
-    customMetrics: summary.customMetrics,
-    customMetricEntries: summary.customMetricEntries,
-    correlationPatterns: summary.correlationPatterns,
-    practitioners: summary.practitioners,
-    treatmentSeries: summary.treatmentSeries,
-    encounters: summary.encounters,
-    encounterLinks: summary.encounterLinks,
-    vaccinations: summary.vaccinations,
-    vaccinationLinks: summary.vaccinationLinks,
-    relationLinks: summary.relationLinks,
-    customVaccines: summary.customVaccines,
-    measurementReminders: summary.measurementReminders,
-    measurementReminderEvents: summary.measurementReminderEvents,
-  };
 }
 
 /**
@@ -713,11 +739,19 @@ export async function restoreBackup(
       retargeted,
       tracker,
       prepass,
-      input.recordCommit,
+      input,
       kept,
     );
   } catch (err) {
-    await dropPreRestoreCopy(prisma, kept.copyId);
+    const state = await settleFailedRestore(
+      prisma,
+      kept.copyId,
+      kept.commitSent,
+      input.claim,
+    );
+    if (state === "committed" || state === "unknown") {
+      return unansweredCommit(input, owner.id, kept.copyId, state, err);
+    }
     return transactionRefusal(
       input,
       owner.id,

@@ -48,7 +48,7 @@ export const COVERAGE_PENDING: Readonly<Record<string, string>> = {
   // New tables are declared here with the schema and move to
   // TWO_ENDED_MODELS when their section writer and restore branch land.
   WorkoutRoute:
-    "GPS traces. Deliberately absent from the payload today and DISCLOSED as absent in the file's own manifest, which is why this is a documented exclusion rather than a silent one — but it is still a loss for a self-hoster with no other copy.",
+    "GPS traces. Deliberately absent from the payload today and DISCLOSED as absent in the file's own manifest, which is why this is a documented exclusion rather than a silent one — but it is still a loss for a self-hoster with no other copy. A restore over a live account keeps them (`restore-set-aside.ts`).",
   WorkoutSamples:
     "Per-sample heart-rate and pace series behind a workout summary. Same disclosed-exclusion status as the routes above, same cost.",
 };
