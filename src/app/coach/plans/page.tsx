@@ -28,7 +28,6 @@ import { planMetricLabel } from "@/lib/ai/coach/plan-metric";
 import { formatInstant } from "@/lib/i18n/relative-time";
 import { useInstant } from "@/hooks/use-instant";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 
 /**
  * v1.27.x — the Coach plans management page (`/coach/plans`).
@@ -213,7 +212,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-xl flex-col gap-4 px-4 pt-6 pb-4 md:px-6">
+    <div className="flex flex-col gap-4">
       <PageHeader
         backLink={{ href: "/coach", label: t("coach.backToCoach") }}
         title={
@@ -233,12 +232,7 @@ function CoachPlansBody({ readOnly }: { readOnly: boolean }) {
         }
       />
 
-      <div
-        data-slot="coach-plans-list"
-        className={cn(
-          "-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1",
-        )}
-      >
+      <div data-slot="coach-plans-list" className="flex flex-col gap-4">
         {query.isError ? (
           <QueryErrorCard error={query.error} onRetry={() => query.refetch()} />
         ) : query.isLoading ? (
@@ -284,15 +278,7 @@ export default function CoachPlansPage() {
   if (coach === null) return null;
 
   return (
-    <div
-      data-slot="coach-plans-page"
-      // Match `/coach/conversations`' full-bleed sizing: cancel the AuthShell
-      // padding and claim the viewport height below the top bar (minus the
-      // mobile-only BottomNav band). The status-bar inset of an installed
-      // app comes off as well, at every width: the shell takes it above
-      // the top bar (`shell-safe-area`).
-      className="bg-background -mx-4 -mt-6 -mb-(--floating-action-clearance) flex h-[calc(100dvh-4rem-var(--safe-area-top)-var(--chrome-bottom))] flex-col overflow-hidden md:-mx-6"
-    >
+    <div data-slot="coach-plans-page">
       <CoachPlansBody readOnly={!coach.available} />
     </div>
   );

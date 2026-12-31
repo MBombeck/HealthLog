@@ -27,7 +27,7 @@
     "app/api/withings/callback/route.ts :: apiHandler(arg)": 242,
     "app/auth/login/page.tsx :: LoginPage": 540,
     "app/auth/register/page.tsx :: RegisterPage": 276,
-    "app/coach/conversations/page.tsx :: CoachConversationsBody": 224,
+    "app/coach/conversations/page.tsx :: CoachConversationsBody": 213,
     "app/coach/plans/page.tsx :: CoachPlansBody": 209,
     "app/insights/medications/page.tsx :: InsightsMedikamentePage": 203,
     "app/insights/page-client.tsx :: InsightsPageClient": 308,

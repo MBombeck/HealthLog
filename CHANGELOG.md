@@ -137,7 +137,7 @@
 
 ### Fixed
 
-- The Coach's text field stays above the bottom bar on a small phone and on a phone held sideways. With a conversation open it was behind the bar and could not be scrolled into view.
+- The Coach's text field stays above the bottom bar on a small phone and on a phone held sideways. With a conversation open or a longer question typed it was behind the bar and could not be scrolled into view. The lists of conversations and plans scroll together with their heading there.
 - Lists and calendars that open beside a button scroll when they are taller than the screen. On a phone held sideways, the lower half of the metric lists in Insights could not be reached.
 - In the installed app, the disc of pull to refresh appears below the status bar instead of behind it, and on a phone held sideways the top bar runs to both edges like the bottom bar.
 - On narrow phones, scores, statistics, card titles, date fields, back links and filters no longer run into each other or past the edge. The names of the three scores on the dashboard are readable on a tablet and an opened foldable instead of being cut to their first letters.

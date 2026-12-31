@@ -54,8 +54,8 @@ import { cn } from "@/lib/utils";
  * reachable while the Coach is unavailable for any reason (the operator's
  * switch, Hide Coach, no provider, missing consent). It then turns read-only:
  * a row opens its transcript inline instead of the Coach, and delete stays,
- * so a thread can always be reviewed and erased. The full-bleed sizing
- * wrapper matches the Coach page so the two surfaces share one chrome.
+ * so a thread can always be reviewed and erased. It is an ordinary
+ * page and scrolls as one: only `/coach` needs a fixed height, for its field.
  */
 
 function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
@@ -90,14 +90,9 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
 
   const groups = useCoachConversationGroups(visible);
 
-  // Same callback-ref pattern as the rail: a `useState` setter (not a plain
-  // `useRef`) so the sentinel hook's `root` re-fires its effect once the
-  // real scroll-container node exists (null on the very first render).
-  const [listNode, setListNode] = useState<HTMLDivElement | null>(null);
   const sentinelRef = useLoadMoreSentinel({
     enabled: hasNextPage && !isFetchingNextPage,
     onLoadMore: fetchNextPage,
-    root: listNode,
   });
 
   function handleSelect(id: string) {
@@ -111,7 +106,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
   }
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-screen-xl flex-col gap-4 px-4 pt-6 pb-4 md:px-6">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-3">
         <PageHeader
           backLink={{ href: "/coach", label: t("coach.backToCoach") }}
@@ -144,13 +139,7 @@ function CoachConversationsBody({ readOnly }: { readOnly: boolean }) {
         />
       </header>
 
-      <div
-        ref={setListNode}
-        data-slot="coach-conversations-list"
-        className={cn(
-          "-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1",
-        )}
-      >
+      <div data-slot="coach-conversations-list" className="flex flex-col gap-4">
         {isLoading && visible.length === 0 ? (
           <div
             data-slot="coach-conversations-loading"
@@ -296,17 +285,7 @@ export default function CoachConversationsPage() {
   if (coach === null) return null;
 
   return (
-    <div
-      data-slot="coach-conversations-page"
-      // Match `/coach`'s full-bleed sizing: cancel the AuthShell padding
-      // and claim the viewport height below the top bar (minus the
-      // mobile-only BottomNav band). This had dropped the
-      // `safe-area-inset-top` term `/coach` subtracts, overshooting by
-      // ~50px on notched devices; restored to match exactly. v1.42 — the
-      // shell now takes that inset above the top bar at every width, so
-      // the desktop height subtracts it too, and `/coach/plans` matches.
-      className="bg-background -mx-4 -mt-6 -mb-(--floating-action-clearance) flex h-[calc(100dvh-4rem-var(--safe-area-top)-var(--chrome-bottom))] flex-col overflow-hidden md:-mx-6"
-    >
+    <div data-slot="coach-conversations-page">
       <CoachConversationsBody readOnly={!coach.available} />
     </div>
   );

@@ -10,15 +10,31 @@ const read = (file: string, anchor = "className") =>
   readSource(`src/${file}`, anchor);
 
 describe("full-height pages follow the visible height", () => {
-  it.each([
-    "app/coach/page-client.tsx",
-    "app/coach/conversations/page.tsx",
-    "app/coach/plans/page.tsx",
-  ])("%s has no height floor taller than a small phone", (file) => {
+  it("the Coach has no height floor taller than a small phone", () => {
     // A 32rem floor pushed the composer behind the bottom bar at 320x568 and
     // on every phone held sideways.
-    expect(read(file, "flex-1")).not.toMatch(/min-h-\[\d+rem\]/);
+    expect(read("app/coach/page-client.tsx", "flex-1")).not.toMatch(
+      /min-h-\[\d+rem\]/,
+    );
   });
+
+  it("the Coach's opening screen scrolls when a long question fills it", () => {
+    const hero = read("components/insights/coach-panel/coach-hero.tsx");
+    expect(hero).toContain("overflow-y-auto");
+    // Centred by margins: `justify-center` puts the start of tall content
+    // where a scroller cannot reach.
+    expect(hero).toMatch(/my-auto[^"]*shrink-0/);
+    expect(hero).not.toMatch(/overflow-y-auto[^"]*justify-center/);
+  });
+
+  it.each(["app/coach/conversations/page.tsx", "app/coach/plans/page.tsx"])(
+    "%s scrolls as one page",
+    (file) => {
+      // A list scrolling under a fixed heading had 39 px on a phone held
+      // sideways, less than one row.
+      expect(read(file)).not.toMatch(/overflow-y-auto|h-\[calc\(|h-full/);
+    },
+  );
 
   it.each(["app/c/error.tsx", "components/clinician/share-unlock-gate.tsx"])(
     "%s is as tall as the visible page, not the page behind the toolbar",
@@ -47,7 +63,9 @@ describe("the chrome reaches the edges of the installed app", () => {
 describe("floating panels stay on the screen", () => {
   it("scrolls a popover that is taller than the room beside its trigger", () => {
     const file = read("components/ui/popover.tsx");
-    expect(file).toContain("max-h-[max(var(--radix-popover-content-available-height),");
+    expect(file).toContain(
+      "max-h-[max(var(--radix-popover-content-available-height),",
+    );
     expect(file).toContain("overflow-y-auto");
   });
 });
