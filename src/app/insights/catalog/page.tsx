@@ -26,6 +26,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { MANAGER_GROUP_LABEL_KEYS } from "@/lib/insights/sub-page-tabs";
 import { SubPageShell } from "@/components/insights/sub-page-shell";
 import { useAuth } from "@/hooks/use-auth";
+import { useModuleSwitchHref } from "@/hooks/use-module-switch-href";
 import { useWorkouts } from "@/hooks/use-workouts";
 import { isSurfaceVisible } from "@/lib/modules/surface";
 import { useTranslations } from "@/lib/i18n/context";
@@ -204,6 +205,20 @@ function entrySurfaceId(entry: CatalogEntry): string | null {
   return slug ? `insights-page:${slug}` : null;
 }
 
+/** The way to the module's switch, for whoever has it. */
+function TurnOnNutrients() {
+  const { t } = useTranslations();
+  const href = useModuleSwitchHref()("nutrients");
+  if (!href) return null;
+  return (
+    <div className="shrink-0">
+      <Button size="sm" variant="outline" asChild>
+        <Link href={href}>{t("nutrients.page.moduleOffCta")}</Link>
+      </Button>
+    </div>
+  );
+}
+
 export default function MetricCatalogPage() {
   const { t } = useTranslations();
   const { isAuthenticated, user } = useAuth();
@@ -367,13 +382,7 @@ export default function MetricCatalogPage() {
                               {t("nutrients.page.moduleOffDescription")}
                             </p>
                           </div>
-                          <div className="shrink-0">
-                            <Button size="sm" variant="outline" asChild>
-                              <Link href="/settings/modules">
-                                {t("nutrients.page.moduleOffCta")}
-                              </Link>
-                            </Button>
-                          </div>
+                          <TurnOnNutrients />
                         </div>
                       );
                     }

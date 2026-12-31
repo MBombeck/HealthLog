@@ -107,13 +107,16 @@ describe("the on-time window has one rule", () => {
   it("is what the engine, the cycle walk and the page import", () => {
     for (const rel of [
       "src/lib/medications/scheduling/recurrence.ts",
-      "src/lib/analytics/compliance/cycle.ts",
       "src/components/medications/detail/overview/plan-card.tsx",
       "src/components/medications/sections/settings-section.tsx",
     ]) {
       // The anchor is the assertion: readSource throws when it is gone.
       expect(readSource(rel, "effectiveGraceMinutes(")).toBeTruthy();
     }
+    // The cycle walk takes the occurrence with its grace from the engine.
+    expect(
+      readSource("src/lib/analytics/compliance/cycle.ts", "open.graceUntil"),
+    ).toBeTruthy();
   });
 });
 

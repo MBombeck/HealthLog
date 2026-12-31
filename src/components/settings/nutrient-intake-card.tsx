@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { apiGet } from "@/lib/api/api-fetch";
+import { moduleSwitchHref } from "@/lib/modules/groups";
 import { queryKeys } from "@/lib/query-keys";
 
 const WINDOW_DAYS = 14;
@@ -116,7 +117,7 @@ export function NutrientIntakeCard() {
       )}
       <SettingRows className="border-t">
         <SettingLinkRow
-          href="/settings/modules"
+          href={moduleSwitchHref("nutrients")}
           label={t("settings.sections.sources.nutrients.moduleHintLink")}
           data-slot="nutrient-intake-modules-link"
         />

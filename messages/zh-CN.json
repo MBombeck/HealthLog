@@ -671,7 +671,6 @@
     "collapseSidebarLabel": "收起侧栏",
     "expandSidebarLabel": "展开侧栏",
     "userMenu": "用户菜单",
-    "accountSettings": "账户设置",
     "mood": "心情",
     "coach": "教练",
     "skipToContent": "跳到正文",
@@ -3219,7 +3218,6 @@
       "emptyTitle": "所有卡片都已隐藏"
     },
     "bmiEmptyTitle": "设置身高即可看到 BMI",
-    "bmiEmptyAction": "打开账户设置",
     "heroRegenerating": "正在重新生成",
     "regenerateAnalysis": "重新运行评估",
     "regenerateSuccess": "评估已刷新",
@@ -3647,7 +3645,7 @@
       "errorNotPermitted": "教练无法在他人与你共享的记录中使用。",
       "errorUnavailable": "教练刚才无法检查其设置，请稍后再试。",
       "errorOperatorOff": "本服务器的 AI 已关闭，因此教练无法回答。",
-      "errorCoachOff": "教练已关闭。你可以在“设置 > 模块”中重新开启。",
+      "errorCoachOff": "教练已关闭。你可以在“设置 > {page}”中重新开启。",
       "frame": {
         "showPanel": "显示对话",
         "hidePanel": "隐藏对话",
@@ -5514,11 +5512,9 @@
       "groups": {
         "account": "账户",
         "healthProfile": "健康档案",
-        "ai": "AI",
         "connectivity": "连接",
         "system": "系统",
-        "tracking": "追踪",
-        "arrangement": "排列",
+        "app": "应用",
         "notifications": "通知",
         "connections": "已连接的来源",
         "data": "数据",
@@ -5645,7 +5641,7 @@
     },
     "sections": {
       "account": {
-        "title": "账户"
+        "title": "个人资料与显示"
       },
       "integrations": {
         "title": "集成",
@@ -5777,7 +5773,7 @@
         }
       },
       "ai": {
-        "title": "AI 提供商"
+        "title": "AI"
       },
       "api": {
         "title": "API 与令牌"
@@ -6244,7 +6240,16 @@
           "arrangementTitle": "顺序与视图",
           "moduleSettingsTitle": "模块设置"
         },
-        "customize": "自定义{name}"
+        "customize": "自定义{name}",
+        "groups": {
+          "wellbeing": "心情与身心健康",
+          "rest": "其他功能"
+        },
+        "doctorReportOff": {
+          "title": "关闭医生报告？",
+          "body": "已打开的分享链接将只显示附加的文档。重新开启后，它们会再次显示报告。",
+          "confirm": "关闭"
+        }
       },
       "health-record": {
         "title": "医生报告"
@@ -6266,7 +6271,6 @@
       },
       "environment": {
         "title": "位置与天气",
-        "disabledHint": "开启“环境”模块后，即可设置家庭位置并获取每日天气与日照。",
         "searchPlaceholder": "搜索城市",
         "search": "搜索",
         "searchError": "无法搜索该地点。",
@@ -7194,7 +7198,7 @@
       "rangeCustomEnd": "截止",
       "errorGeneric": "无法生成该导出，请重试。",
       "errorRateLimit": "已达本小时的导出上限。",
-      "errorModuleDisabled": "此账户的健康记录导出已关闭。",
+      "errorModuleDisabled": "医生报告已关闭。",
       "visitOffer": "{when} 有一次就诊：{what}。",
       "visitOfferApplyWindow": "使用该时间窗"
     },
@@ -7224,7 +7228,6 @@
       "copyPassphrase": "复制口令",
       "protected": "口令",
       "attachTitle": "附加文档",
-      "attachButton": "选择文档",
       "attachCount": "已选 {count} / {max}",
       "attachFrozen": "之后无法更改。",
       "attachRemove": "移除 {title}",
@@ -7455,7 +7458,9 @@
       "encryption": {
         "title": "静态加密",
         "summary": "{algorithm}，{columns, plural, other {#个字段}}",
-        "statement": "你的敏感数据以 AES-256-GCM 静态加密。"
+        "statement": "你的敏感数据以 AES-256-GCM 静态加密。",
+        "detailTitle": "哪些已加密，哪些未加密",
+        "detail": "HealthLog 是自托管的：你的健康数据存放在你自己实例的数据库中。笔记与其他自由文本、文档、问卷答案、AI 生成的文本以及访问令牌都静态加密；测量数值、化验结果、药品名称和心情评分以未加密形式存储，并依赖你服务器的安全性。AI 功能只会把数据发送到为你的账户配置的 AI 提供商，且不存在针对健康数据的第三方分析。"
       },
       "stored": {
         "title": "存储了什么",
@@ -7518,8 +7523,6 @@
       }
     },
     "mcp": {
-      "enableTitle": "远程 MCP 端点",
-      "enableDescription": "助手通过令牌读取你的数据。",
       "endpointLabel": "连接器 URL",
       "tokensTitle": "连接器令牌",
       "writeScopeToggleLabel": "允许记录",
@@ -7852,9 +7855,6 @@
     "passkeyRemovedToast": "通行密钥已移除。",
     "integrationDisconnected": "{provider} 已断开。",
     "integrationDisconnectFailed": "无法断开 {provider}。",
-    "moduleState": {
-      "change": "在“模块”中更改"
-    },
     "timezoneUseDevice": "使用本设备的时区（{zone}）",
     "dangerZoneConfirmDescriptionGrace": "这会删除你记录中的全部内容：测量、用药、心情记录、化验结果、周期条目、文档、AI 对话与所有集成连接，以及由它们派生的一切和此前已删除的内容。你交给医生的分享链接会立即失效。你的账户保留，登录凭据以及语言、时区、单位等显示设置也保留。你的记录会保留一份副本 {days, plural, other {#天}}，在此期间本服务器的管理员可以恢复它。此后删除即最终生效。",
     "deleteAccountCardDetailGrace": "立即锁定，{days, plural, other {#天}}后删除。",
@@ -8390,7 +8390,7 @@
         "title": "监控"
       },
       "coach": {
-        "title": "教练"
+        "title": "AI"
       },
       "reminders": {
         "title": "提醒"
@@ -11144,7 +11144,7 @@
       "label": "疾病"
     },
     "mcp": {
-      "label": "外部助手访问（MCP）"
+      "label": "MCP 连接器"
     },
     "environment": {
       "label": "位置与天气"
@@ -12754,7 +12754,6 @@
     }
   },
   "selfDescription": {
-    "dataPosture": "HealthLog 是自托管的：你的健康数据存放在你自己实例的数据库中。笔记与其他自由文本、文档、问卷答案、AI 生成的文本以及访问令牌都静态加密；测量数值、化验结果、药品名称和心情评分以未加密形式存储，并依赖你服务器的安全性。AI 功能只会把数据发送到为你的账户配置的 AI 提供商，且不存在针对健康数据的第三方分析。",
     "notDiagnosis": "HealthLog 描述的是你自己的数据，不做诊断。",
     "notCause": "这些是你数据中的规律，而不是成因。"
   },
@@ -14792,6 +14791,11 @@
       "adminPush": "推送、中继、Web Push、VAPID、APNs、投递",
       "adminSystemStatus": "迁移、版本、更新、镜像线、edge、数据库",
       "deleteOrReset": "高级",
+      "account": "账户、账户设置",
+      "ai": "AI 提供商",
+      "adminAi": "教练",
+      "mcp": "外部助手访问（MCP）",
+      "moodPage": "心情标签",
       "briefingHistory": "AI 隐私模式"
     }
   },
@@ -15028,8 +15032,7 @@
     "outOfRange": "{metric}：应为 {min} 至 {max}",
     "openscale": {
       "imported": "已导入",
-      "notImported": "未导入",
-      "bonePercent": "百分比，不是 kg"
+      "notImported": "未导入"
     },
     "skippedValues": "{count, plural, other {跳过#个值。}}"
   },

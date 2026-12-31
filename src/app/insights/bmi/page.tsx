@@ -86,7 +86,7 @@ export default function InsightsBmiPage() {
           action={
             <Button size="sm" asChild>
               <Link href="/settings/account">
-                {t("insights.bmiEmptyAction")}
+                {t("settings.sections.account.title")}
               </Link>
             </Button>
           }

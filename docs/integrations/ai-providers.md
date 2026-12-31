@@ -446,7 +446,7 @@ subscription-based AI account for the whole instance — an
 operator-shared subscription provider that users without any
 personal AI setup can opt into.
 
-- **Admin side.** Under **Admin > Coach** the operator runs the same
+- **Admin side.** Under **Admin > AI** the operator runs the same
   device-code OAuth flow as the per-user connection
   (`POST /api/admin/central-codex/device-start` +
   `device-poll`). The tokens land AES-256-GCM-encrypted in the
@@ -622,10 +622,10 @@ at the `standard` AI usage level. A watch or an integration delivers
 readings all day, and each delivery moves today's figures, so without a
 gap every touched card regenerated about once an hour. A reading entered
 by hand keeps a one-hour gap, so it is still narrated the same day. The
-value set under Admin > Coach (AI usage levels) wins over the environment.
+value set under Admin > AI (AI usage levels) wins over the environment.
 
 Each account runs at one of three AI usage levels, chosen under
-Settings > AI within the bounds the operator sets under Admin > Coach (the
+Settings > AI within the bounds the operator sets under Admin > AI (the
 highest level allowed and the default for accounts without a choice):
 
 |                                 | `frugal`           | `standard`           | `full`               |

@@ -322,7 +322,8 @@ test.describe("vaccinations", () => {
 
     // Flip the real settings switch off and wait for the resolved module map to
     // repaint the shell.
-    await page.goto("/settings/modules");
+    // The link opens the group the switch sits in.
+    await page.goto("/settings/modules#module-vaccinations");
     const toggle = page.locator("#module-toggle-vaccinations");
     await expect(toggle).toBeVisible({ timeout: 15_000 });
     await expect(toggle).toBeChecked();

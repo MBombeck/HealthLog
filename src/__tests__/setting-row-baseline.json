@@ -17,7 +17,6 @@
     "components/settings/injection-sites-card.tsx": 1,
     "components/settings/insights-pill-order-section.tsx": 1,
     "components/settings/integrations/integration-card.tsx": 1,
-    "components/settings/module-state-card.tsx": 1,
     "components/settings/support-info-card.tsx": 1
   },
   "handBuiltRows": {}

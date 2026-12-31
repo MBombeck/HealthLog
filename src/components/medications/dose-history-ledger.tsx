@@ -348,7 +348,7 @@ function LedgerWeeks({
     );
     const suffix =
       row.kind === "ad_hoc"
-        ? slotTimes > 0
+        ? slotTimes > 0 && row.intake?.takenAt
           ? t("medications.detail.verlauf.extraColumn")
           : null
         : multiSlot && row.timeOfDay

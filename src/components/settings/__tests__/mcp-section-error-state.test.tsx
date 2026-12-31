@@ -8,6 +8,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+vi.mock("@/hooks/use-ai-capability", () => ({
+  useAiCapability: () => ({ available: true, reason: null }),
+}));
+
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({
     data: undefined,

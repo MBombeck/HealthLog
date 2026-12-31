@@ -12,6 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getDoseHistory } from "@/app/api/medications/[id]/dose-history/route";
 
+import { loadSeizureReport } from "@/lib/seizures/report";
+
 import { callRoute, type RouteAuth } from "../kit/call-route";
 import { makeMedication, makeSession, makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -84,6 +86,110 @@ describe("the dose history of a window", () => {
     expect(await ledger(auth, med.id)).toEqual([
       ["2026-06-04", "slot", "missed"],
     ]);
+  });
+
+  it("never tells a skipped or missed dose of a rolling plan as taken", async () => {
+    const user = await makeUser({ timezone: TZ });
+    const auth = await makeSession(user);
+    const med = await makeMedication(
+      user,
+      { createdAt: new Date("2026-01-01T00:00:00Z") },
+      [
+        {
+          windowStart: "08:00",
+          windowEnd: "08:00",
+          timesOfDay: ["08:00"],
+          rollingIntervalDays: 7,
+        },
+      ],
+    );
+    await takeOn(user.id, med.id, ["2026-05-21", "2026-06-13"]);
+    const row = (day: string, answer: object) => ({
+      userId: user.id,
+      medicationId: med.id,
+      scheduledFor: new Date(`${day}T06:00:00Z`),
+      ...answer,
+    });
+    await prisma.medicationIntakeEvent.createMany({
+      data: [
+        row("2026-05-28", { autoMissed: true, source: "REMINDER" }),
+        // Skipped at half past eight, and the reminder's own row for eight
+        // o'clock stamped missed the next night.
+        row("2026-06-04", { autoMissed: true, source: "REMINDER" }),
+        row("2026-06-04", {
+          skipped: true,
+          source: "API",
+          scheduledFor: new Date("2026-06-04T06:30:00Z"),
+        }),
+        // A dose nobody took.
+        row("2026-06-11", { autoMissed: true, source: "REMINDER" }),
+      ],
+    });
+
+    const rows = await ledger(auth, med.id);
+    expect(rows.filter(([, , status]) => status === "ad_hoc")).toEqual([]);
+    expect(rows.filter(([day]) => day === "2026-06-04")).toEqual([
+      ["2026-06-04", "slot", "skipped"],
+    ]);
+    expect(rows).toContainEqual(["2026-06-13", "slot", "taken_on_time"]);
+    expect(
+      rows.some(
+        ([day, , status]) => day === "2026-06-11" && status === "missed",
+      ),
+    ).toBe(true);
+  });
+
+  it("does not count an answered dose as missed before a seizure", async () => {
+    const user = await makeUser({ timezone: TZ });
+    const med = await makeMedication(
+      user,
+      { createdAt: new Date("2026-01-01T00:00:00Z") },
+      [
+        {
+          windowStart: "08:00",
+          windowEnd: "08:00",
+          timesOfDay: ["08:00"],
+          rollingIntervalDays: 7,
+        },
+      ],
+    );
+    const type = await prisma.seizureTypeProfile.create({
+      data: {
+        userId: user.id,
+        labelEncrypted: new Uint8Array([1]),
+        ilaeType: "FOCAL_PRESERVED",
+      },
+    });
+    await prisma.seizureEvent.create({
+      data: {
+        userId: user.id,
+        typeProfileId: type.id,
+        onsetAt: new Date("2026-06-05T12:00:00Z"),
+        certainty: "CONFIRMED",
+      },
+    });
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: new Date("2026-06-04T06:00:00Z"),
+        autoMissed: true,
+        source: "REMINDER",
+      },
+    });
+    const followed = async () =>
+      (await loadSeizureReport(user.id, FROM, TO, TZ))?.overlays.missedDose;
+    expect(await followed()).toEqual({ followed: 1, of: 1 });
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: user.id,
+        medicationId: med.id,
+        scheduledFor: new Date("2026-06-04T04:05:00Z"),
+        takenAt: new Date("2026-06-04T04:05:00Z"),
+        source: "WEB",
+      },
+    });
+    expect(await followed()).toEqual({ followed: 0, of: 1 });
   });
 
   it("answers the same ledger after a year of earlier takes", async () => {

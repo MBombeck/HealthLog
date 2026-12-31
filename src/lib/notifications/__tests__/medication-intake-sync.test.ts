@@ -61,6 +61,10 @@ const openActivityDoses = vi.fn();
 
 // Which doses are still open is the dose-state resolver's answer, read
 // through the relay pass's own helper.
+// No open row here was answered on another row (its own test runs on Postgres).
+vi.mock("@/lib/medications/dose-state/today", () => ({
+  openRowIsLeftover: async () => false,
+}));
 vi.mock("@/lib/push-relay/live-activity", () => ({
   openActivityDoses: (...a: unknown[]) => openActivityDoses(...a),
 }));

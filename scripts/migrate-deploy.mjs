@@ -246,7 +246,7 @@ export function decideLockRetry({ output, failedRows, readMigration }) {
   if (!isRerunnable(migration, sql)) {
     return {
       retry: false,
-      reason: `${migration} timed out on a lock but is not marked safe to re-run`,
+      reason: `${migration} ${causeText(code)} but is not marked safe to re-run`,
     };
   }
   return { retry: true, migration, code };
