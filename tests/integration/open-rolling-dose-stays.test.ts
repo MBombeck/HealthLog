@@ -316,6 +316,53 @@ describe("a weekly dose nobody recorded", () => {
     },
   );
 
+  it("is not asked for again once the skip got a time", async () => {
+    const world = await weekly();
+    vi.setSystemTime(at(8, "20:40"));
+    await BY.web(world, {
+      skipped: true,
+      scheduledFor: at(8, "09:00").toISOString(),
+    });
+    await getPrismaClient().medicationIntakeEvent.updateMany({
+      where: { skipped: true },
+      data: { takenAt: at(9, "02:40") },
+    });
+    expect((await said(world, at(14, "07:40"))).named).toEqual(
+      everywhere(at(15, "09:00"), false),
+    );
+  });
+
+  it.each([
+    ["time", { timesOfDay: ["10:00"], windowStart: "10:00" }, at(8, "10:00")],
+    ["interval", { rollingIntervalDays: 5 }, at(6, "09:00")],
+  ])("is still asked for after a change of the %s", async (_, change, due) => {
+    const world = await weekly();
+    await live(8, 14);
+    vi.setSystemTime(at(15, "10:00"));
+    await world.call(
+      (await import("@/app/api/medications/[id]/route")).PUT,
+      "PUT",
+      "/api/medications/{id}",
+      {
+        schedules: [
+          {
+            windowStart: "09:00",
+            windowEnd: "09:00",
+            timesOfDay: ["09:00"],
+            rollingIntervalDays: 7,
+            ...change,
+          },
+        ],
+      },
+    );
+    expect(
+      await getPrismaClient().medicationScheduleRevision.count(),
+    ).toBeGreaterThan(0);
+    expect((await said(world, at(15, "14:00"))).named).toEqual(
+      everywhere(due, true),
+    );
+  });
+
   it("keeps a skip minutes after the take an entry of its own", async () => {
     const world = await weekly();
     vi.setSystemTime(at(8, "14:00"));
