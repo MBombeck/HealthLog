@@ -12,7 +12,11 @@ import {
   type RecordWriteOrigin,
 } from "@/lib/sync/tombstone-repost";
 import { Prisma } from "@/generated/prisma/client";
-import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import type {
+  MeasurementType,
+  PrismaClient,
+  RhythmClassification,
+} from "@/generated/prisma/client";
 import {
   APPLE_HEALTH_TYPE_MAP,
   dailyStatsExternalId,
@@ -89,6 +93,8 @@ export interface PreparedMeasurement {
   externalId: string;
   externalSourceVersion: string | null;
   sleepStage: Prisma.MeasurementCreateInput["sleepStage"];
+  /** The device's verdict on an alert event; null on every other reading. */
+  rhythmClassification: RhythmClassification | null;
   deviceType: string | null;
 }
 
@@ -408,6 +414,7 @@ export class ExportImportWriter {
       externalId: row.externalId,
       externalSourceVersion: row.externalSourceVersion,
       sleepStage: row.sleepStage ?? null,
+      rhythmClassification: row.rhythmClassification,
       deviceType: row.deviceType,
     }));
     const insertStartedAt = Date.now();
