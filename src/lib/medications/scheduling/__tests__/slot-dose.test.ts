@@ -512,6 +512,24 @@ describe("a plan counted from the last dose beside another", () => {
     });
   });
 
+  it.each([
+    ["skip", "2026-03-22T01:30:00Z", "2026-03-29T01:30:00Z"],
+    ["repeat", "2026-10-18T00:30:00Z", "2026-10-25T00:30:00Z"],
+  ])("is ambiguous on the night the clocks %s both times", (_, last, due) => {
+    const night = { timesOfDay: ["02:30"] };
+    const med = medication(
+      [
+        plan("d", { ...night, dose: "1 tablets", unitsPerDose: 1 }),
+        rolling("r", 7, { ...night, dose: "3 tablets", unitsPerDose: 3 }),
+      ],
+      {
+        startsOn: at(`${last.slice(0, 10)}T00:00:00Z`),
+        rollingRows: rowsOf([at(last)]),
+      },
+    );
+    expect(openDose(med, at(due))?.ambiguous).toBe(true);
+  });
+
   it("is the daily plan's on a day the other is not due", () => {
     const med = both(at("2026-01-12T07:05:00Z"));
     expect(openDose(med, slot)).toMatchObject({ dose: "1 tablets" });

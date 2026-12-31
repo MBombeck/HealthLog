@@ -289,6 +289,15 @@ describe("a weekly plan beside a daily one", () => {
         namedSlot: tapped,
       }),
     ).toMatchObject({ canonicalSlot: tapped });
+    // On its very minute it is the dose itself; a pin there is an extra one.
+    expect(
+      await bindNamedTake({
+        ...take,
+        takenAt: tapped,
+        bandSlot: null,
+        namedSlot: tapped,
+      }),
+    ).toEqual({ canonicalSlot: tapped, attributionSource: "AUTO" });
   });
 
   it("records the weekly dose by itself on its day", async () => {

@@ -39,6 +39,7 @@ import {
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import {
   findSlotRows,
@@ -115,7 +116,10 @@ export async function bindNamedTake(input: {
   if (band === null) return byBand;
   if (!namedSlotCountsForTake(band, input.takenAt)) return byBand;
   if (band.at.getTime() === input.bandSlot?.getTime()) return byBand;
-  return { canonicalSlot: band.at, attributionSource: "USER_PIN" };
+  return {
+    canonicalSlot: band.at,
+    attributionSource: pinSource(band.at, input.takenAt),
+  };
 }
 
 /** The shortest rhythm of the medication's plans counted from the last take. */

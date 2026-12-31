@@ -321,8 +321,9 @@ function planFinder(
     row?: DoseRow,
   ) => {
     const clock = clockOf(at);
-    const timed = rolling.filter((s) => timesOf(s)[0] === clock);
-    if (timed.length === 0 || !medication.rollingRows) return timed;
+    if (!medication.rollingRows) {
+      return rolling.filter((s) => timesOf(s)[0] === clock);
+    }
     plansOf ??= rollingPlansOf({
       schedules: live,
       revisions: medication.scheduleRevisions,
@@ -331,7 +332,8 @@ function planFinder(
     });
     const from = new Date(at.getTime() - EPSILON_MS + 1);
     const to = new Date(at.getTime() + EPSILON_MS - 1);
-    return timed.filter((s) => {
+    // By the instant: on the night the clocks change a slot has another time.
+    return rolling.filter((s) => {
       const plan = plansOf?.get(s.id);
       const before = plan?.takes.findLast(
         (take) => take < at && take.getTime() !== row?.takenAt?.getTime(),
