@@ -8,14 +8,7 @@
  * Postgres.
  */
 import { createHash } from "node:crypto";
-import {
-  mkdtemp,
-  readFile,
-  rename,
-  rm,
-  utimes,
-  writeFile,
-} from "node:fs/promises";
+import { mkdtemp, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,10 +70,12 @@ const queue = vi.hoisted(() => ({
   taken: [] as string[],
 }));
 vi.mock("@/lib/import/health-connect/queue-staged", () => ({
-  queueStagedHealthConnectImport: async (input: { filePath: string }) => {
-    const bytes = await readFile(input.filePath);
+  queueStagedHealthConnectImport: async (input: {
+    filePath: string;
+    sha256: string;
+  }) => {
     await rm(input.filePath, { force: true });
-    if (queue.answer === "queued") queue.taken.push(sha(bytes));
+    if (queue.answer === "queued") queue.taken.push(input.sha256);
     return { outcome: queue.answer, jobId: "job", bossJobId: "boss" };
   },
 }));
