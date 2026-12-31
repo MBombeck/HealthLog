@@ -111,7 +111,7 @@ describe("ApiSection — one token table", () => {
     expect(html).toMatch(/<span class="[^"]*md:hidden[^"]*">/);
   });
 
-  it("says which token has no expiry, beside its last use", () => {
+  it("says when a token ends, or that it does not, beside its last use", () => {
     const html = render();
     const row = (name: string) =>
       html.split("<tr").find((part) => part.includes(`>${name}<`)) ?? "";
@@ -119,6 +119,8 @@ describe("ApiSection — one token table", () => {
     expect(row("iOS app").match(/>No expiry</g)).toHaveLength(2);
     expect(row("iOS app")).toContain("Last used: ");
     expect(row("Scale")).not.toContain("No expiry");
+    // A dated token names its end in the same two places.
+    expect(row("Scale").match(/>Valid until [^<]+</g)).toHaveLength(2);
   });
 
   it("keeps revoked tokens out of the table until asked", () => {

@@ -3,10 +3,14 @@
  *
  * A token pasted into something that runs unattended for years may have no
  * end, so the readings do not stop on a day nobody remembers. That is only
- * acceptable while whoever finds the token learns nothing from it, so the
- * list names the add-only scopes a person mints for an integration:
+ * acceptable while whoever finds the token learns nothing from it and can
+ * replace or remove only what came in through a token, never what the person
+ * or a phone recorded. The list names the scopes a person mints for an
+ * integration:
  *
- *   - `measurements:write`, `workouts:write`: add rows, read nothing back;
+ *   - `measurements:write`: adds readings, day totals and meals. It can
+ *     correct those a token sent, and delete such a meal;
+ *   - `workouts:write`: adds workouts, and what one a token sent was missing;
  *   - `documents:write`: adds files. It can ask whether a source id it names
  *     is already stored, and never sees a title, a list or a file;
  *   - `environment:home:activate`: switches between saved homes by id and

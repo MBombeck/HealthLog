@@ -160,11 +160,12 @@ on an account with its own second factor. Guards: `src/lib/auth/guards/`.
 | Native refresh token | 60 days, renewed on each rotation, and at the latest `REFRESH_TOKEN_MAX_LIFETIME_DAYS` after the sign-in that started its family (default 180)                     | environment |
 | MCP OAuth connection | access token 60 minutes; refresh 30 days, renewed on use, and at the latest `REFRESH_TOKEN_MAX_LIFETIME_DAYS` after consent; the consent screen states the maximum | environment |
 | Trusted device       | 30 days                                                                                                                                                            | fixed       |
-| Integration token    | 1 year by default, 1 to 365 days on request, or none for the add-only kinds below                                                                                  | per token   |
+| Integration token    | 1 year by default, 1 to 365 days on request, or none for the write-only kinds below                                                                                | per token   |
 | Step-up proof        | 5 minutes                                                                                                                                                          | fixed       |
 
-An integration token may have no expiry only when every scope it holds can add
-something and read nothing of the record back: `measurements:write`,
+An integration token may have no expiry only when every scope it holds reads
+nothing of the record. Such a token can add, and can replace or remove only
+what came in through a token: `measurements:write`,
 `workouts:write`, `documents:write`, `environment:home:activate` and a
 medication's ingest pair, which never had one. The rule is
 `src/lib/auth/token-lifetime.ts`: the server refuses to create any other token

@@ -7996,6 +7996,7 @@
       "revoked": "Revocato",
       "hideRevoked": "Nascondi revocati",
       "noExpiry": "Senza scadenza",
+      "validUntil": "Valido fino al {date}",
       "menuLabel": "Azioni per {name}",
       "scope": {
         "all": "Accesso completo",
@@ -8010,8 +8011,8 @@
         "homes": "Cambio posizione"
       },
       "scopeInfo": {
-        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
-        "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
+        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere nulla e può sostituire o eliminare solo ciò che è arrivato tramite un token.",
+        "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere né eliminare nulla e può modificare solo ciò che è arrivato tramite un token.",
         "documents": "Aggiunge nuovi documenti al tuo archivio. Non può elencare, aprire, modificare né eliminare nulla.",
         "homes": "Cambia la tua posizione attiva con una salvata. Non può leggere le tue posizioni né altro."
       },

@@ -81,7 +81,7 @@ export function accessMeta(
 /**
  * A token's two dates for the table, and the same two for a phone, where the
  * columns and their headings are hidden and each value names itself. A token
- * that never runs out says so under its last use.
+ * says under its last use when it ends, or that it does not.
  */
 export function tokenDates(
   token: {
@@ -101,9 +101,13 @@ export function tokenDates(
     date,
     meta,
     metaDetail:
-      token.state === "active" && token.expiresAt === null
-        ? t("settings.tokenList.noExpiry")
-        : undefined,
+      token.state !== "active" || token.expiresAt === undefined
+        ? undefined
+        : token.expiresAt === null
+          ? t("settings.tokenList.noExpiry")
+          : t("settings.tokenList.validUntil", {
+              date: formatDate(token.expiresAt),
+            }),
     phoneMeta: [
       token.state === "active"
         ? `${t("settings.tokenTableLastUsed")}: ${meta}`
@@ -124,7 +128,7 @@ export interface AccessRow {
   date: string;
   /** Last used, or why it no longer works. */
   meta: string;
-  /** A second line under it (how often a link was opened, no expiry). */
+  /** A second line under it (how often a link was opened, a token's end). */
   metaDetail?: string;
   /** The lines under the name on a phone; `meta` when absent. */
   phoneMeta?: readonly string[];
@@ -287,7 +291,7 @@ export function AccessTable({
                 <td className="text-muted-foreground hidden px-2 py-3 md:table-cell">
                   <span className="block truncate">{row.meta}</span>
                   {row.metaDetail ? (
-                    <span className="block truncate">{row.metaDetail}</span>
+                    <span className="block break-words">{row.metaDetail}</span>
                   ) : null}
                 </td>
                 <td className="pr-2 text-right md:pr-4">{row.menu ?? null}</td>

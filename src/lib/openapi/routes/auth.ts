@@ -573,7 +573,7 @@ const apiTokenInfo = z
     expiresAt: isoDateTime()
       .nullable()
       .describe(
-        "Null for a token without an expiry: it works until it is revoked. Only add-only integration tokens can have none.",
+        "Null for a token without an expiry: it works until it is revoked. Only integration tokens that read nothing of the record can have none.",
       ),
     createdAt: isoDateTime(),
     revoked: z
