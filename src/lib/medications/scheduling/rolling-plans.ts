@@ -125,7 +125,7 @@ export function rollingPlansOf(input: {
   }
   const answers = input.rows
     .filter((r) => (r.skipped ? !r.autoMissed : r.takenAt))
-    .map((row) => ({ row, at: (row.takenAt ?? row.scheduledFor).getTime() }))
+    .map((row) => ({ row, at: answeredAt(row, revisions) }))
     .sort((a, b) => a.at - b.at);
   const marks = [
     ...answers.flatMap((a) => [a.at, a.row.scheduledFor.getTime()]),
@@ -187,6 +187,23 @@ export function rollingPlansOf(input: {
     for (const id of line.ids) out.set(id, plan);
   }
   return out;
+}
+
+/**
+ * When a row counts: when it was taken. A dose of the plan after a change can
+ * be named by a take from before it, entered later; the plans before have no
+ * such dose, so it counts from the change on.
+ */
+function answeredAt(
+  row: PlanRow,
+  revisions: readonly ScheduleRevisionLike[],
+): number {
+  const at = (row.takenAt ?? row.scheduledFor).getTime();
+  const changes = revisions
+    .filter((r) => !r.supersededByRevisionId)
+    .map((r) => r.validUntil.getTime())
+    .filter((change) => at < change && change <= row.scheduledFor.getTime());
+  return Math.max(at, ...changes);
 }
 
 /** The take the next dose of a plan is counted from, past the doses skipped. */

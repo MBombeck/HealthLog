@@ -135,3 +135,10 @@ describe.each([
     expect(await w.asked()).toEqual(later);
   });
 });
+
+it("counts a take from before the change for the dose after it", async () => {
+  const w = await world(8, [plan("08:00", 7), plan("20:00", 14)]);
+  await w.change(at(8, "06:02"), [plan("09:00", 14)]);
+  await w.take(at(8, "06:06"), at(8, "09:00"), at(6, "05:06"));
+  expect(await w.asked()).toEqual(at(20, "09:00"));
+});

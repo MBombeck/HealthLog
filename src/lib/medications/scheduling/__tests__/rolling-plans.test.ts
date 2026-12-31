@@ -549,6 +549,23 @@ describe("rollingPlansOf", () => {
     expect(anchor).toEqual(at(8, "09:00"));
   });
 
+  it("counts a take from before a change for the dose after it that it names", () => {
+    const revisions = [
+      {
+        id: "r",
+        validFrom: at(8, "05:00"),
+        validUntil: at(8, "06:00"),
+        payload: [every(7, "eight", "08:00"), every(14, "late", "20:00")],
+      },
+    ];
+    const named = take(at(6, "05:06"), at(8, "09:00"));
+    const plans = plansOf([every(14, "one", "09:00")], [named], revisions);
+    expect(plans?.get("one")).toMatchObject({
+      takes: [at(6, "05:06")],
+      anchor: at(6, "05:06"),
+    });
+  });
+
   it("keeps a plan itself through an edit, and starts a new one with it", () => {
     const era = (payload: unknown) => [
       {
