@@ -135,6 +135,16 @@ describe("rollingPlansOf", () => {
       ).toEqual(at(1, "09:05"));
   });
 
+  it.each([
+    ["one plan counted from the last dose", daily],
+    ["two of them", every(3, "third", "18:00")],
+  ])("counts a dose named and taken on its minute, with %s", (_, beside) => {
+    const pin = { ...take(at(8, "09:00")), attributionSource: "USER_PIN" };
+    expect(
+      plansOf([weekly, beside], [first, pin])?.get("weekly")?.anchor,
+    ).toEqual(at(8, "09:00"));
+  });
+
   it.each(["America/New_York", "Asia/Tokyo", "Pacific/Auckland"])(
     "keeps each plan its takes after a move to %s",
     (zone) => {

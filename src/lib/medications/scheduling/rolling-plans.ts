@@ -339,9 +339,6 @@ function ownersOf(
   if (era.schedules.length === 1) return lines;
   if (lines.length === 0) return [];
   const at = row.scheduledFor.getTime();
-  if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
-    return [];
-  }
   // Recorded at a moment, not for a slot.
   const recordedAt = (row.takenAt ?? row.updatedAt)?.getTime();
   const ownTime =
@@ -352,6 +349,11 @@ function ownersOf(
     return due !== null && Math.abs(due - at) <= MINUTE_MS;
   });
   if (onSlot.length > 0) return onSlot;
+  // An extra dose. After the slot: a dose taken on the minute it was due and
+  // named is stored the same way.
+  if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
+    return [];
+  }
   const near = between(fixed.at, at - DAY_MS, at + DAY_MS);
   if (near.some((slot) => Math.abs(slot - at) <= MINUTE_MS)) return [];
 
