@@ -3,6 +3,8 @@
 import { FlaskConical } from "lucide-react";
 
 import { useTranslations } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { SHELL_STRIP_BLEED } from "@/components/layout/shell-metrics";
 
 /**
  * Slim persistent banner shown while the instance runs with
@@ -29,7 +31,10 @@ export function DemoBanner() {
     <div
       role="status"
       data-slot="demo-banner"
-      className="bg-primary/10 border-primary/30 text-foreground flex items-center justify-center gap-2 border-b px-3 py-2 text-xs"
+      className={cn(
+        "bg-primary/10 border-primary/30 text-foreground flex items-center justify-center gap-2 border-b px-3 py-2 text-xs",
+        SHELL_STRIP_BLEED,
+      )}
     >
       <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="text-center">{t("demoBanner.message")}</span>

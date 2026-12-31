@@ -8,7 +8,9 @@
  *
  * Two sizes on one anatomy:
  *  - `wide` (the start page's score row): the ring beside a `TileHeader`,
- *    the metric tile's frame and inset;
+ *    the metric tile's frame and inset. The name takes a second line where
+ *    it needs one ("Score de sommeil"); the ring is taller, so the row
+ *    keeps its height;
  *  - `compact` (a row of five or six on Insights): the ring on top, about
  *    80 px, then the name on one line at a fixed height, so the tiles of a
  *    row line up.
@@ -116,7 +118,6 @@ export function ScoreRingTile({
               icon={icon}
               title={{ full: label, short: shortLabel }}
               titleAs={titleAs}
-              reserveLines={1}
             />
           </div>
         </TrendTile>

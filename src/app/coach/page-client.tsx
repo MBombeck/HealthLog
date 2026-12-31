@@ -263,7 +263,7 @@ export default function CoachPageClient() {
       // `<main>` already clears the top bar and, on phones, the bottom nav,
       // so the page simply fills what is left. No inner card: the
       // conversation paints directly onto the page.
-      className="bg-background flex min-h-[32rem] flex-1 flex-col overflow-hidden"
+      className="bg-background flex flex-1 flex-col overflow-hidden"
     >
       {/* `useSearchParams` requires a Suspense boundary so the client-search
           bailout never opts the whole route out of static optimisation. */}

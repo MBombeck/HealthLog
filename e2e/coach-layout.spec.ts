@@ -227,7 +227,7 @@ const expand = (page: Page) =>
   page.locator('[data-slot="coach-panel-strip-toggle"]');
 const strip = (page: Page) => page.locator('[data-slot="coach-panel-strip"]');
 const dayStrip = (page: Page) => page.locator('[data-slot="day-strip"]');
-const fab = (page: Page) => page.locator('[data-slot="coach-new-chat-fab"]');
+const newChat = (page: Page) => page.locator('[data-slot="coach-new-chat"]');
 const dayPanel = (page: Page) => page.locator('[data-slot="day-panel"]');
 const panel = (page: Page) =>
   page.locator('[data-slot="coach-conversations-panel"]');
@@ -349,37 +349,23 @@ async function stripBox(locator: Locator) {
 }
 
 /**
- * New conversation floats in the conversation column: a round 56 px button
- * with a plus and its name, inside the column (never over a docked panel
- * right of it) and clear of the composer's field. The panel's header has no
- * such control.
+ * New conversation stands in the top bar above the conversation, with a pen
+ * and its name, and never over the thread or a docked panel. The panel's
+ * header has no such control.
  */
-async function expectNewChatFab(page: Page) {
-  await expect(fab(page)).toHaveCount(1);
-  await expect(fab(page)).toHaveAttribute("aria-label", "New conversation");
-  await expect(fab(page).locator("svg.lucide-plus")).toHaveCount(1);
+async function expectNewChat(page: Page) {
+  await expect(newChat(page)).toHaveCount(1);
+  await expect(newChat(page)).toHaveAttribute("aria-label", "New conversation");
+  await expect(newChat(page).locator("svg.lucide-square-pen")).toHaveCount(1);
   await expect(
     panel(page).locator('[data-slot="coach-panel-new-chat"]'),
   ).toHaveCount(0);
-  const box = (await fab(page).boundingBox())!;
-  expect(Math.round(box.width)).toBe(56);
-  expect(Math.round(box.height)).toBe(56);
+  const box = (await newChat(page).boundingBox())!;
   const main = (await page
     .locator('[data-slot="coach-page-main"]')
     .boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(main.x);
-  expect(box.x + box.width).toBeLessThanOrEqual(main.x + main.width);
-  const field = (await page
-    .locator(
-      '[data-slot="coach-page-composer"] [data-slot="coach-input-textarea"]',
-    )
-    .boundingBox())!;
-  const overlaps =
-    box.x < field.x + field.width &&
-    box.x + box.width > field.x &&
-    box.y < field.y + field.height &&
-    box.y + box.height > field.y;
-  expect(overlaps, "the button leaves the composer's field free").toBe(false);
+  expect(box.y + box.height).toBeLessThanOrEqual(main.y);
 }
 
 /** Rendered heights of the docked panel's header buttons and first row. */
@@ -494,7 +480,7 @@ test.describe("Coach page frame", () => {
       const aside = (await panel(page).boundingBox())!;
       expect(aside.x).toBeGreaterThanOrEqual(open.threadX + open.thread);
       await expectPanelFlush(page, width, 900);
-      await expectNewChatFab(page);
+      await expectNewChat(page);
       // The bar says where the reader is: the page, then the conversation.
       await expect(
         page.locator('[data-slot="coach-top-bar-trail"]'),
@@ -530,7 +516,7 @@ test.describe("Coach page frame", () => {
         expect(closed.thread).toBeLessThanOrEqual(672 + 1);
       }
       expect(Math.abs(closed.composer - closed.thread)).toBeLessThanOrEqual(1);
-      await expectNewChatFab(page);
+      await expectNewChat(page);
       await expectNoSidewaysScroll(page);
       await shot(page, testInfo, `coach-frame-${width}-closed`);
 
@@ -594,7 +580,7 @@ test.describe("Coach page frame", () => {
     expect(Math.round(listStrip.x + listStrip.width)).toBe(1400);
     await expect(dayStrip(page)).toHaveAttribute("data-state", "open");
     await expectPanelFlush(page, 1440, 900);
-    await expectNewChatFab(page);
+    await expectNewChat(page);
     expect(
       (await page.locator('[data-slot="coach-page-main"]').boundingBox())!
         .width,
@@ -612,7 +598,7 @@ test.describe("Coach page frame", () => {
     await expect(dayStrip(page)).toHaveAttribute("data-state", "closed");
     await expect(heading(page)).toBeFocused();
     await expect(page).toHaveURL(/\/coach\?c=frame-bp$/);
-    await expectNewChatFab(page);
+    await expectNewChat(page);
     await shot(page, testInfo, "coach-frame-1440-list");
 
     // And back: the day's strip opens the day, the conversations close.
@@ -625,7 +611,7 @@ test.describe("Coach page frame", () => {
     await expand(page).click();
     await page.locator('[data-slot="day-strip-toggle"]').click();
     await expect(dayPanel(page)).toBeVisible();
-    await fab(page).click();
+    await newChat(page).click();
     await expect(page).toHaveURL(new RegExp(`/coach\\?day=${day}$`));
     await expect(dayPanel(page)).toBeVisible();
   });
@@ -653,7 +639,7 @@ test.describe("Coach page frame", () => {
       (await page.locator('[data-slot="coach-page-main"]').boundingBox())!
         .width,
     ).toBeGreaterThanOrEqual(560);
-    await expectNewChatFab(page);
+    await expectNewChat(page);
     await expectNoSidewaysScroll(page);
     await shot(page, testInfo, "coach-frame-1920-both");
 
@@ -720,7 +706,7 @@ test.describe("Coach page frame", () => {
     await expect(page).toHaveURL(/\/coach\?c=frame-sleep$/);
     await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
 
-    await fab(page).click();
+    await newChat(page).click();
     await expect(page).toHaveURL(/\/coach$/);
     await expect(
       page.locator('[data-slot="coach-input-textarea"]'),
@@ -941,13 +927,11 @@ test.describe("Coach page frame", () => {
     // Below 1280 px the panel waits to be asked.
     await expect(panel(page)).toHaveCount(0);
     await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
-    // New conversation sits above the composer, clear of its field.
-    await expectNewChatFab(page);
-    const fabBox = (await fab(page).boundingBox())!;
-    const composerBox = (await page
-      .locator('[data-slot="coach-page-composer"]')
-      .boundingBox())!;
-    expect(fabBox.y + fabBox.height).toBeLessThanOrEqual(composerBox.y);
+    // New conversation stands left of the conversations toggle.
+    await expectNewChat(page);
+    const newBox = (await newChat(page).boundingBox())!;
+    const toggleBox = (await toggle(page).boundingBox())!;
+    expect(newBox.x + newBox.width).toBeLessThanOrEqual(toggleBox.x);
     await expectNoSidewaysScroll(page);
     await shot(page, testInfo, "coach-frame-390-thread");
 

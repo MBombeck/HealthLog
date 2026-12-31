@@ -142,6 +142,17 @@
 
 ### Fixed
 
+- On a phone held sideways, menus and calendars stay clear of the notch and the home indicator, and the banners at the top reach the edge of the screen.
+- The link back to the layout page in the settings is large enough for a finger.
+- In the Coach, New conversation is at the top beside the list of conversations, with a pen as its icon. It was a floating plus right above the plus of the bottom bar, which records a reading.
+- On a small phone, the field for an AI provider's API key keeps its width when a key is saved. The button that removes the key is an icon with a name for screen readers.
+- On a tablet, the lists of tokens, share links and readings and the mood comparisons no longer run past the edge. Where a table has too little room beside the sidebar it becomes the list a phone shows.
+- The question before deleting all data says in two sentences what goes and what stays.
+- The keyboard of a phone no longer covers the buttons of a question that asks you to type something, such as deleting all data or restoring a backup. The dialog moves into the part of the screen that stays visible and scrolls inside.
+- The Coach's text field stays above the bottom bar on a small phone and on a phone held sideways. With a conversation open or a longer question typed it was behind the bar and could not be scrolled into view. The lists of conversations and plans scroll together with their heading there.
+- Lists and calendars that open beside a button scroll when they are taller than the screen. On a phone held sideways, the lower half of the metric lists in Insights could not be reached.
+- In the installed app, the disc of pull to refresh appears below the status bar instead of behind it, and on a phone held sideways the top bar runs to both edges like the bottom bar.
+- On narrow phones, scores, statistics, card titles, date fields, back links and filters no longer run into each other or past the edge. The names of the three scores on the dashboard are readable on a tablet and an opened foldable instead of being cut to their first letters.
 - Restoring an account with many documents works again. From about 400 MB of documents on, a restore stopped the server for lack of memory or failed outright, whatever memory the container had. Nothing was lost, but the copy could not be brought back either.
 - A restore that lost its database connection no longer stays "running" until the next restart, and no longer keeps the account from its backups. The server notices within minutes and starts the restore once more.
 - A backup run that could not copy one of the accounts now says so. It used to count as a success as long as another account got its copy, and the gap showed only when the old copy was nine days old. Admin > Backups and the recovery readiness name it the same day, and admins get the usual notice.
