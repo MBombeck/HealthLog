@@ -96,6 +96,16 @@
     "shownOnce": "仅现在显示。"
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "此文件需要此服务器没有的加密密钥。请将旧密钥添加到 ENCRYPTION_KEYS。未保存任何内容。"
+      },
+      "upload": {
+        "too_large": "此备份文件过大，无法上传。如果副本仍在此服务器上，请从列表中恢复。否则请使用整个数据库的转储。",
+        "unreadable": "此文件已损坏、不完整，或不是 HealthLog 备份。未保存任何内容。",
+        "newer_version": "此文件来自更新版本的 HealthLog。请先更新此服务器。未保存任何内容。"
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "未设置 APP_URL，Telegram 无法访问此服务器。",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "你的会话已结束，未做任何改动。请重新登录以继续。",
+      "payload_too_large": "文件超过了服务器或其前面代理允许的大小。",
       "rate_limited": "目前请求过多，未做任何改动。请稍等片刻后重试。",
       "forbidden": "你无权执行此操作，未做任何改动。",
       "invalid": "部分条目未被接受，未做任何改动。请检查后重试。"
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "每周备份已停止",
         "scheduleStaleDescription": "最新的计划副本已有 {days, plural, other {#天}}。正常运行的每周备份不会留下超过 {threshold, plural, other {#天}}的副本。",
         "scheduleFailedTitle": "上次计划备份失败",
+        "scheduleIncompleteTitle": "上次备份漏掉了账户",
         "scheduleFailedDescription": "{when}：{reason}",
         "scheduleFailedNoReason": "未记录原因",
         "scheduleRemedy": "立即运行一次备份，并确认出现一条新记录。如果再次失败，任务日志会指出它停在了哪个账户。",
@@ -8555,8 +8567,8 @@
         "restoreInProgress": "正在恢复……",
         "restoreSuccess": "恢复完成",
         "restoreFailed": "恢复失败",
-        "restoreSkippedToast": "恢复完成，{links, plural, other {#个症状关联}}无法放回",
-        "restoreSkippedTitle": "{links, plural, other {#个关联}}未能恢复",
+        "restoreSkippedToast": "恢复完成，但并非所有内容都能放回",
+        "restoreSkippedTitle": "并非所有内容都已恢复",
         "restoreSkippedDescription": "该文件引用了本安装不认识的条目。其余内容均已恢复。同样的清单也记录在审计日志中。",
         "restoreSkippedLinks": "{count, plural, other {#个关联}}",
         "restoreSkippedCycleSymptom": "周期症状",
@@ -8712,6 +8724,7 @@
         "restoreSkippedSeizureIntakeReference": "癫痫应急剂量关联到文件中不存在的服药记录（已保留，但去掉关联）",
         "restoreSkippedMealCiphertext": "餐食名称使用本服务器没有的密钥加密（餐食已保留，但不含名称）",
         "restoreSkippedImagingCiphertext": "影像检查文本使用本服务器没有的密钥加密（检查已保留，不含该文本）",
+        "restoreSkippedUnknownSection": "此版本不认识的部分，可能来自更新的版本（已略过）",
         "restoreSkippedScreenTimeCiphertext": "屏幕使用时间的应用列表使用本服务器没有的密钥加密（该日已保留，但不含列表）",
         "localTitle": "本服务器上"
       },
@@ -9025,6 +9038,7 @@
         "weekly_copy": {
           "no_accounts": "还没有可复制的账户。",
           "stale": "最旧的每周副本已有 {days, plural, other {#天}}。落后的账户：{accounts}。",
+          "last_failed": "上次运行未能复制所有账户。没有新副本的账户：{accounts}。",
           "never": "有账户已有 {days, plural, other {#天}}没有每周副本。落后的账户：{accounts}。",
           "first_pending": "第一份每周副本会在周日凌晨生成。",
           "fresh": "每个账户都有上周的副本。"

@@ -96,6 +96,16 @@
     "shownOnce": "Solo se muestra ahora."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Este archivo necesita una clave de cifrado que este servidor no tiene. Añade la clave antigua a ENCRYPTION_KEYS. No se guardó nada."
+      },
+      "upload": {
+        "too_large": "Este archivo de copia es demasiado grande para subirlo. Si la copia sigue en este servidor, restáurala desde la lista. Si no, usa un volcado de toda la base de datos.",
+        "unreadable": "Este archivo está dañado, incompleto o no es una copia de seguridad de HealthLog. No se guardó nada.",
+        "newer_version": "Este archivo procede de una versión más reciente de HealthLog. Actualiza primero este servidor. No se guardó nada."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL no está definida, así que Telegram no llega a este servidor.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Tu sesión ha caducado, así que no se ha cambiado nada. Inicia sesión de nuevo para continuar.",
+      "payload_too_large": "El archivo es más grande de lo que acepta el servidor o el proxy que tiene delante.",
       "rate_limited": "Hay demasiadas solicitudes ahora mismo, así que no se ha cambiado nada. Espera un momento y vuelve a intentarlo.",
       "forbidden": "No tienes permiso para esto, así que no se ha cambiado nada.",
       "invalid": "Algunos datos no se aceptaron, así que no se ha cambiado nada. Revísalos y vuelve a intentarlo."
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "La copia de seguridad semanal se ha detenido",
         "scheduleStaleDescription": "La copia programada más reciente tiene {days, plural, one {# día} other {# días}}. Una ejecución semanal que funciona nunca deja ninguna con más de {threshold, plural, one {# día} other {# días}}.",
         "scheduleFailedTitle": "La última ejecución programada de la copia de seguridad falló",
+        "scheduleIncompleteTitle": "La última copia de seguridad dejó fuera una cuenta",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "sin motivo registrado",
         "scheduleRemedy": "Ejecuta una copia ahora y comprueba que aparece una fila nueva. Si vuelve a fallar, el registro del worker indica la cuenta en la que se detuvo.",
@@ -8555,8 +8567,8 @@
         "restoreInProgress": "Restaurando…",
         "restoreSuccess": "Restauración completada",
         "restoreFailed": "La restauración falló",
-        "restoreSkippedToast": "Restauración completada, {links, plural, one {# vínculo de síntomas no se pudo recuperar} other {# vínculos de síntomas no se pudieron recuperar}}",
-        "restoreSkippedTitle": "{links, plural, one {# vínculo no se restauró} other {# vínculos no se restauraron}}",
+        "restoreSkippedToast": "Restauración completada, pero no todo se pudo recuperar",
+        "restoreSkippedTitle": "No se restauró todo",
         "restoreSkippedDescription": "El archivo hace referencia a entradas que esta instalación no conoce. Todo lo demás se restauró. La misma lista está en el registro de auditoría.",
         "restoreSkippedLinks": "{count, plural, one {# vínculo} other {# vínculos}}",
         "restoreSkippedCycleSymptom": "Síntoma del ciclo",
@@ -8712,6 +8724,7 @@
         "restoreSkippedSeizureIntakeReference": "Dosis de rescate de una crisis vinculada a una toma que no está en el archivo (se conserva sin el vínculo)",
         "restoreSkippedMealCiphertext": "Nombre de comida sellado con una clave que este servidor no tiene (comida conservada sin él)",
         "restoreSkippedImagingCiphertext": "Texto de un estudio de imagen sellado con una clave que este servidor no tiene (estudio conservado sin él)",
+        "restoreSkippedUnknownSection": "Sección que esta versión no conoce, probablemente de una más reciente (omitida)",
         "restoreSkippedScreenTimeCiphertext": "Lista de apps del tiempo de pantalla sellada con una clave que este servidor no tiene (día conservado sin ella)",
         "localTitle": "En este servidor"
       },
@@ -9025,6 +9038,7 @@
         "weekly_copy": {
           "no_accounts": "Todavía no hay cuentas que copiar.",
           "stale": "La copia semanal más antigua tiene {days, plural, one {# día} other {# días}}. Cuentas con retraso: {accounts}.",
+          "last_failed": "La última ejecución no pudo copiar todas las cuentas. Cuentas sin copia nueva: {accounts}.",
           "never": "Una cuenta lleva {days, plural, one {# día} other {# días}} sin copia semanal. Cuentas con retraso: {accounts}.",
           "first_pending": "La primera copia semanal se hace el domingo de madrugada.",
           "fresh": "Cada cuenta tiene una copia de la última semana."

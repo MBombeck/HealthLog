@@ -96,6 +96,16 @@
     "shownOnce": "Affiché seulement maintenant."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Ce fichier a besoin d'une clé de chiffrement que ce serveur n'a pas. Ajoutez l'ancienne clé à ENCRYPTION_KEYS. Rien n'a été enregistré."
+      },
+      "upload": {
+        "too_large": "Ce fichier de sauvegarde est trop volumineux pour être envoyé. Si la copie est encore sur ce serveur, restaurez-la depuis la liste. Sinon, utilisez un dump de toute la base de données.",
+        "unreadable": "Ce fichier est endommagé, incomplet ou n'est pas une sauvegarde HealthLog. Rien n'a été enregistré.",
+        "newer_version": "Ce fichier provient d'une version plus récente de HealthLog. Mettez d'abord ce serveur à jour. Rien n'a été enregistré."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL n'est pas définie, Telegram ne peut pas joindre ce serveur.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Votre session a expiré, rien n'a donc été modifié. Reconnectez-vous pour continuer.",
+      "payload_too_large": "Le fichier est plus volumineux que ce qu'accepte le serveur ou le proxy placé devant lui.",
       "rate_limited": "Il y a trop de requêtes pour le moment, rien n'a donc été modifié. Patientez un instant puis réessayez.",
       "forbidden": "Vous n'avez pas l'autorisation pour cette action, rien n'a donc été modifié.",
       "invalid": "Certaines saisies n'ont pas été acceptées, rien n'a donc été modifié. Vérifiez-les puis réessayez."
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "La sauvegarde hebdomadaire s'est arrêtée",
         "scheduleStaleDescription": "La copie planifiée la plus récente date de {days, plural, one {# jour} other {# jours}}. Une exécution hebdomadaire qui fonctionne n'en laisse jamais une dépasser {threshold, plural, one {# jour} other {# jours}}.",
         "scheduleFailedTitle": "La dernière exécution planifiée de la sauvegarde a échoué",
+        "scheduleIncompleteTitle": "La dernière sauvegarde a laissé un compte de côté",
         "scheduleFailedDescription": "{when} : {reason}",
         "scheduleFailedNoReason": "aucune raison enregistrée",
         "scheduleRemedy": "Lancez une sauvegarde maintenant et vérifiez qu'une nouvelle ligne apparaît. Si elle échoue à nouveau, le journal du worker indique le compte sur lequel elle s'est arrêtée.",
@@ -8555,8 +8567,8 @@
         "restoreInProgress": "Restauration en cours…",
         "restoreSuccess": "Restauration terminée",
         "restoreFailed": "Échec de la restauration",
-        "restoreSkippedToast": "Restauration terminée, {links, plural, one {# lien de symptôme n'a pas pu être rétabli} other {# liens de symptômes n'ont pas pu être rétablis}}",
-        "restoreSkippedTitle": "{links, plural, one {# lien n'a pas été restauré} other {# liens n'ont pas été restaurés}}",
+        "restoreSkippedToast": "Restauration terminée, mais tout n'a pas pu être rétabli",
+        "restoreSkippedTitle": "Tout n'a pas été restauré",
         "restoreSkippedDescription": "Le fichier référence des entrées que cette installation ne connaît pas. Tout le reste a été restauré. La même liste figure dans le journal d'audit.",
         "restoreSkippedLinks": "{count, plural, one {# lien} other {# liens}}",
         "restoreSkippedCycleSymptom": "Symptôme de cycle",
@@ -8712,6 +8724,7 @@
         "restoreSkippedSeizureIntakeReference": "Dose de secours d'une crise liée à une prise absente du fichier (conservée sans le lien)",
         "restoreSkippedMealCiphertext": "Nom de repas scellé avec une clé que ce serveur ne détient pas (repas conservé sans lui)",
         "restoreSkippedImagingCiphertext": "Texte d'un examen d'imagerie scellé avec une clé absente de ce serveur (examen conservé sans lui)",
+        "restoreSkippedUnknownSection": "Section inconnue de cette version, probablement d'une version plus récente (laissée de côté)",
         "restoreSkippedScreenTimeCiphertext": "Liste des apps du temps d'écran scellée avec une clé que ce serveur ne détient pas (jour conservé sans elle)",
         "localTitle": "Sur ce serveur"
       },
@@ -9025,6 +9038,7 @@
         "weekly_copy": {
           "no_accounts": "Il n'y a pas encore de compte à copier.",
           "stale": "La copie hebdomadaire la plus ancienne date de {days, plural, one {# jour} other {# jours}}. Comptes en retard : {accounts}.",
+          "last_failed": "La dernière exécution n'a pas pu copier tous les comptes. Comptes sans nouvelle copie : {accounts}.",
           "never": "Un compte n'a pas eu de copie hebdomadaire depuis {days, plural, one {# jour} other {# jours}}. Comptes en retard : {accounts}.",
           "first_pending": "La première copie hebdomadaire est faite tôt le dimanche matin.",
           "fresh": "Chaque compte a une copie de la semaine dernière."

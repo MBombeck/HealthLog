@@ -68,7 +68,19 @@ describe("RestoreSkipReport", () => {
     expect(html).toContain("Cycle symptom");
     expect(html).toContain("Illness symptom");
     expect(html).toContain("Mood factor");
-    expect(html).toContain("4 links were not restored");
+    expect(html).toContain("Not everything was restored");
+  });
+
+  it("names a section a newer version wrote, without counting links", () => {
+    const html = render({
+      links: 1,
+      catalogueKeys: [
+        { catalogue: "unknownSection", key: "futureSection", links: 1 },
+      ],
+    });
+    expect(html).toContain("futureSection");
+    expect(html).toContain("Section this version does not know");
+    expect(html).not.toContain("1 link");
   });
 
   it("renders nothing when the restore dropped nothing", () => {
@@ -77,7 +89,7 @@ describe("RestoreSkipReport", () => {
 
   it("speaks the operator's language", () => {
     const german = render(REPORT, "de");
-    expect(german).toContain("4 Verknüpfungen wurden nicht wiederhergestellt");
+    expect(german).toContain("Nicht alles wurde wiederhergestellt");
     expect(german).toContain("Zyklussymptom");
     expect(german).toContain("cs.retired_symptom");
   });

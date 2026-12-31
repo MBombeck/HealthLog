@@ -31,6 +31,10 @@ Two kinds of data are not in any account copy: workout GPS routes and sample
 series. Credentials, devices, share links and account grants are left out on
 purpose (see "What a restore does not touch").
 
+A copy from a newer version can hold a section this version does not know.
+The restore goes through without it and names it in the result, so update the
+server first when the copy comes from a newer one.
+
 The JSON import in Settings > Export & import is not a restore. It adds
 measurements and mood entries, up to 16 MB and 10,000 entries per list.
 
@@ -201,9 +205,8 @@ pnpm dlx tsx scripts/restore-backup.ts 2026-05-08/user-<id>.json.enc /tmp/restor
 ```
 
 Then upload `/tmp/restored.json` in Admin > Backups (up to 512 MB after
-compression) and restore it from its row. When the account `<id>` no longer
-exists on this server, the upload offers to put the copy into another account
-(next section).
+compression) and restore it from its row. When the account `<id>` no longer exists on this server, the upload
+offers to put the copy into another account (next section).
 
 Every restore, preview and upload checks first that this server holds every
 application key the copy's content was written under, and refuses with the key
@@ -339,8 +342,18 @@ as it is kept on this server or in the bucket. Off-host objects also need
 
 Writing, reading and restoring a copy streams: the record goes through a page
 at a time, documents one at a time, and a stored copy is kept as sealed pieces
-of about a megabyte. Memory does not grow with the record. Give the app
-container at least 1 GB.
+of about a megabyte. Memory does not grow with the record. An app
+container of 1024 MB was enough in the test, but it is tight for an account with
+about 1 GB of documents and millions of readings: use the default of 1536 MB or
+more there.
+
+A copy downloaded here can be uploaded again as long as the file is no larger
+than 512 MB compressed; the browser compresses it on the way. An account with
+more documents than that comes back from the copy on the server, or from a dump
+of the whole database ([disaster-recovery.md](disaster-recovery.md)), so keep
+such a dump for it. A reverse proxy in front of HealthLog has its own limit for uploads
+(`client_max_body_size` in nginx, 100 MB on Cloudflare's free plan); where it
+is lower, upload past the proxy, for example over the local network.
 
 `BACKUP_MAX_STORED_MB` (default 2048) caps one account's stored copy. An account
 past it fails alone, keeps its previous copy, and is counted as
@@ -350,3 +363,22 @@ Both backup passes note which account they are on. An account whose last
 attempt never finished (the process died under it) is taken last on the next
 run and named in Admin > Backups, so one record too large for the container
 cannot keep everyone else from a copy.
+
+A run that copied some accounts and failed on others completes, and says so the
+same day: under failing jobs, on Admin > Backups with the count, and in the
+recovery readiness (`last_failed`), which notifies the admins. The worker log
+names the account.
+
+## A restore that stops halfway
+
+A restore is one transaction, so one that stops before its end changed
+nothing. If the connection breaks at the very end, HealthLog looks up whether
+the data was already replaced and reports the restore as done if it was. The
+copy of the data from before is deleted only once it is certain that nothing
+was replaced; until the database can be asked, the restore stays open. When the
+server restarted or the database went away under it, a check every five minutes
+finds the restore whose worker stopped reporting two minutes ago and starts it
+again, once. The second time it is marked as failed and the account is free for
+backups and a new restore. A restore whose transaction is still open in the
+database is left alone, and one that was given up cannot commit any more, so
+two restores never replace the same account at once.

@@ -76,6 +76,34 @@ export async function markBackupAttemptFinished(
   }
 }
 
+/** Take a start back: the pass left the account alone on purpose. */
+export async function forgetBackupAttempt(
+  prisma: Db,
+  pass: BackupPass,
+  userId: string,
+): Promise<void> {
+  try {
+    await prisma.backupPassAttempt.deleteMany({ where: { userId, pass } });
+  } catch (err) {
+    logCaught("backup.attempt.mark_failed", err, { phase: "forgotten" });
+    // Bookkeeping only.
+  }
+}
+
+/**
+ * Whether the account's last attempt ended without a copy: it finished, and
+ * the newest copy is older than its start.
+ */
+export function lastAttemptMadeNoCopy(
+  attempt: { startedAt: Date; finishedAt: Date | null } | undefined,
+  lastCopyAt: Date | null,
+): boolean {
+  if (!attempt?.finishedAt || attempt.finishedAt < attempt.startedAt) {
+    return false;
+  }
+  return lastCopyAt === null || lastCopyAt < attempt.startedAt;
+}
+
 /**
  * The accounts whose last attempt in `pass` started and never finished, with
  * when it started. Empty when the table cannot be read.

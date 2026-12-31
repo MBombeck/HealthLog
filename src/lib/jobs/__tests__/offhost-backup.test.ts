@@ -1,5 +1,5 @@
 import { createCipheriv, randomBytes } from "node:crypto";
-import type { Readable } from "node:stream";
+import { Readable } from "node:stream";
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { backupPayloadSchema } from "@/lib/validations/backup";
@@ -134,6 +134,11 @@ function makeS3Mock() {
       const v = store.get(k);
       if (!v) throw new Error("not found");
       return v;
+    }),
+    getObjectStream: vi.fn(async (k: string) => {
+      const v = store.get(k);
+      if (!v) throw new Error("not found");
+      return Readable.from([v]);
     }),
     headObject: vi.fn(async (k: string) => store.has(k)),
     listObjects: vi.fn(async (prefix: string) =>

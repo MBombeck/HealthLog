@@ -96,6 +96,16 @@
     "shownOnce": "Shown only now."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "This file needs an encryption key this server does not have. Add the old key to ENCRYPTION_KEYS. Nothing was stored."
+      },
+      "upload": {
+        "too_large": "This backup file is too large to upload. If the copy is still on this server, restore it from the list. Otherwise use a dump of the whole database.",
+        "unreadable": "This file is damaged, incomplete or not a HealthLog backup. Nothing was stored.",
+        "newer_version": "This file comes from a newer HealthLog version. Update this server first. Nothing was stored."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL is not set, so Telegram cannot reach this server.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Your session has ended, so nothing was changed. Sign in again to continue.",
+      "payload_too_large": "The file is larger than the server or the proxy in front of it accepts.",
       "rate_limited": "There are too many requests just now, so nothing was changed. Wait a moment and try again.",
       "forbidden": "You don't have permission for this, so nothing was changed.",
       "invalid": "Some of the entries were not accepted, so nothing was changed. Check them and try again."
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "The weekly backup has stopped",
         "scheduleStaleDescription": "The newest scheduled copy is {days, plural, one {# day} other {# days}} old. A working weekly run never leaves one older than {threshold, plural, one {# day} other {# days}}.",
         "scheduleFailedTitle": "The last scheduled backup run failed",
+        "scheduleIncompleteTitle": "The last backup run left out an account",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "no reason recorded",
         "scheduleRemedy": "Run a backup now and check that a fresh row appears. If it fails again, the worker log names the account it stopped on.",
@@ -8555,8 +8567,8 @@
         "restoreInProgress": "Restoring…",
         "restoreSuccess": "Restore complete",
         "restoreFailed": "Restore failed",
-        "restoreSkippedToast": "Restore complete, {links, plural, one {# symptom link} other {# symptom links}} could not be put back",
-        "restoreSkippedTitle": "{links, plural, one {# link was} other {# links were}} not restored",
+        "restoreSkippedToast": "Restore complete, but not everything could be put back",
+        "restoreSkippedTitle": "Not everything was restored",
         "restoreSkippedDescription": "The file references entries this installation does not know. Everything else was restored. The same list is in the audit log.",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Cycle symptom",
@@ -8712,6 +8724,7 @@
         "restoreSkippedSeizureIntakeReference": "Seizure rescue dose linked to a medication intake the file does not contain (kept without the link)",
         "restoreSkippedMealCiphertext": "Meal name sealed with a key this server does not hold (meal kept without it)",
         "restoreSkippedImagingCiphertext": "Imaging exam text sealed with a key this server does not hold (exam kept without it)",
+        "restoreSkippedUnknownSection": "Section this version does not know, probably from a newer one (left out)",
         "restoreSkippedScreenTimeCiphertext": "Screen-time app list sealed with a key this server does not hold (day kept without it)",
         "localTitle": "On this server"
       },
@@ -9025,6 +9038,7 @@
         "weekly_copy": {
           "no_accounts": "There are no accounts to copy yet.",
           "stale": "The oldest weekly copy is {days, plural, one {# day} other {# days}} old. Accounts behind: {accounts}.",
+          "last_failed": "The last run could not copy every account. Accounts without a new copy: {accounts}.",
           "never": "An account has had no weekly copy for {days, plural, one {# day} other {# days}}. Accounts behind: {accounts}.",
           "first_pending": "The first weekly copy is made early on Sunday.",
           "fresh": "Every account has a copy from the last week."

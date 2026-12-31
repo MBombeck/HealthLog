@@ -137,6 +137,13 @@
 
 ### Fixed
 
+- Restoring an account with many documents works again. From about 400 MB of documents on, a restore stopped the server for lack of memory or failed outright, whatever memory the container had. Nothing was lost, but the copy could not be brought back either.
+- A restore that lost its database connection no longer stays "running" until the next restart, and no longer keeps the account from its backups. The server notices within minutes and starts the restore once more.
+- A backup run that could not copy one of the accounts now says so. It used to count as a success as long as another account got its copy, and the gap showed only when the old copy was nine days old. Admin > Backups and the recovery readiness name it the same day, and admins get the usual notice.
+- A backup file that is refused on upload now says why: too large, damaged, from a newer version, or written under a key this server lacks. An upload takes up to 512 MB; the message for a larger file says what to use instead.
+- Restoring a copy that a newer HealthLog version wrote names the parts this version does not know and leaves out. It reported a complete restore before.
+- The monthly check of the off-host copies reads each copy as a stream. It loaded the whole object into memory twice, about two gigabytes for an account with a gigabyte of documents.
+- A restore whose connection to the database broke at the very end is reported as what it was. If the data had already been replaced, it said that nothing was changed and deleted the copy that undoes the restore. That copy now stays until it is certain that nothing was replaced.
 - A medication counted from the last dose, such as a weekly injection, no longer asks again for the dose you just took. Skipped in the morning and taken the same evening, or recorded late for the open dose, it came back as the next dose, overdue at the minute you took it, and later counted as missed. Doses already recorded read right after the update.
 - A dose of such a medication that was taken or skipped leaves today's list at once. It stayed there as due until midnight, and the dashboard counted it as not taken.
 - A skipped or missed dose of such a medication says so in the history. The app told it as an extra dose taken. A dose that was taken or skipped no longer shows as missed as well, also in the seizure report and the adherence figures, and doses already recorded read right after the update.

@@ -96,6 +96,16 @@
     "shownOnce": "Nur jetzt sichtbar."
   },
   "apiErrors": {
+    "backup": {
+      "key": {
+        "missing": "Diese Datei braucht einen Schlüssel, den dieser Server nicht hat. Trage den alten Schlüssel in ENCRYPTION_KEYS ein. Nichts wurde gespeichert."
+      },
+      "upload": {
+        "too_large": "Diese Sicherungsdatei ist zu groß zum Hochladen. Liegt die Kopie noch auf diesem Server, stelle sie aus der Liste wieder her. Sonst nimm einen Dump der ganzen Datenbank.",
+        "unreadable": "Diese Datei ist beschädigt, unvollständig oder keine HealthLog-Sicherung. Nichts wurde gespeichert.",
+        "newer_version": "Diese Datei stammt aus einer neueren HealthLog-Version. Aktualisiere zuerst diesen Server. Nichts wurde gespeichert."
+      }
+    },
     "telegram": {
       "appUrl": {
         "missing": "APP_URL ist nicht gesetzt, Telegram erreicht diesen Server nicht.",
@@ -277,6 +287,7 @@
     },
     "http": {
       "unauthenticated": "Deine Sitzung ist abgelaufen, daher wurde nichts geändert. Melde dich erneut an, um weiterzumachen.",
+      "payload_too_large": "Die Datei ist größer, als der Server oder der Proxy davor annimmt.",
       "rate_limited": "Gerade gibt es zu viele Anfragen, daher wurde nichts geändert. Warte kurz und versuche es erneut.",
       "forbidden": "Dafür fehlt dir die Berechtigung, daher wurde nichts geändert.",
       "invalid": "Einige Angaben wurden nicht angenommen, daher wurde nichts geändert. Prüfe sie und versuche es erneut."
@@ -8507,6 +8518,7 @@
         "scheduleStaleTitle": "Die wöchentliche Sicherung läuft nicht mehr",
         "scheduleStaleDescription": "Die neueste geplante Kopie ist {days, plural, one {# Tag} other {# Tage}} alt. Ein funktionierender wöchentlicher Lauf lässt keine älter als {threshold, plural, one {# Tag} other {# Tage}} werden.",
         "scheduleFailedTitle": "Der letzte geplante Sicherungslauf ist fehlgeschlagen",
+        "scheduleIncompleteTitle": "Der letzte Sicherungslauf hat ein Konto ausgelassen",
         "scheduleFailedDescription": "{when}: {reason}",
         "scheduleFailedNoReason": "kein Grund aufgezeichnet",
         "scheduleRemedy": "Starte jetzt eine Sicherung und prüfe, ob eine frische Zeile erscheint. Schlägt sie erneut fehl, nennt das Worker-Protokoll das Konto, an dem sie stehen geblieben ist.",
@@ -8555,8 +8567,8 @@
         "restoreInProgress": "Wiederherstellung läuft…",
         "restoreSuccess": "Wiederherstellung abgeschlossen",
         "restoreFailed": "Wiederherstellung fehlgeschlagen",
-        "restoreSkippedToast": "Wiederherstellung abgeschlossen, {links, plural, one {# Symptomverknüpfung konnte} other {# Symptomverknüpfungen konnten}} nicht zurückgeschrieben werden",
-        "restoreSkippedTitle": "{links, plural, one {# Verknüpfung wurde} other {# Verknüpfungen wurden}} nicht wiederhergestellt",
+        "restoreSkippedToast": "Wiederherstellung abgeschlossen, aber nicht alles konnte zurückgeschrieben werden",
+        "restoreSkippedTitle": "Nicht alles wurde wiederhergestellt",
         "restoreSkippedDescription": "Die Datei verweist auf Einträge, die diese Installation nicht kennt. Alles andere wurde wiederhergestellt. Dieselbe Liste steht im Audit-Log.",
         "restoreSkippedLinks": "{count, plural, one {# Verknüpfung} other {# Verknüpfungen}}",
         "restoreSkippedCycleSymptom": "Zyklussymptom",
@@ -8712,6 +8724,7 @@
         "restoreSkippedSeizureIntakeReference": "Notfalldosis eines Anfalls verweist auf eine Einnahme, die nicht in der Datei enthalten ist (ohne Verknüpfung übernommen)",
         "restoreSkippedMealCiphertext": "Name einer Mahlzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Mahlzeit ohne ihn übernommen)",
         "restoreSkippedImagingCiphertext": "Text einer Bildgebung, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Untersuchung ohne ihn übernommen)",
+        "restoreSkippedUnknownSection": "Bereich, den diese Version nicht kennt, vermutlich aus einer neueren (ausgelassen)",
         "restoreSkippedScreenTimeCiphertext": "App-Liste der Bildschirmzeit, versiegelt mit einem Schlüssel, den dieser Server nicht hat (Tag ohne sie übernommen)",
         "localTitle": "Auf diesem Server"
       },
@@ -9025,6 +9038,7 @@
         "weekly_copy": {
           "no_accounts": "Es gibt noch keine Konten zum Kopieren.",
           "stale": "Die älteste wöchentliche Kopie ist {days, plural, one {# Tag} other {# Tage}} alt. Konten im Rückstand: {accounts}.",
+          "last_failed": "Der letzte Lauf konnte nicht jedes Konto sichern. Konten ohne neue Kopie: {accounts}.",
           "never": "Ein Konto hat seit {days, plural, one {# Tag} other {# Tagen}} keine wöchentliche Kopie. Konten im Rückstand: {accounts}.",
           "first_pending": "Die erste wöchentliche Kopie entsteht am frühen Sonntagmorgen.",
           "fresh": "Jedes Konto hat eine Kopie aus der letzten Woche."

@@ -269,7 +269,10 @@ describe("POST /api/admin/backups/upload", () => {
       expect(await res.json()).toMatchObject({
         data: null,
         error: "Backup payload failed schema validation",
-        meta: { issues: expect.any(Array) },
+        meta: {
+          errorCode: "backup.upload.unreadable",
+          issues: expect.any(Array),
+        },
       });
       expect(await prisma.dataBackup.count()).toBe(0);
     },
@@ -291,6 +294,7 @@ describe("POST /api/admin/backups/upload", () => {
     expect(await res.json()).toMatchObject({
       data: null,
       error: expect.stringContaining("not supported"),
+      meta: { errorCode: "backup.upload.newer_version" },
     });
     expect(await prisma.dataBackup.count()).toBe(0);
     expect(res.status).toBe(422);

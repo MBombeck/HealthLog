@@ -62,7 +62,7 @@ vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
 vi.mock("@/lib/export/pre-restore-copy", () => ({
   accountMark: vi.fn(async () => "unchanged"),
   takePreRestoreCopy: vi.fn(async () => ({ id: "kept" })),
-  dropPreRestoreCopy: vi.fn(),
+  settleFailedRestore: vi.fn(async () => "open"),
 }));
 vi.mock("@/lib/logging/context", () => ({
   annotate: vi.fn(),

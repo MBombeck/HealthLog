@@ -6,7 +6,7 @@
  * body with a single `file` field. The route:
  *
  *   1. Authenticates the caller as an admin (cookie session only).
- *   2. Reads the file (size capped — see `MAX_UPLOAD_BYTES`).
+ *   2. Reads the file (size capped, see `MAX_RAW_UPLOAD_BYTES`).
  *   3. Parses and validates the JSON against the canonical schema.
  *   4. Rejects files written by a future schema version (incompatible).
  *   5. Encrypts the file as it arrives and inserts a new `DataBackup` row
@@ -80,7 +80,9 @@ import {
   describeBackupKeyProblem,
 } from "@/lib/export/backup-key-ids";
 import {
+  BACKUP_UPLOAD_NEWER_CODE,
   BACKUP_UPLOAD_TOO_LARGE_CODE,
+  BACKUP_UPLOAD_UNREADABLE_CODE,
   BackupBlobTooLargeError,
 } from "@/lib/export/backup-blob";
 import {
@@ -132,6 +134,14 @@ const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
  */
 const MAX_RAW_UPLOAD_BYTES = 512 * 1024 * 1024;
 
+function uploadTooLarge(limit: number) {
+  return apiError(
+    `Upload exceeds ${Math.round(limit / 1024 / 1024)} MB limit`,
+    413,
+    { errorCode: BACKUP_UPLOAD_TOO_LARGE_CODE },
+  );
+}
+
 interface UploadResponse {
   id: string;
   valid: true;
@@ -175,10 +185,20 @@ async function* decodedBytes(
     yield* decodeBackupUpload(source, { compressedLimit: limit });
   } catch (err) {
     if (err instanceof BackupUploadDecodeError) {
-      throw new UploadRefused(err.status, err.message, {
-        reason: err.reason,
-        ...(err.size !== undefined ? { size: err.size } : {}),
-      });
+      throw new UploadRefused(
+        err.status,
+        err.message,
+        {
+          reason: err.reason,
+          ...(err.size !== undefined ? { size: err.size } : {}),
+        },
+        {
+          errorCode:
+            err.status === 413
+              ? BACKUP_UPLOAD_TOO_LARGE_CODE
+              : BACKUP_UPLOAD_UNREADABLE_CODE,
+        },
+      );
     }
     throw err;
   }
@@ -190,7 +210,7 @@ function schemaRefusal(issues: Array<{ path: string; message: string }>) {
     422,
     "Backup payload failed schema validation",
     { reason: "schema_invalid", issues },
-    { issues },
+    { errorCode: BACKUP_UPLOAD_UNREADABLE_CODE, issues },
   );
 }
 
@@ -209,10 +229,12 @@ async function readUploadedFile(
     return await readStreamedBackup(source);
   } catch (err) {
     if (err instanceof BackupJsonError) {
-      throw new UploadRefused(422, "Uploaded file is not valid JSON", {
-        reason: "invalid_json",
-        message: err.message,
-      });
+      throw new UploadRefused(
+        422,
+        "Uploaded file is not valid JSON",
+        { reason: "invalid_json", message: err.message },
+        { errorCode: BACKUP_UPLOAD_UNREADABLE_CODE },
+      );
     }
     if (err instanceof BackupOwnerRewriteError) {
       throw schemaRefusal([{ path: "userId", message: err.message }]);
@@ -249,6 +271,7 @@ async function parseUploadedPayload(raw: unknown): Promise<BackupPayload> {
         reason: "incompatible_schema_version",
         schemaVersion: payload.schemaVersion,
       },
+      { errorCode: BACKUP_UPLOAD_NEWER_CODE },
     );
   }
   return payload;
@@ -474,10 +497,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > limit) {
     await denied("content_length_exceeded", { contentLength });
-    return apiError(
-      `Upload exceeds ${Math.round(limit / 1024 / 1024)} MB limit`,
-      413,
-    );
+    return uploadTooLarge(limit);
   }
 
   let source: AsyncIterable<Uint8Array>;
@@ -495,7 +515,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     } catch (err) {
       if (err instanceof BodyTooLargeError) {
         await denied("stream_size_exceeded");
-        return apiError("Upload exceeds 10 MB limit", 413);
+        return uploadTooLarge(MAX_UPLOAD_BYTES);
       }
       return apiError(
         `Invalid multipart body: ${err instanceof Error ? err.message : "unknown"}`,
@@ -508,7 +528,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     }
     if (file.size > MAX_UPLOAD_BYTES) {
       await denied("file_size_exceeded", { size: file.size });
-      return apiError("Upload exceeds 10 MB limit", 413);
+      return uploadTooLarge(MAX_UPLOAD_BYTES);
     }
     source = Readable.fromWeb(
       file.stream() as Parameters<typeof Readable.fromWeb>[0],
