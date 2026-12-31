@@ -19,7 +19,10 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { createBackupPreviewCollector } from "@/lib/export/backup-preview";
 import type { FullBackupCounts } from "@/lib/export/full-backup-payload";
 import { streamFullBackupJson } from "@/lib/export/full-backup-stream";
-import { storeBackupBlob } from "@/lib/export/store-backup-blob";
+import {
+  storeBackupBlob,
+  type StoreBackupBlobInput,
+} from "@/lib/export/store-backup-blob";
 
 /**
  * Store `userId`'s whole record as the `(userId, type)` copy, replacing that
@@ -30,6 +33,7 @@ export async function writeAccountCopy(
   prisma: PrismaClient,
   userId: string,
   type: string,
+  mayReplace?: StoreBackupBlobInput["mayReplace"],
 ): Promise<{ id: string; bytes: number; chunks: number }> {
   const preview = await createBackupPreviewCollector();
   let counts: FullBackupCounts | undefined;
@@ -38,6 +42,7 @@ export async function writeAccountCopy(
     {
       userId,
       type,
+      mayReplace,
       preview: () => (counts ? preview.finish(counts) : null),
     },
     async (write) => {

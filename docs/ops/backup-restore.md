@@ -368,7 +368,11 @@ names the account.
 
 ## A restore that stops halfway
 
-A restore is one transaction, so one that stops changed nothing. When the
+A restore is one transaction, so one that stops before its end changed
+nothing. If the connection breaks at the very end, HealthLog looks up whether
+the data was already replaced and reports the restore as done if it was. The
+copy of the data from before is deleted only once it is certain that nothing
+was replaced; until the database can be asked, the restore stays open. When the
 server restarted or the database went away under it, a check every five minutes
 finds the restore whose worker stopped reporting two minutes ago and starts it
 again, once. The second time it is marked as failed and the account is free for

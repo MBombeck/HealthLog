@@ -57,9 +57,13 @@ import {
   RESTORE_FAILURE_CAUSE_MESSAGES,
   isPrimaryKeyConflict,
 } from "@/lib/export/restore-failure-cause";
-import { dropPreRestoreCopy } from "@/lib/export/pre-restore-copy";
+import {
+  settleFailedRestore,
+  type RestoreClaim,
+} from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
+  auditRefusal,
   checkBackupBeforeRestore,
   copyFailedRefusal,
   keepLateChanges,
@@ -149,14 +153,15 @@ export type RestoreProgressSink = (
   progress: RestoreProgress,
 ) => void;
 
-/**
- * Why a restore did not happen, as a stable code. Every one of them is decided
- * before the first delete or rolls the whole transaction back, so each means
- * the account is unchanged.
- */
 /** A retargeted copy whose rows another account already holds. */
 const ROWS_EXIST_ELSEWHERE_CODE = "backup.restore.rows_exist_elsewhere";
 
+/**
+ * Why a restore did not happen, as a stable code. Every one of them is decided
+ * before the first delete or rolls the whole transaction back, so each means
+ * the account is unchanged. The one exception is `outcome_unknown`: the
+ * database went away around the commit, and nothing says which side of it.
+ */
 export type RestoreFailureCode =
   | "backup_not_found"
   | "backup_changed"
@@ -173,6 +178,7 @@ export type RestoreFailureCode =
   | "copy_failed"
   | "time_budget"
   | "transaction_failed"
+  | "outcome_unknown"
   | "interrupted"
   | "unexpected";
 
@@ -198,6 +204,11 @@ export interface RestoreBackupInput {
    * present state with the restored one.
    */
   recordCommit?: (tx: Prisma.TransactionClient) => Promise<void>;
+  /**
+   * How this restore stands by its caller's own record of it, read afresh.
+   * Absent when the caller keeps none.
+   */
+  claim?: RestoreClaim;
   /** Awaited right after the transaction commits, before anything else. */
   onCommitted?: () => Promise<void>;
   /**
@@ -298,7 +309,7 @@ async function replaceAccount(
   retargeted: boolean,
   tracker: RestoreProgressTracker,
   prepass: MeasurementRestorePrepass,
-  recordCommit: RestoreBackupInput["recordCommit"],
+  { recordCommit, claim }: RestoreBackupInput,
   kept: KeptState,
 ): Promise<TransactionResult> {
   const { transactionTimeoutMs } = kept;
@@ -350,7 +361,7 @@ async function replaceAccount(
         foreignBefore,
         await countForeignReferences(tx, ownerId, tenantEdges),
       );
-      await keepLateChanges(ownerId, kept);
+      await keepLateChanges(ownerId, kept, claim);
       // Paired clients' delta cursors are no longer valid (see
       // `User.syncResetAt`). Stamped as the last write, so it commits with
       // the data, and stamped again right after the commit to cover a cursor
@@ -362,6 +373,7 @@ async function replaceAccount(
       tracker.progress.sectionsDone = RESTORE_SECTION_STEPS.length;
       tracker.report("sections", true);
       await recordCommit?.(tx);
+      kept.commitSent = true;
       return {
         cleared,
         skipped: summarizeRestoreSkips(skips),
@@ -452,6 +464,40 @@ async function transactionRefusal(
     "transaction_failed",
     RESTORE_FAILURE_CAUSE_MESSAGES[classified.cause],
     { cause: classified.cause },
+  );
+}
+
+/**
+ * The transaction ended in an error and was not rolled back, or nothing says
+ * that it was. The copy of the state before stays. A commit whose answer was
+ * lost is a step after the commit that failed, so the error goes on to the
+ * caller, which has been told of the commit.
+ */
+async function unansweredCommit(
+  input: RestoreBackupInput,
+  ownerId: string,
+  preRestoreCopyId: string,
+  state: "committed" | "unknown",
+  err: unknown,
+): Promise<RestoreBackupOutcome> {
+  if (state === "committed") await input.onCommitted?.();
+  await bestEffort(
+    () =>
+      auditRefusal(input, {
+        ownerId,
+        reason:
+          state === "committed" ? "failed_after_commit" : "outcome_unknown",
+        message: err instanceof Error ? err.message : String(err),
+        preRestoreCopyId,
+      }),
+    "restore_outcome_audit_failed",
+    "restore_outcome_audit_error",
+  );
+  if (state === "committed") throw err;
+  return refused(
+    503,
+    "outcome_unknown",
+    "The connection to the database was lost at the end of the restore, so it is not certain whether the data was replaced. The copy of the data from before is kept.",
   );
 }
 
@@ -716,11 +762,19 @@ export async function restoreBackup(
       retargeted,
       tracker,
       prepass,
-      input.recordCommit,
+      input,
       kept,
     );
   } catch (err) {
-    await dropPreRestoreCopy(prisma, kept.copyId);
+    const state = await settleFailedRestore(
+      prisma,
+      kept.copyId,
+      kept.commitSent,
+      input.claim,
+    );
+    if (state === "committed" || state === "unknown") {
+      return unansweredCommit(input, owner.id, kept.copyId, state, err);
+    }
     return transactionRefusal(
       input,
       owner.id,

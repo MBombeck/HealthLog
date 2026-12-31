@@ -90,6 +90,11 @@ export interface StoreBackupBlobInput {
     summary: BackupSummary;
     keys: BackupKeyIdCollector;
   } | null;
+  /**
+   * Asked last, inside the storing transaction: throws when the copy may not
+   * replace the stored one any more, which rolls it back.
+   */
+  mayReplace?: (tx: Tx) => Promise<void>;
 }
 
 type Tx = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
@@ -159,6 +164,7 @@ export async function storeBackupBlob(
       // started in it finds the copy changed (`backup_changed`) or, if it is
       // already reading, is told the copy was replaced while being read.
       await assertNotBeingRestored(tx, row.id);
+      await input.mayReplace?.(tx);
       await tx.dataBackup.update({
         where: { id: row.id },
         data: {

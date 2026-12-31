@@ -49,9 +49,8 @@
  *     restarted once; the second interruption fails it. A job whose
  *     transaction had already committed (`committedAt`) is never restarted:
  *     a second run would delete what the account gained since. The stored
- *     copy it reads is the
- *     `DataBackup` row, which stays where it is whatever happens, so no retry
- *     ever needs the file again.
+ *     copy it reads is the `DataBackup` row, which stays whatever happens, so
+ *     no retry ever needs the file again.
  */
 // account-deletion(file): restore-job bookkeeping; a restore is started by an admin, and the pending-deletion lock does not stop an admin.
 import { createHash } from "node:crypto";
@@ -88,6 +87,7 @@ import {
   type RestoreFailureCause,
 } from "@/lib/export/restore-failure-cause";
 import { logCaught } from "@/lib/logging/signal";
+import { claimOfRestoreStart } from "./backup-restore-claim";
 import { BACKUP_RESTORE_QUEUE } from "./backup-restore-queue";
 import type { BackupRestoreResult } from "./backup-restore-view";
 
@@ -181,7 +181,10 @@ export type BackupRestoreStatus = "queued" | "running" | "succeeded" | "failed";
 
 /** Every reason a job can end in `failed`, as a stable code. */
 export type BackupRestoreFailureCode =
-  RestoreFailureCode | "not_started" | "enqueue_failed" | "failed_after_commit";
+  | Exclude<RestoreFailureCode, "outcome_unknown">
+  | "not_started"
+  | "enqueue_failed"
+  | "failed_after_commit";
 
 export interface BackupRestoreFailure {
   code: BackupRestoreFailureCode;
@@ -399,7 +402,7 @@ export async function admitBackupRestore(input: {
  * the copy of the present state.
  */
 function refusalOutcome(
-  code: RestoreFailureCode,
+  code: BackupRestoreFailureCode,
   cause: RestoreFailureCause | undefined,
 ): JobOutcome {
   if (code === "copy_failed") return jobFailed("restore_copy_failed");
@@ -423,8 +426,7 @@ export async function runBackupRestoreJob(
     where: { id: restoreJobId },
   });
   if (!row || row.status !== "queued") {
-    // Already taken by another delivery, finished, or failed by the admission
-    // check while it waited. There is nothing for this delivery to do.
+    // Taken by another delivery, finished, or failed by the admission check.
     return jobDone({ restore_claimed: false });
   }
   const startedAt = new Date();
@@ -487,7 +489,8 @@ export async function runBackupRestoreJob(
     if (writing) await writing;
     const completedAt = new Date();
     await prisma.backupRestoreJob.updateMany({
-      where: own,
+      // "Nothing was changed" never lands on a row that says it committed.
+      where: committed ? own : { ...own, committedAt: null },
       data: {
         status,
         phase: null,
@@ -533,6 +536,7 @@ export async function runBackupRestoreJob(
       restoreInstanceSettings: row.restoreInstanceSettings,
       requestedAt: row.createdAt,
       deadline: options.deadline,
+      claim: claimOfRestoreStart(own),
       recordCommit: async (tx) => {
         const committedAt = new Date();
         const kept = await tx.backupRestoreJob.updateMany({
@@ -574,6 +578,11 @@ export async function runBackupRestoreJob(
         restore_measurements: Number(summary.measurements ?? 0),
         restore_skipped_links: skipped.links,
       });
+    }
+
+    // Left to the sweep, which closes or restarts it by its commit mark.
+    if (outcome.code === "outcome_unknown") {
+      return jobFailed("restore_outcome_unknown");
     }
 
     const sections = Array.isArray(outcome.meta?.sections)
