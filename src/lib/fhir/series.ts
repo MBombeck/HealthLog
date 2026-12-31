@@ -59,7 +59,7 @@ import {
   patientRef,
 } from "@/lib/fhir/resources/common";
 import type { ReportGate } from "@/lib/doctor-report/selection-gate";
-import { CLINIC_SOURCE } from "@/lib/measurements/clinic-readings";
+import { CLINIC_SOURCE } from "@/lib/measurements/sources";
 import { formatReadingOrigin } from "@/lib/measurements/reading-origin";
 import { ownValue } from "@/lib/own-key";
 

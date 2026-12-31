@@ -40,7 +40,7 @@
  * the chart, the daily digest, the pulse status card and the targets card
  * all read it, so they share the block and pay for the two live days only.
  */
-import { NOT_RECORDED_BY_PERSON } from "@/lib/measurements/clinic-readings";
+import { NOT_RECORDED_BY_PERSON } from "@/lib/measurements/sources";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
   sourceLadderOfType,

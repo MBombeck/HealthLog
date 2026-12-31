@@ -378,7 +378,6 @@ const SOURCE_CASES = {
       const tz = "UTC";
       const statuses = await writeClinicVitals({
         userId: USER_ID,
-        tz,
         records: [
           mapFhirVitalRecord(
             {

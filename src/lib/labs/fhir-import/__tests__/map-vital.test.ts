@@ -62,7 +62,7 @@ describe("mapFhirVitalRecord", () => {
     );
     expect(mapped).toMatchObject({
       kind: "readings",
-      dayOnly: false,
+      stated: "2026-03-02T07:00:00.000Z",
       rows: [
         { type: "BLOOD_PRESSURE_SYS", value: 128 },
         { type: "BLOOD_PRESSURE_DIA", value: 82 },
@@ -171,6 +171,33 @@ describe("mapFhirVitalRecord", () => {
     ],
     ["no unit", vital({ valueQuantity: { value: 80 } }), "unit_mismatch"],
     [
+      "a code that contradicts the unit",
+      vital({ valueQuantity: { value: 160, code: "kg", unit: "lb" } }),
+      "unit_mismatch",
+    ],
+    [
+      "a code it does not know beside a unit it does",
+      vital({ valueQuantity: { value: 11, code: "[stone_av]", unit: "kg" } }),
+      "unit_mismatch",
+    ],
+    [
+      "a pressure whose halves changed places",
+      pressure({ value: 80, code: "mm[Hg]" }, { value: 120, code: "mm[Hg]" }),
+      "out_of_range",
+    ],
+    [
+      "a panel with two systolic values",
+      vital({
+        code: coded("85354-9"),
+        valueQuantity: undefined,
+        component: [120, 130].map((value) => ({
+          code: coded("8480-6"),
+          valueQuantity: { value, code: "mm[Hg]" },
+        })),
+      }),
+      "unsupported_value",
+    ],
+    [
       "a bound",
       vital({ valueQuantity: { value: 80, unit: "kg", comparator: "<" } }),
       "unsupported_value",
@@ -220,6 +247,20 @@ describe("mapFhirVitalRecord", () => {
       vital({ effectiveDateTime: "2026-02-30" }),
       "invalid_date",
     ],
+    [
+      "a year with an issue time",
+      vital({ effectiveDateTime: "2019", issued: "2026-03-02T09:00:00Z" }),
+      "invalid_date",
+    ],
+    [
+      "a timing with an issue time",
+      vital({
+        effectiveDateTime: undefined,
+        effectiveTiming: { event: [] },
+        issued: "2026-03-02T09:00:00Z",
+      }),
+      "invalid_date",
+    ],
     ["a day ahead", vital({ effectiveDateTime: "2026-06-02" }), "future_date"],
     ["another resource", { resourceType: "Condition" }, "not_observation"],
     ["nothing", null, "not_observation"],
@@ -239,7 +280,7 @@ describe("mapFhirVitalRecord", () => {
     },
   );
 
-  it("takes the start of a period, a DSTU2 instant and the issue time", () => {
+  it("takes the start of a period, its end alone, and never the issue time", () => {
     const at = (extra: Record<string, unknown>) => {
       const mapped = map(vital({ effectiveDateTime: undefined, ...extra }));
       return mapped.kind === "readings" ? mapped.at.toISOString() : mapped;
@@ -252,25 +293,36 @@ describe("mapFhirVitalRecord", () => {
         },
       }),
     ).toBe("2026-03-02T08:00:00.000Z");
-    expect(at({ issued: "2026-03-02T09:00:00Z" })).toBe(
-      "2026-03-02T09:00:00.000Z",
-    );
+    // A period that names only its end was over then, whenever it was issued.
+    expect(
+      at({
+        effectivePeriod: { end: "2026-03-02T09:00:00Z" },
+        issued: "2026-05-02T09:00:00Z",
+      }),
+    ).toBe("2026-03-02T09:00:00.000Z");
+    expect(at({ issued: "2026-03-02T09:00:00Z" })).toEqual({
+      kind: "skip",
+      reason: "no_date",
+    });
   });
 
   it("reads a time without an offset on the person's clock", () => {
-    const mapped = map(vital({ effectiveDateTime: "2026-03-02T08:00:00" }));
-    expect(mapped.kind === "readings" && mapped.at.toISOString()).toBe(
-      "2026-03-02T07:00:00.000Z",
-    );
+    // What it states is its own text, the same on any clock.
+    expect(
+      map(vital({ effectiveDateTime: "2026-03-02T08:00:00" })),
+    ).toMatchObject({
+      at: new Date("2026-03-02T07:00:00Z"),
+      stated: "2026-03-02T08:00:00",
+    });
   });
 
   it("keeps a day without a time, today's as well, and never in the future", () => {
     expect(map(vital({ effectiveDateTime: "2026-03-02" }))).toMatchObject({
-      dayOnly: true,
-      at: new Date("2026-03-02T12:00:00Z"),
+      stated: "2026-03-02",
+      at: new Date("2026-03-02T11:00:00Z"),
     });
     expect(map(vital({ effectiveDateTime: "2026-06-01" }))).toMatchObject({
-      dayOnly: true,
+      stated: "2026-06-01",
       at: NOW,
     });
   });

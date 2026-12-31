@@ -293,13 +293,14 @@ measurements with the source Clinic, by LOINC code and UCUM unit. A height
 fills an empty profile height, a BMI is left to HealthLog's own calculation,
 and everything else is answered with the reason it was left out.
 
-- **Once, not twice.** A value also typed in on the same day, or written by
-  another app within a minute, stays as that reading, and the clinic's copy
-  is not kept. The order they arrive in does not matter.
+- **Counted once.** Every record is a reading of its own. A value you also
+  typed in stands in the list twice, once as yours and once as the clinic's,
+  and the day counts yours.
 - **Corrections.** A corrected record replaces its earlier version, a
-  withdrawn one is removed, and a reading you deleted stays deleted.
+  withdrawn one is removed, and a reading you deleted stays deleted. A note
+  you added stays, and so does a time you corrected.
 - **What it counts for.** The clinic comes last in the source order. A day
-  with a reading of your own is read from that one; on a day without, the
+  with a reading from anywhere else is read from that one; on a day without, the
   clinic's reading counts in charts, the health score and the blood pressure
   target, whose bands are the guideline's office ranges. The seven-day home
   blood pressure week never uses it, and it earns no badge.

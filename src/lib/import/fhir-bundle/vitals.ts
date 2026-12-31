@@ -142,12 +142,21 @@ export function vitalValue(
     return { reason: "no_value" };
   }
   if (q.comparator != null) return { reason: "unsupported_value" };
-  for (const raw of [q.code, q.unit]) {
-    if (typeof raw !== "string") continue;
+  const { value } = q;
+  const converted = (raw: unknown) => {
+    if (typeof raw !== "string" || raw.trim() === "") return undefined;
     const convert = ownValue(units, raw.trim().toLowerCase());
-    if (convert) return { value: importValue(convert(q.value)) };
+    return convert ? importValue(convert(value)) : null;
+  };
+  // The code decides and the printed unit stands in for a missing one; where
+  // the two disagree, nothing says which is right.
+  const byCode = converted(q.code);
+  const byUnit = converted(q.unit);
+  const read = byCode === undefined ? byUnit : byCode;
+  if (read == null || (byUnit != null && byUnit !== read)) {
+    return { reason: "unit_mismatch" };
   }
-  return { reason: "unit_mismatch" };
+  return { value: read };
 }
 
 /** One value an Observation states, under the LOINC code it states it by. */
@@ -159,7 +168,8 @@ export interface VitalReading {
 
 /**
  * What a vital-sign Observation states: a value, or the two halves of a blood
- * pressure panel. A panel's other components (a mean pressure) are left out.
+ * pressure panel. A panel's other components (a mean pressure) are left out;
+ * one that states a half twice with two values says neither.
  */
 export function vitalReadings(
   resource: Json,
@@ -172,9 +182,13 @@ export function vitalReadings(
       const code = loincCodes(c?.code).find((x) => ownValue(VITAL_LOINC, x));
       if (!c || !code) continue;
       const spec = ownValue(VITAL_LOINC, code)!;
-      if (halves.some((half) => half.type === spec.type)) continue;
       const value = vitalValue(spec.units, c.valueQuantity);
       if ("reason" in value) return value;
+      const known = halves.find((half) => half.type === spec.type);
+      if (known && known.value !== value.value) {
+        return { reason: "unsupported_value" };
+      }
+      if (known) continue;
       halves.push({ type: spec.type, value: value.value, code });
     }
     return halves.length > 0 ? halves : { reason: "no_value" };

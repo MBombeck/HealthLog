@@ -55,7 +55,7 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
-import { CLINIC_SOURCE } from "@/lib/measurements/clinic-readings";
+import { CLINIC_SOURCE } from "@/lib/measurements/sources";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { appleHealthDeletion } from "@/lib/sync/tombstone-repost";

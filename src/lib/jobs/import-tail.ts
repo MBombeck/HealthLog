@@ -26,10 +26,6 @@
 import type { MeasurementType } from "@/generated/prisma/client";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { invalidateStatusInsightsForTypes } from "@/lib/insights/status-invalidation";
-import {
-  CLINIC_VITAL_TYPES,
-  retireClinicCopies,
-} from "@/lib/measurements/clinic-readings";
 import { retireRelayedCopiesOfAll } from "@/lib/measurements/relayed-copies";
 import { trackBackgroundTask } from "@/lib/logging/background-tasks";
 import { runDetached } from "@/lib/logging/detached";
@@ -54,12 +50,6 @@ export async function afterBulkImport(
       from: new Date(span.from),
       to: new Date(span.to),
     });
-    await retireClinicCopies(
-      userId,
-      [span.from, span.to].flatMap((at) =>
-        CLINIC_VITAL_TYPES.map((type) => ({ type, measuredAt: new Date(at) })),
-      ),
-    );
     try {
       const windowStart = new Date(Date.now() - ROLLUP_FOLD_WINDOW_MS);
       const spanFrom = new Date(span.from);

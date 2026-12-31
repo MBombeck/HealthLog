@@ -386,7 +386,7 @@ export const DEFAULT_SOURCE_PRIORITY: Required<MetricPriority> = {
   ],
   // A reading from a clinic (CLINIC, #2175) closes every ladder it can reach:
   // it stands for a day only when the person has nothing of their own on it
-  // (`clinic-readings.ts`).
+  // (`CLINIC_SOURCE`).
   // A real scale beats a strap's body-measurement estimate for weight.
   weight: [
     "WITHINGS",
@@ -748,15 +748,21 @@ export function normalizeDeviceType(raw: unknown): DeviceType {
 }
 
 /**
- * Convenience: walk the metric-key list and return the source ladder
- * for one metric. Centralised so the picker, the UI, and tests share
- * one path; future axis additions slot in here.
+ * The source ladder of one metric, the one path every reader takes. Where the
+ * clinic closes it, the sources it does not name (a file import) come before
+ * the clinic, by name as they ranked among themselves: a clinic's reading
+ * counts only on a day without any other.
  */
 export function getSourceLadder(
   resolved: ResolvedSourcePriority,
   metricKey: SourcePriorityMetricKey,
 ): readonly z.infer<typeof measurementSourceEnum>[] {
-  return resolved.metricPriority[metricKey];
+  const ladder = resolved.metricPriority[metricKey];
+  if (ladder.at(-1) !== "CLINIC") return ladder;
+  const unnamed = measurementSourceEnum.options.filter(
+    (source) => !ladder.includes(source),
+  );
+  return [...ladder.slice(0, -1), ...unnamed.sort(), "CLINIC"];
 }
 
 /**

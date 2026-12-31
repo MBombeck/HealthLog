@@ -104010,14 +104010,15 @@ components:
         A vital sign (`recordType: "vital_sign"`) is stored as measurements of the source `CLINIC`: weight, blood
         pressure (one record, two measurements), pulse, resting heart rate, SpO2, respiratory rate, body temperature and
         body fat, by LOINC code and UCUM unit. `updated`: a corrected record replaced what its earlier version left.
-        `removed`: the record is withdrawn at its source and its measurements are gone. `duplicate` also covers a
-        reading another source states: the same value within a minute, or on the same local day when it was entered by
-        hand; that one stays. A height fills an empty profile height (`inserted`) and is never stored as a measurement.
-        Its reasons beside the shared ones: `unsupported_vital` (a code HealthLog has no place for) | `unit_mismatch` (a
-        unit it does not know; always `skipped` here) | `unsupported_value` (a bound such as `<90`) | `computed_value`
-        (a BMI, which HealthLog works out itself) | `out_of_range` | `profile_height_set` | `deleted_in_healthlog` (the
-        person deleted the reading, and it stays deleted) | `withdrawn` (nothing was stored). All skips are final for
-        this version of the record.
+        `removed`: the record is withdrawn at its source and its measurements are gone. `duplicate` is the same record
+        sent again; a reading another source states as well is stored beside it, and the source order decides which one
+        a day counts. A time or note the person changed on a stored reading stays. A height fills an empty profile
+        height (`inserted`) and is never stored as a measurement. Its reasons beside the shared ones:
+        `unsupported_vital` (a code HealthLog has no place for) | `unit_mismatch` (a unit it does not know; always
+        `skipped` here) | `unsupported_value` (a bound such as `<90`, or a panel that states one half twice) |
+        `computed_value` (a BMI, which HealthLog works out itself) | `out_of_range` (also a diastolic above its
+        systolic) | `profile_height_set` | `deleted_in_healthlog` (the person deleted the reading, and it stays deleted)
+        | `withdrawn` (nothing was stored). All skips are final for this version of the record.
     LabOverviewEnvelope:
       type: object
       properties:

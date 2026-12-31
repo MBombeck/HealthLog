@@ -163,7 +163,6 @@ async function postBatch(request: NextRequest): Promise<Response> {
 
   const vitalStatuses = await writeClinicVitals({
     userId: user.id,
-    tz,
     records: vitals.map((v) => v.mapping),
   });
   vitalStatuses.forEach((status, i) => {

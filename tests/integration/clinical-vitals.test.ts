@@ -5,8 +5,8 @@
  *   - they are stored as measurements of the source CLINIC;
  *   - sending them again changes nothing, a corrected record replaces its
  *     rows, a withdrawn one takes them back, a deletion by the person holds;
- *   - a value the person typed in, or another app wrote, is there once,
- *     whichever came first;
+ *   - every record is a row of its own: nothing another source states hides
+ *     or moves it, and the day counts it last;
  *   - the home blood pressure week leaves them out.
  *
  * Every fixture is synthetic.
@@ -43,8 +43,10 @@ vi.mock("next/headers", async () => {
 
 const { POST } = await import("@/app/api/labs/fhir-batch/route");
 const { DELETE } = await import("@/app/api/measurements/by-external-ids/route");
+const { PUT } = await import("@/app/api/measurements/[id]/route");
 const { afterMeasurementMutation } =
   await import("@/lib/rollups/after-measurement-mutation");
+const { invalidateUserTimezone } = await import("@/lib/tz/resolver");
 const { personDeletion } = await import("@/lib/sync/tombstone-repost");
 
 const { buildFullBackupPayload } =
@@ -95,6 +97,9 @@ function single(id: string, code: string, quantity: Extra, extra: Extra = {}) {
   };
 }
 
+const pulse = (id: string, value: number, extra: Extra = {}) =>
+  single(id, "8867-4", { value, code: "/min" }, extra);
+
 interface Result {
   index: number;
   status: string;
@@ -140,7 +145,7 @@ async function live() {
 }
 
 async function store(
-  source: "MANUAL" | "APPLE_HEALTH" | "WITHINGS",
+  source: "MANUAL" | "APPLE_HEALTH" | "WITHINGS" | "IMPORT",
   at: string,
   values: Partial<
     Record<
@@ -166,6 +171,36 @@ async function store(
   await afterMeasurementMutation(USER, rows, { source: "manual" });
 }
 
+/** The one stored row of `source`. */
+const only = (source: "MANUAL" | "APPLE_HEALTH" | "CLINIC") =>
+  prisma.measurement.findFirstOrThrow({ where: { userId: USER, source } });
+
+/** The person edits a reading. */
+async function edit(id: string, body: Extra) {
+  const response = await PUT(
+    new NextRequest(`http://localhost/api/measurements/${id}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ id }) },
+  );
+  expect(response.status).toBe(200);
+}
+
+/** The phone reports samples or records as gone; answers how many went. */
+async function remove(body: Extra) {
+  const response = await DELETE(
+    new NextRequest("http://localhost/api/measurements/by-external-ids", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  return ((await response.json()) as { data: { deletedCount: number } }).data
+    .deletedCount;
+}
+
 const CLINIC_120 = [
   "CLINIC BLOOD_PRESSURE_DIA 80",
   "CLINIC BLOOD_PRESSURE_SYS 120",
@@ -177,6 +212,7 @@ const MANUAL_120 = [
 
 beforeEach(async () => {
   await truncateAllTables(prisma);
+  invalidateUserTimezone(USER);
   cookieJar.clear();
   headerJar.clear();
   await prisma.user.create({
@@ -294,11 +330,48 @@ describe("vital signs from clinical records", () => {
   });
 
   it("follows the versions within one batch, whatever their order", async () => {
-    await send(
-      pressure("bp", 120, 80, { issued: "2026-03-02T12:00:00Z" }),
-      pressure("bp", 210, 80, { issued: "2026-03-02T10:00:00Z" }),
-    );
+    // The older one is written first, so both count and the newer one stands.
+    expect(
+      await answers(
+        pressure("bp", 120, 80, { issued: "2026-03-02T12:00:00Z" }),
+        pressure("bp", 210, 80, { issued: "2026-03-02T10:00:00Z" }),
+      ),
+    ).toEqual(["updated", "inserted"]);
     expect(await live()).toEqual(CLINIC_120);
+  });
+
+  it("refuses a version that states one half of a stored pair", async () => {
+    await send(pressure("bp", 120, 80));
+    expect(
+      await answers(single("bp", "8480-6", { value: 130, code: "mm[Hg]" })),
+    ).toEqual(["skipped:no_value"]);
+    expect(await live()).toEqual(CLINIC_120);
+  });
+
+  it("follows a record that turns out to be of another kind", async () => {
+    await send(pulse("p", 72));
+    expect(
+      await answers(single("p", "40443-4", { value: 72, code: "/min" })),
+    ).toEqual(["updated"]);
+    expect(await live()).toEqual(["CLINIC RESTING_HEART_RATE 72"]);
+  });
+
+  it("takes a withdrawn record that is valid again, at its new time", async () => {
+    const version = (day: string) => ({
+      meta: { lastUpdated: `2026-03-${day}T10:00:00Z` },
+    });
+    await send(pulse("p", 72, version("02")));
+    await send(
+      pulse("p", 72, { status: "entered-in-error", ...version("03") }),
+    );
+    const again = pulse("p", 72, {
+      ...version("04"),
+      effectiveDateTime: "2026-03-01T08:00:00Z",
+    });
+    expect(await answers(again)).toEqual(["inserted"]);
+    expect((await only("CLINIC")).measuredAt.toISOString()).toBe(
+      "2026-03-01T08:00:00.000Z",
+    );
   });
 
   it("keeps a reading the person deleted away, a correction of it too", async () => {
@@ -315,17 +388,6 @@ describe("vital signs from clinical records", () => {
 
   it("deletes by the ids it answered, only when asked for the clinic's", async () => {
     const [result] = await send(pressure("bp", 120, 80));
-    const remove = async (body: Extra) => {
-      const response = await DELETE(
-        new NextRequest("http://localhost/api/measurements/by-external-ids", {
-          method: "DELETE",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        }),
-      );
-      return ((await response.json()) as { data: { deletedCount: number } })
-        .data.deletedCount;
-    };
     const externalIds = result!.externalIds!;
     expect(await remove({ externalIds })).toBe(0);
     expect(await live()).toEqual(CLINIC_120);
@@ -342,87 +404,188 @@ describe("vital signs from clinical records", () => {
     expect(
       await answers(pressure("b", 124, 82), pressure("a", 120, 80)),
     ).toEqual(["duplicate", "duplicate"]);
-    // The same reading under another id is the same reading.
-    expect(await answers(pressure("c", 120, 80))).toEqual(["duplicate"]);
-    expect(await live()).toHaveLength(4);
+    // Another record is a reading of its own, whatever it states.
+    expect(await answers(pressure("c", 120, 80))).toEqual(["inserted"]);
+    expect(await live()).toHaveLength(6);
   });
 });
 
-describe("a reading that is there already", () => {
-  it("is typed in: it stays, the clinic's is not written", async () => {
-    await store("MANUAL", "2026-03-02T18:30:00Z", {
-      BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 80,
-    });
-    expect(await answers(pressure("bp", 120, 80))).toEqual(["duplicate"]);
-    expect(await live()).toEqual(MANUAL_120);
-  });
+describe("a reading another source states too", () => {
+  const typed = { BLOOD_PRESSURE_SYS: 120, BLOOD_PRESSURE_DIA: 80 };
+  const BOTH = [...CLINIC_120, ...MANUAL_120];
 
-  it("is typed in later: the clinic's goes, with its note moved over", async () => {
-    await send(pressure("bp", 120, 80));
-    await prisma.measurement.updateMany({
-      where: { userId: USER, type: "BLOOD_PRESSURE_SYS" },
-      data: { notes: "after the walk" },
-    });
-    await store("MANUAL", "2026-03-02T18:30:00Z", {
-      BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 80,
-    });
-    expect(await live()).toEqual(MANUAL_120);
-    const sys = await prisma.measurement.findFirstOrThrow({
-      where: { userId: USER, source: "MANUAL", type: "BLOOD_PRESSURE_SYS" },
-    });
-    expect(sys.notesEncrypted ?? sys.notes).not.toBeNull();
-    // Sent again it stays away.
-    expect(await answers(pressure("bp", 120, 80))).toEqual(["duplicate"]);
-    expect(await live()).toEqual(MANUAL_120);
-  });
+  it.each(["before", "after"])(
+    "stands beside the clinic's when it was typed in %s it",
+    async (order) => {
+      if (order === "before") {
+        await store("MANUAL", "2026-03-02T18:30:00Z", typed);
+      }
+      expect(await answers(pressure("bp", 120, 80))).toEqual(["inserted"]);
+      if (order === "after") await store("MANUAL", AT, typed);
+      expect(await live()).toEqual(BOTH);
+      expect(await answers(pressure("bp", 120, 80))).toEqual(["duplicate"]);
+      expect(await live()).toEqual(BOTH);
+    },
+  );
 
-  it("was typed in and deleted: the clinic's does not bring it back", async () => {
-    await store("MANUAL", "2026-03-02T18:30:00Z", {
-      BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 80,
-    });
+  it("changes nothing on the clinic's when it is corrected or deleted", async () => {
+    await send(pulse("p", 72));
+    await store("MANUAL", "2026-03-02T18:00:00Z", { PULSE: 72 });
+    await edit((await only("MANUAL")).id, { value: 75 });
+    expect(await live()).toEqual(["CLINIC PULSE 72", "MANUAL PULSE 75"]);
     await prisma.measurement.updateMany({
-      where: { userId: USER },
+      where: { userId: USER, source: "MANUAL" },
       data: personDeletion(),
     });
-    expect(await answers(pressure("bp", 120, 80))).toEqual([
-      "skipped:deleted_in_healthlog",
+    expect(await answers(pulse("p", 72), pulse("q", 75))).toEqual([
+      "duplicate",
+      "inserted",
     ]);
+    expect(await live()).toEqual(["CLINIC PULSE 72", "CLINIC PULSE 75"]);
   });
 
-  it("comes from another app within the minute", async () => {
-    await store("APPLE_HEALTH", "2026-03-02T09:00:40Z", { WEIGHT: 72.6 });
-    expect(
-      await answers(single("w", "29463-7", { value: 160, unit: "lb" })),
-    ).toEqual(["duplicate"]);
-    expect(await live()).toEqual(["APPLE_HEALTH WEIGHT 72.6"]);
+  it("changes nothing on the clinic's when it goes at its source", async () => {
+    await store("APPLE_HEALTH", "2026-03-02T09:00:20Z", { PULSE: 72 });
+    await send(pulse("p", 72));
+    expect(await live()).toEqual(["APPLE_HEALTH PULSE 72", "CLINIC PULSE 72"]);
+    const { externalId } = await only("APPLE_HEALTH");
+    expect(await remove({ externalIds: [externalId] })).toBe(1);
+    expect(await live()).toEqual(["CLINIC PULSE 72"]);
   });
 
-  it("is another reading: both stay", async () => {
-    // Another app's at another time, a typed one of another day, and typed
-    // halves that agree only one by one with two different readings.
-    await store("WITHINGS", "2026-03-02T12:00:00Z", {
-      BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 80,
-    });
-    await store("MANUAL", "2026-03-03T09:00:00Z", {
-      BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 80,
-    });
+  it("shares halves with the clinic's: every pressure stays whole", async () => {
     await store("MANUAL", "2026-03-02T07:00:00Z", {
       BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 90,
+      BLOOD_PRESSURE_DIA: 85,
     });
-    await store("MANUAL", "2026-03-02T17:00:00Z", {
-      BLOOD_PRESSURE_SYS: 140,
-      BLOOD_PRESSURE_DIA: 80,
+    expect(
+      await answers(pressure("a", 120, 80), pressure("b", 130, 85)),
+    ).toEqual(["inserted", "inserted"]);
+    const rows = await prisma.measurement.findMany({
+      where: { userId: USER, source: "CLINIC", deletedAt: null },
+      orderBy: [{ measuredAt: "asc" }, { type: "asc" }],
     });
-    expect(await answers(pressure("bp", 120, 80))).toEqual(["inserted"]);
-    expect((await live()).filter((r) => r.startsWith("CLINIC"))).toEqual(
-      CLINIC_120,
+    // The two halves of a record share an instant of their own.
+    const pairs = Object.values(
+      Object.groupBy(rows, (r) => r.measuredAt.toISOString()),
+    ).map((pair) => pair!.map((r) => r.value).sort((x, y) => y - x));
+    expect(pairs).toEqual([
+      [120, 80],
+      [130, 85],
+    ]);
+  });
+});
+
+describe("what the person did to a clinic reading", () => {
+  const VERSION = { meta: { lastUpdated: "2026-03-02T10:00:00Z" } };
+
+  it("keeps its note beside a typed twin when the record comes again", async () => {
+    await send(pulse("p", 72));
+    await edit((await only("CLINIC")).id, { notes: "at the clinic" });
+    await store("MANUAL", "2026-03-02T18:00:00Z", { PULSE: 72 });
+    const before = await only("CLINIC");
+    expect(await answers(pulse("p", 72))).toEqual(["duplicate"]);
+    expect(await only("CLINIC")).toEqual(before);
+    expect((await only("MANUAL")).notesEncrypted).toBeNull();
+  });
+
+  it.each([
+    ["with a version", VERSION],
+    ["without a version", {}],
+  ])(
+    "keeps the time they corrected when the record comes again %s",
+    async (_name, version) => {
+      await send(pulse("p", 72, version));
+      const { id } = await only("CLINIC");
+      await edit(id, { measuredAt: "2026-03-01T09:00:00.000Z" });
+      expect(await answers(pulse("p", 72, version))).toEqual(["duplicate"]);
+      const time = async () => (await only("CLINIC")).measuredAt.toISOString();
+      expect(await time()).toBe("2026-03-01T09:00:00.000Z");
+      // A correction leaves it as well, whether or not it names another time.
+      const corrected = (value: number, day: string, at: string) =>
+        pulse("p", value, {
+          meta: { lastUpdated: `2026-03-${day}T10:00:00Z` },
+          effectiveDateTime: at,
+        });
+      expect(
+        await answers(
+          corrected(74, "04", AT),
+          corrected(75, "05", "2026-03-02T11:00:00Z"),
+        ),
+      ).toEqual(["updated", "updated"]);
+      expect(await live()).toEqual(["CLINIC PULSE 75"]);
+      expect(await time()).toBe("2026-03-01T09:00:00.000Z");
+    },
+  );
+
+  it("moves with the clinic's correction when they did not", async () => {
+    await send(pressure("bp", 120, 80, VERSION));
+    const later = pressure("bp", 120, 80, {
+      meta: { lastUpdated: "2026-03-04T10:00:00Z" },
+      effectiveDateTime: "2026-03-01T08:00:00Z",
+    });
+    expect(await answers(later)).toEqual(["updated"]);
+    const rows = await prisma.measurement.findMany({ where: { userId: USER } });
+    expect(rows.map((r) => r.measuredAt.toISOString())).toEqual(
+      Array(2).fill("2026-03-01T08:00:00.000Z"),
     );
+  });
+
+  it("keeps a corrected pair on one instant beside another of that minute", async () => {
+    await send(pressure("a", 120, 80), pressure("b", 130, 85));
+    await edit(
+      (
+        await prisma.measurement.findFirstOrThrow({
+          where: { userId: USER, value: 130 },
+        })
+      ).id,
+      { notes: "standing" },
+    );
+    expect(await answers(pressure("b", 131, 85))).toEqual(["updated"]);
+    const rows = await prisma.measurement.findMany({
+      where: { userId: USER, value: { in: [131, 85] } },
+    });
+    expect(new Set(rows.map((r) => r.measuredAt.getTime())).size).toBe(1);
+    const sys = rows.find((r) => r.value === 131)!;
+    expect(sys.notesEncrypted).not.toBeNull();
+  });
+});
+
+describe("when a clinic reading was taken", () => {
+  it("does not take a reading at noon in UTC for a bare day", async () => {
+    const noon = pulse("p", 72, {
+      effectiveDateTime: "2026-03-02T13:00:00+01:00",
+    });
+    const day = pulse("d", 72, { effectiveDateTime: "2026-03-02" });
+    expect(await answers(noon, day)).toEqual(["inserted", "inserted"]);
+    expect(await answers(noon, day)).toEqual(["duplicate", "duplicate"]);
+    expect(await live()).toEqual(["CLINIC PULSE 72", "CLINIC PULSE 72"]);
+  });
+
+  it("keeps the day a record names in a zone beyond UTC+12", async () => {
+    const { userDayKey } = await import("@/lib/tz/format");
+    const timezone = "Pacific/Auckland";
+    await prisma.user.update({ where: { id: USER }, data: { timezone } });
+    invalidateUserTimezone(USER);
+    await send(pulse("p", 72, { effectiveDateTime: "2026-01-10" }));
+    const { measuredAt } = await only("CLINIC");
+    expect(userDayKey(measuredAt, timezone)).toBe("2026-01-10");
+  });
+
+  it("does not store an unusable date under the issue date", async () => {
+    const issued = "2026-03-02T09:00:00Z";
+    expect(
+      await answers(
+        pulse("p", 72, { effectiveDateTime: "2019", issued }),
+        pulse("q", 73, { effectiveDateTime: "2019-02-30", issued }),
+        pulse("r", 74, { effectiveDateTime: undefined, issued }),
+      ),
+    ).toEqual([
+      "skipped:invalid_date",
+      "skipped:invalid_date",
+      "skipped:no_date",
+    ]);
+    expect(await live()).toEqual([]);
   });
 });
 
@@ -450,27 +613,30 @@ describe("what a clinic reading counts for", () => {
     expect(read).not.toContain("150");
   });
 
-  it("stands for a day only without a reading of the person's own", async () => {
-    const { readRollupBuckets } =
-      await import("@/lib/rollups/measurement-rollup-reads");
-    await send(
-      pressure("a", 150, 95),
-      pressure("b", 140, 90, { effectiveDateTime: "2026-03-05T09:00:00Z" }),
-    );
-    await store("MANUAL", "2026-03-02T07:00:00Z", {
-      BLOOD_PRESSURE_SYS: 120,
-      BLOOD_PRESSURE_DIA: 80,
-    });
-    const days = await readRollupBuckets(
-      USER,
-      "BLOOD_PRESSURE_SYS",
-      "DAY",
-      new Date("2026-03-01T00:00:00Z"),
-      new Date("2026-03-07T00:00:00Z"),
-      null,
-    );
-    expect(days.map((d) => d.mean)).toEqual([120, 140]);
-  });
+  it.each(["MANUAL", "IMPORT"] as const)(
+    "stands for a day only without a reading of the person's own (%s)",
+    async (own) => {
+      const { readRollupBuckets } =
+        await import("@/lib/rollups/measurement-rollup-reads");
+      await send(
+        pressure("a", 150, 95),
+        pressure("b", 140, 90, { effectiveDateTime: "2026-03-05T09:00:00Z" }),
+      );
+      await store(own, "2026-03-02T07:00:00Z", {
+        BLOOD_PRESSURE_SYS: 120,
+        BLOOD_PRESSURE_DIA: 80,
+      });
+      const days = await readRollupBuckets(
+        USER,
+        "BLOOD_PRESSURE_SYS",
+        "DAY",
+        new Date("2026-03-01T00:00:00Z"),
+        new Date("2026-03-07T00:00:00Z"),
+        null,
+      );
+      expect(days.map((d) => d.mean)).toEqual([120, 140]);
+    },
+  );
 });
 
 describe("where a clinic reading goes", () => {

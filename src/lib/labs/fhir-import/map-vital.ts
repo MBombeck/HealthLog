@@ -10,13 +10,16 @@
  * measurement type behind it, so a corrected record meets the rows its first
  * version left.
  *
- * Status, dates and withdrawn records follow `map-observation.ts`, with two
- * differences a vital sign needs: a time without an offset is read on the
- * person's clock, and a blood pressure panel counts only with both halves.
+ * Status, dates and withdrawn records follow `map-observation.ts`, with three
+ * differences a vital sign needs: a time without an offset, and the noon a
+ * bare day is filed under, are read on the person's clock; the time of issue
+ * never stands in for the time of measurement; and a blood pressure panel
+ * counts only with both halves.
  */
 import type { MeasurementType } from "@/generated/prisma/client";
 import {
   arr,
+  fhirInstant,
   firstDated,
   obj,
   str,
@@ -51,8 +54,11 @@ export type FhirVitalMapping =
       kind: "readings";
       rows: MappedVitalRow[];
       at: Date;
-      /** The record names a day and no time; `at` is its noon in UTC. */
-      dayOnly: boolean;
+      /**
+       * The time as the record names it: an instant, or a bare day, whose
+       * noon on the person's clock is `at`.
+       */
+      stated: string;
       /** When the source wrote this version of the record, when it says so. */
       version: string | null;
       /** Every id the record can hold a row under. */
@@ -65,7 +71,8 @@ export type FhirVitalMapping =
 const EARLIEST = Date.UTC(1900, 0, 1);
 /** How far a clinic's clock may run ahead of this one. */
 const CLOCK_SLACK_MS = 10 * 60_000;
-const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
+const BARE_DAY = /^\d{4}-\d{2}-\d{2}$/u;
+const WITH_OFFSET = /(Z|[+-]\d{2}:?\d{2})$/u;
 /** A year, or a year and a month: it does not say which day. */
 const NO_DAY = /^\d{4}(-\d{2})?$/u;
 
@@ -81,34 +88,46 @@ function versionOf(resource: Json): string | null {
   return null;
 }
 
+/** When it was measured. When it was issued says nothing about that. */
+function statedTime(resource: Json): unknown {
+  const period = obj(resource.effectivePeriod);
+  return [
+    resource.effectiveDateTime,
+    period?.start,
+    period?.end,
+    resource.effectiveInstant,
+    resource.effectiveTiming,
+  ].find((v) => v != null && v !== "");
+}
+
 function takenAt(
   resource: Json,
   now: Date,
   tz: string,
-): { at: Date; dayOnly: boolean } | { reason: FhirVitalSkipReason } {
-  const stated = [
-    resource.effectiveDateTime,
-    obj(resource.effectivePeriod)?.start,
-    resource.effectiveInstant,
-    resource.issued,
-  ].filter((v): v is string => typeof v === "string" && v.trim() !== "");
-  if (stated.length === 0) return { reason: "no_date" };
-  const field = stated.find(
-    (v) => !NO_DAY.test(v.trim()) && firstDated(tz, v) !== null,
-  );
-  const dated = field ? firstDated(tz, field) : null;
-  if (!field || !dated || dated.at.getTime() < EARLIEST) {
+): { at: Date; stated: string } | { reason: FhirVitalSkipReason } {
+  const raw = statedTime(resource);
+  if (raw === undefined) return { reason: "no_date" };
+  const field = typeof raw === "string" ? raw.trim() : "";
+  const dated = NO_DAY.test(field) ? null : firstDated(tz, field);
+  if (!dated || dated.at.getTime() < EARLIEST) {
     return { reason: "invalid_date" };
   }
-  if (DAY_ONLY.test(field.trim())) {
-    if (dated.dateKey > userDayKey(now, tz)) return { reason: "future_date" };
+  if (BARE_DAY.test(field)) {
+    if (field > userDayKey(now, tz)) return { reason: "future_date" };
+    const noon = fhirInstant(`${field}T12:00`, tz) ?? dated.at;
     // Today's noon can still be ahead.
-    return { at: dated.at < now ? dated.at : now, dayOnly: true };
+    return { at: noon < now ? noon : now, stated: field };
   }
   if (dated.at.getTime() > now.getTime() + CLOCK_SLACK_MS) {
     return { reason: "future_date" };
   }
-  return { at: dated.at, dayOnly: false };
+  return {
+    at: dated.at,
+    // Without an offset the text itself, which a move to another zone leaves.
+    stated: WITH_OFFSET.test(field)
+      ? dated.at.toISOString()
+      : field.slice(0, 40),
+  };
 }
 
 export function mapFhirVitalRecord(
@@ -160,6 +179,12 @@ export function mapFhirVitalRecord(
   const read = vitalReadings(resource);
   if ("reason" in read) return skip(read.reason);
   if (panel && read.length < 2) return skip("no_value");
+  const half = (type: MeasurementType) =>
+    read.find((r) => r.type === type)?.value;
+  // The two values changed places, or one of them is wrong.
+  if (half("BLOOD_PRESSURE_SYS")! < half("BLOOD_PRESSURE_DIA")!) {
+    return skip("out_of_range");
+  }
   // HealthLog works the BMI out itself, from the weight and the height.
   if (read[0]!.type === "BODY_MASS_INDEX") return skip("computed_value");
   if (read.some((r) => validateMeasurementRange(r.type, r.value) !== null)) {
@@ -172,7 +197,7 @@ export function mapFhirVitalRecord(
     base ??
     `fhirvc:${fhirIdentityDigest([
       issuer,
-      time.at.toISOString(),
+      time.stated,
       ...read.map((r) => `${r.type}=${r.value}`),
     ])}`;
   return {

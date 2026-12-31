@@ -53,7 +53,7 @@ import {
 /** Copies read at a time; an import can span years of them. */
 const COPY_PAGE = 1_000;
 
-export const COPY_COLUMNS = {
+const COPY_COLUMNS = {
   id: true,
   type: true,
   value: true,
@@ -63,9 +63,7 @@ export const COPY_COLUMNS = {
   glucoseContext: true,
 } satisfies Prisma.MeasurementSelect;
 
-export type Copy = Prisma.MeasurementGetPayload<{
-  select: typeof COPY_COLUMNS;
-}>;
+type Copy = Prisma.MeasurementGetPayload<{ select: typeof COPY_COLUMNS }>;
 
 /** A copy that went; its day has to be folded again. */
 export type RetiredCopy = ComparableReading & { id: string };
@@ -140,21 +138,10 @@ async function retire(
   const twins = await findSameReadings(prisma, userId, source, copies, {
     sameValue: sameShownValue,
   });
-  return retirePairs(
-    userId,
-    [...twins].map(([i, twin]) => ({ copy: copies[i]!, directId: twin.id })),
-  );
-}
-
-/**
- * Tombstone each copy whose direct reading stands, with what the person added
- * to it moved over, and answer which went. Also what retires a clinic's
- * reading beside the person's own (`clinic-readings.ts`).
- */
-export async function retirePairs(
-  userId: string,
-  pairs: ReadonlyArray<{ copy: Copy; directId: string }>,
-): Promise<RetiredCopy[]> {
+  const pairs = [...twins].map(([i, twin]) => ({
+    copy: copies[i]!,
+    directId: twin.id,
+  }));
   const { stays, moves } = await additionsToMove(pairs);
   const going = pairs.filter(({ copy }) => !stays.has(readingKey(copy)));
   if (going.length === 0) return [];

@@ -11,7 +11,7 @@
  * `pendingUnlocks` carrier the handler persists after the cache read (the write
  * stays OUT of the cached factory — see v1.18.0 notes on the route).
  */
-import { NOT_RECORDED_BY_PERSON } from "@/lib/measurements/clinic-readings";
+import { NOT_RECORDED_BY_PERSON } from "@/lib/measurements/sources";
 import { moduleForMetric } from "@/lib/gamification/achievement-modules";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import type { Prisma } from "@/generated/prisma/client";
