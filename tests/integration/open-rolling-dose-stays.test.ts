@@ -381,6 +381,43 @@ describe("a weekly dose nobody recorded", () => {
     );
   });
 
+  it("follows the plan's start when it is moved", async () => {
+    const world = await weekly();
+    await live(8, 14);
+    vi.setSystemTime(at(15, "10:00"));
+    const { PUT } = await import("@/app/api/medications/[id]/route");
+    const startOn = (startsOn: string) =>
+      world.call(PUT, "PUT", "/api/medications/{id}", { startsOn });
+    for (const [start, named] of [
+      ["2026-07-15", everywhere(at(15, "09:00"), false)],
+      ["2026-07-01", everywhere(at(8, "09:00"), true)],
+      ["2026-06-20", everywhere(at(8, "09:00"), true)],
+    ] as const) {
+      await startOn(start);
+      expect((await said(world, at(15, "14:00"))).named, start).toEqual(named);
+    }
+  });
+
+  it("starts today, whatever dose before is entered", async () => {
+    for (const daysAgo of [8, 14, 20]) {
+      await truncateAllTables(getPrismaClient());
+      const world = await weekly();
+      await getPrismaClient().medication.update({
+        where: { id: world.id },
+        data: { startsOn: new Date("2026-07-24T00:00:00Z") },
+      });
+      await getPrismaClient().medicationIntakeEvent.updateMany({
+        data: {
+          scheduledFor: at(24 - daysAgo, "09:00"),
+          takenAt: at(24 - daysAgo, "09:00"),
+        },
+      });
+      expect((await said(world, at(24, "14:00"))).named).toEqual(
+        everywhere(at(24, "09:00"), false),
+      );
+    }
+  });
+
   it("keeps a skip minutes after the take an entry of its own", async () => {
     const world = await weekly();
     vi.setSystemTime(at(8, "14:00"));

@@ -33,6 +33,8 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
+import { dateOnlyKey } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 import {
   isInPauseEra,
   pauseTookSlot,
@@ -260,7 +262,7 @@ export function buildExpectedLedger(
     rollingPlans !== undefined,
   );
 
-  const openSince = (since: Date, isPaused = pausedStill, until = to) =>
+  const openSince = (since: Date, isPaused: typeof paused, until: Date) =>
     expectedBands(
       buildBandsForSchedules({
         medication,
@@ -288,6 +290,15 @@ export function buildExpectedLedger(
       isPaused,
     );
 
+  // A last take from before the start places no dose: the first is on the
+  // start day (`rollingAnchor: "courseStart"`). A look past the ledger's range
+  // meets the date that take alone would give.
+  const start = plan.startsOn && dateOnlyKey(plan.startsOn);
+  const openSinceStart = (until = to) =>
+    openSince(new Date(0), pausedStill, until).filter(
+      (band) => !start || userDayKey(band.at, plan.timeZone) >= start,
+    );
+
   return {
     rows,
     bands,
@@ -298,13 +309,13 @@ export function buildExpectedLedger(
     openRollingBands: (aheadMs = 0) => {
       const until = new Date(+to + aheadMs);
       return rollingPlans
-        ? openSince(new Date(0), pausedStill, until)
+        ? openSinceStart(until)
         : openSince(from, paused, until);
     },
     stillOpenRollingBands: () =>
       plan.autoMarkTaken || courseIsOverAt(plan, now)
         ? []
-        : stillOpenRollingDoses(openSince(new Date(0)), plan, now),
+        : stillOpenRollingDoses(openSinceStart(), plan, now),
   };
 }
 
