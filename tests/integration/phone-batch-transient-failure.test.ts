@@ -142,6 +142,7 @@ async function phone(c: PhoneBatchCase) {
       auth,
       headers: { "Idempotency-Key": "phone-batch-key-1" },
       body,
+      ...(c.query && { query: c.query }),
       ...(busy && { contract: { skip: "the generic 500 envelope" } }),
     });
   return { user, send };

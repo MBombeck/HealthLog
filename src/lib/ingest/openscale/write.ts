@@ -264,13 +264,15 @@ const REMOVE_CHUNK = 200;
 
 /**
  * Hide what this webhook wrote at the given instants. A row the person
- * corrected stays, and so does one another token still holds.
+ * corrected stays, and so does one another token still holds. Each chunk's
+ * rows go into `removed` once they are gone, so a later failure does not
+ * hide them from the caller.
  */
 export async function removeWeighIns(
   bridge: OpenscaleBridge,
   removals: readonly Removal[],
-): Promise<TouchedReading[]> {
-  const removed: TouchedReading[] = [];
+  removed: TouchedReading[],
+): Promise<void> {
   for (let i = 0; i < removals.length; i += REMOVE_CHUNK) {
     const chunk = new Map(
       removals
@@ -319,5 +321,4 @@ export async function removeWeighIns(
       })),
     );
   }
-  return removed;
 }

@@ -16,7 +16,13 @@ import {
 } from "@/lib/validations/openscale-webhook";
 
 import { readWeighIn } from "./weigh-in";
-import { removeWeighIns, writeWeighIns, type OpenscaleBridge } from "./write";
+import {
+  removeWeighIns,
+  writeWeighIns,
+  type OpenscaleBridge,
+  type TouchedReading,
+  type WrittenWeighIns,
+} from "./write";
 
 /** More weigh-ins than this refold their days in the queue. */
 const INLINE_REFOLD_WEIGH_INS = 30;
@@ -95,32 +101,14 @@ export async function receiveMessage(
             : [],
         )
       : [];
-  const removed = await removeWeighIns(bridge, removals);
-
-  await enqueueRecordJobs({
-    userId,
-    processed: mine.length,
-    tallies: {
-      insertedCount: written.inserted,
-      updatedCount: written.updated,
-    },
-  });
-  if (written.insertedRows.length > 0) {
-    fireAndForget(
-      () =>
-        emitInsertedMeasurementArrivals(
-          userId,
-          written.insertedRows,
-          "openscale",
-        ),
-      { action: "arrival.emit" },
-    );
+  const removed: TouchedReading[] = [];
+  try {
+    await removeWeighIns(bridge, removals, removed);
+  } finally {
+    // Also when the removal ran into a lock: what is stored by then reads
+    // `unchanged` when the phone sends it again, so this is its only chance.
+    await afterWrite(userId, mine.length, written, removed);
   }
-  await afterMeasurementMutation(userId, [...written.touched, ...removed], {
-    source: "sync",
-    label: "ingest.openscale",
-    refold: mine.length > INLINE_REFOLD_WEIGH_INS ? "queued" : "inline",
-  });
 
   const skippedByReason = ownRecord<number>();
   const skip = (reason: string, count: number) => {
@@ -149,4 +137,37 @@ export async function receiveMessage(
       skippedByReason,
     },
   };
+}
+
+/** Everything that follows a changed reading: records, arrivals, the tail. */
+async function afterWrite(
+  userId: string,
+  weighIns: number,
+  written: WrittenWeighIns,
+  removed: readonly TouchedReading[],
+): Promise<void> {
+  await enqueueRecordJobs({
+    userId,
+    processed: weighIns,
+    tallies: {
+      insertedCount: written.inserted,
+      updatedCount: written.updated,
+    },
+  });
+  if (written.insertedRows.length > 0) {
+    fireAndForget(
+      () =>
+        emitInsertedMeasurementArrivals(
+          userId,
+          written.insertedRows,
+          "openscale",
+        ),
+      { action: "arrival.emit" },
+    );
+  }
+  await afterMeasurementMutation(userId, [...written.touched, ...removed], {
+    source: "sync",
+    label: "ingest.openscale",
+    refold: weighIns > INLINE_REFOLD_WEIGH_INS ? "queued" : "inline",
+  });
 }

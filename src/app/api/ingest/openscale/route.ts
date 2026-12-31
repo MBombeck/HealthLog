@@ -16,7 +16,13 @@
 import { NextRequest } from "next/server";
 
 import { apiHandler, isScopedCredential, requireAuth } from "@/lib/api-handler";
-import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
+import {
+  apiError,
+  apiSuccess,
+  apiValidationError,
+  getClientIp,
+  sanitiseZodIssues,
+} from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { auditLog } from "@/lib/auth/audit";
 import { withIngestAdmission } from "@/lib/ingest/admission";
@@ -146,14 +152,22 @@ async function chosenUser(
     user: request.nextUrl.searchParams.get("user") || undefined,
   });
   if (!query.success) {
+    const errorCode = "ingest.openscale.user_required";
+    annotate({
+      action: { name: "ingest.openscale" },
+      meta: { outcome: errorCode },
+    });
     return {
       ok: false,
-      refusal: refuse(
+      refusal: apiValidationError(
         sent
           ? `Add ?user= and your openScale user number to the address. This phone sent: ${sent}`
           : "Add ?user=1 to the address, with the number of your openScale user.",
+        sanitiseZodIssues(query.error.issues, {
+          schema: openscaleWebhookQuerySchema,
+        }),
         422,
-        { errorCode: "ingest.openscale.user_required" },
+        { errorCode },
       ),
     };
   }

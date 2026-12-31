@@ -492,6 +492,68 @@ describe("a deletion from openScale is followed for a day", () => {
   });
 });
 
+describe("the day's figures follow", () => {
+  const dayMean = async (type: MeasurementType) =>
+    (
+      await prisma.measurementRollup.findMany({
+        where: { userId: user.id, type, granularity: "DAY" },
+      })
+    ).map((r) => r.mean);
+  const without = (weight: number) =>
+    weighIn({
+      date: FRESH,
+      weight,
+      body_fat: undefined,
+      values: [{ key: "weight", unit: "kg", value: weight }],
+    });
+
+  it("a weigh-in, its correction and its deletion", async () => {
+    await post({ event: "insert", ...weighIn({ date: FRESH }) });
+    expect(await dayMean("WEIGHT")).toEqual([80]);
+    await post({ event: "update", ...without(81) });
+    expect(await dayMean("WEIGHT")).toEqual([81]);
+    expect(await dayMean("BODY_FAT")).toEqual([]);
+    await drop(FRESH);
+    expect(await dayMean("WEIGHT")).toEqual([]);
+  });
+
+  it("also when removing a value runs into a lock after the rest landed", async () => {
+    await post({ event: "insert", ...weighIn({ date: FRESH }) });
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION test_busy_removal() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN
+        IF NEW.deleted_at IS NOT NULL THEN
+          RAISE EXCEPTION 'busy' USING ERRCODE = '40P01';
+        END IF;
+        RETURN NEW;
+      END $fn$`);
+    try {
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER test_busy_removal BEFORE UPDATE ON measurements
+           FOR EACH ROW EXECUTE FUNCTION test_busy_removal()`,
+      );
+      const failed = await callRoute(POST, {
+        method: "POST",
+        route: "/api/ingest/openscale",
+        auth: token,
+        query: { user: 1 },
+        body: { event: "update", ...without(81) },
+        contract: { skip: "the generic 500 envelope" },
+      });
+      expect(failed.status).toBe(500);
+      expect(await dayMean("WEIGHT")).toEqual([81]);
+    } finally {
+      await prisma.$executeRawUnsafe(
+        "DROP FUNCTION IF EXISTS test_busy_removal() CASCADE",
+      );
+    }
+    // The app sends it again.
+    const again = await post({ event: "update", ...without(81) });
+    expect(again.data).toMatchObject({ deleted: 2 });
+    expect(await dayMean("BODY_FAT")).toEqual([]);
+  });
+});
+
 describe("a token whose weigh-ins were all here before", () => {
   it("knows its openScale user all the same", async () => {
     await csv(CSV + CSV_ROW);
