@@ -34,7 +34,11 @@ const visit = {
 } as unknown as Encounter;
 
 /** A slow question route and a quick visit edit over one stored visit. */
-function server({ over = false, down = 0 } = {}) {
+function server({
+  over = false,
+  down = 0,
+  answer = () => new Promise<void>((resolve) => setTimeout(resolve, 150)),
+} = {}) {
   // `over`: another device marked the visit done after this sheet opened.
   let status = over ? "DONE" : "PLANNED";
   let first = true;
@@ -47,7 +51,7 @@ function server({ over = false, down = 0 } = {}) {
     return { data: read };
   });
   net.on("POST", "/api/encounters/v1/questions", async ({ body }) => {
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await answer();
     if (down-- > 0) return { status: 503, error: "later" };
     if (status !== "PLANNED") {
       return {
@@ -140,7 +144,11 @@ describe("<EncounterSheet> with a question under way", () => {
   });
 
   it("asks before it closes over a question that is not stored", async () => {
-    const { net } = server({ down: 1 });
+    // The refusal arrives when the test says so: on a slow machine a timer ran
+    // out before the first Escape, and leaving the field sent the words again.
+    let refuse = () => {};
+    const refused = new Promise<void>((resolve) => (refuse = resolve));
+    const { net } = server({ down: 1, answer: () => refused });
     const onOpenChange = vi.fn();
     await renderWithApp(
       <EncounterSheet open onOpenChange={onOpenChange} encounter={visit} />,
@@ -155,6 +163,7 @@ describe("<EncounterSheet> with a question under way", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(asked).not.toBeInTheDocument();
     // Refused: the words are back in the field.
+    refuse();
     await expect.element(field).toHaveValue(PLANE);
     expect(net.calls("POST", "/api/encounters/v1/questions")).toHaveLength(1);
     await userEvent.keyboard("{Escape}");
