@@ -41,7 +41,11 @@ function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "bg-popover text-popover-foreground border-border animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 max-h-(--radix-popover-content-available-height) max-w-xs origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-md border p-3 text-xs shadow-md outline-none",
+          // Taller than the screen, it scrolls. The cap is never below half
+          // the window less the trigger, which the roomier side always has:
+          // capped at the room of the side it opened on, a calendar fitted
+          // there by being cut and never moved to the side that holds it.
+          "bg-popover text-popover-foreground border-border animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 max-h-[max(var(--radix-popover-content-available-height),calc(50dvh-2.25rem))] max-w-xs origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-md border p-3 text-xs shadow-md outline-none",
           className,
         )}
         {...props}
