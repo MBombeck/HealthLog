@@ -6,8 +6,20 @@
  *
  * Pure, no database.
  */
-import { papNightExternalId } from "@/lib/sleep/pap-nights";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { readingDayKey } from "@/lib/tz/reading-zone";
+
+/**
+ * The external id of a PAP reading, `pap-night:<wake day>`; null for every
+ * other type. `tz` is the account's zone, the reading's own wins.
+ */
+export function papNightExternalId(
+  reading: { type: string; measuredAt: Date; timeZone?: string | null },
+  tz: string,
+): string | null {
+  if (!isPapType(reading.type)) return null;
+  return `pap-night:${readingDayKey(reading.measuredAt, reading.timeZone, tz)}`;
+}
 
 /** A figure looking for its night. */
 export interface NightReading {
