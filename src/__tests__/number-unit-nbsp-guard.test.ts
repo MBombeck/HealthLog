@@ -242,7 +242,7 @@ describe("number and unit: server code", () => {
     "src/lib/day/records.ts": 2,
     "src/lib/doctor-report-pdf/activity-effect-sections.ts": 4,
     "src/lib/doctor-report-pdf/clinical-records-notes-section.ts": 1,
-    "src/lib/doctor-report-pdf/measurements-charts-section.ts": 10,
+    "src/lib/doctor-report-pdf/measurements-charts-section.ts": 6,
     "src/lib/doctor-report-pdf/medication-mood-wellness-section.ts": 1,
     "src/lib/fhir/series.ts": 1,
     "src/lib/fhir/resources/glucose.ts": 1,
