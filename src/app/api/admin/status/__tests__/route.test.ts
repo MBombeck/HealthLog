@@ -6,7 +6,7 @@ vi.mock("@/lib/db", () => ({
     measurement: { count: vi.fn() },
     medication: { count: vi.fn() },
     medicationIntakeEvent: { count: vi.fn() },
-    apiToken: { count: vi.fn() },
+    apiToken: { count: vi.fn(), findMany: vi.fn() },
     session: { count: vi.fn() },
     appSettings: { findUnique: vi.fn() },
   },
@@ -114,6 +114,7 @@ beforeEach(() => {
   vi.mocked(prisma.medication.count).mockResolvedValue(0);
   vi.mocked(prisma.medicationIntakeEvent.count).mockResolvedValue(0);
   vi.mocked(prisma.apiToken.count).mockResolvedValue(0);
+  vi.mocked(prisma.apiToken.findMany).mockResolvedValue([]);
   vi.mocked(prisma.session.count).mockResolvedValue(0);
   vi.mocked(prisma.appSettings.findUnique).mockResolvedValue(null);
   vi.mocked(sendOnlyTelegramReasons).mockResolvedValue([]);
@@ -165,10 +166,7 @@ describe("GET /api/admin/status (integration health summary)", () => {
       where: { expiresAt: later },
     });
     expect(prisma.apiToken.count).toHaveBeenCalledWith({
-      where: {
-        revoked: false,
-        OR: [{ expiresAt: null }, { expiresAt: later }],
-      },
+      where: { revoked: false, expiresAt: later },
     });
   });
 

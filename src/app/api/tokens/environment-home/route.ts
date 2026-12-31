@@ -30,6 +30,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { liveTokenWhere } from "@/lib/auth/live-tokens";
 import { prisma } from "@/lib/db";
 import { issueApiToken } from "@/lib/auth/issue-token";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
@@ -86,9 +87,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   const live = await prisma.apiToken.count({
     where: {
       userId: user.id,
-      revoked: false,
-      permissions: { has: ENVIRONMENT_HOME_ACTIVATE_SCOPE },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      ...liveTokenWhere(ENVIRONMENT_HOME_ACTIVATE_SCOPE),
     },
   });
   if (live >= MAX_LIVE_TOKENS) {

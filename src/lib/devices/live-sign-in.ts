@@ -52,8 +52,7 @@ export async function deviceHasLiveSignIn(
           ON t.token_hash = r.access_token_hash
          AND t.user_id = r.user_id
          AND t.revoked = false
-         AND (t.expires_at IS NULL
-              OR t.expires_at > (${at}::timestamptz AT TIME ZONE 'UTC'))
+         AND t.expires_at > (${at}::timestamptz AT TIME ZONE 'UTC')
        WHERE r.user_id = ${device.userId}
          AND (r.device_id = ${device.token} OR r.device_id IS NULL)
          AND r.revoked_at IS NULL

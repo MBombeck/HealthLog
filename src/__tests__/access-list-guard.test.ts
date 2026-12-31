@@ -19,7 +19,8 @@
  *     or `{x.scope}` / `{x.permissions}` as a child), and no UI text in any
  *     locale names a scope identifier (`Allow logging (health:write)`);
  *   - every server check of a token's expiry goes through `isTokenExpired`,
- *     the rule the lists' `state` comes from;
+ *     the rule the lists' `state` comes from, and no token query takes a
+ *     missing date for "no expiry" outside `src/lib/auth/live-tokens.ts`;
  *   - every scope the server mints has a chip word, so `ScopeChips` never
  *     falls back to showing nothing for a real token.
  */
@@ -55,6 +56,11 @@ const RAW_SCOPES =
 /** A token's expiry compared by hand instead of through `isTokenExpired`. */
 const SERVER_EXPIRY =
   /\b(?:apiToken|token|tok)\??\.expiresAt(?:\.getTime\(\))?\s*(?:<|<=|>|>=)/;
+
+/** A token query that reads a missing date as live, in Prisma or in SQL. */
+const NULL_IS_LIVE =
+  /apiToken\b[\s\S]{0,400}?\{\s*expiresAt:\s*null\s*\}\s*,\s*\{\s*expiresAt:\s*\{\s*gte?:|api_tokens\b[\s\S]{0,400}?expires_at"?\s+IS\s+NULL\s+OR\b/i;
+const LIVE_TOKENS = "lib/auth/live-tokens.ts";
 
 const readTree = (dir: string, floor: number) =>
   readSourceFolder(`src/${dir}`, {
@@ -125,7 +131,27 @@ describe("access handed out is one list", () => {
     expect(hits(server, SERVER_EXPIRY)).toEqual([]);
   });
 
+  it("takes a missing date for live in no token query of its own", () => {
+    const server = [...readTree("lib", 400), ...readTree("app", 400)];
+    expect(
+      hits(server, NULL_IS_LIVE).filter((path) => path !== LIVE_TOKENS),
+    ).toEqual([]);
+  });
+
   it("recognises the idioms it exists to refuse", () => {
+    for (const sample of [
+      "prisma.apiToken.count({ where: { revoked: false, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } })",
+      "apiToken: {\n is: { OR: [\n{ expiresAt: null },\n{ expiresAt: { gte: now } }] } }",
+      "JOIN api_tokens t ON t.id = d.x\n AND (t.expires_at IS NULL\n OR t.expires_at > now())",
+      'FROM "api_tokens" WHERE "expires_at" IS NULL OR "expires_at" > now()',
+    ])
+      expect(NULL_IS_LIVE.test(sample), sample).toBe(true);
+    // The end of a token, and a grant's own open end, are other questions.
+    for (const sample of [
+      "apiToken: { is: { OR: [{ revoked: true }, { expiresAt: null }, { expiresAt: { lte: now } }] } }",
+      "accountGrant.count({ where: { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } })",
+    ])
+      expect(NULL_IS_LIVE.test(sample), sample).toBe(false);
     for (const sample of [
       "tok.expiresAt && new Date(tok.expiresAt) < new Date()",
       "new Date(token.expiresAt) <= now",

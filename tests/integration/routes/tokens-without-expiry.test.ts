@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as LIST_ALL } from "@/app/api/admin/tokens/route";
 import { GET as FHIR_PATIENT } from "@/app/api/fhir/Patient/route";
 import { POST as INGEST_MEDICATION } from "@/app/api/ingest/medication/route";
+import { POST as MEASUREMENT_BATCH } from "@/app/api/measurements/batch/route";
 import { POST as WRITE_MEASUREMENT } from "@/app/api/measurements/route";
 import { POST as MINT_MCP } from "@/app/api/mcp/tokens/route";
 import { DELETE as REVOKE } from "@/app/api/tokens/[id]/route";
@@ -21,10 +22,18 @@ import { POST as MINT_WORKOUTS } from "@/app/api/tokens/workouts/route";
 import { GET as LIST } from "@/app/api/tokens/route";
 import { requestAccountDeletion } from "@/lib/account-deletion/request";
 import { hashToken } from "@/lib/auth/hmac";
+import { countLiveTokens, liveTokenWhere } from "@/lib/auth/live-tokens";
 import { destroyAllSessions, destroyOtherSessions } from "@/lib/auth/session";
+import { deviceHasLiveSignIn } from "@/lib/devices/live-sign-in";
+import {
+  HC_DEVICE_PLATFORM,
+  pairedDeviceWhere,
+  unpairedDeviceWhere,
+} from "@/lib/health-connect/pairing";
 import { cleanupAuthLedgers } from "@/lib/jobs/auth-ledger-cleanup";
 import { cleanupExpiredMcpTokens } from "@/lib/jobs/mcp-token-cleanup";
 import { resolveMcpAuthContext } from "@/lib/mcp/auth";
+import { resolveSetupState } from "@/lib/setup/resolve";
 
 import { callRoute } from "../../kit/call-route";
 import {
@@ -259,6 +268,107 @@ describe("a missing date on a token that must expire", () => {
       contract: { skip: "a FHIR error body, not the envelope" },
     });
     expect(res.status).toBe(401);
+  });
+
+  it("is live in no query either", async () => {
+    const owner = await makeUser();
+    const now = new Date();
+    await undate(await makeToken(owner));
+    await undate(await makeToken(owner, { permissions: ["health:read"] }));
+    expect(await countLiveTokens(prisma, now)).toBe(0);
+    await undate(
+      await makeToken(owner, { permissions: ["measurements:write"] }),
+    );
+    await makeToken(owner);
+    expect(await countLiveTokens(prisma, now)).toBe(2);
+    const count = (scope: string) =>
+      prisma.apiToken.count({ where: liveTokenWhere(scope, now) });
+    expect(await count("measurements:write")).toBe(1);
+    expect(await count("health:read")).toBe(0);
+  });
+
+  it("pairs no Android phone and is no connection", async () => {
+    const owner = await makeUser();
+    const phone = await makeToken(owner, {
+      permissions: ["health-connect:write"],
+    });
+    await prisma.device.create({
+      data: {
+        userId: owner.id,
+        platform: HC_DEVICE_PLATFORM,
+        token: "hc:undated-phone",
+        bundleId: "dev.healthlog.sync",
+        apiTokenId: phone.tokenId,
+      },
+    });
+    const seen = async () => {
+      const now = new Date();
+      const state = await resolveSetupState(owner.id, { browser: false });
+      return {
+        paired: await prisma.device.count({ where: pairedDeviceWhere(now) }),
+        unpaired: await prisma.device.count({
+          where: unpairedDeviceWhere(now),
+        }),
+        source: state.person.tasks.find((task) => task.id === "source")?.status,
+      };
+    };
+    expect(await seen()).toEqual({ paired: 1, unpaired: 0, source: "done" });
+    await undate(phone);
+    expect(await seen()).toEqual({ paired: 0, unpaired: 1, source: "todo" });
+  });
+
+  it("keeps no phone signed in after its refresh token was used", async () => {
+    const owner = await makeUser();
+    const access = await makeToken(owner);
+    await prisma.refreshToken.create({
+      data: {
+        userId: owner.id,
+        tokenHash: hashToken("hlr_undated"),
+        deviceId: "phone-1",
+        accessTokenHash: hashToken(access.token),
+        expiresAt: new Date("2099-01-01T00:00:00Z"),
+        usedAt: new Date(),
+      },
+    });
+    const device = { userId: owner.id, token: "phone-1" };
+    expect(await deviceHasLiveSignIn(prisma, device)).toBe(true);
+    await undate(access);
+    expect(await deviceHasLiveSignIn(prisma, device)).toBe(false);
+  });
+});
+
+describe("a bridge in a retry loop", () => {
+  it("uses up its own batch allowance, not the phone's", async () => {
+    const owner = await makeUser();
+    const scale = await makeToken(owner, {
+      permissions: ["measurements:write"],
+    });
+    const phone = await makeToken(owner);
+    const spent = (key: string) =>
+      prisma.rateLimit.create({
+        data: { key, count: 60, resetAt: new Date(Date.now() + 60_000) },
+      });
+    const send = (auth: BearerFixture) =>
+      callRoute(MEASUREMENT_BATCH, {
+        method: "POST",
+        route: "/api/measurements/batch",
+        body: {
+          entries: [
+            {
+              hkIdentifier: "HKQuantityTypeIdentifierBodyMass",
+              value: 81.4,
+              unit: "kg",
+              startDate: "2026-05-09T07:30:00.000Z",
+              endDate: "2026-05-09T07:30:00.000Z",
+              externalId: "uuid-bucket-001",
+            },
+          ],
+        },
+        auth,
+      });
+    await spent(`measurements:batch:bridge:${owner.id}`);
+    expect((await send(scale)).status).toBe(429);
+    expect((await send(phone)).status).toBe(200);
   });
 });
 

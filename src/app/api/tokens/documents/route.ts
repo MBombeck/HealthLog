@@ -32,6 +32,7 @@ import { apiError, apiSuccess, getClientIp } from "@/lib/api-response";
 import { parseJsonBody } from "@/lib/api/body";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { liveTokenWhere } from "@/lib/auth/live-tokens";
 import { prisma } from "@/lib/db";
 import { issueApiToken } from "@/lib/auth/issue-token";
 import { isApiGloballyEnabled } from "@/lib/app-settings";
@@ -83,12 +84,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // count-then-create race is bounded by the mint bucket above. See the
   // measurement mint for the full argument.
   const live = await prisma.apiToken.count({
-    where: {
-      userId: user.id,
-      revoked: false,
-      permissions: { has: DOCUMENTS_WRITE_SCOPE },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    },
+    where: { userId: user.id, ...liveTokenWhere(DOCUMENTS_WRITE_SCOPE) },
   });
   if (live >= MAX_LIVE_TOKENS) {
     annotate({
