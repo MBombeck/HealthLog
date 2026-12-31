@@ -17,6 +17,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 import { __resetAllCachesForTests, caches } from "@/lib/cache/server-cache";
+import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -485,9 +486,7 @@ describe("GET /api/workouts — training load (v1.44)", () => {
   });
 
   it("carries fitness, fatigue and form on the first page only", async () => {
-    const yesterday = new Date(Date.now() - 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const yesterday = shiftDateKey(userDayKey(new Date(), "Europe/Berlin"), -1);
     const rows = Array.from({ length: 50 }, (_, i) => ({
       day: new Date(
         Date.parse(`${yesterday}T00:00:00Z`) - (49 - i) * 86_400_000,

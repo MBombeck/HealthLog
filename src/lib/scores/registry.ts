@@ -125,8 +125,8 @@ export function scoreShortLabelOrNull(
 
 /**
  * The one proxy rule. A `RECOVERY_SCORE` row from `COMPUTED` is HealthLog's
- * own readiness blend, stored by the 04:45 job (same formula as READINESS,
- * usually before the night's sleep has synced, so not the same number).
+ * own readiness blend, stored per day and worked out again when the day's
+ * data changes (same formula as READINESS).
  * Every other source is a device's own score under the device's own name
  * ("WHOOP Recovery", "Oura Readiness", "Polar Nightly Recharge"): an Oura or
  * Polar recovery is a device score like WHOOP's, never the proxy. Re-exported
