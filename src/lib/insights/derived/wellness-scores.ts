@@ -19,6 +19,7 @@ import type {
 } from "@/generated/prisma/client";
 import { buildInsufficient, buildOk, nowProvenanceTimestamp } from "./coverage";
 import type { BaselineProfile } from "./baseline";
+import { lastFinishedDay } from "@/lib/insights/score-row";
 import type { StrainAnchor } from "@/lib/insights/strain-score";
 import { computeReadiness, type ReadinessComponent } from "./readiness";
 import { readinessInputAge } from "./readiness-factors";
@@ -32,8 +33,13 @@ import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { SPARKLINE_MAX_POINTS, type Derived } from "./types";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
-import { hourInTz, shiftDateKey, userDayKey } from "@/lib/tz/format";
-import { getUserTodayBounds } from "@/lib/tz/local-day";
+import {
+  DEFAULT_TIMEZONE,
+  hourInTz,
+  shiftDateKey,
+  userDayKey,
+} from "@/lib/tz/format";
+import { getUserTodayBounds, startOfLocalDayKey } from "@/lib/tz/local-day";
 import {
   bandForScoreKind,
   deviceRecoveryBand,
@@ -70,12 +76,25 @@ export function wellnessFresh(
   );
 }
 
+/** The nightly run starts at 04:45 by the worker's clock. */
+const NIGHTLY_RUN_MS = (4 * 60 + 45) * 60 * 1000;
+/** Over by then, for everyone's newest day. */
+const NIGHTLY_RUN_DONE_MS = NIGHTLY_RUN_MS + 75 * 60 * 1000;
+
 /**
- * The day the last finished nightly run scored: the UTC day before it. The runs
- * start at 04:45 to 04:55 in Berlin and are over by 05:00 UTC.
+ * The day the last finished nightly run scored: the newest day of the person's
+ * own zone that had ended when the run started. In Auckland that is the day
+ * before, in New York the day before that, because the run comes there late in
+ * the evening. A sync may score a day sooner; this is the day that stands
+ * without one.
  */
-export function newestScoredDay(now: Date): string {
-  return dateOnlyKey(new Date(now.getTime() - (24 + 5) * 60 * 60 * 1000));
+export function newestScoredDay(now: Date, tz: string): string {
+  const ranOn = userDayKey(
+    new Date(now.getTime() - NIGHTLY_RUN_DONE_MS),
+    DEFAULT_TIMEZONE,
+  );
+  const midnight = startOfLocalDayKey(ranOn, DEFAULT_TIMEZONE).getTime();
+  return lastFinishedDay(new Date(midnight + NIGHTLY_RUN_MS), tz);
 }
 
 export interface WellnessScoreValue {
@@ -291,7 +310,7 @@ export async function computeWellnessScore(
         day,
         todayKey,
         hourInTz(now, tz),
-        newestScoredDay(now),
+        newestScoredDay(now, tz),
       ),
     };
   };
