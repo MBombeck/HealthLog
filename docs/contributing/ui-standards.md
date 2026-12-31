@@ -297,7 +297,7 @@ Component: `TodayAsks` (`dashboard/today-asks.tsx`). Guards: `src/lib/daily/__te
 
 ## 16. Score tiles
 
-- **Start page:** the Health score, sleep score and readiness sit below the asks card as one row. On a wide screen each tile spans 2 of the 6 tile columns, so its edges sit on the metric tile row's gutters; on a phone it is one tile holding three rings. Component: `TodayScores` (`dashboard/today-scores.tsx`) with `ScoreRingTile size="wide"`. (1.50.0)
+- **Start page:** the Health score, sleep score and readiness sit below the asks card as one row. Where the row has 56rem (a window from about 1217 px beside the open sidebar) each tile spans 2 of the 6 tile columns, so its edges sit on the metric tile row's gutters; below that it is one tile holding three rings. Component: `TodayScores` (`dashboard/today-scores.tsx`) with `ScoreRingTile size="wide"`. (1.50.0)
 - **Insights:** the scores form one compact row at the head of the page, every score with the same tile and the same page order behind it (assessment, contributors, course). Today that tile is `RingTile` (`insights/derived/wellness-scores.tsx`); it moves to `ScoreRingTile size="compact"` (1.50.0).
 - One anatomy, two sizes: the ring, the short name and one line. No subtitle, no tinted tile.
 

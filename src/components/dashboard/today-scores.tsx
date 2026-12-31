@@ -349,7 +349,7 @@ export function TodayScoresSkeleton() {
           <Skeleton key={i} className="col-span-2 h-34 rounded-xl" />
         ))}
       </div>
-      <Skeleton className="h-34 rounded-xl @min-[56rem]:hidden" />
+      <Skeleton className="h-37 rounded-xl @min-[56rem]:hidden" />
     </div>
   );
 }
