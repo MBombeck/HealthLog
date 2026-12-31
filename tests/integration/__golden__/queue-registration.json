@@ -1,5 +1,5 @@
 {
-  "registeredQueueCount": 144,
+  "registeredQueueCount": 145,
   "registeredQueues": [
     "account-deletion-purge",
     "achievement-unlock-sweep",
