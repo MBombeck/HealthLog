@@ -350,5 +350,8 @@ describe("the numbers", () => {
     expect(plain).not.toContain("timeline-compare");
     expect(plain).not.toContain("0.28");
     expect(plain).toContain("129 mmHg");
+    // The highest and lowest point give way to the two averages.
+    expect(plain).toContain("timeline-series-extreme");
+    expect(comparing).not.toContain("timeline-series-extreme");
   });
 });

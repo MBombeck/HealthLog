@@ -8,7 +8,8 @@ import { CompareLevels, CompareShade } from "./compare-overlay";
 import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
 import { seriesRowsEnd, type SeriesLayout } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
-import type { layoutTimeline } from "./timeline-geometry";
+import { EXTREME_FONT_SIZE, extremeLabels } from "./series-extremes";
+import type { layoutTimeline, Scale } from "./timeline-geometry";
 
 /**
  * The value lines under the lanes, each in its own colour: the swatch beside
@@ -91,6 +92,9 @@ export function SeriesLines({
                 selectedBucket={compare ? null : selectedBucket}
               />
             </g>
+            {!compare && (
+              <SeriesExtremes series={series} scale={scale} fmt={fmt} />
+            )}
             {compared && (
               <CompareLevels
                 compare={compare!}
@@ -171,4 +175,41 @@ function SeriesMarks({
         ))}
     </>
   );
+}
+
+/** The numbers at the line's highest and lowest point. */
+function SeriesExtremes({
+  series,
+  scale,
+  fmt,
+}: {
+  series: SeriesLayout;
+  scale: Scale;
+  fmt: SeriesValueFormat;
+}) {
+  const labels = extremeLabels(
+    series,
+    (low, high) => fmt.pair(series.key, low, high, series.unit),
+    scale.x0,
+    scale.x1,
+  );
+  return labels.map((label) => (
+    <text
+      key={label.which}
+      data-slot="timeline-series-extreme"
+      data-which={label.which}
+      data-t={label.t}
+      x={label.x}
+      y={label.y}
+      fontSize={EXTREME_FONT_SIZE}
+      fill="var(--muted-foreground)"
+      // Keeps the selection's line from running through a number.
+      stroke="var(--card)"
+      strokeWidth={3}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+    >
+      {label.text}
+    </text>
+  ));
 }
