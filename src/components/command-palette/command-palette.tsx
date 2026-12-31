@@ -176,6 +176,7 @@ export default function CommandPalette() {
         showCloseButton={false}
         data-slot="command-palette"
         data-variant="dialog"
+        data-dialog-panel="top"
         className="top-[12vh] flex translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>

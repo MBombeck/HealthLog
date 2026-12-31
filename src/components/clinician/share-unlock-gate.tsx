@@ -85,7 +85,7 @@ export function ShareUnlockGate({ strings, token }: ShareUnlockGateProps) {
   }, []);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
       <form
         className="border-border bg-card space-y-4 rounded-lg border p-6"
         onSubmit={(e) => {

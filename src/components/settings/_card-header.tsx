@@ -155,7 +155,10 @@ export function SettingsCardHeader({
           }
         >
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2
+              id={titleId}
+              className="min-w-0 text-lg font-semibold break-words hyphens-auto"
+            >
               {title}
             </h2>
             {info ? (

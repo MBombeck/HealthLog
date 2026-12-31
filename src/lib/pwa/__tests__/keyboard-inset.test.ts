@@ -83,6 +83,7 @@ describe("trackKeyboardInset", () => {
     viewport.dispatchEvent(new Event("resize"));
     expect(root.props.get("--keyboard-inset")).toBe("336px");
     expect(root.props.get("--keyboard-viewport-height")).toBe("508px");
+    expect(root.props.get("--keyboard-viewport-top")).toBe("0px");
     expect(root.attrs.get("data-keyboard")).toBe("open");
 
     viewport.offsetTop = 100;
@@ -93,11 +94,14 @@ describe("trackKeyboardInset", () => {
     // above the visible top.
     expect(root.props.get("--keyboard-viewport-height")).toBe("508px");
 
+    expect(root.props.get("--keyboard-viewport-top")).toBe("100px");
+
     viewport.height = 844;
     viewport.offsetTop = 0;
     viewport.dispatchEvent(new Event("resize"));
     expect(root.props.has("--keyboard-inset")).toBe(false);
     expect(root.props.has("--keyboard-viewport-height")).toBe(false);
+    expect(root.props.has("--keyboard-viewport-top")).toBe(false);
     expect(root.attrs.has("data-keyboard")).toBe(false);
 
     viewport.height = 508;

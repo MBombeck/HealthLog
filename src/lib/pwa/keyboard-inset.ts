@@ -51,6 +51,12 @@ export const KEYBOARD_INSET_PROPERTY = "--keyboard-inset";
  * viewport's own height is the cap that holds in both cases.
  */
 export const KEYBOARD_VIEWPORT_PROPERTY = "--keyboard-viewport-height";
+/**
+ * Where the visible area starts in the layout viewport (iOS pans it down).
+ * A centred dialog needs it beside the height: it is placed in the middle of
+ * what is visible, not of the window.
+ */
+export const KEYBOARD_VIEWPORT_TOP_PROPERTY = "--keyboard-viewport-top";
 export const KEYBOARD_ATTRIBUTE = "data-keyboard";
 
 /**
@@ -66,21 +72,28 @@ export function trackKeyboardInset(
   if (!viewport) return () => {};
 
   let current = "";
+  let shownHeight = 0;
   const update = () => {
     const inset = keyboardInset(win.innerHeight, viewport);
     const visible = inset > 0 ? Math.round(viewport.height) : 0;
-    const key = `${inset}:${visible}`;
+    const top = inset > 0 ? Math.round(viewport.offsetTop) : 0;
+    const key = `${inset}:${visible}:${top}`;
     if (key === current) return;
     current = key;
     if (inset > 0) {
       root.style.setProperty(KEYBOARD_INSET_PROPERTY, `${inset}px`);
       root.style.setProperty(KEYBOARD_VIEWPORT_PROPERTY, `${visible}px`);
+      root.style.setProperty(KEYBOARD_VIEWPORT_TOP_PROPERTY, `${top}px`);
       root.setAttribute(KEYBOARD_ATTRIBUTE, "open");
+      // Only when the room changed: a pan alone must not scroll anything.
+      if (visible !== shownHeight) keepFocusedFieldInView(root.ownerDocument);
     } else {
       root.style.removeProperty(KEYBOARD_INSET_PROPERTY);
       root.style.removeProperty(KEYBOARD_VIEWPORT_PROPERTY);
+      root.style.removeProperty(KEYBOARD_VIEWPORT_TOP_PROPERTY);
       root.removeAttribute(KEYBOARD_ATTRIBUTE);
     }
+    shownHeight = visible;
   };
 
   update();
@@ -93,6 +106,26 @@ export function trackKeyboardInset(
     viewport.removeEventListener("scroll", update);
     root.style.removeProperty(KEYBOARD_INSET_PROPERTY);
     root.style.removeProperty(KEYBOARD_VIEWPORT_PROPERTY);
+    root.style.removeProperty(KEYBOARD_VIEWPORT_TOP_PROPERTY);
     root.removeAttribute(KEYBOARD_ATTRIBUTE);
   };
+}
+
+/**
+ * The browser brings a focused field into view for the size the dialog had
+ * before the keyboard. The dialog then gives up height, and the field can end
+ * below its new edge, so it is brought back once the dialog has settled.
+ */
+function keepFocusedFieldInView(doc: Document | null | undefined): void {
+  const field = doc?.activeElement;
+  const dialog = field?.closest('[role="dialog"], [role="alertdialog"]');
+  if (!field || !dialog) return;
+  if (!field.matches("input, textarea, select, [contenteditable]")) return;
+  // The new height arrives over the dialog's own transition.
+  // (`getAnimations` flushes the styles that start it.)
+  const settling = dialog.getAnimations().map(({ finished }) => finished);
+  void Promise.allSettled(settling).then(() => {
+    if (doc?.activeElement === field)
+      field.scrollIntoView({ block: "nearest" });
+  });
 }

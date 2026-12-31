@@ -59,7 +59,7 @@ export function MeasurementTable({
       // non-empty branch, and the mobile list below carries the
       // same marker so a wait on it holds at any viewport.
       data-slot="measurement-rows"
-      className="bg-card border-border hidden overflow-hidden rounded-lg border md:block"
+      className="bg-card border-border overflow-hidden rounded-lg border"
     >
       {/* One provider for every source chip's tooltip. */}
       <TooltipProvider>

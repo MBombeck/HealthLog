@@ -34,7 +34,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar bg-background p-3 [--caption-h:var(--cell-size)] [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
+        "group/calendar bg-background p-3 [--caption-h:var(--cell-size)] [--cell-size:--spacing(8)] max-[22rem]:px-1 [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         // The month and year selects take 44 px under a finger; the caption
         // and the arrows beside it grow with them so all three stay centred.
         captionLayout !== "label" &&

@@ -378,7 +378,8 @@ export function AssistantMessageActions({
     <div
       data-slot="coach-answer-actions"
       className={cn(
-        "flex w-full min-w-0 items-center gap-0.5 self-stretch",
+        // Wraps, so the time is not cut off at 320 px.
+        "flex w-full min-w-0 flex-wrap items-center gap-0.5 self-stretch",
         REVEAL.assistant,
         "transition-opacity duration-150 motion-reduce:transition-none",
       )}
