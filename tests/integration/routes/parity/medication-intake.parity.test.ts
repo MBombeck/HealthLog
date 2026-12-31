@@ -66,6 +66,22 @@ vi.mock(
     };
   },
 );
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/notifications/medication-intake-recorded")
+      >();
+    const { effectRecorder } = await import("../../../kit/parity");
+    return {
+      ...actual,
+      announceRecorded: async (...args: unknown[]) => {
+        effectRecorder.record("announceRecorded", args);
+      },
+    };
+  },
+);
 vi.mock("@/lib/notifications/delegated-intake", async (importOriginal) => {
   const actual =
     await importOriginal<

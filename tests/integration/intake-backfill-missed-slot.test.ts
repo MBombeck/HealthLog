@@ -239,13 +239,13 @@ describe("POST /api/medications/[id]/intake — backfilling a missed slot", () =
     const hours = slotHours();
     const medicationId = await seedTwiceDaily(user.id, hours);
 
-    // Tomorrow's first slot — the "late-morning dose must not consume the
-    // evening slot" invariant, stated across a day boundary so it holds
-    // whatever the clock says when the suite runs.
+    // Tomorrow's second slot — the "late-morning dose must not consume the
+    // evening slot" invariant. It lies eleven hours ahead or more whatever the
+    // clock says; the first one can be within the six a named dose may.
     const futureSlot = localHmAsUtc(
       new Date(Date.now() + DAY_MS),
       TZ,
-      hours.a,
+      hours.b,
       0,
     );
 
