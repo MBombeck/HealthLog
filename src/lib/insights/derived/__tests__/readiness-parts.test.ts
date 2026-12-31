@@ -15,6 +15,7 @@ import {
   scoreDamper,
   scoreLoadRatio,
   scoreSleepDebt,
+  scoreVital,
   sleepDebtFactor,
 } from "../readiness-factors";
 import {
@@ -23,7 +24,7 @@ import {
   scoreNewestNight,
   type NightMean,
 } from "../readiness-night";
-import { READINESS_WEIGHTS } from "../readiness";
+import { blendReadinessComponents, READINESS_WEIGHTS } from "../readiness";
 
 const day = (i: number) => `2026-11-${String(i).padStart(2, "0")}` as const;
 
@@ -126,6 +127,46 @@ describe("night measures", () => {
       center: 50,
       historyNights: 20,
     });
+  });
+});
+
+describe("a vital against the usual range", () => {
+  // Usual range 40 to 60 ms: the half-width is 10.
+  const hrv = (today: number) =>
+    scoreVital(today, 50, 10, "higher-better", "HRV_RMSSD");
+
+  it("keeps full marks at the usual value and on the good side", () => {
+    expect(hrv(50)).toBe(100);
+    expect(hrv(70)).toBe(100);
+  });
+
+  it("scores half way to the edge 50 and the edge itself 0", () => {
+    expect(hrv(45)).toBe(50);
+    expect(hrv(40)).toBe(0);
+    expect(hrv(30)).toBe(0);
+    expect(scoreVital(55, 50, 10, "lower-better", "PULSE")).toBe(50);
+  });
+
+  it("does not make a single beat dramatic after a run of identical nights", () => {
+    // No measured spread, or next to none: the range is never narrower than
+    // the measurement's own wobble (3 bpm).
+    expect(scoreVital(51, 50, 0, "lower-better", "PULSE")).toBe(67);
+    expect(scoreVital(51, 50, 0.1, "lower-better", "PULSE")).toBe(67);
+  });
+
+  it("lets a night well below the usual show in the blend", () => {
+    // Two thirds of the way to the edge in both night vitals, the rest good.
+    const { score } = blendReadinessComponents({
+      hrv: scoreVital(43.3, 50, 10, "higher-better", "HRV_RMSSD"),
+      rhr: scoreVital(56.7, 50, 10, "lower-better", "PULSE"),
+      respiratory: 100,
+      sleep: 88,
+      mood: 65,
+      load: 86,
+      sleepDebt: 90,
+    });
+    expect(score).toBeLessThan(70);
+    expect(score).toBeGreaterThanOrEqual(50);
   });
 });
 

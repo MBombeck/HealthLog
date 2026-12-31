@@ -25,6 +25,7 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import type { RollupCoverageMap } from "@/lib/rollups/measurement-coverage";
 import type { TrainingLoad } from "@/lib/insights/training-load";
 import { annotate } from "@/lib/logging/context";
+import { minimumBandHalfWidth } from "@/lib/measurements/value-domain";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 
 import { computeVitalsBaseline, type BaselineProfile } from "./baseline";
@@ -54,9 +55,10 @@ function clamp100(v: number): number {
 }
 
 /**
- * Map a today-vs-baseline deviation to a 0..100 part score. `spread` is the
- * band half-width; a value one spread in the "bad" direction lands near 50,
- * two spreads near 0. On-baseline or in the good direction scores 100.
+ * Map a today-vs-baseline deviation to a 0..100 score: one `spread` in the
+ * "bad" direction lands near 50, two spreads near 0. On-baseline or in the
+ * good direction scores 100. Readiness calls it through `scoreVital`; the
+ * stress estimate passes its own band.
  */
 export function scoreDeviation(
   today: number,
@@ -75,6 +77,38 @@ export function scoreDeviation(
     direction === "lower-better" ? today - center : center - today;
   if (worseDelta <= 0) return 100;
   return clamp100(100 - (worseDelta / spread) * 50);
+}
+
+/**
+ * How far from the usual value to the edge of the usual range a vital has
+ * moved when half its points are gone. The range is about three standard
+ * deviations wide each way, so 0.5 is one and a half of them, and the edge
+ * itself scores 0. At 1, a pulse or HRV at the very edge of the person's
+ * range still kept half its points, and readiness hardly ever moved.
+ */
+export const READINESS_HALF_SCORE_AT = 0.5;
+
+/**
+ * Resting pulse, HRV and respiratory rate as readiness parts: 100 at the
+ * usual value or on the good side of it, 50 half way to the edge of the usual
+ * range, 0 from the edge on. The range is never narrower than the
+ * measurement's own wobble (`minimumBandHalfWidth`), as on every page that
+ * draws it, so one beat after a run of identical nights costs little.
+ */
+export function scoreVital(
+  today: number,
+  center: number,
+  spread: number,
+  direction: "lower-better" | "higher-better",
+  type: MeasurementType,
+): number {
+  const halfWidth = Math.max(spread, minimumBandHalfWidth(type));
+  return scoreDeviation(
+    today,
+    center,
+    halfWidth * READINESS_HALF_SCORE_AT,
+    direction,
+  );
 }
 
 /** The 7:42-day load ratio as a part: 100 up to 1, 50 at 1.5, 0 from 2. */

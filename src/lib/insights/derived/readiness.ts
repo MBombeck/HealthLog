@@ -81,6 +81,7 @@ import {
   readNativeSleepDebt,
   TEMPERATURE_DAMPER_LADDER,
   scoreDeviation,
+  scoreVital,
   scoreVitalAgainstBaseline,
   sleepDebtFactor,
   type FactorRead,
@@ -237,7 +238,7 @@ function nightPart(
   direction: "lower-better" | "higher-better",
 ): FactorRead {
   return {
-    value: scoreDeviation(v.today, v.center, v.spread, direction),
+    value: scoreVital(v.today, v.center, v.spread, direction, v.measure),
     day: v.day,
     reading: { today: v.today, lastAt: v.lastAt, center: v.center },
     type: v.measure,
@@ -460,7 +461,7 @@ async function readReadinessParts(
         coverage,
         tz,
         untilNow,
-        score: (t, c, s) => scoreDeviation(t, c, s, direction),
+        score: (t, c, s) => scoreVital(t, c, s, direction, type),
       });
   // The account's one HRV measure (`hrv-measure.ts`): the night and the day
   // read only that one, so an account with RMSSD never scores SDNN.
