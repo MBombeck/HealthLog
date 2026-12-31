@@ -66,6 +66,9 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+import { locales } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
+
 import { buildPeriodNarrativeContext } from "../period-narrative";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -310,5 +313,85 @@ describe("buildPeriodNarrativeContext — grain (QA F3)", () => {
       tagLinks?: { where?: { moodTag?: { kind?: string } } };
     };
     expect(select.tagLinks?.where?.moodTag?.kind).toBe("RATED");
+  });
+});
+
+describe("buildPeriodNarrativeContext: the direction of a rated factor", () => {
+  /** 90 days; the night after a day rated high is an hour or two shorter. */
+  const now = new Date("2026-06-30T12:00:00.000Z");
+  const rating = (day: number) => 1 + ((day * 7 + (day % 3)) % 5);
+  const at = (day: number, hour: number) =>
+    new Date(Date.UTC(2026, 5, 29 - day, hour));
+
+  function record(key: string, inverse: boolean) {
+    const days = Array.from({ length: 90 }, (_, i) => i);
+    moodFindMany.mockResolvedValue(
+      days.map((day) => ({
+        score: 3,
+        moodLoggedAt: at(day, 18),
+        tagLinks: [
+          {
+            rating: rating(day),
+            moodTag: { key, scaleMin: 1, scaleMax: 5, inverse },
+          },
+        ],
+      })),
+    );
+    measurementFindMany.mockResolvedValue(
+      days.flatMap((day) => [
+        {
+          type: "SLEEP_DURATION",
+          // Woken up on `day`, so the night follows the rating of day + 1.
+          value: 540 - 30 * rating(day + 1),
+          measuredAt: at(day, 6),
+          source: "MANUAL",
+          deviceType: null,
+          sleepStage: null,
+        },
+        ...["WEIGHT", "PULSE"].map((type) => ({
+          type,
+          value: 70,
+          measuredAt: at(day, 8),
+          source: "MANUAL",
+          deviceType: null,
+          sleepStage: null,
+        })),
+      ]),
+    );
+  }
+
+  // Five is the worst sadness and the best day at work. The sentence speaks
+  // of the rating the person gave, so both read "higher, then shorter sleep".
+  it.each(
+    locales.flatMap((locale) => [
+      { locale, key: "factor_sadness", inverse: true },
+      { locale, key: "factor_work", inverse: false },
+    ]),
+  )("$key in $locale: a higher rating, then shorter sleep", async (c) => {
+    record(c.key, c.inverse);
+    const context = await buildPeriodNarrativeContext("u1", {
+      period: "month",
+      now,
+      locale: c.locale,
+    });
+    if (context.status !== "ready") throw new Error(context.status);
+    const driver = context.drivers.find(
+      (d) =>
+        d.behaviour === `FACTOR:${c.key}` && d.outcome === "SLEEP_DURATION",
+    );
+    expect(driver?.r).toBeLessThan(-0.9);
+    const { t } = getServerTranslator(c.locale);
+    const sentence = (direction: "higher" | "lower") =>
+      t("insights.correlation.daily.moderate", {
+        behaviour: t("insights.correlation.channelFactor", {
+          factor: t(
+            c.inverse ? "mood.tag.factorSadness" : "mood.tag.factorWork",
+          ),
+        }),
+        outcome: t("insights.correlation.channel.SLEEP_DURATION"),
+        direction: t(`insights.correlation.direction.${direction}`),
+      });
+    expect(driver?.interpretation).toContain(sentence("lower"));
+    expect(driver?.interpretation).not.toContain(sentence("higher"));
   });
 });
