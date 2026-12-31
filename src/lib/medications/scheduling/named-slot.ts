@@ -206,15 +206,13 @@ async function bindOpenRollingDose(
           includeOpenRollingOccurrence: true,
         });
   if (!open) return bindByClock(input, byBand);
-  // On no slot of its own yet, the take will be the slot. Beside another plan
-  // the clock may read it as that one's, so the dose keeps its name.
-  if (
-    input.bandSlot === null &&
-    !(await namesOpenRollingDose({ ...input, named: open.at }))
-  ) {
-    return byBand;
-  }
-  return namedSlotCountsForTake(open, takenAt) ||
+  // Beside another plan the clock may read the take as that one's, so the dose
+  // keeps its name, however early: the next one is counted from the take.
+  const isNamed = await namesOpenRollingDose({ ...input, named: open.at });
+  // Alone the take will be the slot.
+  if (input.bandSlot === null && !isNamed) return byBand;
+  return isNamed ||
+    namedSlotCountsForTake(open, takenAt) ||
     isWithinReach(open.at, takenAt)
     ? {
         canonicalSlot: open.at,
@@ -294,8 +292,8 @@ async function bindPassedRollingDose(
 /**
  * The open dose of a plan counted from the last take that a pin names, or
  * null. It is no slot of the plan yet (the take will be), so the pin cannot
- * hold it to one; it means what a tap on that dose means. The take controls pin
- * a dose up to six hours ahead (`take-rule.ts`); further ahead stays refused.
+ * hold it to one; it means what a tap on that dose means, however early: the
+ * next one is counted from the take. A dose after the open one stays refused.
  */
 export async function pinnedOpenRollingDose(input: {
   userId: string;
@@ -304,8 +302,7 @@ export async function pinnedOpenRollingDose(input: {
   takenAt: Date;
   pin: Date;
 }): Promise<Date | null> {
-  const { pin, takenAt, ...medication } = input;
-  if (!isWithinReach(pin, takenAt)) return null;
+  const { pin, takenAt: _, ...medication } = input;
   const band = await resolveForcedSlotBandForWrite({
     ...medication,
     slotInstant: pin,
@@ -316,7 +313,7 @@ export async function pinnedOpenRollingDose(input: {
 
 /**
  * Whether the row at `named` is the open dose of a plan counted from the last
- * take that stands beside another plan, and the take lies in its window.
+ * take that stands beside another plan.
  */
 export async function namesOpenRollingDose(input: {
   userId: string;
@@ -337,9 +334,5 @@ export async function namesOpenRollingDose(input: {
     loaded.medication,
     input.userTz,
     (id) => plans.get(id)?.anchor ?? null,
-  ).some(
-    ({ at, days }) =>
-      Math.abs(at.getTime() - named.getTime()) < 60_000 &&
-      takenAt.getTime() >= at.getTime() - (days * DAY_MS) / 2,
-  );
+  ).some(({ at }) => Math.abs(at.getTime() - named.getTime()) < 60_000);
 }

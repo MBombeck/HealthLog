@@ -247,6 +247,7 @@ function useDoseHistoryEdits({
   const [pendingPin, setPendingPin] = useState<{
     eventId: string;
     slotAt: string;
+    label: string;
   } | null>(null);
 
   /**

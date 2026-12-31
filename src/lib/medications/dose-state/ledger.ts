@@ -38,6 +38,8 @@ import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The longest interval a plan counted from the last dose can have, about. */
+const OFFER_AHEAD_MS = 366 * DAY_MS;
 
 /** What the ledger needs of the medication row. */
 export const DOSE_LEDGER_MEDICATION_INCLUDE = {
@@ -575,7 +577,10 @@ function composeDoseLedger(input: {
   return {
     // Beside another plan an early take can be an extra dose.
     rows: ledger.rollingPlans
-      ? offerOpenDoses(ledger.rows, openRollingDoses(ledger, mapped, DAY_MS))
+      ? offerOpenDoses(
+          ledger.rows,
+          openRollingDoses(ledger, mapped, OFFER_AHEAD_MS),
+        )
       : ledger.rows,
     bands: ledger.bands,
     openRollingBands,

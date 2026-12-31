@@ -128,7 +128,6 @@ export function DoseHistoryLedger({
   controls?: ReactNode;
 }) {
   const { t } = useTranslations();
-  const fmt = useFormatters();
   // A delegate may record a dose, which is what "add" and take/skip do.
   // Editing, deleting, pinning and un-skipping are the owner's.
   const { canWriteDomain } = useRecordCapabilities();
@@ -164,7 +163,8 @@ export function DoseHistoryLedger({
     onToggleSkipped: toggleIntakeSkipped,
     onEdit: (ev) => setEditingEvent(ev),
     onDelete: (intake) => void deleteRow(intake),
-    onPin: (eventId, slotAt) => setPendingPin({ eventId, slotAt }),
+    onPin: (eventId, slotAt, label) =>
+      setPendingPin({ eventId, slotAt, label }),
     onUnpin: (eventId) => void setAttribution(eventId, null),
   };
 
@@ -251,7 +251,7 @@ export function DoseHistoryLedger({
 
       {pendingPin && (
         <PinConfirm
-          slotLabel={fmt.time(new Date(pendingPin.slotAt))}
+          slotLabel={pendingPin.label}
           onConfirm={() => {
             const pin = pendingPin;
             setPendingPin(null);
