@@ -94,6 +94,17 @@ WHOOP_WEBHOOK_SECRET="$(openssl rand -hex 32)"
   Without a webhook, WHOOP still syncs on the safety-net cron pull; only
   the near-real-time push is lost.
 
+## WHOOP's API terms
+
+Values HealthLog has read from WHOOP stay in your own database. If you have
+turned on AI, they can be part of what goes to the provider you chose. WHOOP's
+[API Terms of Use](https://developer.whoop.com/api-terms-of-use/), effective
+October 6, 2026, rule out permanent copies of WHOOP data and building
+databases from it (section 4). They also rule out using it "to create,
+develop, test, train, fine-tune or improve" an AI model, application or
+system. Both hold unless the owner of the data expressly authorizes it, or the
+law does. These terms apply to the person who creates the developer app.
+
 ## Disconnect
 
 The Settings page **Disconnect** button revokes the stored tokens and

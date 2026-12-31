@@ -9,6 +9,9 @@
  * measurements". Day 1 not counting is this app's rule: the paper calls the
  * need for it a "matter of debate", so no text may credit the paper with it.
  *
+ * A reading a clinic recorded is not one of the week's: `read.ts` leaves it
+ * out, since the protocol and its threshold are for readings taken at home.
+ *
  * The rules, in the order they are applied:
  *
  *  1. A window is the morning (04:00 to 11:59) or the evening (18:00 to

@@ -618,9 +618,12 @@ describe("POST /api/import/csv — re-import", () => {
     const body = (await res.json()) as CsvEnvelope;
     expect(body.data?.updated).toBe(2500);
 
-    const probes = mMeasurement().findMany.mock.calls.map(
-      (c) => (c[0] as { where: { externalId: { in: string[] } } }).where,
-    );
+    // The write's tail also looks for a clinic's copies, by time.
+    const probes = mMeasurement()
+      .findMany.mock.calls.map(
+        (c) => (c[0] as { where: { externalId?: { in: string[] } } }).where,
+      )
+      .flatMap((w) => (w.externalId ? [{ externalId: w.externalId }] : []));
     expect(probes).toHaveLength(3);
     expect(probes.every((w) => w.externalId.in.length <= 1000)).toBe(true);
     // 2 500 updates in batches of at most 200, each its own transaction:

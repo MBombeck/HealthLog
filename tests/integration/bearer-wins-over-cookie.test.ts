@@ -116,7 +116,13 @@ async function seedBearer(
 ): Promise<string> {
   const raw = `hlk_${hexOf(userId + permissions.join())}${"b".repeat(32)}`;
   await getPrismaClient().apiToken.create({
-    data: { userId, name: "device", tokenHash: hashToken(raw), permissions },
+    data: {
+      userId,
+      name: "device",
+      tokenHash: hashToken(raw),
+      permissions,
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
+    },
   });
   await getPrismaClient().refreshToken.create({
     data: {

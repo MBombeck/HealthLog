@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Disponibilité à l'entraînement",
     "typeAcuteTrainingLoad": "Charge d'entraînement aiguë",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinique",
     "valueOutOfRange": "Saisissez une valeur entre {min} et {max} {unit}.",
     "valueOutOfRangeNoUnit": "Saisissez une valeur entre {min} et {max}.",
     "lastValueDeviates": "Très différent de votre dernière mesure. Est-ce correct ?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Appareil externe",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinique"
         },
         "deviceLabels": {
           "watch": "Montre",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Ce que signifie l’écriture dans Apple Santé",
       "revoked": "Révoqué",
       "hideRevoked": "Masquer les révoqués",
+      "noExpiry": "Sans expiration",
+      "validUntil": "Valable jusqu'au {date}",
       "menuLabel": "Actions pour {name}",
       "scope": {
         "all": "Accès complet",
@@ -8009,8 +8013,8 @@
         "homes": "Changement de lieu"
       },
       "scopeInfo": {
-        "measurements": "Ajoute des mesures, des valeurs de métriques personnalisées et les totaux quotidiens de nutriments à votre dossier. Il ne peut rien lire, et ne peut modifier ou supprimer que ce qu’il a envoyé.",
-        "workouts": "Ajoute de nouveaux entraînements à votre dossier. Il ne peut rien lire, modifier ni supprimer.",
+        "measurements": "Ajoute des mesures, des valeurs de métriques personnalisées et les totaux quotidiens de nutriments à votre dossier. Il ne peut rien lire et ne peut remplacer ou supprimer que ce qui est arrivé par un jeton.",
+        "workouts": "Ajoute de nouveaux entraînements à votre dossier. Il ne peut rien lire ni supprimer et ne peut modifier que ce qui est arrivé par un jeton.",
         "documents": "Ajoute de nouveaux documents à votre coffre. Il ne peut rien lister, ouvrir, modifier ni supprimer.",
         "homes": "Change votre lieu actif pour un lieu enregistré. Il ne peut lire ni vos lieux ni rien d'autre."
       },

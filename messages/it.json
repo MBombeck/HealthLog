@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Prontezza all'allenamento",
     "typeAcuteTrainingLoad": "Carico di allenamento acuto",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clinica",
     "valueOutOfRange": "Inserisci un valore tra {min} e {max} {unit}.",
     "valueOutOfRangeNoUnit": "Inserisci un valore tra {min} e {max}.",
     "lastValueDeviates": "Molto diverso dalla tua ultima misurazione. È corretto?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Dispositivo esterno",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clinica"
         },
         "deviceLabels": {
           "watch": "Orologio",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "Cosa significa scrivere in Apple Salute",
       "revoked": "Revocato",
       "hideRevoked": "Nascondi revocati",
+      "noExpiry": "Senza scadenza",
+      "validUntil": "Valido fino al {date}",
       "menuLabel": "Azioni per {name}",
       "scope": {
         "all": "Accesso completo",
@@ -8009,8 +8013,8 @@
         "homes": "Cambio posizione"
       },
       "scopeInfo": {
-        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere nulla e può modificare o eliminare solo ciò che ha inviato.",
-        "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere, modificare né eliminare nulla.",
+        "measurements": "Aggiunge valori misurati, valori di metriche personalizzate e totali giornalieri dei nutrienti alla tua cartella. Non può leggere nulla e può sostituire o eliminare solo ciò che è arrivato tramite un token.",
+        "workouts": "Aggiunge nuovi allenamenti alla tua cartella. Non può leggere né eliminare nulla e può modificare solo ciò che è arrivato tramite un token.",
         "documents": "Aggiunge nuovi documenti al tuo archivio. Non può elencare, aprire, modificare né eliminare nulla.",
         "homes": "Cambia la tua posizione attiva con una salvata. Non può leggere le tue posizioni né altro."
       },

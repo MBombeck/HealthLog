@@ -101,6 +101,7 @@ async function signInWithBearer(who: Person): Promise<void> {
       name: "surface",
       tokenHash: hashToken(raw),
       permissions: ["*"],
+      expiresAt: new Date("2099-01-01T00:00:00Z"),
     },
   });
   cookieJar.clear();

@@ -62,6 +62,20 @@ describe("mapVital", () => {
     ]);
   });
 
+  it("refuses a bound, which is not a value", () => {
+    expect(
+      mapVital(
+        observation({
+          code: { coding: [{ system: "http://loinc.org", code: "29463-7" }] },
+          valueQuantity: { value: 160, comparator: "<", code: "[lb_av]" },
+        }),
+        "https://portal.example",
+        NOW,
+        "UTC",
+      ),
+    ).toEqual({ reason: "unsupported_value" });
+  });
+
   it("refuses a unit it does not know rather than guessing", () => {
     expect(
       mapVital(

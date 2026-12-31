@@ -57,9 +57,14 @@ const sourceSchema = z
       .enum(DOCUMENT_FOLDER_OUTCOMES)
       .nullable()
       .describe(
-        "How the last read ended. `ok` read the whole folder; `some_failed` did too, but could not store every file and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap, or left a server file that had only just changed, and is due again in an hour; the rest are failures with a growing backoff.",
+        "How the last read ended. `ok` read the whole folder; `some_failed` did too, but could not store every file and tries those again with the next read; `more_pending` stopped at the per-read or per-hour cap, left a server file that had only just changed, or found a Health Connect export the import could not take yet, and is due again in an hour; the rest are failures with a growing backoff.",
       ),
-    lastImportedCount: z.number().int(),
+    lastImportedCount: z
+      .number()
+      .int()
+      .describe(
+        "New files of the last read: documents stored, and one for a Health Connect export handed to its import.",
+      ),
     nextAttemptAt: z.string(),
   })
   .meta({ id: "DocumentFolderSource" });

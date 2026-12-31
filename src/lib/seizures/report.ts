@@ -14,7 +14,7 @@
 import { withoutAnsweredMisses } from "@/lib/medications/dose-state/ledger";
 import { prisma } from "@/lib/db";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
-import { dateOnlyKey } from "@/lib/tz/date-only";
+import { dateOnlyKey, statedOrInstantDayKey } from "@/lib/tz/date-only";
 import { reconstructNights } from "@/lib/insights/derived/sleep-score";
 import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
@@ -400,7 +400,12 @@ async function loadMarkers(
     prisma.medicationDoseChange.findMany({
       where: {
         medication: { userId, asNeeded: false },
-        effectiveFrom: { gte: start, lte: end },
+        // Half a day more on each side: a step stated by its date stands at
+        // noon UTC, another local day from UTC+12 on. Its day decides below.
+        effectiveFrom: {
+          gte: new Date(start.getTime() - 14 * 3_600_000),
+          lte: new Date(end.getTime() + 14 * 3_600_000),
+        },
       },
       select: {
         effectiveFrom: true,
@@ -420,12 +425,14 @@ async function loadMarkers(
       },
     }),
   ]);
-  const markers: SeizureReportMarker[] = changes.map((c) => ({
-    date: userDayKey(c.effectiveFrom, tz),
-    medicationName: c.medication.name,
-    kind: "change",
-    dose: `${Number(c.doseValue.toFixed(3))} ${c.doseUnit}`.trim(),
-  }));
+  const markers: SeizureReportMarker[] = changes
+    .map((c) => ({
+      date: statedOrInstantDayKey(c.effectiveFrom, tz),
+      medicationName: c.medication.name,
+      kind: "change" as const,
+      dose: `${Number(c.doseValue.toFixed(3))} ${c.doseUnit}`.trim(),
+    }))
+    .filter((c) => c.date >= fromKey && c.date <= toKey);
   for (const c of courses) {
     const started = dateKeyOfDbDate(c.startsOn);
     if (started >= fromKey && started <= toKey) {

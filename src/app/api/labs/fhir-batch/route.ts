@@ -1,6 +1,6 @@
 /**
- * `POST /api/labs/fhir-batch` — lab results from Apple Health's Health
- * Records, sent by the iOS app (#1400).
+ * `POST /api/labs/fhir-batch` — lab results and vital signs from Apple
+ * Health's Health Records, sent by the iOS app (#1400, #2175).
  *
  * Each record is one FHIR resource as HealthKit hands it over. The batch is
  * mapped with the same mapper the export import uses
@@ -12,6 +12,11 @@
  * Sending a batch again is safe: a result already held under its identity is
  * `duplicate`, a result the person deleted stays deleted, and an amended
  * result arriving under the same identity is a duplicate (first write wins).
+ *
+ * A record sent as `recordType: "vital_sign"` is read by the vital-sign mapper
+ * (`map-vital.ts`) and stored as measurements of the source `CLINIC`
+ * (`write-vitals.ts`). Unlike a lab result a corrected one replaces what its
+ * earlier version left, and a withdrawn one takes it back.
  *
  * Owner-only: a cookie session or a full-scope login token; a narrow token is
  * refused by `requireAuth()`'s default arm. No module gate: labs is a data
@@ -37,11 +42,19 @@ import {
   mapFhirLabRecord,
   type FhirLabMapping,
 } from "@/lib/labs/fhir-import/map-observation";
+import {
+  mapFhirVitalRecord,
+  type FhirVitalMapping,
+} from "@/lib/labs/fhir-import/map-vital";
 import type {
   FhirLabFailureReason,
   FhirLabSkipReason,
   MappedFhirLab,
 } from "@/lib/labs/fhir-import/types";
+import {
+  writeClinicVitals,
+  type VitalStatus,
+} from "@/lib/labs/fhir-import/write-vitals";
 import { writeFhirLabReadings } from "@/lib/labs/fhir-import/write";
 import { annotate } from "@/lib/logging/context";
 import { classifyWrittenOutcome } from "@/lib/outcome/written-outcome";
@@ -60,7 +73,8 @@ const MAX_BODY_BYTES = 1024 * 1024;
 type RecordResult =
   | { index: number; status: "inserted" | "duplicate" }
   | { index: number; status: "skipped"; reason: FhirLabSkipReason }
-  | { index: number; status: "failed"; reason: FhirLabFailureReason };
+  | { index: number; status: "failed"; reason: FhirLabFailureReason }
+  | ({ index: number } & VitalStatus);
 
 export const POST = apiHandler(
   withIngestAdmission(withIdempotency<[NextRequest]>(postBatch)),
@@ -91,7 +105,9 @@ async function postBatch(request: NextRequest): Promise<Response> {
   // 1. Map every record; nothing is written yet.
   const results: RecordResult[] = new Array(records.length);
   const mapped: Array<{ index: number; mapping: FhirLabMapping }> = [];
+  const vitals: Array<{ index: number; mapping: FhirVitalMapping }> = [];
   const now = new Date();
+  const tz = await resolveUserTimezone(user.id);
   for (let index = 0; index < records.length; index += 1) {
     const record = records[index];
     if (
@@ -101,16 +117,12 @@ async function postBatch(request: NextRequest): Promise<Response> {
       results[index] = { index, status: "skipped", reason: "too_large" };
       continue;
     }
-    const mapping = mapFhirLabRecord(
-      {
-        resource: record.resource,
-        fhirVersion: record.fhirVersion,
-        identifier: record.identifier,
-        sourceURL: record.sourceURL,
-        sourceName: record.sourceName,
-      },
-      now,
-    );
+    const { recordType, ...sent } = record;
+    if (recordType === "vital_sign") {
+      vitals.push({ index, mapping: mapFhirVitalRecord(sent, { now, tz }) });
+      continue;
+    }
+    const mapping = mapFhirLabRecord(sent, now);
     mapped.push({ index, mapping });
     if (mapping.kind === "skip") {
       results[index] = { index, status: "skipped", reason: mapping.reason };
@@ -130,7 +142,6 @@ async function postBatch(request: NextRequest): Promise<Response> {
   }
 
   // 3. Write.
-  const tz = await resolveUserTimezone(user.id);
   const written = await writeFhirLabReadings({
     userId: user.id,
     tz,
@@ -150,7 +161,23 @@ async function postBatch(request: NextRequest): Promise<Response> {
     source: "fhir_batch",
   });
 
-  const counts = { inserted: 0, duplicate: 0, skipped: 0, failed: 0 };
+  const vitalStatuses = await writeClinicVitals({
+    userId: user.id,
+    records: vitals.map((v) => v.mapping),
+  });
+  vitalStatuses.forEach((status, i) => {
+    const { index } = vitals[i]!;
+    results[index] = { index, ...status };
+  });
+
+  const counts = {
+    inserted: 0,
+    updated: 0,
+    removed: 0,
+    duplicate: 0,
+    skipped: 0,
+    failed: 0,
+  };
   let writeFailed = false;
   for (const result of results) {
     counts[result.status] += 1;
@@ -167,10 +194,8 @@ async function postBatch(request: NextRequest): Promise<Response> {
   annotate({
     meta: {
       records: records.length,
-      inserted: counts.inserted,
-      duplicate: counts.duplicate,
-      skipped: counts.skipped,
-      failed: counts.failed,
+      vital_signs: vitals.length,
+      ...counts,
     },
   });
 
@@ -178,7 +203,7 @@ async function postBatch(request: NextRequest): Promise<Response> {
     results,
     ...counts,
     outcome: classifyWrittenOutcome({
-      written: counts.inserted,
+      written: counts.inserted + counts.updated + counts.removed,
       skipped: counts.failed,
     }),
   });

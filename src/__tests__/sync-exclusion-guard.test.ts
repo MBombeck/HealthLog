@@ -77,6 +77,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
     "the person's own file import, not an integration",
   "src/lib/import/file-import/write-measurements.ts":
     "the person's own file import under `IMPORT`, a source no rule can name",
+  "src/lib/labs/fhir-import/write-vitals.ts":
+    "a clinic's vital signs under `CLINIC`, a source no rule can name",
   "src/lib/export/measurements-restore.ts":
     "a restore writes back the account's own rows",
   "src/lib/measurements/consolidate-daily-mean.ts":

@@ -1251,6 +1251,7 @@
     "typeTrainingReadiness": "Prontidão para treinar",
     "typeAcuteTrainingLoad": "Carga de treino aguda",
     "sourceGarmin": "Garmin",
+    "sourceClinic": "Clínica",
     "valueOutOfRange": "Informe um valor entre {min} e {max} {unit}.",
     "valueOutOfRangeNoUnit": "Informe um valor entre {min} e {max}.",
     "lastValueDeviates": "Bem diferente da sua última medição. Está certo?",
@@ -5758,7 +5759,8 @@
           "STRAVA": "Strava",
           "EXTERNAL": "Dispositivo externo",
           "HEALTH_CONNECT": "Health Connect",
-          "GARMIN": "Garmin"
+          "GARMIN": "Garmin",
+          "CLINIC": "Clínica"
         },
         "deviceLabels": {
           "watch": "Relógio",
@@ -7995,6 +7997,8 @@
       "mirrorMoreLabel": "O que significa gravar no Apple Saúde",
       "revoked": "Revogado",
       "hideRevoked": "Ocultar revogados",
+      "noExpiry": "Sem expiração",
+      "validUntil": "Válido até {date}",
       "menuLabel": "Ações para {name}",
       "scope": {
         "all": "Acesso total",
@@ -8009,8 +8013,8 @@
         "homes": "Troca de localização"
       },
       "scopeInfo": {
-        "measurements": "Adiciona medições, valores de métricas próprias e totais diários de nutrientes ao seu prontuário. Não pode ler nada e só pode alterar ou excluir o que ele mesmo enviou.",
-        "workouts": "Adiciona novos treinos ao seu prontuário. Não pode ler, alterar nem excluir nada.",
+        "measurements": "Adiciona medições, valores de métricas próprias e totais diários de nutrientes ao seu prontuário. Não pode ler nada e só pode substituir ou excluir o que chegou por um token.",
+        "workouts": "Adiciona novos treinos ao seu prontuário. Não pode ler nem excluir nada e só pode alterar o que chegou por um token.",
         "documents": "Adiciona novos documentos ao seu cofre. Não pode listar, abrir, alterar nem excluir nada.",
         "homes": "Troca sua localização ativa por uma que você salvou. Não pode ler suas localizações nem mais nada."
       },

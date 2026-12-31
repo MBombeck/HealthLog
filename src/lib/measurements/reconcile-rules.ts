@@ -76,7 +76,13 @@ export function lockKeys(desired: ExternalMeasurementWrite): string[] {
 /** Whether the token that wrote a row can still write (`heldByAnotherToken`). */
 export const TOKEN_HOLDER_SELECT = {
   ingestToken: {
-    select: { revoked: true, expiresAt: true, lastUsedAt: true, name: true },
+    select: {
+      revoked: true,
+      permissions: true,
+      expiresAt: true,
+      lastUsedAt: true,
+      name: true,
+    },
   },
 } satisfies Prisma.MeasurementSelect;
 
@@ -107,6 +113,7 @@ export function heldByAnotherToken(
   stored: Pick<Measurement, "deletedAt" | "ingestTokenId" | "externalId"> & {
     ingestToken?: {
       revoked: boolean;
+      permissions: readonly string[];
       expiresAt: Date | null;
       lastUsedAt: Date | null;
       name?: string;
@@ -131,7 +138,7 @@ export function heldByAnotherToken(
     return false;
   }
   if (token?.revoked) return false;
-  if (token && isTokenExpired(token.expiresAt, now)) return false;
+  if (token && isTokenExpired(token, now)) return false;
   const lastUsed = token?.lastUsedAt?.getTime();
   if (lastUsed !== undefined && now.getTime() - lastUsed > SILENT_TOKEN_MS) {
     return false;
