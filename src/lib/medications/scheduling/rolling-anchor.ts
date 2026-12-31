@@ -84,6 +84,8 @@ export function anchorPastSkips(
       ? DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays * DAY_MS
       : 0;
   let last: Occurrence | null = null;
+  let decidedBefore: number | null = null;
+  let skippedBefore = Infinity;
   let steps = 0;
   const inOrder = [...skips].sort(
     (a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime(),
@@ -91,6 +93,15 @@ export function anchorPastSkips(
   for (const skip of inOrder) {
     if (!open || day(skip.scheduledFor) < day(open.at) - earlyMs) continue;
     const decidedOn = Math.max(day(skip.scheduledFor), day(skip.updatedAt));
+    // The same decision once more, from a second phone or a retry, on no slot
+    // of its own: it must not answer the dose after the one skipped, unless
+    // that one came due since.
+    const named =
+      Math.abs(skip.scheduledFor.getTime() - open.at.getTime()) <= SAME_SKIP_MS;
+    const dueSince = skippedBefore < +open.at && open.at <= skip.scheduledFor;
+    if (!named && !dueSince && decidedOn === decidedBefore) continue;
+    decidedBefore = decidedOn;
+    skippedBefore = +skip.scheduledFor;
     do {
       last = open;
       open = advanceRollingOccurrence(schedule, open, ctx);

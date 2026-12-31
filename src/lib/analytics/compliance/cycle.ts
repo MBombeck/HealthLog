@@ -135,6 +135,20 @@ function skipsAfter(
   );
 }
 
+/** Where a rolling plan stands: the last take, past the doses skipped since. */
+export function rollingPositionOf(
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  intakes: ComplianceIntakeInstant[],
+): Date | null {
+  const lastIntakeAt = lastNonSkippedTakenAt(intakes) ?? ctx.lastIntakeAt;
+  return anchorPastSkips(
+    schedules.map((s, i) => toCanonicalSchedule(s, `position-${i}`)),
+    { ...toRecurrenceCtx(ctx, "position"), lastIntakeAt },
+    skipsAfter(lastIntakeAt, intakes),
+  );
+}
+
 export function buildCurrentCycle(
   schedules: ComplianceSchedule[],
   ctx: ComplianceMedicationContext,

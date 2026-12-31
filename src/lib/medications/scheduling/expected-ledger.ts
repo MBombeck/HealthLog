@@ -16,6 +16,7 @@
  */
 import {
   complianceMintWindow,
+  courseIsOverAt,
   slotInsideCourses,
   type ComplianceMedicationContext,
 } from "@/lib/analytics/compliance/types";
@@ -31,9 +32,14 @@ import {
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
-import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
+import {
+  isInPauseEra,
+  pauseTookSlot,
+} from "@/lib/medications/scheduling/pause-eras";
+import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
 import {
   buildBandsForSchedulesWithEras,
+  canonicalSchedulesFromRevision,
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
 import {
@@ -66,6 +72,8 @@ export interface ExpectedLedgerInput {
   rollingAnchor?: Date | null;
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 export interface ExpectedLedger {
   rows: DoseHistoryRow[];
   /** The expected slots of the range. */
@@ -73,6 +81,8 @@ export interface ExpectedLedger {
   family: BandFamily;
   /** The open dose of a rolling cadence, while it is on no row. */
   openRollingBands: () => SlotBand[];
+  /** See {@link stillOpenRollingDoses}. */
+  stillOpenRollingBands: () => SlotBand[];
 }
 
 export function buildExpectedLedger(
@@ -104,10 +114,23 @@ export function buildExpectedLedger(
   const expected = (band: SlotBand) =>
     slotInsideCourses(plan, band.at) && !paused(band.at);
 
-  const expectedBands = (all: ScheduleBandGroup[]): SlotBand[] =>
+  // A dose counted from the last one outlasts a pause, or its plan would wait
+  // for it without a word.
+  const expectedPastPauses = (band: SlotBand) =>
+    slotInsideCourses(plan, band.at) &&
+    !isInPauseEra(
+      band.at,
+      pauses.pauseEras.filter((era) => !era.resumedAt),
+      now,
+    );
+
+  const expectedBands = (
+    all: ScheduleBandGroup[],
+    isExpected = expected,
+  ): SlotBand[] =>
     all.flatMap((g) =>
       g.bands
-        .filter(expected)
+        .filter(isExpected)
         .map((band) => ({ ...band, scheduleId: g.scheduleId })),
     );
 
@@ -157,27 +180,92 @@ export function buildExpectedLedger(
     slotsOfTakes,
   );
 
+  const openSince = (since: Date, isExpected: typeof expected) =>
+    expectedBands(
+      buildBandsForSchedules({
+        medication,
+        schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
+        ctx: {
+          ...ctx,
+          lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
+        },
+        userTz: plan.timeZone,
+        range: { from: since, to },
+        now,
+        // With no intake instants the minter answers the one occurrence that
+        // follows the last take.
+        intakeInstants: [],
+        includeOpenRollingOccurrence: true,
+      }),
+      isExpected,
+    );
+
   return {
     rows,
     bands,
     family: groups[0]?.family ?? "none",
-    openRollingBands: () =>
-      expectedBands(
-        buildBandsForSchedules({
-          medication,
-          schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
-          ctx: {
-            ...ctx,
-            lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
-          },
-          userTz: plan.timeZone,
-          range: { from, to },
-          now,
-          // With no intake instants the minter answers the one occurrence
-          // that follows the last take.
-          intakeInstants: [],
-          includeOpenRollingOccurrence: true,
-        }),
-      ),
+    openRollingBands: () => openSince(from, expected),
+    // Beside another plan the takes of both would be counted as its own. One
+    // for as needed asks for no dose and is none.
+    stillOpenRollingBands: () =>
+      schedules.filter((s) => s.scheduleType !== "PRN").length > 1 ||
+      plan.autoMarkTaken ||
+      courseIsOverAt(plan, now)
+        ? []
+        : stillOpenRollingDoses(
+            openSince(new Date(0), expectedPastPauses),
+            plan,
+            schedules,
+            now,
+          ),
   };
+}
+
+/**
+ * The doses counted from the last one whose window is over. Nothing comes
+ * after such a dose until it is taken or skipped, so it stays the next dose
+ * under its own date, overdue, also once the nightly pass has counted it as
+ * missed. A change of its plan ends it, and so does a pause its window closed
+ * in or before.
+ *
+ * Its cutoff has passed, and a client drops a dose past the cutoff: the band
+ * carries one that lies ahead, moved by whole weeks so it does not change
+ * from one read to the next. The reminders and the adherence rate read the
+ * band as it was.
+ */
+function stillOpenRollingDoses(
+  open: readonly SlotBand[],
+  plan: ComplianceMedicationContext,
+  schedules: readonly CanonicalSchedule[],
+  now: Date,
+): SlotBand[] {
+  const planKept = (band: SlotBand) => {
+    const own = schedules.find((s) => s.id === band.scheduleId);
+    return (plan.scheduleRevisions ?? [])
+      .filter((r) => !r.supersededByRevisionId && r.validUntil > band.at)
+      .every((r) =>
+        canonicalSchedulesFromRevision(r).some(
+          (s) =>
+            s.rollingIntervalDays === own?.rollingIntervalDays &&
+            s.timesOfDay[0] === own?.timesOfDay[0],
+        ),
+      );
+  };
+  return open
+    .filter(
+      (band) =>
+        band.overdueEnd < now &&
+        !plan.pauseEras?.some(
+          ({ pausedAt, resumedAt }) =>
+            pausedAt >= band.at && (resumedAt ?? now) > band.overdueEnd,
+        ) &&
+        planKept(band),
+    )
+    .map((band) => {
+      const weeks = Math.floor((+now - +band.overdueEnd) / WEEK_MS) + 2;
+      return {
+        ...band,
+        overdueEnd: new Date(+band.overdueEnd + weeks * WEEK_MS),
+      };
+    });
 }

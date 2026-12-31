@@ -56,6 +56,8 @@ export interface DoseLedger {
    * which doses are open finds it here.
    */
   openRollingBands: SlotBand[];
+  /** Such a dose once its window is over: it stays the next one, overdue. */
+  stillOpenRollingBands: SlotBand[];
   family: BandFamily;
   /** The read horizon: `to`, or later for a dose recorded ahead of its slot. */
   horizon: Date;
@@ -501,6 +503,7 @@ function composeDoseLedger(input: {
     rows: ledger.rows,
     bands: ledger.bands,
     openRollingBands,
+    stillOpenRollingBands: ledger.stillOpenRollingBands(),
     family: ledger.family,
     horizon,
     lastIntakeAt,

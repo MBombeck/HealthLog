@@ -229,9 +229,11 @@ export async function buildMedsTodayBlock(
   const skippedToday = slotEvents.filter((e) => e.skipped).length;
 
   const dueCandidates: MedsTodayDueCandidate[] = [];
+  const pastWindow = new Set<string>();
   for (const m of medications) {
     const dose = nextDoses.get(m.id);
     if (!dose) continue;
+    if (dose.pastWindow) pastWindow.add(m.id);
     dueCandidates.push({
       medicationId: m.id,
       medicationName: m.name,
@@ -246,9 +248,20 @@ export async function buildMedsTodayBlock(
       ).toISOString(),
     });
   }
+  // An overdue dose first, but one whose window is long over does not hide
+  // the doses that are due now.
+  const nowIso = now.toISOString();
+  const rank = (c: MedsTodayDueCandidate) =>
+    pastWindow.has(c.medicationId)
+      ? 2
+      : c.overdue
+        ? 0
+        : c.availableFrom <= nowIso
+          ? 1
+          : 3;
   dueCandidates.sort(
     (a, b) =>
-      Number(b.overdue) - Number(a.overdue) ||
+      rank(a) - rank(b) ||
       a.availableFrom.localeCompare(b.availableFrom) ||
       a.dueAt.localeCompare(b.dueAt) ||
       a.medicationId.localeCompare(b.medicationId),
