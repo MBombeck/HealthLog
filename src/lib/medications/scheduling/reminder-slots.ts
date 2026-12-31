@@ -162,14 +162,14 @@ type RecordedDose = SlotOutcome & {
  * The slots recorded doses answer. A take binds to the slot whose window it
  * falls in; a skip, and a take the person pinned to a slot, to the slot they
  * name. A released pin (`scheduledFor` is `takenAt`) answers none. Each binds
- * to one slot of one schedule row, over all rows of the medication at once.
+ * to one slot, over all schedule rows of the medication at once. Two rows with
+ * a slot on the same minute mean one dose, so it answers both.
  */
 function answeredSlots(
   bands: ReadonlyArray<{ scheduleId: string; band: SlotBand }>,
   recorded: readonly RecordedDose[],
 ): Set<string> {
   const pool = bands.map((b) => b.band);
-  const owner = new Map(bands.map((b) => [b.band, b.scheduleId]));
   const out = new Set<string>();
   for (const dose of recorded) {
     const pinned = dose.attributionSource === "USER_PIN";
@@ -183,9 +183,10 @@ function answeredSlots(
     ) {
       band = nearestAnchorBand(dose.scheduledFor, pool);
     }
-    const scheduleId = band ? owner.get(band) : undefined;
-    if (band && scheduleId) {
-      out.add(reminderSlotKey({ scheduleId, slotInstant: band.at }));
+    if (!band) continue;
+    for (const { scheduleId, band: slot } of bands) {
+      if (slot.at.getTime() !== band.at.getTime()) continue;
+      out.add(reminderSlotKey({ scheduleId, slotInstant: slot.at }));
     }
   }
   return out;

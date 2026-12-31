@@ -305,10 +305,22 @@ export function reconstructDoseHistory(
   claimFromSecondPass(onSecondPass, claim, now);
   const unplaced = adHoc.filter((i) => !claimSlotOfSkip(i, bands, claim));
 
+  // Two plans on one minute are one dose: one row stands for it, and once it
+  // is answered the other plan's slot asks for nothing.
+  const isAnswered = (band: SlotBand): boolean => {
+    const held = claim.get(band)?.intake;
+    return held !== undefined && (held.takenAt !== null || held.skipped);
+  };
+  const answeredAt = new Set(
+    bands.filter(isAnswered).map((band) => band.at.getTime()),
+  );
   // A slot before the medication existed stays absent unless a recorded
   // dose claimed it above.
   const visibleBands = bands.filter(
-    (band) => claim.has(band) || !beforeExpected(band.at),
+    (band) =>
+      isAnswered(band) ||
+      (!answeredAt.has(band.at.getTime()) &&
+        (claim.has(band) || !beforeExpected(band.at))),
   );
 
   const rows: DoseHistoryRow[] = visibleBands.map((band) => {
