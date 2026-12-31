@@ -39,6 +39,54 @@ describe("levelChange", () => {
     );
   });
 
+  it("sees the scatter of whole numbers that mostly read the same", () => {
+    /** `n` days at `usual`, of which `rare` read `other`, spread evenly. */
+    const steps = (n: number, usual: number, rare: number, other: number) =>
+      Array.from({ length: n }, (_, i) =>
+        Math.floor(((i + 1) * rare) / n) > Math.floor((i * rare) / n)
+          ? other
+          : usual,
+      );
+    expect(levelChange("MOOD", steps(30, 3, 2, 4), steps(30, 3, 8, 4))).toBe(
+      "same",
+    );
+    expect(
+      levelChange("metric:abc", steps(14, 0, 0, 1), steps(14, 0, 3, 1)),
+    ).toBe("same");
+    // A step every day took is a change all the same.
+    expect(levelChange("MOOD", steps(30, 3, 2, 4), steps(30, 4, 2, 3))).toBe(
+      "up",
+    );
+  });
+
+  it("rarely invents a direction where nothing changed", () => {
+    // A fixed sequence (mulberry32), so the share is the same on every run.
+    let state = 20261231;
+    const random = () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const mood = () => {
+      const r = random();
+      return r < 0.7 ? 3 : r < 0.85 ? 2 : 4;
+    };
+    const count = () => (random() < 0.3 ? 1 : 0);
+    for (const [key, day] of [
+      ["MOOD", mood],
+      ["metric:abc", count],
+    ] as const) {
+      for (const n of [7, 14, 30]) {
+        const side = () => Array.from({ length: n }, day);
+        let named = 0;
+        for (let i = 0; i < 2000; i++)
+          if (levelChange(key, side(), side()) !== "same") named++;
+        expect(named / 2000, `${key}, ${n} days`).toBeLessThan(0.08);
+      }
+    }
+  });
+
   it("takes five percent of the level where a value has no limit", () => {
     expect(levelChange("ACTIVITY_STEPS", days(8000, 14), days(8300, 14))).toBe(
       "same",

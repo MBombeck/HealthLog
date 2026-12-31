@@ -11,7 +11,10 @@
  *     a scale of its own (a day total, a night, a mood, a symptom, an own
  *     metric) five percent of its earlier level;
  *   - twice the uncertainty of the difference, from the scatter of the days
- *     (scaled MAD, as the usual range uses) and how many there are.
+ *     and how many there are. The scatter is the larger of the scaled MAD, as
+ *     the usual range uses, and the standard deviation with each end's tenth
+ *     drawn in: a mood or a count that mostly reads the same number has a MAD
+ *     of zero and scatters all the same.
  *
  * Both are asked again without each side's highest and lowest tenth of days,
  * so one wild day cannot make a direction.
@@ -20,6 +23,7 @@ import { MeasurementType } from "@/generated/prisma/enums";
 import { isCumulativeDaySumType } from "@/lib/measurements/cumulative-day-sum";
 import { minimumBandHalfWidth } from "@/lib/measurements/value-domain";
 import { mean, medianAbsoluteDeviation } from "@/lib/stats/central";
+import { standardDeviation } from "@/lib/stats/spread";
 
 import { CHANGEPOINT_FLOORS } from "./changepoint";
 
@@ -27,7 +31,7 @@ export type LevelChange = "up" | "down" | "same";
 
 /** Makes a MAD a consistent estimate of the standard deviation. */
 const MAD_TO_SIGMA = 1.4826;
-/** Share of days left out at each end for the second look. */
+/** Share of days at each end that one wild day may take up. */
 const TRIM_SHARE = 0.1;
 /** The change must be this many times its own uncertainty. */
 const MIN_STANDARD_ERRORS = 2;
@@ -53,15 +57,38 @@ function limitsOf(
   };
 }
 
+const cutOf = (days: readonly number[]) =>
+  Math.max(1, Math.floor(days.length * TRIM_SHARE));
+
 /** The days without the highest and lowest tenth, at least one of each. */
 function trimmed(days: readonly number[]): number[] {
-  const cut = Math.max(1, Math.floor(days.length * TRIM_SHARE));
+  const cut = cutOf(days);
   if (days.length <= cut * 2) return [...days];
   return [...days].sort((a, b) => a - b).slice(cut, -cut);
 }
 
+/** The days with each end's tenth moved to the nearest day that stays. */
+function drawnIn(days: readonly number[]): number[] {
+  const kept = trimmed(days);
+  if (kept.length === days.length) return kept;
+  const cut = cutOf(days);
+  return [
+    ...Array<number>(cut).fill(kept[0]),
+    ...kept,
+    ...Array<number>(cut).fill(kept[kept.length - 1]),
+  ];
+}
+
 const spreadOf = (days: readonly number[]) =>
-  (medianAbsoluteDeviation(days) ?? 0) * MAD_TO_SIGMA;
+  Math.max(
+    (medianAbsoluteDeviation(days) ?? 0) * MAD_TO_SIGMA,
+    standardDeviation(drawnIn(days), "sample") ?? 0,
+  );
+
+/** The smallest change worth naming for `key`, from the level `earlier`. */
+export function smallestChange(key: string, earlier: number): number {
+  return limitsOf(key, earlier).minDelta;
+}
 
 /**
  * `before` and `after` are day values, one per measured day. The caller
