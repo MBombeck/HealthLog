@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationSchedule: { count: async () => 1 },
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
       findUnique: vi.fn(),

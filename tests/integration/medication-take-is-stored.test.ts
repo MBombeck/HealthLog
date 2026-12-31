@@ -13,6 +13,7 @@ import {
   clockOf,
   daily,
   fromLast,
+  naming,
   neverAskedAgain,
   onDays,
   run,
@@ -62,8 +63,37 @@ describe("a take is stored unless it is on record", () => {
     const j = await start(twoDaily, ["1 07:00"]);
     // An extra dose: 10:15 keeps asking.
     expect(await j.take(way, "1 08:30")).toEqual(stored("1 08:30"));
-    expect((await j.asked("1 10:20")).list).toBe("1 10:15");
+    expect(naming(await j.asked("1 10:20"), "1 10:15")).toEqual(
+      expect.arrayContaining(["list", "card", "today", "slots"]),
+    );
+    expect((await j.asked("1 12:00")).reminders).toContain("1 10:15");
   });
+
+  it.each(WAYS)(
+    "no name, within the hour of the open dose, %s",
+    async (way) => {
+      const j = await start(
+        [daily("08:00"), fromLast(7, "09:00")],
+        ["1 09:00"],
+      );
+      await j.take(way, "8 08:02", "8 08:00");
+      // The tablet of 08:00 is nearer, but it is taken; the injection is not.
+      expect(await j.take(way, "8 08:20")).toEqual(stored("8 09:00"));
+      await neverAskedAgain(j, "8 09:00", "8 08:20");
+      expect(await j.take(way, "8 08:24")).toEqual(repeat);
+    },
+  );
+
+  it.each(WAYS)(
+    "no name, within the hour, but an open dose is nearer, %s",
+    async (way) => {
+      const j = await start(
+        [daily("08:00"), fromLast(7, "09:00")],
+        ["1 09:00", "7 08:00"],
+      );
+      expect(await j.take(way, "8 08:20")).toEqual(stored("8 08:00"));
+    },
+  );
 
   it.each(WAYS)("no name, nearer to the open dose, %s", async (way) => {
     const j = await start(twoDaily, ["1 07:00"]);
@@ -120,6 +150,27 @@ describe("a take is stored unless it is on record", () => {
     const j = await start([daily("08:00", "20:00")], ["1 08:00"]);
     expect(await j.take(way, "1 10:30")).toEqual(repeat);
   });
+
+  it.each(WAYS)(
+    "daily beside an as-needed plan: as one plan, %s",
+    async (way) => {
+      const answers = [];
+      for (const plans of [
+        [daily("08:00")],
+        [daily("08:00"), { times: ["08:00"], asNeeded: true as const }],
+      ]) {
+        await truncateAllTables(getPrismaClient());
+        const j = await start(plans, ["1 08:00"]);
+        answers.push([
+          await j.take(way, "1 08:20"),
+          await j.take(way, "1 10:30"),
+          await j.take(way, "1 14:00"),
+        ]);
+      }
+      expect(answers[1]).toEqual(answers[0]);
+      expect(answers[0]).toEqual([repeat, repeat, stored("1 14:00")]);
+    },
+  );
 
   /** A small generator, so a failing journey can be played again. */
   function dice(seed: number) {

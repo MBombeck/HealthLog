@@ -9,6 +9,7 @@ vi.mock("@/lib/api-handler", () => ({
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationSchedule: { count: async () => 1 },
     user: { findFirst: vi.fn() },
     medication: {
       findFirst: vi.fn(),

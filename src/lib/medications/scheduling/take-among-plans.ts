@@ -13,7 +13,8 @@
  *      open: the take repeats a recorded one only within
  *      {@link UNSCHEDULED_SAME_DOSE_MS}. Otherwise it is that dose, or an
  *      extra one when the dose nearest to it is answered already, and the open
- *      dose keeps asking.
+ *      dose keeps asking. Within an hour of a dose counted from the last one
+ *      it is that dose all the same.
  *   2. No such dose: it repeats a recorded one within
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
@@ -23,7 +24,10 @@
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { pastOrComing } from "@/lib/medications/dose-state/take-rule";
+import {
+  ON_TIME_MINUTES,
+  pastOrComing,
+} from "@/lib/medications/dose-state/take-rule";
 import { attributeIntakeToSlot } from "@/lib/medications/scheduling/attribution";
 import { buildMedicationDayBands } from "@/lib/medications/scheduling/attribute-intake";
 import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dose";
@@ -54,6 +58,27 @@ interface DosesAround {
   window: Date | null;
 }
 
+/**
+ * The last take on no calendar slot, which is one of the plan counted from the
+ * last dose. Null when there was none yet, undefined when the last one is so
+ * long ago that no dose counted from it is near.
+ */
+function lastTakeOffCalendar(
+  takes: readonly MedicationIntakeEvent[],
+  rolling: ReadonlyArray<{ rollingIntervalDays: number | null }>,
+  isOnCalendar: (row: MedicationIntakeEvent) => boolean,
+): Date | null | undefined {
+  const newest = takes.at(-1)?.takenAt;
+  if (!newest || rolling.length === 0) return null;
+  const days = Math.max(...rolling.map((s) => s.rollingIntervalDays ?? 0));
+  const reach = newest.getTime() - (days + 1) * 24 * 60 * 60 * 1000;
+  for (const row of takes.toReversed()) {
+    if ((row.takenAt as Date).getTime() < reach) return undefined;
+    if (!isOnCalendar(row)) return row.takenAt;
+  }
+  return null;
+}
+
 /** The doses around the take, by whether a take is recorded for them. */
 async function dosesAround(
   { userId, medicationId, userTz, takenAt }: NewTake,
@@ -66,12 +91,16 @@ async function dosesAround(
   });
   if (!loaded) return { answered: [], open: [], window: null };
   const { medication, lastIntakeAt } = loaded;
-  const bandsOf = (schedules: typeof medication.schedules) =>
+  const bandsOf = (
+    schedules: typeof medication.schedules,
+    around = takenAt,
+    countedFrom = lastIntakeAt,
+  ) =>
     buildMedicationDayBands({
       medication: { ...medication, schedules },
       userTz,
-      around: takenAt,
-      lastIntakeAt,
+      around,
+      lastIntakeAt: countedFrom,
       intakeInstants: takes
         .map((row) => row.takenAt as Date)
         .filter((at) => at <= takenAt),
@@ -100,29 +129,51 @@ async function dosesAround(
   const openSlots = calendar.filter((band) => !held.has(band.at.getTime()));
   // Such a plan has a slot at every take, whatever plan the take was for.
   const takenThen = new Set(takes.map((row) => row.takenAt?.getTime()));
-  const openRolling = hasRolling
-    ? bandsOf(medication.schedules).filter(({ at }) => {
-        const t = at.getTime();
-        return !slots.has(t) && !held.has(t) && !takenThen.has(t);
-      })
-    : [];
+  const rolling = medication.schedules.filter(
+    (s) => s.rollingIntervalDays !== null,
+  );
+  // Every reader counts the plan from the last take of any plan, so a daily
+  // tablet hides the injection due an hour later. It is due all the same.
+  const own = lastTakeOffCalendar(takes, rolling, (row) =>
+    bandsOf(fixed, row.scheduledFor).some(
+      ({ at }) => at.getTime() === row.scheduledFor.getTime(),
+    ),
+  );
+  const openRolling = new Map(
+    [
+      ...(hasRolling ? bandsOf(rolling) : []),
+      ...(hasRolling && own !== undefined
+        ? bandsOf(rolling, takenAt, own)
+        : []),
+    ].flatMap(({ at }) => {
+      const t = at.getTime();
+      return slots.has(t) || held.has(t) || takenThen.has(t) ? [] : [[t, at]];
+    }),
+  );
   return {
     answered,
     open: [
       ...openSlots.map(({ at }) => ({ at, isSlot: true })),
-      ...openRolling.map(({ at }) => ({ at, isSlot: false })),
+      ...[...openRolling.values()].map((at) => ({ at, isSlot: false })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime()),
     window: attributeIntakeToSlot(takenAt, openSlots)?.band.at ?? null,
   };
 }
 
-/** Null for a medication with one plan or none: the band decides there. */
+/**
+ * Null for a medication with one plan or none, an as-needed one aside: the
+ * band decides there.
+ */
 export async function takeAmongPlans(
   take: NewTake,
 ): Promise<TakeAmongPlans | null> {
   const { userId, medicationId, takenAt } = take;
   const plans = await prisma.medicationSchedule.count({
-    where: { medicationId, medication: { userId, asNeeded: false } },
+    where: {
+      medicationId,
+      medication: { userId, asNeeded: false },
+      scheduleType: { not: "PRN" },
+    },
   });
   if (plans < 2) return null;
 
@@ -150,7 +201,9 @@ export async function takeAmongPlans(
         ? past
         : coming
       : (past ?? coming)!;
-  return doses.answered.some((at) => gap(at) < gap(dose.at))
+  const isRollingDose =
+    !dose.isSlot && gap(dose.at) <= ON_TIME_MINUTES * 60_000;
+  return !isRollingDose && doses.answered.some((at) => gap(at) < gap(dose.at))
     ? { kind: "extra" }
     : { kind: "dose", ...dose };
 }

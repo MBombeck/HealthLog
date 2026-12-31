@@ -129,6 +129,15 @@ export async function bindNamedTake(input: {
 
 type NamedTake = Parameters<typeof bindNamedTake>[0];
 
+/**
+ * A released pin on the take's own instant: no reader binds it to the open
+ * dose whose window reaches back to it, so that dose keeps asking.
+ */
+const EXTRA_DOSE: NamedTakeBinding = {
+  canonicalSlot: null,
+  attributionSource: "USER_PIN",
+};
+
 /** A take no name places. With one plan it is the band's. */
 async function bindByClock(
   input: NamedTake,
@@ -152,7 +161,7 @@ async function bindByClock(
     case "window":
       return { canonicalSlot: among.slot, attributionSource: "AUTO" };
     case "extra":
-      return { canonicalSlot: null, attributionSource: "AUTO" };
+      return EXTRA_DOSE;
   }
 }
 
@@ -173,7 +182,7 @@ async function bindBesideHeld(
   const { userId, medicationId, bandSlot } = input;
   if (input.external || bandSlot === null) return byBand;
   const rows = await findSlotRows(prisma, userId, medicationId, bandSlot);
-  return rows.some(holdsTake) ? { ...byBand, canonicalSlot: null } : byBand;
+  return rows.some(holdsTake) ? EXTRA_DOSE : byBand;
 }
 
 /**
