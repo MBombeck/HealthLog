@@ -18,6 +18,7 @@ import { COMPLIANCE_WINDOW_LADDER, MIN_STABLE_DOSES } from "./windows";
 import {
   COMPLIANCE_LEDGER_WINDOW_DAYS,
   forwardComplianceSlot,
+  stillOpenDose,
   trailingComplianceLedger,
   trailingComplianceTally,
   unansweredBesidePlans,
@@ -217,7 +218,7 @@ export function buildMedicationComplianceBundle(
     expectedLong: expectedOver(longDays),
   };
 
-  const currentCycle = buildCurrentCycle(
+  let currentCycle = buildCurrentCycle(
     schedules,
     ctx,
     now,
@@ -238,16 +239,36 @@ export function buildMedicationComplianceBundle(
   const compliance30 = resultForWindow(30);
   const short = resultForWindow(selection.shortDays);
   const long = resultForWindow(selection.longDays);
-  const unanswered = unansweredBesidePlans(events, schedules, ctx, now);
-  const nextDueAt =
-    unanswered.find((row) => resolveLedgerSlot(row, now)?.state !== "missed")
+  let rows = [
+    ...ledgerRows,
+    ...unansweredBesidePlans(events, schedules, ctx, now),
+  ];
+  const stateOf = (row: DoseHistoryRow) => resolveLedgerSlot(row, now)?.state;
+  let nextDueAt =
+    rows.slice(ledgerRows.length).find((row) => stateOf(row) !== "missed")
       ?.at ?? currentCycle.nextDueAt;
+  // Nothing comes after a dose counted from the last one until it is taken or
+  // skipped. A dose that is due now goes first, as on the list.
+  const stillOpen = stillOpenDose(events, schedules, ctx, now);
+  if (
+    stillOpen &&
+    !rows.some((row) => ["due", "overdue"].includes(stateOf(row) ?? ""))
+  ) {
+    nextDueAt = stillOpen.at;
+    currentCycle = {
+      ...currentCycle,
+      state: "missed",
+      nextDueAt,
+      graceUntil: stillOpen.band!.onTimeEnd,
+    };
+    rows = [stillOpen, ...rows.filter((r) => +r.at !== +stillOpen.at)];
+  }
   const currentDose = currentDoseOf(
     nextDueAt,
     now,
     cadenceFamilyAt(nextDueAt, schedules, ctx.timeZone),
     ctx.timeZone,
-    [...ledgerRows, ...unanswered],
+    rows,
     (at) => forwardComplianceSlot(events, schedules, ctx, at, now),
   );
 

@@ -1601,7 +1601,7 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     );
   });
 
-  it("currentDose — weekly shot due now is on_time_window (green); long overdue is missed", () => {
+  it("currentDose — weekly shot due now is on_time_window (green); long overdue stays overdue", () => {
     const schedules: ComplianceSchedule[] = [
       {
         windowStart: "08:00",
@@ -1622,16 +1622,16 @@ describe("buildComplianceDisplay — two rows, cadence-scaled windows", () => {
     );
     expect(dueNowDisplay.currentDose.status).toBe("on_time_window");
 
-    // Last shot 14 days ago → due ~7 days ago → past the 4-day overdue tail
-    // → missed (the card escalates to "Stark überfällig").
+    // Last shot 14 days ago → due ~7 days ago → past the 4-day overdue tail.
+    // Nothing comes after it until it is taken or skipped: overdue, not over.
     const longAgo = new Date(NOW.getTime() - 14 * DAY_MS);
-    const missedDisplay = displayOf(
+    const openDisplay = displayOf(
       [{ scheduledFor: longAgo, takenAt: longAgo, skipped: false }],
       schedules,
       ctx({ startsOn: longAgo, lastIntakeAt: longAgo }),
       { now: NOW },
     );
-    expect(missedDisplay.currentDose.status).toBe("missed");
+    expect(openDisplay.currentDose.status).toBe("overdue");
   });
 
   it("currentDose — twice-daily, both today's slots resolved → next open is tomorrow 07:00 (BUG 2)", () => {

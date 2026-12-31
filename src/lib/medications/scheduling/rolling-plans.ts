@@ -392,7 +392,7 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
 }
 
 /** Recorded at a moment, not for a slot. */
-function isOnOwnTime(row: PlanRow): boolean {
+export function isOnOwnTime(row: PlanRow): boolean {
   const recordedAt = row.takenAt ?? row.updatedAt;
   return (
     recordedAt !== undefined &&
@@ -477,6 +477,8 @@ function ownersOf(
     if (own && !oneOfMany(own)) return [own];
     if (atFixedTime) return [];
   }
+  // A skip for one dose is stored on its slot (`skip-slot.ts`).
+  if (!row.takenAt) return [];
 
   // On the minute of one that is open, only later than it was due: recorded
   // by the server on the first day after a pause, say.

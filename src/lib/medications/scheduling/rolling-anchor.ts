@@ -84,6 +84,8 @@ export function anchorPastSkips(
       ? DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays * DAY_MS
       : 0;
   let last: Occurrence | null = null;
+  let decidedBefore: number | null = null;
+  let skippedBefore = Infinity;
   let steps = 0;
   const inOrder = [...skips].sort(
     (a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime(),
@@ -91,6 +93,15 @@ export function anchorPastSkips(
   for (const skip of inOrder) {
     if (!open || day(skip.scheduledFor) < day(open.at) - earlyMs) continue;
     const decidedOn = Math.max(day(skip.scheduledFor), day(skip.updatedAt));
+    // The same decision once more, from a second phone or a retry, on no slot
+    // of its own: it must not answer the dose after the one skipped, unless
+    // that one came due since.
+    const named =
+      Math.abs(skip.scheduledFor.getTime() - open.at.getTime()) <= SAME_SKIP_MS;
+    const dueSince = skippedBefore < +open.at && open.at <= skip.scheduledFor;
+    if (!named && !dueSince && decidedOn === decidedBefore) continue;
+    decidedBefore = decidedOn;
+    skippedBefore = +skip.scheduledFor;
     do {
       last = open;
       open = advanceRollingOccurrence(schedule, open, ctx);
@@ -190,9 +201,10 @@ export function openDoseOfEachPlan(
  * The open dose a skip answers when it names no slot of its own: past its
  * late window the dose of a plan counted from the last one stays open until
  * it is taken or skipped, so a skip recorded a week later is still about it.
- * Null when the next dose is still ahead of `instant`.
+ * None when the next dose is still ahead of `instant`; the caller has to be
+ * able to tell which one is meant, so all of them are named.
  */
-export async function openRollingSlotForSkip(
+export async function openRollingSlotsForSkip(
   client: Pick<PrismaClient, "medicationIntakeEvent">,
   input: {
     userId: string;
@@ -202,10 +214,10 @@ export async function openRollingSlotForSkip(
     instant: Date;
     now?: Date;
   },
-): Promise<Date | null> {
+): Promise<Date[]> {
   const { userId, userTz, medication, instant } = input;
   const { rollingPlans } = medication;
-  if (!rollingPlans && !rollingScheduleOf(medication)) return null;
+  if (!rollingPlans && !rollingScheduleOf(medication)) return [];
   const now = input.now ?? new Date();
   const justNow = await client.medicationIntakeEvent.findFirst({
     where: {
@@ -219,7 +231,7 @@ export async function openRollingSlotForSkip(
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     select: { scheduledFor: true },
   });
-  if (justNow) return justNow.scheduledFor;
+  if (justNow) return [justNow.scheduledFor];
   const anchorOf = rollingPlans
     ? (id: string) => rollingPlans.get(id)?.anchor ?? null
     : await loadRollingAnchors(client, {
@@ -228,9 +240,7 @@ export async function openRollingSlotForSkip(
         medications: [medication],
         lastIntakeAt: () => input.lastIntakeAt,
       }).then((of) => () => of(medication.id));
-  // Beside another plan each stands on its own; the oldest open one is meant.
-  const open = openDoseOfEachPlan(medication, userTz, anchorOf)
+  return openDoseOfEachPlan(medication, userTz, anchorOf)
     .map((dose) => dose.at)
     .filter((at) => at <= instant);
-  return open.length > 0 ? new Date(Math.min(...open.map(Number))) : null;
 }

@@ -15,6 +15,7 @@ import type {
   IntakeEvent,
 } from "./types";
 import { intakeInstantsAtOrBefore, toScheduleRow } from "./adapters";
+import { rollingPositionOf } from "./cycle";
 
 /**
  * v1.15.18 — the unified compliance tally over the dose-history ledger.
@@ -107,6 +108,8 @@ function complianceLedger(
     now,
     intakeInstants: intakeInstantsAtOrBefore(events, to),
     answers: events,
+    // Past the doses skipped since the last take, like the list's next dose.
+    rollingAnchor: rollingPositionOf(schedules, ctx, events),
     intakes: events.map((e) => ({
       scheduledFor: e.scheduledFor,
       takenAt: e.takenAt,
@@ -150,6 +153,31 @@ export function unansweredBesidePlans(
     ...ledger.rows.filter((r) => r.kind === "slot" && r.status === "upcoming"),
     ...rolling,
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/**
+ * The dose counted from the last one that nobody answered in its window, as
+ * the list names it (`expected-ledger.ts`); undefined without one.
+ */
+export function stillOpenDose(
+  events: IntakeEvent[],
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  now: Date,
+): DoseHistoryRow | undefined {
+  if (!schedules.some((s) => s.rollingIntervalDays)) return undefined;
+  const ledger = complianceLedger(events, schedules, ctx, now, now, now);
+  return ledger
+    .stillOpenRollingBands()
+    .map((band): DoseHistoryRow => ({
+      kind: "slot",
+      at: band.at,
+      timeOfDay: band.timeOfDay,
+      status: "upcoming",
+      intake: null,
+      band,
+    }))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
 }
 
 /**

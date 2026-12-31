@@ -16,6 +16,7 @@
  */
 import {
   complianceMintWindow,
+  courseIsOverAt,
   slotInsideCourses,
   type ComplianceMedicationContext,
 } from "@/lib/analytics/compliance/types";
@@ -37,11 +38,14 @@ import {
   pauseTookSlot,
 } from "@/lib/medications/scheduling/pause-eras";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
+import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
 import {
   buildBandsForSchedulesWithEras,
+  canonicalSchedulesFromRevision,
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
 import {
+  isOnOwnTime,
   rollingPlansOf,
   type PlanRow,
 } from "@/lib/medications/scheduling/rolling-plans";
@@ -80,6 +84,8 @@ export interface ExpectedLedgerInput {
   rollingAnchor?: Date | null;
 }
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 export interface ExpectedLedger {
   rows: DoseHistoryRow[];
   /** The expected slots of the range. */
@@ -89,6 +95,8 @@ export interface ExpectedLedger {
   rollingPlans?: RollingPlans;
   /** The open dose of a rolling cadence, while it is on no row. */
   openRollingBands: (aheadMs?: number) => SlotBand[];
+  /** See {@link stillOpenRollingDoses}. */
+  stillOpenRollingBands: () => SlotBand[];
 }
 
 /**
@@ -156,16 +164,13 @@ export function buildExpectedLedger(
   const paused = (at: Date) =>
     pauseTookSlot(at, pauses, { rolling: false, timeZone: plan.timeZone, now });
   // A dose counted from the last one outlasts a pause, or its plan would wait
-  // for it without a word. Alone it is found past the ledger; beside another
-  // plan the list has a dose to name and does not look there.
+  // for it without a word.
   const pausedStill = (at: Date) =>
-    rollingPlans
-      ? isInPauseEra(
-          at,
-          pauses.pauseEras.filter((era) => !era.resumedAt),
-          now,
-        )
-      : paused(at);
+    isInPauseEra(
+      at,
+      pauses.pauseEras.filter((era) => !era.resumedAt),
+      now,
+    );
 
   const expectedBands = (
     all: ScheduleBandGroup[],
@@ -244,51 +249,114 @@ export function buildExpectedLedger(
     plan.createdAt,
     slotsOfTakes,
     new Set(
-      [...(rollingPlans?.values() ?? [])].flatMap((p) =>
-        (p.skipped ?? []).map((at) => at.getTime()),
-      ),
+      [
+        ...[...(rollingPlans?.values() ?? [])].flatMap((p) => p.skipped ?? []),
+        // On no slot because it could have meant either of two open doses.
+        ...(rollingPlans && input.answers
+          ? input.answers
+              .filter((a) => a.skipped && !a.takenAt && isOnOwnTime(a))
+              .map((a) => a.scheduledFor)
+          : []),
+      ].map((at) => at.getTime()),
     ),
     rollingPlans !== undefined,
   );
+
+  const openSince = (since: Date, isPaused = pausedStill, until = to) =>
+    expectedBands(
+      buildBandsForSchedules({
+        medication,
+        schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
+        ctx: {
+          ...ctx,
+          lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
+          ...(rollingPlans && {
+            rollingPlans: new Map(
+              [...rollingPlans].map(([id, { anchor }]) => [
+                id,
+                { takes: [], anchor },
+              ]),
+            ),
+          }),
+        },
+        userTz: plan.timeZone,
+        range: { from: since, to: until },
+        now,
+        // With no intake instants the minter answers the one occurrence
+        // that follows the last take.
+        intakeInstants: [],
+        includeOpenRollingOccurrence: true,
+      }),
+      isPaused,
+    );
 
   return {
     rows,
     bands,
     family: groups[0]?.family ?? "none",
     rollingPlans,
-    openRollingBands: (aheadMs = 0) =>
-      expectedBands(
-        buildBandsForSchedules({
-          medication,
-          schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
-          ctx: {
-            ...ctx,
-            lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
-            ...(rollingPlans && {
-              rollingPlans: new Map(
-                [...rollingPlans].map(([id, { anchor }]) => [
-                  id,
-                  { takes: [], anchor },
-                ]),
-              ),
-            }),
-          },
-          userTz: plan.timeZone,
-          // Beside another plan the list has a later dose to name, so an open
-          // one older than the range is looked for here.
-          range: {
-            from: rollingPlans ? new Date(0) : from,
-            to: new Date(to.getTime() + aheadMs),
-          },
-          now,
-          // With no intake instants the minter answers the one occurrence
-          // that follows the last take.
-          intakeInstants: [],
-          includeOpenRollingOccurrence: true,
-        }),
-        pausedStill,
-      ),
+    // Alone an open dose older than the range is found past the ledger; beside
+    // another plan the list has a later dose to name and does not look there.
+    openRollingBands: (aheadMs = 0) => {
+      const until = new Date(+to + aheadMs);
+      return rollingPlans
+        ? openSince(new Date(0), pausedStill, until)
+        : openSince(from, paused, until);
+    },
+    stillOpenRollingBands: () =>
+      plan.autoMarkTaken || courseIsOverAt(plan, now)
+        ? []
+        : stillOpenRollingDoses(openSince(new Date(0)), plan, schedules, now),
   };
+}
+
+/**
+ * The doses counted from the last one whose window is over. Nothing comes
+ * after such a dose until it is taken or skipped, so it stays the next dose
+ * under its own date, overdue, also once the nightly pass has counted it as
+ * missed. A change of its plan ends it, and so does a pause its window closed
+ * in or before.
+ *
+ * Its cutoff has passed, and a client drops a dose past the cutoff: the band
+ * carries one that lies ahead, moved by whole weeks so it does not change
+ * from one read to the next. The reminders and the adherence rate read the
+ * band as it was.
+ */
+function stillOpenRollingDoses(
+  open: readonly SlotBand[],
+  plan: ComplianceMedicationContext,
+  schedules: readonly CanonicalSchedule[],
+  now: Date,
+): SlotBand[] {
+  const planKept = (band: SlotBand) => {
+    const own = schedules.find((s) => s.id === band.scheduleId);
+    return (plan.scheduleRevisions ?? [])
+      .filter((r) => !r.supersededByRevisionId && r.validUntil > band.at)
+      .every((r) =>
+        canonicalSchedulesFromRevision(r).some(
+          (s) =>
+            s.rollingIntervalDays === own?.rollingIntervalDays &&
+            s.timesOfDay[0] === own?.timesOfDay[0],
+        ),
+      );
+  };
+  return open
+    .filter(
+      (band) =>
+        band.overdueEnd < now &&
+        !plan.pauseEras?.some(
+          ({ pausedAt, resumedAt }) =>
+            pausedAt >= band.at && (resumedAt ?? now) > band.overdueEnd,
+        ) &&
+        planKept(band),
+    )
+    .map((band) => {
+      const weeks = Math.floor((+now - +band.overdueEnd) / WEEK_MS) + 2;
+      return {
+        ...band,
+        overdueEnd: new Date(+band.overdueEnd + weeks * WEEK_MS),
+      };
+    });
 }
 
 /**
