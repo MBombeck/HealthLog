@@ -151,6 +151,7 @@ export async function assembleTurnContext(args: {
    * are read here, as `get_labs` would have read them.
    */
   toolMode?: boolean;
+  emergencyNote?: string;
 }): Promise<TurnContext> {
   const { userId, locale, message, scope, guidedQuestion, workoutId } = args;
   const { conversationId, priorTurns, priorSummary } = args.conversation;
@@ -234,7 +235,10 @@ export async function assembleTurnContext(args: {
   // v1.43 (#1217) — the system prompt is stable per person; the per-turn
   // personalization travels in the user message (`turnNotes`), so the
   // provider's cached prefix survives from one turn to the next.
-  const baseSystemPrompt = getCoachSystemPrompt(locale, coachPrefs, aboutMe);
+  const baseSystemPrompt = [
+    getCoachSystemPrompt(locale, coachPrefs, aboutMe),
+    ...(args.emergencyNote ? [args.emergencyNote] : []),
+  ].join("\n\n");
   const turnNotes = buildCoachTurnNotes(locale, coachPersonalization);
   const turnContext = buildCoachTurnContext({
     priorTurns,

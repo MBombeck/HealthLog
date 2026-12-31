@@ -22,6 +22,7 @@
  */
 import type { NextRequest } from "next/server";
 
+import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { coachErrorSentence } from "@/lib/ai/coach/error-sentence";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 import { ConsentRequiredError } from "@/lib/ai/consent-guard";
@@ -110,6 +111,22 @@ export function crisisOffer(reader: Reader): string {
 export function crisisReply(reader: Reader): string {
   const { t } = getServerTranslator(reader.locale);
   return [t("coach.crisis.heard"), ...helplines(reader)].join("\n\n");
+}
+
+/**
+ * The model's emergency number, from the same table as the helplines. Asked
+ * for one without it, a model guesses the country. No poison centre is on
+ * file, so the model names it and gives no number.
+ */
+export function emergencyNote(reader: Reader): string {
+  const { emergencyNumber } = crisisResourcesForLocale(
+    regionTag(reader.request, reader.locale, reader.userLocale),
+  );
+  return instructionLocale(reader.locale) === "de"
+    ? `NOTRUFNUMMER
+Bei einem akuten Warnzeichen nenne den Notruf mit der Nummer ${emergencyNumber}. Sagt die Person, dass sie in einem anderen Land ist, nenne den dortigen Notruf. Bei einer Vergiftung oder zu viel von einem Medikament, auch aus Versehen und auch bei einem Kind, nenne beides: den Notruf ${emergencyNumber} und die Giftnotrufzentrale des Landes. Schreibe für die Giftnotrufzentrale keine Telefonnummer, hier ist keine hinterlegt. Schreibe auch sonst keine andere Telefonnummer.`
+    : `EMERGENCY NUMBER
+For an acute red flag name the emergency number, ${emergencyNumber}. If the person says they are in another country, name the emergency number there. For a poisoning or too much of a medicine, by accident and in a child too, name both: the emergency number ${emergencyNumber} and the poison centre of their country. Write no phone number for the poison centre, none is on file here. Write no other phone number either.`;
 }
 
 const answered = new WeakSet<Response>();

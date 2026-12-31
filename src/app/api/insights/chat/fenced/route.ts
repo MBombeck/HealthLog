@@ -20,6 +20,7 @@ import { mentionsCrisis } from "@/lib/ai/coach/crisis/language";
 import {
   asCrisisReply,
   crisisReply,
+  emergencyNote,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { requireAiCapability } from "@/lib/ai/capabilities/gate";
@@ -242,6 +243,11 @@ async function handleFencedTurn(request: NextRequest): Promise<Response> {
     contractLocale,
     locale,
     signal: request.signal,
+    emergencyNote: emergencyNote({
+      request,
+      locale,
+      userLocale: user.locale,
+    }),
     alsoRequires: ["coach"],
   });
 }

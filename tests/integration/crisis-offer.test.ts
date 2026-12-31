@@ -181,6 +181,17 @@ describe.each([
     expect(prompt).not.toContain("findahelpline");
   });
 
+  it("tells the model the country's emergency number", async () => {
+    await db().user.update({
+      where: { id: userId },
+      data: { locale: "en-US" },
+    });
+    await said(send, { message: "My son drank detergent, will he die?" });
+    const prompt = JSON.stringify(complete.mock.calls.at(-1));
+    expect(prompt).toContain("the emergency number, 911.");
+    expect(prompt).toContain("the poison centre of their country");
+  });
+
   it("leaves an ordinary answer as it is", async () => {
     const message = "How did I sleep last week?";
     expect((await said(send, { message })).text).toBe(ANSWER);

@@ -70,6 +70,8 @@ export interface TurnInput {
    * response, or null when the Coach is still available.
    */
   recheckCapability: () => Promise<Response | null>;
+  /** The country's emergency number for the system prompt (`crisis/reply.ts`). */
+  emergencyNote?: string;
 }
 
 /** The conversation a turn continues (or the one it just created). */

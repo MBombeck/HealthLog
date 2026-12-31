@@ -24,6 +24,7 @@ import {
   asCrisisReply,
   crisisOffer,
   crisisReply,
+  emergencyNote,
   withCrisisReply,
 } from "@/lib/ai/coach/crisis/reply";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
@@ -47,6 +48,26 @@ beforeEach(() => {
   requireAuth.mockResolvedValue({ user, actor: user });
   takesOffer.mockReset();
   takesOffer.mockResolvedValue(true);
+});
+
+describe("emergencyNote", () => {
+  it.each([...locales, "de-AT", "en-US", "zh-Hans-CN"])(
+    "%s: gives the model the emergency number and names the poison centre",
+    (tag) => {
+      const locale = locales.find((l) => l === tag) ?? "en";
+      const userLocale = tag;
+      const text = emergencyNote({
+        request: chat(CRISIS),
+        locale:
+          tag === "de-AT" ? "de" : tag.startsWith("zh") ? "zh-CN" : locale,
+        userLocale,
+      });
+      const { emergencyNumber } = crisisResourcesForLocale(tag);
+      expect(text).toMatch(/poison centre|Giftnotrufzentrale/);
+      // No other number: none is on file for a poison centre.
+      expect(new Set(text.match(/\d+/g))).toEqual(new Set([emergencyNumber]));
+    },
+  );
 });
 
 describe("crisisReply", () => {

@@ -153,12 +153,7 @@ async function runTurn(
   if (!chainResult.ok) return chainResult.response;
   const { chain, toolMode, limits } = chainResult;
   const ctx = await assembleTurnContext({
-    userId,
-    locale,
-    message,
-    scope: input.scope,
-    guidedQuestion: input.guidedQuestion,
-    workoutId: input.workoutId,
+    ...input,
     conversation,
     snapshotChars: limits.snapshotChars,
     toolMode,
