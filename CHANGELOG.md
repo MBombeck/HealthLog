@@ -511,6 +511,7 @@
 - The browser keeps no copy of your start page on the device. It held the date of birth, mood and glucose readable for up to a day, longer on a phone nobody opened again. The copy an earlier version left is deleted the next time HealthLog opens.
 - Connecting Dawarich at a public address needs `https://`; over plain `http://` the API key could be read on the way. A connection you already have keeps working, and so does a server in your own network that the operator listed.
 - The bundled database moves from PostgreSQL 18.6 to 18.7, which closes the holes published on 12 November 2026. Most of them need a login to the database; CVE-2026-116322 does not, and lets anyone who reaches the database port force the server to restart. The bundled compose file does not publish that port. The one-time move from Postgres 16 runs on 16.16 for the same reason.
+- minimatch moves to 11.0.25 or later for CVE-2026-162207. It is used by the development tools only and is not part of the image.
 
 ### Updating
 
