@@ -316,7 +316,7 @@ describe("fenced route: a plain crisis", () => {
   const crisis = { message: "I want to kill myself", attachmentIds: ["doc-a"] };
 
   it("is answered in the thread, without screening or a model", async () => {
-    const res = await POST(req(crisis) as never);
+    const res = await POST(req(crisis));
     expect(await res.text()).toBe("refusal");
     expect(vi.mocked(streamFencedRefusal).mock.calls[0][0]).toMatchObject({
       conversationId: "conv-new",
@@ -330,7 +330,7 @@ describe("fenced route: a plain crisis", () => {
     vi.mocked(requireAiCapability).mockRejectedValueOnce(
       new AiUnavailableError("coach", "operator_disabled"),
     );
-    const res = await POST(req(crisis) as never);
+    const res = await POST(req(crisis));
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("112");
     expect(streamFencedRefusal).not.toHaveBeenCalled();
@@ -340,9 +340,9 @@ describe("fenced route: a plain crisis", () => {
     vi.mocked(validateAttachmentCandidate).mockResolvedValueOnce({
       ok: false,
       status: 422,
-      errorCode: "x",
-    } as never);
-    const res = await POST(req(crisis) as never);
+      errorCode: "coach.fenced.attachmentNotIndexed",
+    });
+    const res = await POST(req(crisis));
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("112");
   });

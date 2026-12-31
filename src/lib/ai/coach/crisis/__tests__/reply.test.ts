@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { requireAuth } = vi.hoisted(() => ({ requireAuth: vi.fn() }));
 vi.mock("@/lib/api-handler", () => ({ requireAuth }));
 
+import { readSource } from "@/__tests__/helpers/source-files";
 import {
   asCrisisReply,
   crisisReply,
@@ -113,7 +112,7 @@ describe("withCrisisReply", () => {
     "src/app/api/insights/chat/fenced/route.ts",
     "src/app/api/documents/inbound/[id]/chat/route.ts",
   ])("%s answers a crisis before it screens the message", (file) => {
-    const source = readFileSync(file, "utf8");
+    const source = readSource(file, ["mentionsCrisis(message)"]);
     expect(source).toMatch(
       /export const POST = apiHandler\(\s*withCrisisReply\(/,
     );

@@ -552,3 +552,39 @@ describe("POST — consent / budget gating", () => {
     );
   });
 });
+
+describe("document chat: a plain crisis", () => {
+  const crisis = { message: "I want to kill myself" };
+
+  it("is answered in the thread, without a model", async () => {
+    const res = await POST(req("doc-1", crisis), ctx("doc-1"));
+    expect((await frames(res))[0]).toMatchObject({
+      type: "token",
+      token: expect.stringContaining("112"),
+    });
+    expect(appendMessage).toHaveBeenCalledTimes(2);
+    expect(runStreamingRawCompletionWithFallback).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "AI is switched off",
+      () =>
+        vi
+          .mocked(requireAiCapability)
+          .mockRejectedValueOnce(
+            new AiUnavailableError("documentAi", "operator_disabled"),
+          ),
+    ],
+    [
+      "the document is not indexed",
+      () => vi.mocked(loadDocumentChatText).mockResolvedValueOnce(null),
+    ],
+  ])("is answered unsaved when %s", async (_name, arrange) => {
+    arrange();
+    const res = await POST(req("doc-1", crisis), ctx("doc-1"));
+    expect(res.status).toBe(200);
+    expect((await frames(res))[0].token).toContain("112");
+    expect(appendMessage).not.toHaveBeenCalled();
+  });
+});
