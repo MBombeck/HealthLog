@@ -61,6 +61,7 @@ import {
   checkImportRateLimit,
   importRateLimitMessage,
 } from "@/lib/import/import-rate-limit";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** Same ceiling as the measurement CSV import. */
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -184,7 +185,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
 
   const medications = await prisma.medication.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, ...NOT_MERGED_AWAY },
     // Every medication, active or not: a dose taken in 2023 belongs to the
     // medication whether or not the person has since stopped taking it.
     select: { id: true, name: true, externalSource: true },

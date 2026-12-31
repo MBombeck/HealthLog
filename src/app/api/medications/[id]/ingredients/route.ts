@@ -34,6 +34,7 @@ import { requireModuleEnabled } from "@/lib/modules/gate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { overwriteDetails } from "@/lib/sharing/audit-details";
 import { medicationIngredientsPutSchema } from "@/lib/validations/medication-ingredients";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -62,7 +63,7 @@ async function putIngredients(
   if (!gate.enabled) return gate.response;
 
   const medication = await prisma.medication.findUnique({
-    where: { id },
+    where: { id, ...NOT_MERGED_AWAY },
     select: {
       id: true,
       userId: true,

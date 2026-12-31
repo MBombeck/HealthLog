@@ -17,6 +17,7 @@ import { annotate } from "@/lib/logging/context";
 import { matchGlp1SideEffectTags } from "@/lib/medications/glp1-side-effect-tag-match";
 import type { Glp1SideEffectTag } from "@/lib/medications/glp1-side-effect-tags";
 import { NextRequest } from "next/server";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 const DEFAULT_LIMIT = 60;
 
@@ -46,7 +47,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
       : DEFAULT_LIMIT;
 
   const meds = await prisma.medication.findMany({
-    where: { userId: user.id, treatmentClass: "GLP1" },
+    where: { userId: user.id, treatmentClass: "GLP1", ...NOT_MERGED_AWAY },
     include: {
       doseChanges: { orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }] },
       intakeEvents: {

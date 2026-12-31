@@ -53,6 +53,7 @@ import { encryptNote, shapeSideEffectNotes } from "@/lib/crypto/note-cipher";
 import { withIdempotency } from "@/lib/idempotency";
 import { apiListSuccess } from "@/lib/api/list-cap";
 import { listPage } from "@/lib/http/list-query";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -130,7 +131,7 @@ export const GET = apiHandler(
     });
 
     const medication = await prisma.medication.findUniqueOrThrow({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       select: { treatmentClass: true, deliveryForm: true },
     });
     const t = await readerTranslator(request, actor);

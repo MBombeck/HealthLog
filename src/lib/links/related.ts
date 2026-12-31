@@ -21,6 +21,7 @@
  * section. A derived relation through a visit also needs the visit's section,
  * because the relation itself says the visit exists.
  */
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { namedDose } from "@/lib/medications/dose-units";
 import type { Prisma } from "@/generated/prisma/client";
@@ -243,7 +244,7 @@ async function hydrate(
     }
     case "medication": {
       const rows = await tx.medication.findMany({
-        where: scope,
+        where: { ...scope, ...NOT_MERGED_AWAY },
         select: {
           id: true,
           name: true,

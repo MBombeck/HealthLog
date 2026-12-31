@@ -75,6 +75,7 @@ import {
   liveEraStart,
 } from "@/lib/medications/scheduling/live-era";
 import { INTAKE_AUTO_TAKE_LOOKBACK_MS } from "@/lib/jobs/intake-auto-take";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * Grace floor before auto-skip kicks in. 24 h matches the spec and
@@ -274,6 +275,7 @@ export async function runIntakeAutoSkipPass(
     where: {
       id: { in: [...usersByMedication.keys()] },
       ...TRACKED_INTAKE_WHERE,
+      ...NOT_MERGED_AWAY,
     },
     select: {
       id: true,

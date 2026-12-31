@@ -41,6 +41,8 @@ import {
   takenViaOf,
 } from "./write";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
+import { resolveMergeTarget } from "@/lib/medications/merge/targets";
 
 export type IntakeInput = z.output<typeof intakeSchema>;
 
@@ -89,7 +91,7 @@ async function resolveInjectionSite(
   if (injectionSite !== undefined) {
     const [med, userRow] = await Promise.all([
       prisma.medication.findUnique({
-        where: { id },
+        where: { id, ...NOT_MERGED_AWAY },
         select: {
           deliveryForm: true,
           trackInjectionSites: true,
@@ -290,7 +292,11 @@ async function answerKnownKey(
   if (!idempotencyKey) return null;
   const row = await findKeyedIntake(prisma, ctx.user.id, idempotencyKey);
   if (!row) return null;
-  if (row.medicationId !== ctx.medicationId) {
+  if (
+    row.medicationId !== ctx.medicationId &&
+    (await resolveMergeTarget(ctx.user.id, row.medicationId)) !==
+      ctx.medicationId
+  ) {
     return { kind: "refused", ...KEY_REUSED };
   }
   return { kind: "existing", row, slotInstant: slotOfStoredRow(row) };

@@ -47,6 +47,7 @@ import {
   type Json,
 } from "./fields";
 import { ownValue } from "@/lib/own-key";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export const RECORD_RESOURCE_TYPES = [
   "Condition",
@@ -255,6 +256,7 @@ function buildMedication(
               start && startKey && start <= now
                 ? dayKeyAsUtcMidnight(startKey)
                 : null,
+            ...NOT_MERGED_AWAY,
           },
           select: { id: true },
         }),

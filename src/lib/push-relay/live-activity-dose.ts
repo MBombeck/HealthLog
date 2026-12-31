@@ -15,6 +15,7 @@ import { resolveDosesByRow } from "@/lib/medications/dose-state/today";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { activitySlotWindow } from "@/lib/push-relay/activity-slot";
 import type { ActivityDose } from "@/lib/push-relay/live-activity-content";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export const DOSE_ROW_SELECT = {
   id: true,
@@ -101,7 +102,7 @@ export async function slotStillScheduled(
   now: Date,
 ): Promise<boolean> {
   const medication = await prisma.medication.findFirst({
-    where: { id: medicationId, userId },
+    where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
     include: DOSE_LEDGER_MEDICATION_INCLUDE,
   });
   if (!medication) return false;

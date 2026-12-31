@@ -65,6 +65,7 @@ import {
   TRACKED_INTAKE_EVENT_WHERE,
   TRACKED_INTAKE_WHERE,
 } from "@/lib/medications/intake-tracking";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export type AuthedUser = Awaited<ReturnType<typeof requireAuth>>["user"];
 
@@ -231,7 +232,7 @@ export async function buildAchievementsResult(
       },
     }),
     prisma.medication.findMany({
-      where: { userId, ...TRACKED_INTAKE_WHERE },
+      where: { userId, ...TRACKED_INTAKE_WHERE, ...NOT_MERGED_AWAY },
       select: BADGE_MEDICATION_SELECT,
     }),
     prisma.passkey.findMany({

@@ -38,6 +38,7 @@ import { NUTRIENT_CATALOG, isNutrientCode } from "@/lib/nutrients/catalog";
 import { NUTRIENT_SOURCE } from "@/lib/nutrients/sources";
 import { DEFAULT_TIMEZONE, isValidTimezone, userDayKey } from "@/lib/tz/format";
 import { localDayWindow } from "@/lib/tz/local-day";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type Tx = Prisma.TransactionClient;
 
@@ -147,7 +148,7 @@ async function loadSupplementMedications(
   userId: string,
 ): Promise<SupplementMedication[]> {
   const medications = await tx.medication.findMany({
-    where: { userId, ingredients: { some: {} } },
+    where: { userId, ingredients: { some: {} }, ...NOT_MERGED_AWAY },
     select: {
       ...SLOT_DOSE_MEDICATION_SELECT,
       ingredients: { select: { nutrient: true, amountPerUnit: true } },

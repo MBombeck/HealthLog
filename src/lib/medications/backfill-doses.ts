@@ -49,6 +49,7 @@ import {
   loadDoseLedger,
 } from "./dose-state/ledger";
 import { resolveLedgerSlot } from "./dose-state/resolve";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** The longest range one request may name, in calendar days. */
 export const BACKFILL_MAX_DAYS = 90;
@@ -123,7 +124,7 @@ export async function planBackfill(input: {
 }): Promise<BackfillPlan | null> {
   const { userId, userTz, medicationId, range, now } = input;
   const medication = await prisma.medication.findFirst({
-    where: { id: medicationId, userId },
+    where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
     include: DOSE_LEDGER_MEDICATION_INCLUDE,
   });
   if (!medication) return null;

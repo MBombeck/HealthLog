@@ -42,6 +42,10 @@ import {
 } from "@/lib/tz/date-only";
 import { shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import {
+  NOT_MERGED_AWAY,
+  OF_VISIBLE_MEDICATION,
+} from "@/lib/medications/merge/not-merged";
 
 type DayMarks = Map<string, Set<DaySectionKey>>;
 
@@ -148,7 +152,7 @@ const INDEX_READERS: Partial<
       }),
       prisma.medicationDoseChange.findMany({
         where: {
-          medication: { userId: frame.userId },
+          medication: { userId: frame.userId, ...NOT_MERGED_AWAY },
           effectiveFrom: instantWindow(frame),
         },
         select: { effectiveFrom: true },
@@ -160,12 +164,14 @@ const INDEX_READERS: Partial<
             { startsOn: { gte: startKey, lte: endKey } },
             { endsOn: { gte: startKey, lte: endKey } },
           ],
+          ...NOT_MERGED_AWAY,
         },
         select: { startsOn: true, endsOn: true },
       }),
       prisma.medicationCourse.findMany({
         where: {
           userId: frame.userId,
+          ...OF_VISIBLE_MEDICATION,
           OR: [
             { startsOn: { gte: startKey, lte: endKey } },
             { endsOn: { gte: startKey, lte: endKey } },
@@ -176,6 +182,7 @@ const INDEX_READERS: Partial<
       prisma.medicationPauseEra.findMany({
         where: {
           userId: frame.userId,
+          ...OF_VISIBLE_MEDICATION,
           OR: [
             { pausedAt: instantWindow(frame) },
             { resumedAt: instantWindow(frame) },

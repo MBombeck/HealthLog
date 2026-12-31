@@ -43,6 +43,7 @@ import type {
   RecordImportResult,
   RecordImportRowReason,
 } from "@/lib/validations/record-import";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export const MEDICATIONS_CSV_MAX_ROWS = 500;
 
@@ -200,7 +201,7 @@ export async function importMedicationsCsv(args: {
   const todayKey = userDayKey(args.now ?? new Date(), tz);
 
   const existing = await prisma.medication.findMany({
-    where: { userId },
+    where: { userId, ...NOT_MERGED_AWAY },
     select: { name: true, dose: true },
   });
   const seen = new Set(existing.map((m) => identity(m.name, m.dose)));

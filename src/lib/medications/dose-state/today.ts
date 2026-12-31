@@ -21,6 +21,7 @@ import {
   type DoseTakenVia,
   type ResolvedDose,
 } from "./resolve";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** A medication with its ledger relations and its snooze's own instant. */
 type TodayMedication = DoseLedgerMedication & {
@@ -44,7 +45,7 @@ export function readLedgerMedications(
 ): Promise<TodayMedication[]> {
   if (ids.length === 0) return Promise.resolve([]);
   return prisma.medication.findMany({
-    where: { id: { in: [...new Set(ids)] }, userId },
+    where: { id: { in: [...new Set(ids)] }, userId, ...NOT_MERGED_AWAY },
     // The snooze's own instant, for the today list's snooze scope.
     include: { ...DOSE_LEDGER_MEDICATION_INCLUDE, ...SNOOZE_ANCHOR_INCLUDE },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],

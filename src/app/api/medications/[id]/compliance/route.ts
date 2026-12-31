@@ -13,6 +13,7 @@ import { cachedSwr, caches, type ServerCache } from "@/lib/cache/server-cache";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -75,7 +76,7 @@ export const GET = apiHandler(
         complianceCacheKey(user.id, id, userTz),
         async () => {
           const medication = await prisma.medication.findUnique({
-            where: { id },
+            where: { id, ...NOT_MERGED_AWAY },
             include: {
               schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
               // v1.16.3 — archived schedule eras for era-aware compliance.

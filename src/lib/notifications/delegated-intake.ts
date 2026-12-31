@@ -30,6 +30,7 @@ import { accountLabel } from "@/lib/sharing/account-access-view";
 import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { doseTermKey } from "@/lib/medications/dose-state/terms";
 import { dispatchLocalisedNotification } from "@/lib/notifications/dispatch-localised";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * The dose states the intake routes write. `"snoozed"` is deliberately in the
@@ -105,7 +106,7 @@ export async function notifyDelegatedIntake(
       // Scoped to the owner: the name in this body goes onto the owner's lock
       // screen, so it is read from the owner's own row set or not at all.
       prisma.medication.findFirst({
-        where: { id: medicationId, userId: ownerId },
+        where: { id: medicationId, userId: ownerId, ...NOT_MERGED_AWAY },
         select: {
           name: true,
           deliveryForm: true,

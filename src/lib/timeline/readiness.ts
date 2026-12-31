@@ -39,6 +39,7 @@ import { laneVisible, type TimelineAccess } from "@/lib/timeline/lanes";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
 import { startOfLocalDayKey } from "@/lib/tz/local-day";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** The values that make the values lane carry. */
 const CORE_VALUE_TYPES: readonly MeasurementType[] = [
@@ -286,7 +287,7 @@ async function allergiesLane(frame: Frame) {
 async function medicationsLane(frame: Frame) {
   const [meds, intakes] = await Promise.all([
     prisma.medication.findMany({
-      where: { userId: frame.userId },
+      where: { userId: frame.userId, ...NOT_MERGED_AWAY },
       select: { id: true, startsOn: true },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),

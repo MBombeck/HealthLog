@@ -12,6 +12,7 @@ import {
   courseRefusalResponse,
 } from "@/lib/medications/courses";
 import type { MedicationEdit } from "./schedule-normalise";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** A refusal the route answers with `apiError(message, status, meta)`. */
 export interface MedicationEditRefusal {
@@ -64,7 +65,7 @@ export async function findMedicationForEdit(
   id: string,
 ): Promise<EditableMedication | null> {
   return prisma.medication.findUnique({
-    where: { id },
+    where: { id, ...NOT_MERGED_AWAY },
     select: EDIT_SELECT,
   });
 }

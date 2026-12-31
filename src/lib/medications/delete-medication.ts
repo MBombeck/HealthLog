@@ -14,6 +14,7 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { deleteMedicationCategory } from "@/lib/medication-category";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * The name the audit row carries, read after the ownership guard passed.
@@ -23,7 +24,7 @@ export async function findMedicationForDelete(
   id: string,
 ): Promise<{ name: string } | null> {
   return prisma.medication.findUnique({
-    where: { id },
+    where: { id, ...NOT_MERGED_AWAY },
     select: { name: true },
   });
 }
@@ -52,7 +53,11 @@ export async function deleteMedication(input: {
   const hadComposition = await medicationHasComposition(userId, id);
 
   await deleteMedicationCategory(id);
-  await prisma.medication.delete({ where: { id } });
+  // The Apple Health medications merged into it (#2247) go with it. Alone
+  // they would come back without their doses.
+  await prisma.medication.deleteMany({
+    where: { userId, OR: [{ id }, { mergedInto: { intoId: id } }] },
+  });
 
   await auditLog("medication.delete", {
     userId,

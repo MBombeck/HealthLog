@@ -35,6 +35,10 @@ import { startOfLocalDayKey } from "@/lib/tz/local-day";
 import { visitPath } from "@/lib/encounters/visit-links";
 import { labDayHref, recordHref } from "@/lib/links/hrefs";
 import { loadVisitPreparations } from "@/lib/encounters/preparation-read";
+import {
+  NOT_MERGED_AWAY,
+  OF_VISIBLE_MEDICATION,
+} from "@/lib/medications/merge/not-merged";
 
 /** The window when the record holds no visit the caller may see. */
 export const FALLBACK_WINDOW_DAYS = 90;
@@ -65,7 +69,10 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
   const inWindow = { gte: w.start, lt: w.end };
   const [doseChanges, meds, courses, pauses] = await Promise.all([
     prisma.medicationDoseChange.findMany({
-      where: { medication: { userId: w.userId }, effectiveFrom: inWindow },
+      where: {
+        medication: { userId: w.userId, ...NOT_MERGED_AWAY },
+        effectiveFrom: inWindow,
+      },
       select: {
         id: true,
         medicationId: true,
@@ -80,12 +87,14 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
           { startsOn: { gte: startKey, lte: endKey } },
           { endsOn: { gte: startKey, lte: endKey } },
         ],
+        ...NOT_MERGED_AWAY,
       },
       select: { id: true, name: true, startsOn: true, endsOn: true },
     }),
     prisma.medicationCourse.findMany({
       where: {
         userId: w.userId,
+        ...OF_VISIBLE_MEDICATION,
         OR: [
           { startsOn: { gte: startKey, lte: endKey } },
           { endsOn: { gte: startKey, lte: endKey } },
@@ -102,6 +111,7 @@ async function medicationChanges(w: Window): Promise<DayChange[]> {
     prisma.medicationPauseEra.findMany({
       where: {
         userId: w.userId,
+        ...OF_VISIBLE_MEDICATION,
         OR: [{ pausedAt: inWindow }, { resumedAt: inWindow }],
       },
       select: {

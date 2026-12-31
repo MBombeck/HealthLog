@@ -52,6 +52,7 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * How far ahead of a dose a take that names no slot may still settle it, when
@@ -87,6 +88,7 @@ async function findSlotsForTake(input: {
       userId,
       asNeeded: false,
       ...TRACKED_INTAKE_WHERE,
+      ...NOT_MERGED_AWAY,
     },
     select: { schedules: { select: { id: true }, take: 1 } },
   });

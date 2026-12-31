@@ -58,6 +58,7 @@ import { McpRefusal } from "./tool-failure";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { readMedicationNote } from "@/lib/medications/medication-note";
 import { ownValue } from "@/lib/own-key";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export interface McpResourceDefinition {
   name: string;
@@ -201,7 +202,7 @@ export const MCP_RESOURCES: McpResourceDefinition[] = [
         return MODULE_DISABLED;
       }
       const medications = await prisma.medication.findMany({
-        where: { userId: ctx.userId },
+        where: { userId: ctx.userId, ...NOT_MERGED_AWAY },
         include: {
           schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
           courses: {
@@ -583,7 +584,7 @@ export const MCP_RESOURCE_TEMPLATES: McpResourceTemplateDefinition[] = [
     async list(ctx) {
       if (!(await isModuleEnabled(ctx.userId, "medications"))) return [];
       const meds = await prisma.medication.findMany({
-        where: { userId: ctx.userId },
+        where: { userId: ctx.userId, ...NOT_MERGED_AWAY },
         select: {
           id: true,
           name: true,
@@ -614,7 +615,7 @@ export const MCP_RESOURCE_TEMPLATES: McpResourceTemplateDefinition[] = [
       // user-scoped: a medication that is not this user's resolves to absent,
       // never another tenant's row.
       const med = await prisma.medication.findFirst({
-        where: { id, userId: ctx.userId },
+        where: { id, userId: ctx.userId, ...NOT_MERGED_AWAY },
         include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
       });
       annotate({

@@ -44,6 +44,7 @@ import {
   type SeizureSettingsDTO,
   type SeizureTypeDTO,
 } from "./shared";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export * from "./schemas";
 export * from "./shared";
@@ -477,7 +478,7 @@ export async function checkRescueMedication(
   medicationId: string,
 ): Promise<RescueMedicationCheck> {
   const med = await prisma.medication.findFirst({
-    where: { id: medicationId, userId },
+    where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
     select: { id: true, name: true, asNeeded: true, trackIntake: true },
   });
   if (!med) {

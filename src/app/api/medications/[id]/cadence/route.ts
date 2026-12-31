@@ -31,6 +31,7 @@ import { computeNextDueAt } from "@/lib/medications/scheduling/next-due";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How far ahead the next dose is looked for. */
@@ -52,7 +53,7 @@ export const GET = apiHandler(
     if (guard) return guard;
 
     const med = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       include: DOSE_LEDGER_MEDICATION_INCLUDE,
     });
     if (!med) {

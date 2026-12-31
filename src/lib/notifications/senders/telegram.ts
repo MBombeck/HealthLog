@@ -20,6 +20,7 @@ import {
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
 import { escapeMarkup } from "@/lib/notifications/escape-markup";
 import { telegramLinkMode } from "@/lib/notifications/tap-target";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** The reminder job's keyboard, for a dose reminder that arrives without one. */
 async function buildDoseKeyboard(userId: string, medicationId: string) {
@@ -30,7 +31,7 @@ async function buildDoseKeyboard(userId: string, medicationId: string) {
       select: { notificationPrefs: true },
     }),
     prisma.medication.findFirst({
-      where: { id: medicationId, userId },
+      where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
       select: { deliveryForm: true, appliedToSkin: true },
     }),
   ]);

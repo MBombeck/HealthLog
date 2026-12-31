@@ -190,4 +190,13 @@ export const medicationKeys = {
    */
   medicationEfficacy: (medicationId: string) =>
     ["medications", medicationId, "efficacy"] as const,
+  /**
+   * #2247: what an Apple Health medication can be merged into and what was
+   * merged into this one (`GET /api/medications/[id]/merge`).
+   */
+  medicationMerge: (medicationId: string) =>
+    ["medications", medicationId, "merge"] as const,
+  /** The same read with what confirming would do (`?into=`). */
+  medicationMergePreview: (medicationId: string, into: string) =>
+    ["medications", medicationId, "merge", into] as const,
 };

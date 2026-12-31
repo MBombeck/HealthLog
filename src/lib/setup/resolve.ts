@@ -154,7 +154,10 @@ async function readSetupPresence(
     SELECT
       EXISTS (SELECT 1 FROM passkeys WHERE user_id = ${userId}) AS "passkey",
       EXISTS (SELECT 1 FROM webauthn_mfa_credentials WHERE user_id = ${userId}) AS "securityKey",
-      EXISTS (SELECT 1 FROM medications WHERE user_id = ${userId}) AS "medication",
+      EXISTS (
+        SELECT 1 FROM medications m WHERE m.user_id = ${userId}
+          AND NOT EXISTS (SELECT 1 FROM medication_merges g WHERE g.medication_id = m.id)
+      ) AS "medication",
       EXISTS (
         SELECT 1 FROM measurements WHERE user_id = ${userId} AND deleted_at IS NULL
       ) AS "reading",

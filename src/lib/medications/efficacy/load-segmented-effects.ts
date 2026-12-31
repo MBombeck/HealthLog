@@ -29,6 +29,7 @@ import {
   type SegmentedEffectInput,
 } from "./segmented-effect";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -65,6 +66,7 @@ async function loadConfounders(
         { pauseEras: { some: { pausedAt: inWindow } } },
         { pauseEras: { some: { resumedAt: inWindow } } },
       ],
+      ...NOT_MERGED_AWAY,
     },
     select: {
       name: true,

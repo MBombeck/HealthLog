@@ -51,6 +51,7 @@ import {
 import { resolvedLowStockTriggerDays } from "@/lib/medications/low-stock-trigger";
 import { resolveEffectiveTargets } from "@/lib/medications/efficacy/effective-targets";
 import { readsBelowMinimumStock } from "@/lib/medications/minimum-stock";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export type ReadUser = Pick<SessionUser, "id" | "timezone" | "locale">;
 type MedicationWithSchedules = Medication & {
@@ -68,7 +69,7 @@ async function loadNextDose(
   now: Date,
 ) {
   const medications = await prisma.medication.findMany({
-    where: { id, userId: user.id },
+    where: { id, userId: user.id, ...NOT_MERGED_AWAY },
     include: DOSE_LEDGER_MEDICATION_INCLUDE,
     orderBy: { id: "asc" },
   });
@@ -164,7 +165,7 @@ export async function readMedication(input: {
 }): Promise<Record<string, unknown> | null> {
   const { user, grantId, id, leafletRegistry } = input;
   const medication = await prisma.medication.findUnique({
-    where: { id },
+    where: { id, ...NOT_MERGED_AWAY },
     include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
   });
 

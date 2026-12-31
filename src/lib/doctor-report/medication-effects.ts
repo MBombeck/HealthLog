@@ -21,6 +21,7 @@ import {
   loadSegmentedEffects,
 } from "@/lib/medications/efficacy/load-segmented-effects";
 import type { DoctorReportMedicationEffect } from "@/lib/doctor-report-types";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** Medications the block computes at most, in the report's list order. */
 export const REPORT_EFFECT_MEDICATION_CAP = 8;
@@ -35,7 +36,12 @@ export async function loadReportMedicationEffects(params: {
   const { userId, medicationIds, admitsMeasurement, timezone, end } = params;
   if (medicationIds.length === 0) return null;
   const meds = await prisma.medication.findMany({
-    where: { userId, id: { in: [...medicationIds] }, oneShot: false },
+    where: {
+      userId,
+      id: { in: [...medicationIds] },
+      oneShot: false,
+      ...NOT_MERGED_AWAY,
+    },
     include: EFFECT_MEDICATION_INCLUDE,
   });
   const order = new Map(medicationIds.map((id, i) => [id, i]));

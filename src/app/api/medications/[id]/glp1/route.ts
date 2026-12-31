@@ -45,6 +45,7 @@ import { isP2002 } from "@/lib/prisma-errors";
 import { GLP1_DOSE_CHANGE_DELETED_ERROR_CODE } from "@/lib/medications/glp1-dose-change-tombstone";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -75,7 +76,7 @@ export const GET = apiHandler(
     if (guard) return guard;
 
     const medication = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       include: {
         doseChanges: { orderBy: { effectiveFrom: "asc" } },
         // v1.16.10 — the inventory block reads the per-item entities

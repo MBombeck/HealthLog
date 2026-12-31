@@ -64,6 +64,7 @@ import {
 } from "@/lib/medications/efficacy/account-units";
 import { withUnit } from "@/lib/format/unit-join";
 import { labUnitText } from "@/lib/labs/dimensionless";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -499,7 +500,7 @@ export async function buildMedicationEfficacy(
   now: Date = new Date(),
 ): Promise<MedicationEfficacyDTO | null> {
   const med = await prisma.medication.findFirst({
-    where: { id: medicationId, userId },
+    where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
     // The courses ride along, so a gap between two expects nothing (#1024).
     include: EFFECT_MEDICATION_INCLUDE,
   });

@@ -15,6 +15,7 @@ import {
   reopenedEventOf,
 } from "@/lib/notifications/medication-intake-recorded";
 import { NextRequest } from "next/server";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -37,7 +38,7 @@ export const DELETE = apiHandler(
     if (guard) return guard;
 
     const medication = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       select: { name: true },
     });
 

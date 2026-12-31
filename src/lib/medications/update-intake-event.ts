@@ -46,6 +46,7 @@ import { resolveInjectionSiteForWrite } from "@/lib/medications/injection-site-w
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import type { z } from "zod/v4";
 import { userDayKey } from "@/lib/tz/format";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export type IntakeEventEdit = z.output<typeof updateIntakeEventSchema>;
 
@@ -106,7 +107,7 @@ async function refuseTakeBeforeStart(
   const { user, medicationId: id, eventId } = ctx;
   if (data.takenAt instanceof Date) {
     const medication = await prisma.medication.findFirst({
-      where: { id, userId: user.id },
+      where: { id, userId: user.id, ...NOT_MERGED_AWAY },
       select: { startsOn: true },
     });
     if (medication?.startsOn) {
@@ -150,7 +151,7 @@ async function resolveEditedInjectionSite(
   }
   const [medication, owner] = await Promise.all([
     prisma.medication.findFirst({
-      where: { id: ctx.medicationId, userId: ctx.user.id },
+      where: { id: ctx.medicationId, userId: ctx.user.id, ...NOT_MERGED_AWAY },
       select: {
         deliveryForm: true,
         trackInjectionSites: true,

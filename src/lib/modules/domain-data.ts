@@ -26,6 +26,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { measurementTypesOwnedBy } from "./measurement-scope";
 import type { OwnedModuleKey } from "./registry";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** The delegates this file reads. Narrow so a worker's client fits too. */
 type DomainDataClient = Pick<
@@ -144,7 +145,7 @@ const MODULE_DOMAIN_PROBES: Record<OwnedModuleKey, DomainProbe> = {
   medications: (client, recordId) =>
     anyRow(
       client.medication.findFirst({
-        where: { userId: recordId },
+        where: { userId: recordId, ...NOT_MERGED_AWAY },
         select: { id: true },
       }),
     ),

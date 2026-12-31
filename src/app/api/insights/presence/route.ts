@@ -38,6 +38,7 @@ import { readPrimaryHrvMeasure } from "@/lib/measurements/hrv-measure-read";
 import { hasDeviceRecoveryScore } from "@/lib/insights/recovery-empty-read";
 import { readScorePresence } from "@/lib/insights/score-history";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,10 @@ async function readRecordPresence(userId: string) {
   ] = await Promise.all([
     prisma.labResult.findFirst({ where: live, ...one }),
     prisma.imagingExam.findFirst({ where: { userId }, ...one }),
-    prisma.medication.findFirst({ where: { userId }, ...one }),
+    prisma.medication.findFirst({
+      where: { userId, ...NOT_MERGED_AWAY },
+      ...one,
+    }),
     prisma.allergy.findFirst({ where: live, ...one }),
     prisma.illnessEpisode.findFirst({ where: live, ...one }),
     prisma.seizureEvent.findFirst({ where: { userId }, ...one }),

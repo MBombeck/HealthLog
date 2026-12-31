@@ -42,6 +42,10 @@ import { dayHref, labDayHref, pageHref, recordHref } from "@/lib/links/hrefs";
 import { decryptSeizureText } from "@/lib/seizures/server";
 import { pregnancySpans } from "@/lib/cycle/pregnancy";
 import { loadPregnancyFields } from "@/lib/cycle/pregnancy-store";
+import {
+  NOT_MERGED_AWAY,
+  OF_VISIBLE_MEDICATION,
+} from "@/lib/medications/merge/not-merged";
 
 /**
  * The sharing domain each lane reads, or `null` for a lane only the record's
@@ -235,7 +239,7 @@ async function allergiesLane(frame: LaneFrame): Promise<LaneRead> {
 async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
   const [meds, firstIntakes, courses, changes, pauses] = await Promise.all([
     prisma.medication.findMany({
-      where: { userId: frame.userId },
+      where: { userId: frame.userId, ...NOT_MERGED_AWAY },
       select: {
         id: true,
         name: true,
@@ -260,7 +264,7 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
       _min: { takenAt: true },
     }),
     prisma.medicationCourse.findMany({
-      where: { userId: frame.userId },
+      where: { userId: frame.userId, ...OF_VISIBLE_MEDICATION },
       select: {
         id: true,
         medicationId: true,
@@ -270,7 +274,7 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
       },
     }),
     prisma.medicationDoseChange.findMany({
-      where: { medication: { userId: frame.userId } },
+      where: { medication: { userId: frame.userId, ...NOT_MERGED_AWAY } },
       select: {
         id: true,
         medicationId: true,
@@ -281,7 +285,7 @@ async function medicationsLane(frame: LaneFrame): Promise<LaneRead> {
       },
     }),
     prisma.medicationPauseEra.findMany({
-      where: { userId: frame.userId },
+      where: { userId: frame.userId, ...OF_VISIBLE_MEDICATION },
       select: {
         id: true,
         medicationId: true,

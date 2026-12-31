@@ -38,6 +38,7 @@ import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { shapeInventoryItemNotes } from "@/lib/crypto/note-cipher";
 import { withIdempotency } from "@/lib/idempotency";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -64,7 +65,7 @@ export const GET = apiHandler(
         ],
       }),
       prisma.medication.findUnique({
-        where: { id },
+        where: { id, ...NOT_MERGED_AWAY },
         select: { dose: true, unitsPerDose: true },
       }),
     ]);
@@ -118,7 +119,7 @@ export const POST = apiHandler(
 /** Only such a medication has packs nobody counts the contents of. */
 async function isDosedInApplications(id: string): Promise<boolean> {
   const medication = await prisma.medication.findUnique({
-    where: { id },
+    where: { id, ...NOT_MERGED_AWAY },
     select: { dose: true },
   });
   return isUnmeasuredDose(medication?.dose);

@@ -17,6 +17,7 @@ import {
 import { isMedicationActiveAt } from "@/lib/medications/medication-active";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** The columns the status is read from. */
 export const MEDICATION_STATUS_SELECT = {
@@ -89,7 +90,7 @@ export async function medicationStatusById(
   const [timezone, rows] = await Promise.all([
     resolveUserTimezone(userId),
     prisma.medication.findMany({
-      where: { userId, id: { in: [...ids] } },
+      where: { userId, id: { in: [...ids] }, ...NOT_MERGED_AWAY },
       select: { id: true, ...MEDICATION_STATUS_SELECT },
     }),
   ]);

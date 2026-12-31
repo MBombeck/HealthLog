@@ -22,12 +22,13 @@
  */
 
 import { apiError } from "@/lib/api-response";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import { INTAKE_NOT_TRACKED_ERROR_CODE } from "@/lib/medications/intake-tracking";
 
 interface MedicationOwnershipPrisma {
   medication: {
     findUnique: (args: {
-      where: { id: string };
+      where: { id: string } & typeof NOT_MERGED_AWAY;
       select: { id: true; userId: true };
     }) => Promise<{ id: string; userId: string } | null>;
   };
@@ -45,7 +46,7 @@ export async function assertMedicationOwnership(
 ): Promise<Response | null> {
   const client = prismaClient ?? (await loadPrisma());
   const med = await client.medication.findUnique({
-    where: { id: medicationId },
+    where: { id: medicationId, ...NOT_MERGED_AWAY },
     select: { id: true, userId: true },
   });
   if (!med || med.userId !== userId) {
@@ -66,7 +67,7 @@ export function refuseUntrackedIntake(): Response {
 interface MedicationIntakeGuardPrisma {
   medication: {
     findUnique: (args: {
-      where: { id: string };
+      where: { id: string } & typeof NOT_MERGED_AWAY;
       select: { id: true; userId: true; trackIntake: true };
     }) => Promise<{ id: string; userId: string; trackIntake: boolean } | null>;
   };
@@ -89,7 +90,7 @@ export async function assertMedicationTakesIntake(
     prismaClient ??
     ((await loadPrisma()) as unknown as MedicationIntakeGuardPrisma);
   const med = await client.medication.findUnique({
-    where: { id: medicationId },
+    where: { id: medicationId, ...NOT_MERGED_AWAY },
     select: { id: true, userId: true, trackIntake: true },
   });
   if (!med || med.userId !== userId) {

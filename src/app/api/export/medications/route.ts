@@ -34,6 +34,7 @@ import {
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { parseExportRange, type ExportRange } from "@/lib/export/export-range";
 import { withMedicationNote } from "@/lib/medications/medication-note";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import { NextRequest, NextResponse } from "next/server";
 
 export const GET = apiHandler(async (request: NextRequest) => {
@@ -58,9 +59,11 @@ export const GET = apiHandler(async (request: NextRequest) => {
   // shape doesn't need every future field anyway.
   const [medications, userTz] = await Promise.all([
     prisma.medication.findMany({
-      where: medicationId
-        ? { userId: user.id, id: medicationId }
-        : { userId: user.id },
+      where: {
+        userId: user.id,
+        ...(medicationId && { id: medicationId }),
+        ...NOT_MERGED_AWAY,
+      },
       select: {
         name: true,
         dose: true,

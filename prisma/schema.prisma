@@ -1096,6 +1096,7 @@ model User {
   // capture (not per-shot) so delayed-onset symptoms map to their
   // actual occurrence time.
   medicationSideEffects                     MedicationSideEffect[]
+  medicationMerges                          MedicationMerge[]
   // v1.4.34 — Apple Health `export.zip` import jobs. Mirrors the
   // pg-boss job state so the polling endpoint can read live per-
   // phase progress without round-tripping through pg-boss internals.
@@ -3667,6 +3668,12 @@ model Medication {
   seizureRescueDoses   SeizureRescueDose[]
   /// When the running `snoozedUntil` was set (at most one row).
   snooze               MedicationSnooze?
+  /// #2247 — set while this Apple Health medication stands for another one
+  /// (`lib/medications/merge/`): the row is hidden from every read, and what
+  /// the phone sends for it lands on that medication.
+  mergedInto           MedicationMerge?     @relation("MergedAway")
+  /// #2247 — the Apple Health medications that stand for this one.
+  merges               MedicationMerge[]    @relation("MergeTarget")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -3728,6 +3735,59 @@ model MedicationCategoryLabel {
 
   @@index([userId, sortOrder])
   @@map("medication_category_labels")
+}
+
+/// #2247 — "this Apple Health medication is one I already track". One row per
+/// hidden Apple Health medication, naming the medication it stands for. The
+/// hidden row keeps its own plan, stock and note untouched, so taking the
+/// merge back restores them as they were.
+model MedicationMerge {
+  medicationId String   @id @map("medication_id")
+  intoId       String   @map("into_id")
+  userId       String   @map("user_id")
+  mergedAt     DateTime @default(now()) @map("merged_at")
+  /// Whether the hidden medication was active; it is inactive while merged.
+  wasActive    Boolean  @map("was_active")
+  /// The ids of the rows other than doses that were handed over (side
+  /// effects, linked records, seizure rescue entries), to hand them back.
+  handedOver   Json     @default("{}") @map("handed_over")
+
+  medication Medication            @relation("MergedAway", fields: [medicationId], references: [id], onDelete: Cascade)
+  into       Medication            @relation("MergeTarget", fields: [intoId], references: [id], onDelete: Cascade)
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doses      MedicationMergeDose[]
+
+  @@index([intoId])
+  @@index([userId])
+  @@map("medication_merges")
+}
+
+/// #2247 — where one dose of a merged Apple Health medication went. The
+/// original row stays under the hidden medication as a tombstone; this row
+/// says which row carries the dose now, so the merge can be taken back.
+model MedicationMergeDose {
+  id           String    @id @default(cuid())
+  medicationId String    @map("medication_id")
+  /// `moved`: the dose is a new row on the other medication. `joined`: the
+  /// other medication had the dose already. `arrived`: sent by the phone after
+  /// the merge, so there is no original.
+  kind         String
+  /// The row under the hidden medication; null for `arrived`.
+  originalId   String?   @map("original_id")
+  /// The row that carries the dose now.
+  doseId       String    @map("dose_id")
+  /// An open, missed, skipped or automatic row the dose took the place of.
+  replacedId   String?   @map("replaced_id")
+  externalId   String?   @map("external_id")
+  /// What the phone sent, for `arrived`.
+  takenAt      DateTime? @map("taken_at")
+  scheduledFor DateTime? @map("scheduled_for")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  merge MedicationMerge @relation(fields: [medicationId], references: [medicationId], onDelete: Cascade)
+
+  @@index([medicationId])
+  @@map("medication_merge_doses")
 }
 
 /// v1.40 (#1024) — one course of a medication: a calendar span the person

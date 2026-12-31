@@ -49,6 +49,7 @@ import {
 import { fetchDomain, fetchMetricSource } from "./fetch-domain";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
 import { readMedicationNote } from "@/lib/medications/medication-note";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** A reading's own free text, fenced; null stays null. */
 function fencedOrNull(value: string | null): string | null {
@@ -167,7 +168,7 @@ async function fetchMedication(
   origin: string,
 ): Promise<FetchResult> {
   const med = await prisma.medication.findFirst({
-    where: { id: rid, userId },
+    where: { id: rid, userId, ...NOT_MERGED_AWAY },
     select: {
       name: true,
       dose: true,

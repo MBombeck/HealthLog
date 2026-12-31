@@ -53,6 +53,7 @@ import {
 } from "./write";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { readMedicationNote } from "@/lib/medications/medication-note";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type EditUser = ReadUser;
 type EditedMedication = Awaited<ReturnType<typeof writeMedicationEdit>>;
@@ -230,7 +231,7 @@ async function settleAfterCommit(
       },
     });
     const refreshed = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
     });
     if (refreshed) {
@@ -335,7 +336,7 @@ async function auditMedicationEdit(
  */
 async function medicationStateKey(id: string): Promise<string | null> {
   const row = await prisma.medication.findUnique({
-    where: { id },
+    where: { id, ...NOT_MERGED_AWAY },
     include: {
       schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
       categoryAssignment: { select: { category: true } },

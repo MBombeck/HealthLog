@@ -27,6 +27,7 @@ import {
 } from "./batch-state";
 import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
 import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
+import type { MergeTargets } from "@/lib/medications/merge/targets";
 import { attributeEntry } from "./entry-attribution";
 import { writeEntry } from "./entry-write";
 
@@ -54,6 +55,7 @@ export interface BatchContext {
   ownedSet: Set<string>;
   medById: Map<string, OwnedMedication>;
   globalExcluded: InjectionSiteValue[];
+  targets: MergeTargets;
 }
 
 /**
@@ -74,7 +76,7 @@ async function answerKnownKey(
     entry.idempotencyKey,
   );
   if (!known) return false;
-  if (known.medicationId !== entry.medicationId) {
+  if (ctx.targets.resolve(known.medicationId) !== entry.medicationId) {
     skipEntry(state, i, "idempotency_key_reused");
   } else {
     state.duplicates += 1;
@@ -276,6 +278,7 @@ async function writeScreenedEntry(
       isExplicitSkip,
       attribution,
       resolvedInjectionSite: site.site,
+      mergeTarget: ctx.targets.takesAppleHealth(entry.medicationId),
     },
     state,
   );

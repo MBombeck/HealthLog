@@ -48,6 +48,7 @@ import {
 } from "./server";
 import { median } from "@/lib/stats/central";
 import { mean } from "@/lib/stats/central";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** Cycle days the distribution keeps; later days fold into the last bucket. */
 export const CYCLE_DAY_BUCKETS = 40;
@@ -398,7 +399,7 @@ async function loadMarkers(
   const [changes, courses] = await Promise.all([
     prisma.medicationDoseChange.findMany({
       where: {
-        medication: { userId, asNeeded: false },
+        medication: { userId, asNeeded: false, ...NOT_MERGED_AWAY },
         effectiveFrom: { gte: start, lte: end },
       },
       select: {
@@ -410,7 +411,10 @@ async function loadMarkers(
       orderBy: [{ effectiveFrom: "asc" }, { id: "asc" }],
     }),
     prisma.medicationCourse.findMany({
-      where: { userId, medication: { asNeeded: false } },
+      where: {
+        userId,
+        medication: { asNeeded: false, ...NOT_MERGED_AWAY },
+      },
       select: {
         startsOn: true,
         endsOn: true,
@@ -461,7 +465,7 @@ async function loadMissedDoseOverlay(
   confirmed: readonly EventRow[],
 ): Promise<SeizureReportSection["overlays"]["missedDose"]> {
   const scheduled = await prisma.medication.count({
-    where: { userId, asNeeded: false, trackIntake: true },
+    where: { userId, asNeeded: false, trackIntake: true, ...NOT_MERGED_AWAY },
   });
   if (scheduled === 0 || confirmed.length === 0) return null;
   const earliest = Math.min(...confirmed.map((r) => r.onsetAt.getTime()));

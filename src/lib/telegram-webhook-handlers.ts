@@ -30,6 +30,7 @@ import {
   findTelegramDoseMedication,
   listTelegramDoseMedications,
   telegramDoseButtons,
+  visibleMedicationName,
 } from "@/lib/telegram-dose-medications";
 import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
@@ -286,10 +287,7 @@ export async function handleCallback(update: TelegramUpdate) {
       return;
     }
 
-    const medication = await prisma.medication.findFirst({
-      where: { id: medicationId, userId: user.id },
-      select: { id: true, name: true },
-    });
+    const medication = await visibleMedicationName(user.id, medicationId);
 
     await answerTelegramCallbackQuery(
       botToken,

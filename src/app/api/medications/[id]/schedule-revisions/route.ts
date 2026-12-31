@@ -36,6 +36,7 @@ import { dailyRevisionEntry } from "@/lib/medications/scheduling/revision-correc
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import { medicationShaper } from "@/lib/medications/for-client";
 import type { Prisma } from "@/generated/prisma/client";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -49,7 +50,7 @@ export const GET = apiHandler(
     if (guard) return guard;
 
     const med = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       select: { createdAt: true },
     });
     if (!med) {
@@ -116,7 +117,7 @@ export const POST = apiHandler(
     if (guard) return guard;
 
     const med = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       select: { createdAt: true },
     });
     if (!med) {

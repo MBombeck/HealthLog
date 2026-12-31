@@ -45,6 +45,7 @@ import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedger,
 } from "@/lib/medications/dose-state/ledger";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -182,7 +183,7 @@ export const GET = apiHandler(
     const userTz = user.timezone || DEFAULT_TIMEZONE;
 
     const medication = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       include: DOSE_LEDGER_MEDICATION_INCLUDE,
     });
     if (!medication) {

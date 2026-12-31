@@ -498,6 +498,10 @@ function medicationManageVerb(
       return t("recordSharing.activityVerb.medicationCategoryDelete", {
         name,
       });
+    case "medication.merge":
+      return t("recordSharing.activityVerb.medicationMerge", { name });
+    case "medication.separate":
+      return t("recordSharing.activityVerb.medicationSeparate", { name });
     case "medication.delete":
       return t("recordSharing.activityVerb.medicationDelete", { name });
     // An iPhone app up to 1.7.3 asked for a delete and meant this.

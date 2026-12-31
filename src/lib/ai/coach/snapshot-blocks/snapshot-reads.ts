@@ -58,6 +58,7 @@ import type { CoachScopeSource } from "../types";
 import { readCoachWorkoutRows } from "./workouts-read";
 import { GLUCOSE_CLINICAL_WINDOW_DAYS } from "./glucose-block";
 import { buildSeizuresSnapshotBlock } from "../seizures-snapshot";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type SnapshotPrelude = Awaited<ReturnType<typeof resolveSnapshotPrelude>>;
 type SnapshotFeatures = Awaited<ReturnType<typeof extractFeatures>>;
@@ -201,7 +202,7 @@ async function readComplianceMedications(userId: string, cutoff: Date) {
     // As-needed (PRN) medications are read too: they expect no dose and
     // enter no rate, and the block states how often and when they were
     // taken. Intake notes are not selected.
-    where: { userId, ...TRACKED_INTAKE_WHERE },
+    where: { userId, ...TRACKED_INTAKE_WHERE, ...NOT_MERGED_AWAY },
     select: {
       id: true,
       name: true,

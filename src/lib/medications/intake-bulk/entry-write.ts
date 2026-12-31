@@ -17,6 +17,7 @@ import {
 import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
 import type { BatchState, BulkIntakeEntry } from "./batch-state";
 import type { EntryAttribution } from "./entry-attribution";
+import { joinUnscheduledTake } from "./join-unscheduled";
 
 export interface EntryWrite {
   user: Pick<SessionUser, "id" | "timezone">;
@@ -27,6 +28,8 @@ export interface EntryWrite {
   isExplicitSkip: boolean;
   attribution: EntryAttribution;
   resolvedInjectionSite: InjectionSiteKey | null;
+  /** An Apple Health medication was merged into this one (#2247). */
+  mergeTarget: boolean;
 }
 
 /**
@@ -230,6 +233,24 @@ export async function writeEntry(
       : null;
   if (existingSlotRow) {
     return writeOntoSlot(write, state, incomingScheduledFor);
+  }
+  if (write.mergeTarget && write.isExplicitTaken && entry.externalId) {
+    const same = await joinUnscheduledTake({
+      userId: user.id,
+      medicationId: entry.medicationId,
+      takenAt: entry.takenAt as Date,
+      externalId: entry.externalId,
+    });
+    if (same) {
+      state.updated += 1;
+      state.results.push({
+        index: write.index,
+        status: "updated",
+        id: same.id,
+        slotInstant: null,
+      });
+      return same.scheduledFor;
+    }
   }
   return insertStandalone(write, state);
 }

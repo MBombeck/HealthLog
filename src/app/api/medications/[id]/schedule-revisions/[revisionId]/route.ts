@@ -43,6 +43,7 @@ import { REVISION_TIMES_NOT_EDITABLE } from "@/lib/medications/scheduling/revisi
 import type { ScheduleRevisionEntry } from "@/lib/medications/scheduling/schedule-eras";
 import { afterMedicationChange } from "@/lib/medications/after-dose-change";
 import type { Prisma } from "@/generated/prisma/client";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string; revisionId: string }> };
 
@@ -57,7 +58,7 @@ export const PATCH = apiHandler(
     if (guard) return guard;
 
     const med = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       select: { createdAt: true, oneShot: true },
     });
     if (!med) {

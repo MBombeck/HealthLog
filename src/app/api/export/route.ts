@@ -21,6 +21,7 @@ import { loadUserSourcePriority } from "@/lib/rollups/measurement-read";
 import { NextRequest, NextResponse } from "next/server";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
 import { withMedicationNote } from "@/lib/medications/medication-note";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * Export user data.
@@ -126,7 +127,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
 
   if (type === "medications" || type === "all") {
     const medications = await prisma.medication.findMany({
-      where: { userId },
+      where: { userId, ...NOT_MERGED_AWAY },
       include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });

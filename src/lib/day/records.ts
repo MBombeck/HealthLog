@@ -34,6 +34,10 @@ import { prisma } from "@/lib/db";
 import type { MeasurementType } from "@/generated/prisma/enums";
 import { SCREENER_INSTRUMENTS } from "@/lib/validations/mental-health";
 import { listTargetsBySource } from "@/lib/links/link-service";
+import {
+  readDoseChangesOn,
+  readDosesInEffect,
+} from "@/lib/day/medication-doses";
 import { readTakenIntakeEvents } from "@/lib/day/taken-intakes";
 import { pauseEraSpan } from "@/lib/medications/medication-active";
 import { lastDayCovered } from "@/lib/life-events/dates";
@@ -54,6 +58,10 @@ import {
   readWorkoutsAroundRange,
   WORKOUT_PICK_SELECT,
 } from "@/lib/workouts/canonical-read";
+import {
+  NOT_MERGED_AWAY,
+  OF_VISIBLE_MEDICATION,
+} from "@/lib/medications/merge/not-merged";
 
 /** Everything a section reader needs about the day. */
 export interface DayFrame {
@@ -140,6 +148,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
             { startsOn: null, createdAt: { lt: frame.dayEnd } },
           ],
           AND: [{ OR: [{ endsOn: null }, { endsOn: { gte: dayDate } }] }],
+          ...NOT_MERGED_AWAY,
         },
         select: {
           id: true,
@@ -155,6 +164,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
       prisma.medicationCourse.findMany({
         where: {
           userId,
+          ...OF_VISIBLE_MEDICATION,
           startsOn: { lte: dayDate },
           OR: [{ endsOn: null }, { endsOn: { gte: dayDate } }],
         },
@@ -169,6 +179,7 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
       prisma.medicationPauseEra.findMany({
         where: {
           userId,
+          ...OF_VISIBLE_MEDICATION,
           pausedAt: { lt: frame.dayEnd },
           OR: [{ resumedAt: null }, { resumedAt: { gte: frame.dayStart } }],
         },
@@ -183,33 +194,8 @@ async function medicationsPart(frame: DayFrame): Promise<SectionPart> {
       readTakenIntakeEvents(userId, [
         { from: frame.dayStart, to: frame.dayEnd },
       ]),
-      prisma.medicationDoseChange.findMany({
-        where: {
-          medication: { userId },
-          effectiveFrom: { gte: frame.dayStart, lt: frame.dayEnd },
-        },
-        select: {
-          id: true,
-          medicationId: true,
-          effectiveFrom: true,
-          doseValue: true,
-          doseUnit: true,
-          note: true,
-          noteEncrypted: true,
-          medication: { select: { name: true } },
-        },
-      }),
-      // Each medication's dose that day: its last change on or before it.
-      prisma.medicationDoseChange.findMany({
-        where: { medication: { userId }, effectiveFrom: { lt: frame.dayEnd } },
-        select: {
-          medicationId: true,
-          doseValue: true,
-          doseUnit: true,
-        },
-        orderBy: [{ effectiveFrom: "desc" }, { id: "desc" }],
-        distinct: ["medicationId"],
-      }),
+      readDoseChangesOn(userId, frame.dayStart, frame.dayEnd),
+      readDosesInEffect(userId, frame.dayEnd),
     ]);
 
   const out: SectionPart = { running: [], events: [] };

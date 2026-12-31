@@ -10,11 +10,12 @@
  * Server-only; a cheap indexed read. `Medication.name` is plaintext.
  */
 import { prisma } from "@/lib/db";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** The de-duped medication names of one person, at most 64. */
 export async function getMedicationNames(userId: string): Promise<string[]> {
   const rows = await prisma.medication.findMany({
-    where: { userId },
+    where: { userId, ...NOT_MERGED_AWAY },
     select: { name: true },
     take: 64,
   });

@@ -37,6 +37,12 @@ import {
   OWNED_MEDICATION_SELECT,
   type BatchContext,
 } from "./entry";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
+import {
+  loadMergeTargets,
+  settleMergedBatch,
+  type MergeTargets,
+} from "@/lib/medications/merge/targets";
 import {
   deletedInHealthLog,
   type TombstoneOrigin,
@@ -220,8 +226,18 @@ async function recordBatch(input: BatchInput, state: BatchState) {
  * The caches, the dose days, the snooze, and the cross-device and web-push
  * tails of the rows the batch landed.
  */
-async function settleLandedRows(input: BatchInput, state: BatchState) {
+async function settleLandedRows(
+  input: BatchInput,
+  state: BatchState,
+  targets: MergeTargets,
+) {
   const { user } = input;
+  await settleMergedBatch({
+    user,
+    targets,
+    entries: input.entries,
+    results: state.results,
+  });
   // Bust per-user medications + compliance + achievement caches when at
   // least one row landed so the next read reflects the ingested batch.
   // The invalidation deletes, so the very next read shows the dose taken
@@ -349,14 +365,22 @@ async function stampSyncVersions(userId: string, state: BatchState) {
 export async function ingestBulkIntake(
   input: BatchInput,
 ): Promise<BulkIntakeOutcome> {
-  const { user, entries } = input;
+  const { user } = input;
+
+  // An Apple Health medication the person said is one they already track
+  // (#2247): its doses are recorded on that one, whichever id the phone holds.
+  const targets = await loadMergeTargets(user.id);
+  const entries = input.entries.map((entry) => ({
+    ...entry,
+    medicationId: targets.resolve(entry.medicationId),
+  }));
 
   // Up-front ownership check — the user can only POST intake events
   // against medications they own. One read covers every medicationId
   // in the batch.
   const medicationIds = Array.from(new Set(entries.map((e) => e.medicationId)));
   const ownedMedications = await prisma.medication.findMany({
-    where: { id: { in: medicationIds }, userId: user.id },
+    where: { id: { in: medicationIds }, userId: user.id, ...NOT_MERGED_AWAY },
     select: OWNED_MEDICATION_SELECT,
   });
   const ownedSet = new Set(ownedMedications.map((m) => m.id));
@@ -374,7 +398,8 @@ export async function ingestBulkIntake(
     (e) =>
       e.source === "APPLE_HEALTH" &&
       ownedSet.has(e.medicationId) &&
-      medById.get(e.medicationId)?.externalSource !== "APPLE_HEALTH",
+      medById.get(e.medicationId)?.externalSource !== "APPLE_HEALTH" &&
+      !targets.takesAppleHealth(e.medicationId),
   );
   if (appleMismatch) {
     return {
@@ -392,6 +417,7 @@ export async function ingestBulkIntake(
     ownedSet,
     medById,
     globalExcluded: await loadGlobalExcluded(user.id, entries),
+    targets,
   };
 
   // A failure that is not the dose's ends the batch: what landed is settled,
@@ -400,14 +426,16 @@ export async function ingestBulkIntake(
   let failure: { cause: unknown } | null = null;
   for (let i = 0; i < entries.length && !failure; i++) {
     try {
-      await ingestEntry(ctx, state, withReplayKey(input, i), i);
+      const { medicationId } = entries[i]!;
+      const entry = { ...withReplayKey(input, i), medicationId };
+      await ingestEntry(ctx, state, entry, i);
     } catch (cause: unknown) {
       failure = { cause };
     }
   }
 
   await recordBatch(input, state);
-  await settleLandedRows(input, state);
+  await settleLandedRows(input, state, targets);
   if (failure) throw failure.cause;
   await recordSyncArrival(input, state);
   await stampSyncVersions(user.id, state);

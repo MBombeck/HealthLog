@@ -30,6 +30,7 @@ import {
 } from "@/lib/search/match";
 import type { McpAuthContext } from "../auth";
 import { READ_ONLY_ANNOTATIONS, type McpToolDefinition } from "./types";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /** Results per `search` page. */
 const SEARCH_PAGE_SIZE = 50;
@@ -127,7 +128,7 @@ async function addMedicationAndLabCandidates(
   const meds = medicationsOn
     ? await capped(SEARCH_RESULT_SCAN_CAP, (take) =>
         prisma.medication.findMany({
-          where: { userId: ctx.userId },
+          where: { userId: ctx.userId, ...NOT_MERGED_AWAY },
           select: {
             id: true,
             name: true,

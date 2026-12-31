@@ -28,7 +28,7 @@ import {
   setMedicationCategory,
 } from "@/lib/medication-category";
 import { normaliseSchedule } from "@/lib/medications/update-medication/schedule-normalise";
-import type { Medication, MedicationSchedule } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   medicationDetail,
   type ReadUser,
@@ -62,6 +62,25 @@ export type CreateMedicationOutcome =
   | { kind: "created"; body: Record<string, unknown> };
 
 /**
+ * A mirror, with the medication the person said it is (#2247): a create for a
+ * merged Apple Health medication answers that one, never a new row.
+ */
+const MIRROR_INCLUDE = {
+  schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
+  mergedInto: {
+    select: {
+      into: {
+        include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
+      },
+    },
+  },
+} satisfies Prisma.MedicationInclude;
+
+type MirrorRow = Prisma.MedicationGetPayload<{
+  include: typeof MIRROR_INCLUDE;
+}>;
+
+/**
  * Idempotent response for a re-mirrored medication. The create returns the
  * EXISTING row (status 200, vs 201 for a fresh create) when the caller
  * re-posts a `(externalSource, externalId)` pair this user already mirrors —
@@ -73,9 +92,10 @@ export type CreateMedicationOutcome =
 async function existingMirrorBody(
   user: ReadUser,
   grantId: string | null,
-  medication: Medication & { schedules: MedicationSchedule[] },
+  { mergedInto, ...mirror }: MirrorRow,
   leafletRegistry: MedicineRegistryChoice,
 ): Promise<CreateMedicationOutcome> {
+  const medication = mergedInto?.into ?? mirror;
   annotate({
     action: {
       name: "medication.create",
@@ -113,7 +133,7 @@ async function existingMirrorOrCap(
   const userId = user.id;
   const existing = await prisma.medication.findFirst({
     where: { userId, externalSource, externalId },
-    include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
+    include: MIRROR_INCLUDE,
   });
   if (existing) {
     return existingMirrorBody(user, grantId, existing, leafletRegistry);
@@ -448,7 +468,7 @@ export async function createMedication(input: {
     if (isP2002 && externalSource !== undefined && externalId !== undefined) {
       const winner = await prisma.medication.findFirst({
         where: { userId: user.id, externalSource, externalId },
-        include: { schedules: { orderBy: MEDICATION_SCHEDULE_ORDER } },
+        include: MIRROR_INCLUDE,
       });
       if (winner) {
         return existingMirrorBody(user, grantId, winner, leafletRegistry);

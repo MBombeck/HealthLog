@@ -37,6 +37,7 @@ import { dayKeyOfDate } from "@/lib/medications/course-window";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { createMedicationCourseSchema } from "@/lib/validations/medication";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export const GET = apiHandler(
     const { user, grantId } = await requireRecordAuth("read", "medications");
     const { id } = await params;
     const medication = await prisma.medication.findFirst({
-      where: { id, userId: user.id },
+      where: { id, userId: user.id, ...NOT_MERGED_AWAY },
       select: { id: true, active: true, oneShot: true },
     });
     if (!medication) return apiError("Medication not found", 404);

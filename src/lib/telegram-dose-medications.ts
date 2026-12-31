@@ -34,6 +34,7 @@ import { slotDoseText } from "@/lib/medications/slot-dose-text";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 const DOSE_MEDICATION_SELECT = {
   id: true,
@@ -111,7 +112,11 @@ export async function telegramDoseButtons(
     prisma,
     user.id,
     await prisma.medication.findMany({
-      where: { userId: user.id, id: { in: medications.map((m) => m.id) } },
+      where: {
+        userId: user.id,
+        id: { in: medications.map((m) => m.id) },
+        ...NOT_MERGED_AWAY,
+      },
       select: SLOT_DOSE_MEDICATION_SELECT,
     }),
   );
@@ -148,4 +153,12 @@ export async function telegramDoseButtons(
     ]);
   }
   return buttons;
+}
+
+/** The name an "OK" tap is answered with, tracked or not. */
+export function visibleMedicationName(userId: string, medicationId: string) {
+  return prisma.medication.findFirst({
+    where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
+    select: { name: true },
+  });
 }

@@ -10,6 +10,7 @@ import { isApiGloballyEnabled } from "@/lib/app-settings";
 import { endpointTokenName } from "@/lib/medications/endpoint-token-name";
 import { assertMedicationOwnership } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -63,7 +64,9 @@ export const PUT = apiHandler(
     const guard = await assertMedicationOwnership(id, user.id);
     if (guard) return guard;
 
-    const medication = await prisma.medication.findUnique({ where: { id } });
+    const medication = await prisma.medication.findUnique({
+      where: { id, ...NOT_MERGED_AWAY },
+    });
     if (!medication) {
       return apiError("Medication not found", 404);
     }

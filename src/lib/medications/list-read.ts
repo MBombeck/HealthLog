@@ -50,6 +50,7 @@ import { isUnmeasuredDose } from "@/lib/medications/dose-units";
 import { withMedicationNote } from "@/lib/medications/medication-note";
 import { withLowStockTriggers } from "@/lib/medications/low-stock-trigger";
 import { offeredInjectionSites } from "@/lib/medications/injection-sites";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export type MedicationsListResult = Array<Record<string, unknown>>;
 
@@ -71,7 +72,7 @@ export async function buildMedicationsList(
     siteOwner,
   ] = await Promise.all([
     prisma.medication.findMany({
-      where: { userId },
+      where: { userId, ...NOT_MERGED_AWAY },
       // v1.43 — the ingredient count only, for `hasIngredients`.
       include: {
         ...DOSE_LEDGER_MEDICATION_INCLUDE,

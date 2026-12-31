@@ -38,7 +38,6 @@
  */
 import { LAB_MARKER_NAME_SELECT, labMarkerName } from "@/lib/labs/marker-name";
 import { labMarkerCandidate, readLabMarkers } from "./lab-source";
-import { namedDose } from "@/lib/medications/dose-units";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { readNote } from "@/lib/crypto/note-cipher";
@@ -48,6 +47,7 @@ import {
   decryptVerbatimText,
 } from "@/lib/documents/content-index";
 import { normalizeSearchText } from "@/lib/encounters/procedures";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import { dayHref, labHref, moodDayHref, recordHref } from "@/lib/links/hrefs";
 import type { Locale } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
@@ -71,6 +71,10 @@ import {
   imagingCandidate,
   imagingSearchLabels,
 } from "./imaging-source";
+import {
+  medicationCandidate,
+  MEDICATION_SEARCH_SELECT,
+} from "./medication-source";
 import {
   isHit,
   marked,
@@ -367,33 +371,14 @@ async function medicationCandidates(
   ctx: SearchContext,
 ): Promise<SearchCandidate[]> {
   const rows = await prisma.medication.findMany({
-    where: { userId: ctx.recordId },
-    select: { id: true, name: true, dose: true, createdAt: true },
+    where: { userId: ctx.recordId, ...NOT_MERGED_AWAY },
+    select: MEDICATION_SEARCH_SELECT,
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: MAX_NAME_ROWS,
   });
   ctx.budget.rows += rows.length;
   return rows.flatMap((row) => {
-    const path = recordHref("medication", row.id);
-    const candidate = keepIfHit(ctx, {
-      id: `medication:${row.id}`,
-      title: row.name,
-      url: path,
-      kindOrder: 0,
-      date: row.createdAt.getTime(),
-      fields: [
-        { text: row.name, weight: WEIGHT.primary },
-        { text: row.dose, weight: WEIGHT.secondary },
-      ],
-      hit: {
-        kind: "medication",
-        recordId: row.id,
-        title: row.name,
-        context: [namedDose(row.dose.trim())].filter((d) => d !== null),
-        day: null,
-        path,
-      },
-    });
+    const candidate = keepIfHit(ctx, medicationCandidate(row));
     return candidate ? [candidate] : [];
   });
 }

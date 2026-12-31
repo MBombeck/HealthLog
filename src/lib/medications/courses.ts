@@ -41,6 +41,7 @@ import {
   moveAutoTakeFloorToNow,
   windowWidens,
 } from "@/lib/medications/auto-take";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 type Tx = Prisma.TransactionClient;
 
@@ -141,7 +142,7 @@ async function lockMedication(tx: Tx, medicationId: string) {
 
 async function loadOwned(tx: Tx, userId: string, medicationId: string) {
   const medication = await tx.medication.findFirst({
-    where: { id: medicationId, userId },
+    where: { id: medicationId, userId, ...NOT_MERGED_AWAY },
     select: {
       id: true,
       oneShot: true,
@@ -184,7 +185,7 @@ async function project(
 ): Promise<ProjectedWindow> {
   const [before, courses] = await Promise.all([
     tx.medication.findUnique({
-      where: { id: medicationId },
+      where: { id: medicationId, ...NOT_MERGED_AWAY },
       select: { userId: true, startsOn: true, endsOn: true, endedAt: true },
     }),
     tx.medicationCourse.findMany({

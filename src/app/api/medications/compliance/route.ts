@@ -22,6 +22,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * Batched card-compliance read: one round trip for every medication the
@@ -81,7 +82,12 @@ export const GET = apiHandler(async (request: Request) => {
     // v1.16.11 — as-needed (PRN) medications carry no compliance entry:
     // the cards/table render a last-taken presentation for them instead
     // of rates, and an empty expected set must not read as 0% or 100%.
-    where: { userId: user.id, asNeeded: false, ...TRACKED_INTAKE_WHERE },
+    where: {
+      userId: user.id,
+      asNeeded: false,
+      ...TRACKED_INTAKE_WHERE,
+      ...NOT_MERGED_AWAY,
+    },
     include: {
       schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
       // v1.16.3 — archived schedule eras for era-aware compliance.

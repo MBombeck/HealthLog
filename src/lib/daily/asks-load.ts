@@ -49,6 +49,7 @@ import {
   snoozableDoses,
   snoozeAnchor,
 } from "@/lib/medications/snooze-scope";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 /**
  * The admin question the start-page notice names: the unfinished server
@@ -88,6 +89,7 @@ async function readDueDoseNotes(
       userId,
       id: { in: candidates.map((c) => c.medicationId) },
       ...TRACKED_INTAKE_WHERE,
+      ...NOT_MERGED_AWAY,
     },
     select: {
       id: true,
@@ -104,7 +106,7 @@ async function readDueDoseNotes(
     .map((row) => row.id);
   if (snoozedIds.length === 0) return { keys, topicalIds };
   const snoozed = await prisma.medication.findMany({
-    where: { userId, id: { in: snoozedIds } },
+    where: { userId, id: { in: snoozedIds }, ...NOT_MERGED_AWAY },
     include: { ...DOSE_LEDGER_MEDICATION_INCLUDE, ...SNOOZE_ANCHOR_INCLUDE },
   });
   // The candidate alone cannot say whether it is the dose the snooze

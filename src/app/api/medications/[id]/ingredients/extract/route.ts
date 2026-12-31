@@ -57,6 +57,7 @@ import { requireModuleEnabled } from "@/lib/modules/gate";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { SUPPLEMENT_LABEL_MAX_BYTES } from "@/lib/validations/medication-ingredients";
 import { formDataFromBytes } from "@/lib/http/form-data";
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export const POST = apiHandler(
     if (!gate.enabled) return gate.response;
 
     const medication = await prisma.medication.findUnique({
-      where: { id },
+      where: { id, ...NOT_MERGED_AWAY },
       select: { userId: true },
     });
     if (!medication || medication.userId !== user.id) {

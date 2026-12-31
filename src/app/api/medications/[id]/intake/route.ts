@@ -22,6 +22,7 @@ import {
   assertMedicationOwnership,
   assertMedicationTakesIntake,
 } from "@/lib/medications/route-guards";
+import { resolveMergeTarget } from "@/lib/medications/merge/targets";
 import { recordIntake } from "@/lib/medications/record-intake/record-intake";
 import { listIntakeEvents } from "@/lib/medications/list-intake-events";
 import { NextRequest } from "next/server";
@@ -85,7 +86,8 @@ async function postIntake(request: NextRequest, { params }: RouteParams) {
   // provenance is preserved.
   const intakeSource = authMethod === "bearer" ? "API" : "WEB";
 
-  const { id } = await params;
+  // A phone may still hold the id of a merged Apple Health medication (#2247).
+  const id = await resolveMergeTarget(user.id, (await params).id);
   // Privacy gate through the shared helper. This is a dose write, so the
   // guard also refuses a record-only medication with
   // `medication.intake.notTracked` (iOS #116, item 15): its history stays,

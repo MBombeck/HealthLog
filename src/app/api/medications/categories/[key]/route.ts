@@ -11,6 +11,7 @@
  * many moved, so the app never leaves a medication pointing at a key that no
  * longer exists. The label is never logged.
  */
+import { NOT_MERGED_AWAY } from "@/lib/medications/merge/not-merged";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { NextRequest } from "next/server";
 
@@ -94,7 +95,10 @@ export const PATCH = apiHandler(
       },
     });
     const medicationCount = await prisma.medicationCategoryAssignment.count({
-      where: { category: key, medication: { userId: user.id } },
+      where: {
+        category: key,
+        medication: { userId: user.id, ...NOT_MERGED_AWAY },
+      },
     });
 
     invalidateUserMedications(user.id);
