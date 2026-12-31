@@ -87,7 +87,7 @@ async function world(beside: keyof typeof BESIDE) {
   const takenAt = EARLY.toISOString();
   const row = () =>
     prisma.medicationIntakeEvent.findFirstOrThrow({
-      where: { medicationId: id, takenAt: EARLY },
+      where: { medicationId: id, takenAt: EARLY, deletedAt: null },
     });
   const event = async (
     handler: typeof eventPUT,
