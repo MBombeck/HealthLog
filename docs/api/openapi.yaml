@@ -33151,7 +33151,8 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429": *a8
         "503":
-          description: "`ingest.openscale.unavailable`: some values could not be stored right now. Send the same message again."
+          description: "`ingest.openscale.unavailable`: some values could not be stored right now, or an earlier full sync is
+            still being stored. Send the same message again."
           content:
             application/json:
               schema:

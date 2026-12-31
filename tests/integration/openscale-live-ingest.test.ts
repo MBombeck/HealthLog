@@ -22,6 +22,8 @@ import type { MeasurementType } from "@/generated/prisma/client";
 import { textToStream } from "@/lib/import/csv-stream";
 import { HealthConnectSink } from "@/lib/import/health-connect/sink";
 import { importOpenscaleCsv } from "@/lib/import/openscale-csv";
+import { withJobLock } from "@/lib/jobs/job-lock";
+import { buildHealthConnectOrigin } from "@/lib/measurements/reading-origin";
 import { openscaleCsvQuerySchema } from "@/lib/validations/record-import";
 
 import { callRoute } from "../kit/call-route";
@@ -121,7 +123,9 @@ async function healthConnect(value = 80) {
         externalId: "hc:weigh-in-1",
         sleepStage: null,
         deviceType: null,
-        origin: "com.health.openscale.sync",
+        origin: buildHealthConnectOrigin({
+          package: "com.health.openscale.sync",
+        }),
       },
     ],
     { sameReadingCheck: true, hourlyPulse: false },
@@ -573,16 +577,101 @@ describe("a token whose weigh-ins were all here before", () => {
   });
 });
 
-it("stores 5,000 weigh-ins before the app stops waiting", async () => {
-  const measurements = history(5000);
-  const from = performance.now();
-  const res = await post({ event: "insert", measurements });
-  const seconds = (performance.now() - from) / 1000;
-  expect(res.data).toMatchObject({ weighIns: 5000, inserted: 20_000 });
-  process.stdout.write(`5,000 openScale weigh-ins: ${seconds.toFixed(1)} s\n`);
-  // openScale-sync waits 30 s for the answer (`WebhookService.kt`).
-  expect(seconds).toBeLessThan(30);
-}, 300_000);
+describe("a full sync the app gave up on", () => {
+  const seconds = async <T>(label: string, run: () => Promise<T>) => {
+    const from = performance.now();
+    const result = await run();
+    const took = (performance.now() - from) / 1000;
+    process.stdout.write(
+      `5,000 openScale weigh-ins, ${label}: ${took.toFixed(1)} s\n`,
+    );
+    return { result, took };
+  };
+  /** Every value once, each signed by the token. */
+  const expectOnce = async (count: number) => {
+    const rows = await live();
+    expect(rows).toHaveLength(count);
+    expect(
+      new Set(rows.map((r) => `${r.type} ${r.measuredAt.getTime()}`)).size,
+    ).toBe(count);
+    expect(rows.every((r) => r.ingestTokenId === token.tokenId)).toBe(true);
+  };
+
+  it("5,000 weigh-ins and their repeat stay far below its 30 s", async () => {
+    const measurements = history(5000);
+    const send = () => post({ event: "insert", measurements });
+    const first = await seconds("first", send);
+    expect(first.result.data).toMatchObject({ inserted: 20_000 });
+    const again = await seconds("repeat", send);
+    expect(again.result.data).toMatchObject({ inserted: 0, unchanged: 20_000 });
+    await expectOnce(20_000);
+    // openScale-sync waits 30 s for the answer (`WebhookService.kt`).
+    expect(first.took).toBeLessThan(15);
+    expect(again.took).toBeLessThan(10);
+  }, 300_000);
+
+  it("a repeat sent meanwhile waits its turn and stores nothing twice", async () => {
+    const measurements = history(1000);
+    const send = () => post({ event: "insert", measurements });
+    const answers = await Promise.all([send(), send()]);
+    expect(answers.map((a) => a.status)).toEqual([200, 200]);
+    expect(answers.map((a) => a.data.inserted).sort((a, b) => a - b)).toEqual([
+      0, 4000,
+    ]);
+    await expectOnce(4000);
+  }, 120_000);
+
+  it("a repeat is sent back while the first one is still storing", async () => {
+    const measurements = history(40);
+    const send = () => post({ event: "insert", measurements });
+    const turn = await withJobLock(
+      `openscale-sync:${token.tokenId}`,
+      async () => {
+        const waiting = await send();
+        // A single weigh-in goes through beside it.
+        const single = await post({ event: "insert", ...weighIn() });
+        return { waiting, single };
+      },
+    );
+    if (!turn.ran) throw new Error("the lock was not free");
+    expect(turn.result.waiting.status).toBe(503);
+    expect(turn.result.single.status).toBe(200);
+    expect(await live("WEIGHT")).toHaveLength(1);
+    expect((await send()).status).toBe(200);
+  });
+
+  it("one that failed half way is completed by the next", async () => {
+    const measurements = history(300);
+    const send = () => post({ event: "insert", measurements });
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION test_half_way() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN
+        IF NEW.measured_at = '${dateOf(150)}' THEN
+          RAISE EXCEPTION 'busy' USING ERRCODE = '40P01';
+        END IF;
+        RETURN NEW;
+      END $fn$`);
+    try {
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER test_half_way BEFORE INSERT ON measurements
+           FOR EACH ROW EXECUTE FUNCTION test_half_way()`,
+      );
+      expect((await send()).status).toBe(503);
+    } finally {
+      await prisma.$executeRawUnsafe(
+        "DROP FUNCTION IF EXISTS test_half_way() CASCADE",
+      );
+    }
+    const stored = (await live()).length;
+    expect(stored).toBeGreaterThan(0);
+    expect(stored).toBeLessThan(1200);
+    expect((await send()).data).toMatchObject({
+      inserted: 1200 - stored,
+      unchanged: stored,
+    });
+    await expectOnce(1200);
+  });
+});
 
 it("reads a whole history in one post", async () => {
   const measurements = history(400);

@@ -183,7 +183,7 @@ export async function writeWeighIns(
     insertedRows: [],
     touched: [],
   };
-  const skip = (reason: string) => {
+  const leaveOut = (reason: string) => {
     out.skipped[reason] = (out.skipped[reason] ?? 0) + 1;
   };
 
@@ -241,13 +241,13 @@ export async function writeWeighIns(
         else out.duplicates += 1;
         break;
       case "rejected_range":
-        skip("out_of_range");
+        leaveOut("out_of_range");
         break;
       case "excluded":
-        skip("sync_excluded");
+        leaveOut("sync_excluded");
         break;
       case "failed":
-        if (verdict.error.kind === "refused") skip(UNWRITABLE_REASON);
+        if (verdict.error.kind === "refused") leaveOut(UNWRITABLE_REASON);
         else out.failed += 1;
     }
   }
