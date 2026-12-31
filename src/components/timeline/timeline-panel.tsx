@@ -34,6 +34,7 @@ import { itemsInPeriod } from "./timeline-interaction";
 import { TimelineLegend } from "./timeline-legend";
 import type { useComparison } from "./use-comparison";
 import { useUsualRange } from "./use-timeline";
+import type { HeldPoint } from "./usual-range";
 
 /** The entries that begin in the selected bucket and can be compared. */
 function comparableIn(
@@ -83,12 +84,10 @@ export function TimelinePanel({
   onEditLifeEvent?: (id: string) => void;
 }) {
   const [justClosed, setJustClosed] = useState(false);
-  const [held, setHeld] = useState<string | null>(null);
+  const [held, setHeld] = useState<HeldPoint | null>(null);
   const { comparison, shown } = comparing;
-  const usual = useUsualRange(
-    shown ? null : held,
-    window.to < today ? window.to : today,
-  ).data;
+  const point = shown ? null : held;
+  const usual = useUsualRange(point?.key ?? null, point?.day ?? null).data;
   const drawn = shown?.timeline ?? timeline;
   return (
     <Card className="md:gap-4">

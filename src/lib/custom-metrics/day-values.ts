@@ -73,7 +73,8 @@ type DayCustomMetric = NonNullable<DayResponse["customMetrics"]>[number];
 /**
  * The usual range from the means of the days before, by the measurements'
  * rule. The app knows no floor for a metric it did not define, so the range
- * stays at or above zero only while every day did.
+ * stays at or above zero only while every day did. A metric that mostly reads
+ * the same number has no range: "5 to 5" tells nothing.
  */
 export function usualRange(
   prior: CustomMetricReadings["entries"],
@@ -87,7 +88,7 @@ export function usualRange(
   if (days.size < MIN_BAND_DAYS) return null;
   const means = [...days.values()].map((values) => mean(values) ?? 0);
   const band = buildBaselineBand(means, null);
-  if (!band) return null;
+  if (!band || band.high <= band.low) return null;
   const floored = means.every((value) => value >= 0);
   return {
     lo: floored ? Math.max(0, band.low) : band.low,

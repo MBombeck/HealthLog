@@ -1,6 +1,6 @@
 /** The usual range behind the held line: inside its row, and in words. */
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { primeLocales } from "@/__tests__/helpers/prime-locales";
 import { I18nProvider } from "@/lib/i18n/context";
@@ -8,6 +8,13 @@ import { numberPair } from "@/lib/i18n/number-pair";
 
 import type { SeriesValueFormat } from "../series-format";
 import { usualBand, useUsualRangeText } from "../usual-range";
+
+const { recordName } = vi.hoisted(() => ({
+  recordName: { current: null as string | null },
+}));
+vi.mock("@/hooks/use-record-capabilities", () => ({
+  useActiveRecordName: () => recordName.current,
+}));
 
 primeLocales("de");
 
@@ -54,6 +61,15 @@ describe("useUsualRangeText", () => {
     expect(read(true)).toBe(
       "<p>Dein üblicher Bereich: 78.0 bis 82.5\u00a0kg</p>",
     );
+  });
+
+  it("does not say 'your' in another person's record", () => {
+    recordName.current = "Kid";
+    try {
+      expect(read(true)).toBe("<p>Üblich 78.0 bis 82.5\u00a0kg</p>");
+    } finally {
+      recordName.current = null;
+    }
   });
 
   it("says nothing without a range", () => {

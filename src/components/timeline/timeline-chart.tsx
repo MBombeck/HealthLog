@@ -78,7 +78,7 @@ import { SERIES_HEIGHT, type ScaledSeries } from "./series-geometry";
 import { SeriesLines } from "./series-lines";
 import { isTold } from "./compare-model";
 import type { SeriesValueFormat } from "./series-format";
-import type { UsualRange } from "./usual-range";
+import type { HeldPoint, UsualRange } from "./usual-range";
 
 export interface TimelineChartProps {
   timeline: TimelineResponse;
@@ -97,7 +97,7 @@ export interface TimelineChartProps {
   /** The usual range of the line that is tapped or focused. */
   usual?: UsualRange | null;
   /** Which value line is tapped or focused, or null. */
-  onHold?: (key: string | null) => void;
+  onHold?: (point: HeldPoint | null) => void;
   onSelect: (date: string) => void;
   onOpenDay: (date: string) => void;
 }

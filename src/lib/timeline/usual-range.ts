@@ -1,6 +1,6 @@
 /**
  * The usual range behind one line of the timeline: the range the day view
- * shows beside the same value on the span's last day, read the same way.
+ * shows beside the same value on the day of the point held, read the same way.
  */
 import type { MeasurementType } from "@/generated/prisma/enums";
 import { readCustomMetrics, usualRange } from "@/lib/custom-metrics/day-values";

@@ -12,7 +12,7 @@ export const timelineUsualRangeQuerySchema = z.object({
     .min(1)
     .describe("One value series, named as in `values` of `GET /api/timeline`."),
   date: dateKeySchema.describe(
-    "The last day of the span shown, in the record's own time zone.",
+    "The day the held point opens (its `t`, or today while that lies ahead), in the record's own time zone. The range then is the one the day view shows there.",
   ),
 });
 

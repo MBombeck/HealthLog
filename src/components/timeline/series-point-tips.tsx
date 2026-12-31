@@ -58,6 +58,7 @@ import { useSeriesCountText } from "./use-series-value-format";
 import {
   UsualRangeLine,
   useUsualRangeText,
+  type HeldPoint,
   type UsualRange,
 } from "./usual-range";
 
@@ -78,6 +79,9 @@ export function tipLeft(
   const centred = x - cardWidth / 2;
   return Math.max(0, Math.min(centred, containerWidth - cardWidth));
 }
+
+/** The first day of a point's stretch that has happened, the day it opens. */
+const dayOf = (t: string, today: string) => (t > today ? today : t);
 
 interface Active {
   key: string;
@@ -137,8 +141,8 @@ export function SeriesPointTips({
   fmt: SeriesValueFormat;
   /** The usual range of the line that is tapped or focused. */
   usual?: UsualRange | null;
-  /** Which value line is tapped or focused, or null. */
-  onHold?: (key: string | null) => void;
+  /** Which point of a value line is tapped or focused, or null. */
+  onHold?: (point: HeldPoint | null) => void;
   /** The stretch a point is the mean of, worded ("July 2026"). */
   bucketLabel: (t: string) => string;
   onSelect: (date: string) => void;
@@ -157,9 +161,8 @@ export function SeriesPointTips({
 
   const usualText = useHeldRange({
     held:
-      active && (active.pinned || active.key === focusedKey)
-        ? active.key
-        : null,
+      active && (active.pinned || active.key === focusedKey) ? active : null,
+    today,
     layout,
     usual,
     fmt,
@@ -339,25 +342,31 @@ function useTapAway(pinned: boolean, setActive: (active: null) => void) {
 }
 
 /**
- * Reports which value line is held and words its range once it is there. A
+ * Reports which point is held and words its range once it is there. A
  * lab line has its reference range on the card and is not reported.
  */
 function useHeldRange({
   held,
+  today,
   layout,
   usual,
   fmt,
   onHold,
 }: {
-  held: string | null;
+  held: Active | null;
+  today: string;
   layout: TimelineLayout;
   usual: UsualRange | null;
   fmt: SeriesValueFormat;
-  onHold?: (key: string | null) => void;
+  onHold?: (point: HeldPoint | null) => void;
 }): string | null {
-  const series = layout.series.find((s) => s.key === held);
+  const series = layout.series.find((s) => s.key === held?.key);
   const key = series?.key ?? null;
-  useEffect(() => onHold?.(key), [key, onHold]);
+  const day = key !== null && held ? dayOf(held.t, today) : null;
+  useEffect(
+    () => onHold?.(key !== null && day !== null ? { key, day } : null),
+    [key, day, onHold],
+  );
   return useUsualRangeText(
     key !== null && usual?.key === key ? usual : null,
     series?.unit ?? null,
@@ -480,8 +489,6 @@ function useTipLines({
   const verdict = useLabVerdict();
   const labValueText = useLabValueText();
   const reference = useLabReference();
-  // The first day of a point's stretch that has happened, the day it opens.
-  const dayOf = (t: string) => (t > today ? today : t);
 
   // Inside a pregnancy a value point names its week beside its date.
   const stretches = pregnancyStretches(
@@ -490,7 +497,7 @@ function useTipLines({
     ),
   );
   const pointLabel = (t: string) => {
-    const week = pregnancyWeekOn(stretches, dayOf(t));
+    const week = pregnancyWeekOn(stretches, dayOf(t, today));
     return week === null
       ? bucketLabel(t)
       : `${bucketLabel(t)}, ${tr("timeline.pregnancyWeek", { week })}`;
@@ -506,7 +513,7 @@ function useTipLines({
         t: p.t,
         x: p.x,
         y: p.y,
-        day: dayOf(p.t),
+        day: dayOf(p.t, today),
         ariaLabel: `${words(s.key, p.t, p.mean, s.unit)}, ${countText(s.key, p.count)}`,
         label: pointLabel(p.t),
         row: {
@@ -538,7 +545,7 @@ function useTipLines({
           t: p.id,
           x: p.x,
           y: p.y,
-          day: dayOf(p.date),
+          day: dayOf(p.date, today),
           ariaLabel: [
             `${seriesLabel(s.key)}, ${date}: ${value}`,
             detail,

@@ -34580,9 +34580,11 @@ paths:
           name: date
           schema:
             type: string
-            description: The last day of the span shown, in the record's own time zone.
+            description: The day the held point opens (its `t`, or today while that lies ahead), in the record's own time zone. The
+              range then is the one the day view shows there.
           required: true
-          description: The last day of the span shown, in the record's own time zone.
+          description: The day the held point opens (its `t`, or today while that lies ahead), in the record's own time zone. The
+            range then is the one the day view shows there.
       responses:
         "200":
           description: The range, or null without one.

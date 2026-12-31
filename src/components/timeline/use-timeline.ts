@@ -73,14 +73,14 @@ export function useTimelineCompare(
   });
 }
 
-/** The usual range behind the line `value`; asks nothing without one. */
-export function useUsualRange(value: string | null, date: string) {
+/** The usual range of `value` as of the day `date`; asks nothing without one. */
+export function useUsualRange(value: string | null, date: string | null) {
   return useQuery({
     queryKey: queryKeys.timelineUsualRange(value, date),
-    enabled: value !== null,
+    enabled: value !== null && date !== null,
     queryFn: () =>
       apiGet<TimelineUsualRangeResponse>(
-        `/api/timeline/usual-range?${new URLSearchParams({ value: value!, date })}`,
+        `/api/timeline/usual-range?${new URLSearchParams({ value: value!, date: date! })}`,
       ),
   });
 }
