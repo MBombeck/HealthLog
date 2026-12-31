@@ -28,10 +28,10 @@ archives**, and both need Documents switched on.
   HealthLog looks into every ZIP in the folder and takes the one that holds
   `health_connect_export.db`. On the server the name has to end in `.zip`. Any
   other ZIP is left alone and not opened again until it changes; at most 25
-  unknown ones are looked into per read. A ZIP that Drive will not hand out, or
-  an export that cannot be read, is reported once and then left alone too. If
-  downloads were switched off for it and are allowed again, upload the file to
-  Drive again: as a new file it is read.
+  unknown ones are looked into per read. A ZIP that Drive will not hand out,
+  or an export that cannot be read or is over 1 GB, is reported once and then
+  left alone too. If downloads were switched off for it and are allowed again,
+  upload the file to Drive again: as a new file it is read.
 - Of several exports in the folder only the one changed last is imported,
   because each holds everything the phone's Health Connect has. An export
   older than the last one imported is never read. "Changed" is the date the

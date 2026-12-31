@@ -45,7 +45,6 @@ import { ingestDocument, type IngestResult } from "@/lib/documents/ingest";
 import { findSourceKey, findSourceKeyStates } from "@/lib/documents/source-key";
 import { resolveDocumentLimits } from "@/lib/documents/upload-policy";
 import {
-  REMOTE_MAX_BYTES,
   runWithinBudget,
   streamToFile,
 } from "@/lib/import/health-connect/remote-fetch";
@@ -454,7 +453,6 @@ function driveArchive(
       }
     },
     async stage() {
-      if (size > REMOTE_MAX_BYTES) return null;
       const response = await client.download(file.id);
       try {
         return await streamToFile(response.body as ReadableStream<Uint8Array>);
@@ -527,7 +525,6 @@ function serverArchive(root: string, file: ServerFolderFile): FolderArchive {
     modifiedMs: Math.trunc(file.mtimeMs),
     readFrom: (start) => readServerFileFrom(file, start),
     async stage() {
-      if (file.size > REMOTE_MAX_BYTES) return null;
       const handle = await openServerFile(file.path).catch(() => null);
       if (!handle) return null;
       return streamToFile(

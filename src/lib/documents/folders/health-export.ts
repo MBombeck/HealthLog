@@ -26,6 +26,7 @@ import {
   selectHealthConnectDbEntry,
 } from "@/lib/import/health-connect/db-member";
 import { queueStagedHealthConnectImport } from "@/lib/import/health-connect/queue-staged";
+import { REMOTE_MAX_BYTES } from "@/lib/import/health-connect/remote-fetch";
 import { readCentralDirectory } from "@/lib/import/unzip-export-xml";
 
 import { DriveFileRefused } from "./drive-client";
@@ -48,11 +49,11 @@ export interface FolderArchive {
   modifiedMs: number;
   /** The bytes from `start` to the end; null when the file is gone. */
   readFrom(start: number): Promise<Buffer | null>;
-  /** The whole archive in a temp file; null when it is past the cap or gone. */
+  /** The whole archive in a temp file; null when it is gone or grew past the cap. */
   stage(): Promise<{ path: string; bytes: number; sha256: string } | null>;
 }
 
-/** An export the import would refuse on what its directory says alone. */
+/** An export past the size cap, or refused on what its directory says alone. */
 class UnreadableExport extends Error {
   override name = "UnreadableExport";
 }
@@ -70,6 +71,7 @@ async function holdsExport(archive: FolderArchive): Promise<boolean | null> {
     return false;
   }
   if (!selectHealthConnectDbEntry(members)) return false;
+  if (archive.size > REMOTE_MAX_BYTES) throw new UnreadableExport();
   try {
     checkedHealthConnectDbEntry(members);
   } catch {
@@ -81,7 +83,7 @@ async function holdsExport(archive: FolderArchive): Promise<boolean | null> {
 /** No later read of the same bytes comes out differently. */
 const isFinal = (err: unknown) =>
   err instanceof UnreadableExport ||
-  (err instanceof DriveFileRefused && err.upstreamStatus === 403);
+  (err instanceof DriveFileRefused && err.lasting);
 
 /** The stored mark of the export last handed over: `<checksum>@<epoch ms>`. */
 function parseMark(mark: string | null): { checksum: string; ms: number } {

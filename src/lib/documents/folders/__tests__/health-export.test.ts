@@ -465,6 +465,8 @@ describe("Google Drive alone", () => {
     [404, "notFound", "some_failed"],
     [416, "requestedRangeNotSatisfiable", "some_failed"],
     [403, "userRateLimitExceeded", "rate_limited"],
+    [403, "downloadQuotaExceeded", "some_failed"],
+    [403, "", "some_failed"],
     [503, "backendError", "upstream_error"],
   ])(
     "tries an archive again after a %i (%s)",
@@ -506,6 +508,8 @@ describe("Google Drive alone", () => {
       outcome: "some_failed",
       imported: 0,
     });
+    // Said once, like any other export that cannot be read.
+    expect(await folder.read()).toMatchObject({ outcome: "ok", imported: 0 });
     expect(queue.taken).toHaveLength(0);
     expect(drive.downloads()).toBe(0);
   });

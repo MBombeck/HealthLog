@@ -48,6 +48,8 @@ export class DriveError extends Error {
   constructor(
     readonly outcome: DocumentFolderOutcome,
     readonly upstreamStatus?: number,
+    /** Drive's machine reason for a 403, when it gave one. */
+    readonly reason: string | null = null,
   ) {
     super(`google drive: ${outcome}`);
     this.name = "DriveError";
@@ -60,9 +62,21 @@ export class DriveError extends Error {
  * folder, so the read goes on with the next file.
  */
 export class DriveFileRefused extends Error {
-  constructor(readonly upstreamStatus: number) {
+  constructor(
+    readonly upstreamStatus: number,
+    readonly reason: string | null = null,
+  ) {
     super(`google drive: file refused (${upstreamStatus})`);
     this.name = "DriveFileRefused";
+  }
+
+  /**
+   * The refusal is about these bytes and stands until somebody changes the
+   * file or its settings. Any other 403 (a quota, a reason not known here)
+   * may pass on its own.
+   */
+  get lasting(): boolean {
+    return this.reason !== null && LASTING_REASONS.has(this.reason);
   }
 }
 
@@ -147,6 +161,10 @@ async function errorReason(response: Response): Promise<string | null> {
   }
 }
 
+const LASTING_REASONS = new Set([
+  "cannotDownloadFile",
+  "cannotDownloadAbusiveFile",
+]);
 const RATE_LIMIT_REASONS = new Set([
   "rateLimitExceeded",
   "userRateLimitExceeded",
@@ -267,7 +285,7 @@ export class DriveClient {
         } else if (reason && API_DISABLED_REASONS.has(reason)) {
           throw new DriveError("api_disabled", 403);
         } else {
-          throw new DriveError("auth_refused", 403);
+          throw new DriveError("auth_refused", 403, reason);
         }
       }
       if (!retry) return response;
@@ -391,7 +409,7 @@ export class DriveClient {
         err.outcome === "auth_refused" &&
         err.upstreamStatus === 403
       ) {
-        throw new DriveFileRefused(403);
+        throw new DriveFileRefused(403, err.reason);
       }
       throw err;
     }
