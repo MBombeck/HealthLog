@@ -194,7 +194,6 @@ async function readReadiness(
         value: c.value,
         weight: c.weight,
         ...(c.measure ? { measure: c.measure } : {}),
-        ...(c.withinUsual ? { withinUsual: c.withinUsual } : {}),
       })),
       fresh,
       asOfDay,

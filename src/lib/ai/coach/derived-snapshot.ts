@@ -30,7 +30,6 @@ import {
   isProxyRecovery,
   readCurrentCanonicalRecovery,
 } from "@/lib/insights/derived/recovery-resolve";
-import { countsAgainst } from "@/lib/insights/derived/readiness-parts";
 import type { UsualRangeMark } from "@/lib/insights/derived/types";
 import { recoverySourceLabelEn } from "@/lib/scores/registry";
 import { standsForNow } from "@/lib/scores/shown";
@@ -211,7 +210,9 @@ type TensionContributor<K extends string = string> = UsualRangeMark & {
 /**
  * The contributors that read favourably and unfavourably, by key: the one
  * split the Coach and the score card share. A value within the person's usual
- * range is never unfavourable (`countsAgainst`).
+ * range is never unfavourable, however few points it has: no text may say "as
+ * usual" and "unfavourable" about one value. What costs the score most is
+ * another question, answered by the points alone.
  */
 export function tensionSides<K extends string>(
   contributors: ReadonlyArray<TensionContributor<K>>,
@@ -222,7 +223,7 @@ export function tensionSides<K extends string>(
     if (c.value === null) continue;
     if (c.value >= TENSION_HIGH_SCORE) {
       if (!DAMPER_KEYS.has(c.key)) positive.push(c.key);
-    } else if (c.value <= TENSION_LOW_SCORE && countsAgainst(c)) {
+    } else if (c.value <= TENSION_LOW_SCORE && !c.withinUsual) {
       negative.push(c.key);
     }
   }

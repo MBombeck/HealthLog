@@ -364,25 +364,16 @@ describe("the reader's language", () => {
 });
 
 describe("buildScoreSignal", () => {
-  it("leaves out a readiness part its usual range explains", () => {
-    const within = (band: ReadinessValue["band"]) =>
-      buildScoreSignal(
-        "READINESS",
-        {
-          ...readiness,
-          band,
-          components: readiness.components.map((c) =>
-            c.key === "rhr" || c.key === "hrv"
-              ? { ...c, withinUsual: true as const }
-              : c,
-          ),
-        },
-        "en",
-      )?.contributors?.map((c) => c.key);
-    // A soft score is not held back by a value that is as usual.
-    expect(within("yellow")).toEqual(["sleep", "respiratory", "mood"]);
-    // A good one may still be carried by it.
-    expect(within("green")).toEqual(["hrv", "sleep", "respiratory", "mood"]);
+  it("keeps a low part within its usual range among the contributors", () => {
+    const marked = {
+      ...readiness,
+      components: readiness.components.map((c) =>
+        c.key === "rhr" ? { ...c, withinUsual: true as const } : c,
+      ),
+    };
+    expect(
+      buildScoreSignal("READINESS", marked, "en")?.contributors,
+    ).toContainEqual({ key: "rhr", value: 40, weight: 0.3 });
   });
 
   it("carries contributors for READINESS", () => {
@@ -403,6 +394,39 @@ describe("buildScoreSignal", () => {
   it("frames stress/strain as lower-better", () => {
     const strain = buildScoreSignal("STRAIN_SCORE", recovery, "en");
     expect(strain!.direction).toBe("lower-better");
+  });
+});
+
+describe("what held readiness back", () => {
+  // A middling day: pulse, HRV and breathing low but inside the usual range,
+  // where most such days lie. HRV costs 13 points, pulse 8, mood 4.
+  const usualRange = { withinUsual: true as const };
+  const day: ReadinessValue = {
+    ...readiness,
+    components: [
+      { key: "mood", value: 58, weight: 0.1 },
+      { key: "respiratory", value: 28, weight: 0.1, ...usualRange },
+      { key: "rhr", value: 60, weight: 0.2, ...usualRange },
+      { key: "hrv", value: 48, weight: 0.25, ...usualRange },
+      { key: "load", value: 81, weight: 0.08 },
+    ],
+  };
+
+  it("names HRV and pulse, which cost the most, not mood", () => {
+    const { text } = resolveDeterministicAssessment(
+      "READINESS",
+      okDerived(day),
+      "en",
+      NOW,
+    )!;
+    expect(text).toContain("Held back most by: HRV and Resting heart rate.");
+    expect(text).not.toContain("Mood");
+  });
+
+  it("hands the model the parts in the same order", () => {
+    expect(
+      buildScoreSignal("READINESS", day, "en")!.contributors!.map((c) => c.key),
+    ).toEqual(["hrv", "rhr", "respiratory", "mood", "load"]);
   });
 });
 
@@ -439,8 +463,9 @@ describe("the readiness dampers", () => {
   });
 
   it("are named when they took points off", () => {
+    // 8 points, more than any part but the resting pulse (18).
     expect(withDampers("yellow", 100, 20)).toMatch(
-      /Held back most by: Blood oxygen/,
+      /Held back most by: Resting heart rate and Blood oxygen/,
     );
   });
 });

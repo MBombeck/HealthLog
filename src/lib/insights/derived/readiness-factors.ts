@@ -93,9 +93,10 @@ export const READINESS_HALF_SCORE_AT = 0.5;
 /**
  * Resting pulse, HRV and respiratory rate as readiness parts: 100 at the
  * usual value or on the good side of it, 50 half way to the edge of the usual
- * range, 0 from the edge on. The step that costs half the points is never
+ * range, 0 at the edge. The step that costs half the points is never
  * smaller than the measurement's own wobble (`minimumBandHalfWidth`), so
- * after a run of identical nights the smallest change never costs them all.
+ * after a run of identical nights the smallest change never costs them all;
+ * the part then reaches 0 at twice that wobble.
  */
 export function scoreVital(
   today: number,

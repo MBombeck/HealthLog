@@ -78,7 +78,7 @@ export interface ScorePartReading {
 /**
  * The server's own mark on a readiness component whose value lies within the
  * person's usual range (or on the good side of it): however few points the
- * part has, no text calls it unfavourable (`countsAgainst`). Absent on a part
+ * part has, no text calls it unfavourable (`tensionSides`). Absent on a part
  * outside the range and on one without a range (sleep, mood, load, sleep
  * debt). Never sent to a client.
  */

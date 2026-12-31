@@ -752,17 +752,23 @@ describe("morning cards", () => {
     ]);
   });
 
-  it("names no part whose value lies within the person's usual range", () => {
-    const usual = readiness({
-      components: [
-        { key: "rhr", value: 20, weight: 0.4, withinUsual: true },
-        { key: "mood", value: 60, weight: 0.1 },
-      ],
-    });
-    const { lead, cards } = buildDailyMorning(input({ readiness: usual }), t);
-    const said = JSON.stringify([lead, cards]).toLowerCase();
-    expect(said).toContain("mood");
-    expect(said).not.toContain("resting");
+  it("names what costs the most points, also within the usual range", () => {
+    // Weight times the points missing: HRV 13, resting pulse 7, mood 4.2. A
+    // vital this low can still lie inside the person's usual range.
+    const { cards } = buildDailyMorning(
+      input({
+        readiness: readiness({
+          components: [
+            { key: "mood", value: 58, weight: 0.1 },
+            { key: "rhr", value: 65, weight: 0.2 },
+            { key: "hrv", value: 48, weight: 0.25, measure: "HRV_RMSSD" },
+          ],
+        }),
+      }),
+      t,
+    );
+    const card = cards.find((c) => c.kind === "today_different");
+    expect(card?.lines[1]?.href).toBe(metricHref("HRV_RMSSD"));
   });
 
   it("links a readiness part to the measure it read", () => {

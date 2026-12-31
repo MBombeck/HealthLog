@@ -12,7 +12,6 @@ import { metricName } from "@/lib/measurements/type-label-keys";
 import { scoreShortLabel } from "@/lib/scores/registry";
 import { hasScoreValue } from "@/lib/scores/shown";
 import { deviceRecoveryBand } from "@/lib/analytics/score/shared";
-import { countsAgainst } from "@/lib/insights/derived/readiness-parts";
 import { resolveHeroRings } from "@/lib/dashboard/hero-rings";
 import type { HeroRingId } from "@/lib/dashboard-layout";
 import type { CyclePhase } from "@/lib/cycle/types";
@@ -71,16 +70,18 @@ export const CONTRIBUTOR_METRIC: Partial<
 
 /**
  * The contributors holding readiness back, largest weighted deduction first.
- * One at 100 or within the person's usual range is never named
- * (`countsAgainst`).
+ * A contributor at 100 deducts nothing and is never named.
  */
 export function heaviestDeductions(
   components: readonly MorningReadinessComponent[],
 ): MorningReadinessComponent[] {
   return components
-    .filter(countsAgainst)
-    .filter((c) => c.weight > 0)
-    .sort((a, b) => b.weight * (100 - b.value) - a.weight * (100 - a.value));
+    .filter((c) => c.value !== null && c.weight > 0 && c.value < 100)
+    .sort(
+      (a, b) =>
+        b.weight * (100 - (b.value as number)) -
+        a.weight * (100 - (a.value as number)),
+    );
 }
 
 /**
