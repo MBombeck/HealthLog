@@ -185,6 +185,14 @@ async function live(from: number, to: number) {
     await runIntakeAutoSkipPass(getPrismaClient());
   }
 }
+/** The doses the worker sent a reminder for. */
+const remindedOf = () => [
+  ...new Set(
+    vi
+      .mocked(dispatchNotification)
+      .mock.calls.map(([{ metadata }]) => metadata!.scheduledAt),
+  ),
+];
 const evenings = (to: number): Row[] =>
   Array.from({ length: to }, (_, i) => ({ slot: at(i + 1, "21:00") }));
 
@@ -414,6 +422,27 @@ describe("a weekly dose nobody recorded", () => {
       });
       expect((await said(world, at(24, "14:00"))).named).toEqual(
         everywhere(at(24, "09:00"), false),
+      );
+    }
+  });
+
+  it("sends no reminder for a dose from before the start", async () => {
+    // Taken on the 1st; every 7 days, and a start on the 10th.
+    for (const [start, day] of [
+      ["2026-07-10", 10],
+      ["2026-07-08", 8],
+    ] as const) {
+      await truncateAllTables(getPrismaClient());
+      const world = await weekly();
+      await getPrismaClient().medication.update({
+        where: { id: world.id },
+        data: { startsOn: new Date(`${start}T00:00:00Z`) },
+      });
+      vi.mocked(dispatchNotification).mockClear();
+      await live(8, 16);
+      expect(remindedOf(), start).toEqual([at(day, "09:00").toISOString()]);
+      expect((await said(world, at(16, "14:00"))).named).toEqual(
+        everywhere(at(day, "09:00"), true),
       );
     }
   });

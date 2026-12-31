@@ -725,25 +725,25 @@ export function expandRollingRetrospective(
 
   // The single forward next-due slot — emitted as a missed slot ONLY when
   // the open cycle is GENUINELY overdue, i.e. `now` is more than half a
-  // cycle past `nextDue`. A dose merely a little late (within `0.5·N`) is
-  // the current open cycle still in its window — it must NOT synthesize a
-  // phantom miss (the N-tolerance gate). A not-yet-due forward slot
-  // (`nextDue > now`) is excluded entirely (upcoming → out of the
-  // denominator). This keeps the open current cycle off the percentage rows
-  // until it is unambiguously missed; the `currentCycle` descriptor carries
-  // the softer on_track / due / missed state for the card.
+  // cycle past `nextDue`. A dose a little late is the current open cycle
+  // still in its window, and one not yet due is upcoming: neither may count
+  // as a miss. The `currentCycle` descriptor carries the softer
+  // on_track / due / missed state for the card.
   const forwardToleranceMs = cycleMs / 2;
   const lastInstant =
     sorted[sorted.length - 1] ?? lastTakeOfPlan(schedule, ctx);
-  const nextDueDay =
-    lastInstant !== null
-      ? addCivilDays(civilDayOfInstant(lastInstant, ctx.timeZone), n)
-      : anchorCivilDay(ctx);
-  const nextDue =
-    lastInstant !== null
-      ? new Date(lastInstant.getTime() + cycleMs)
-      : startOfCivilDayInstant(nextDueDay, ctx.timeZone);
-  if (now.getTime() - nextDue.getTime() > forwardToleranceMs) {
+  // On the course's start day when the take would place it before that: a dose
+  // from before the start is never missed.
+  const nextDueDay = rollingDoseAnchor(schedule, {
+    ...ctx,
+    rollingPlans: undefined,
+    lastIntakeAt: lastInstant,
+  });
+  const nextDue = Math.max(
+    startOfCivilDayInstant(nextDueDay, ctx.timeZone).getTime(),
+    lastInstant ? lastInstant.getTime() + cycleMs : 0,
+  );
+  if (now.getTime() - nextDue > forwardToleranceMs) {
     const at = applyTimeOfDayToCivilDay(nextDueDay, time, ctx.timeZone);
     // Dedupe: a forward slot already represented by a logged intake (the
     // intake re-anchored exactly N days out) must not double-count.
