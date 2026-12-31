@@ -2315,10 +2315,12 @@ paths:
         write-once — there is no widen path. `selection` omitted means an empty scope, not a default one, and the
         `INSURANCE` leaf is refused with a 422 because the share view never decrypts the insurance number. An optional
         `documentIds` array (bounded ≤50) is validated as the caller's own live documents and frozen onto the link; a
-        documents-only share (no report scope, non-empty `documentIds`) is valid. `expiresAt` is required and capped at
-        90 days. Auth via cookie or Bearer; rate-limited (`share-link:<userId>`, 20/h). Strict: unknown keys 422. A
-        browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof` within the last
-        five minutes (with a second factor, on an account that has one). Without it the answer is 401
+        documents-only share (no report scope, non-empty `documentIds`) is valid. While the record's `doctorReport`
+        module is off a link serves its documents only, so a create without `documentIds` is refused with 403
+        `module.disabled` and `meta.module: \"doctorReport\"`; one with documents still works. `expiresAt` is required
+        and capped at 90 days. Auth via cookie or Bearer; rate-limited (`share-link:<userId>`, 20/h). Strict: unknown
+        keys 422. A browser session needs a fresh proof as well as a live one: a sign-in or `POST /api/auth/reproof`
+        within the last five minutes (with a second factor, on an account that has one). Without it the answer is 401
         `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. A Bearer caller is not
         asked for more than its token yet. Since v1.51.0 the route honours `Idempotency-Key`: a repeat with the same key
         and body within 24 hours creates nothing and answers 409 `idempotency.already_created` instead of replaying the
