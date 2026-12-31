@@ -8521,6 +8521,7 @@
         },
         "download": "Descargar",
         "downloadAria": "Descargar copia de seguridad de {username}",
+        "scheduleIncompleteTitle": "La última copia de seguridad dejó fuera una cuenta",
         "downloadFailed": "La descarga falló",
         "downloadStarted": "Descarga iniciada",
         "uploadTitle": "Subir copia de seguridad",
@@ -9039,6 +9040,7 @@
           "fresh": "Cada cuenta tiene una copia reciente en el bucket fuera del host."
         },
         "restore_drill": {
+          "last_failed": "La última ejecución no pudo copiar todas las cuentas. Cuentas sin copia nueva: {accounts}.",
           "not_configured": "El simulacro lee el bucket fuera del host, que no está configurado.",
           "not_run_yet": "El simulacro de restauración mensual aún no se ha ejecutado.",
           "failed": "El último simulacro de restauración falló: no se pudieron volver a leer {failed} de {checked, plural, one {# copia} other {# copias}}.",

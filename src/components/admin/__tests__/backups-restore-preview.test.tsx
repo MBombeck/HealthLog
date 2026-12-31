@@ -57,6 +57,7 @@ vi.mock("@tanstack/react-query", () => ({
           stale: false,
           lastRun: null,
           lastRunFailed: false,
+          lastRunIncomplete: false,
         },
       },
       isLoading: false,

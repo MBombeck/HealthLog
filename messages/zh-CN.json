@@ -8521,6 +8521,7 @@
         },
         "download": "下载",
         "downloadAria": "下载 {username} 的备份",
+        "scheduleIncompleteTitle": "上次备份漏掉了账户",
         "downloadFailed": "下载失败",
         "downloadStarted": "下载已开始",
         "uploadTitle": "上传备份",
@@ -9039,6 +9040,7 @@
           "fresh": "每个账户在异地存储桶中都有近期副本。"
         },
         "restore_drill": {
+          "last_failed": "上次运行未能复制所有账户。没有新副本的账户：{accounts}。",
           "not_configured": "演练需要读取异地存储桶，而它尚未配置。",
           "not_run_yet": "每月恢复演练尚未运行。",
           "failed": "上次恢复演练失败：{checked, plural, other {#份副本}}中有 {failed}份无法读回。",

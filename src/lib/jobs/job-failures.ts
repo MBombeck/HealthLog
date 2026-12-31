@@ -296,7 +296,10 @@ export interface LastQueueRun {
   at: string;
   /** `failed` covers both a thrown handler and an expired (killed) job. */
   state: "completed" | "failed" | "cancelled";
-  /** The failure text, redacted and truncated. Null when the run succeeded. */
+  /**
+   * The failure text, redacted and truncated. On a completed run, what it
+   * carried on past (`partial_failed`); null when nothing failed.
+   */
   error: string | null;
 }
 
@@ -359,7 +362,7 @@ export async function readLastQueueRun(
       state,
       error:
         state === "completed"
-          ? null
+          ? explainCompletedRun(row.output ?? "")
           : presentError(row.output, row.expire_seconds),
     };
   } catch {

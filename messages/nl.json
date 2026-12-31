@@ -8521,6 +8521,7 @@
         },
         "download": "Downloaden",
         "downloadAria": "Back-up van {username} downloaden",
+        "scheduleIncompleteTitle": "De laatste back-up heeft een account overgeslagen",
         "downloadFailed": "Downloaden mislukt",
         "downloadStarted": "Download gestart",
         "uploadTitle": "Back-up uploaden",
@@ -9039,6 +9040,7 @@
           "fresh": "Elk account heeft een recente kopie in de externe bucket."
         },
         "restore_drill": {
+          "last_failed": "De laatste run kon niet elk account kopiëren. Accounts zonder nieuwe kopie: {accounts}.",
           "not_configured": "De test leest de externe bucket, en die is niet ingesteld.",
           "not_run_yet": "De maandelijkse hersteltest is nog niet uitgevoerd.",
           "failed": "De laatste hersteltest is mislukt: {failed} van {checked, plural, one {# kopie} other {# kopieën}} konden niet worden teruggelezen.",

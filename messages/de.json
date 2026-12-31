@@ -8521,6 +8521,7 @@
         },
         "download": "Herunterladen",
         "downloadAria": "Backup für {username} herunterladen",
+        "scheduleIncompleteTitle": "Der letzte Sicherungslauf hat ein Konto ausgelassen",
         "downloadFailed": "Download fehlgeschlagen",
         "downloadStarted": "Download gestartet",
         "uploadTitle": "Backup hochladen",
@@ -9039,6 +9040,7 @@
           "fresh": "Jedes Konto hat eine aktuelle Kopie im externen Bucket."
         },
         "restore_drill": {
+          "last_failed": "Der letzte Lauf konnte nicht jedes Konto sichern. Konten ohne neue Kopie: {accounts}.",
           "not_configured": "Die Probe liest den externen Bucket, und der ist nicht eingerichtet.",
           "not_run_yet": "Die monatliche Wiederherstellungsprobe ist noch nicht gelaufen.",
           "failed": "Die letzte Wiederherstellungsprobe ist fehlgeschlagen: {failed} von {checked, plural, one {# Kopie} other {# Kopien}} ließen sich nicht zurücklesen.",

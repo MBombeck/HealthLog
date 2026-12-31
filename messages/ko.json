@@ -8498,6 +8498,7 @@
         },
         "download": "다운로드",
         "downloadAria": "{username}의 백업 다운로드",
+        "scheduleIncompleteTitle": "마지막 백업에서 빠진 계정이 있습니다",
         "downloadFailed": "다운로드하지 못했어요",
         "downloadStarted": "다운로드를 시작했어요",
         "uploadTitle": "백업 업로드",
@@ -9039,6 +9040,7 @@
           "fresh": "모든 계정의 최근 사본이 외부 보관 버킷에 있습니다."
         },
         "restore_drill": {
+          "last_failed": "마지막 실행에서 일부 계정을 복사하지 못했습니다. 새 사본이 없는 계정: {accounts}.",
           "not_configured": "훈련은 외부 보관 버킷을 읽는데, 버킷이 설정되지 않았습니다.",
           "not_run_yet": "월간 복원 훈련이 아직 실행되지 않았습니다.",
           "failed": "마지막 복원 훈련이 실패했습니다: 사본 {checked, plural, other {#개}} 중 {failed}개를 다시 읽지 못했습니다.",

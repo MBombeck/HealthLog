@@ -8521,6 +8521,7 @@
         },
         "download": "Baixar",
         "downloadAria": "Baixar backup de {username}",
+        "scheduleIncompleteTitle": "O último backup deixou uma conta de fora",
         "downloadFailed": "Falha no download",
         "downloadStarted": "Download iniciado",
         "uploadTitle": "Enviar backup",
@@ -9039,6 +9040,7 @@
           "fresh": "Todas as contas têm uma cópia recente no bucket fora do host."
         },
         "restore_drill": {
+          "last_failed": "A última execução não conseguiu copiar todas as contas. Contas sem uma cópia nova: {accounts}.",
           "not_configured": "O teste lê o bucket fora do host, que não está configurado.",
           "not_run_yet": "O teste mensal de restauração ainda não foi executado.",
           "failed": "O último teste de restauração falhou: {failed} de {checked, plural, one {# cópia} other {# cópias}} não puderam ser lidas de volta.",

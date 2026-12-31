@@ -8521,6 +8521,7 @@
         },
         "download": "Download",
         "downloadAria": "Download backup for {username}",
+        "scheduleIncompleteTitle": "The last backup run left out an account",
         "downloadFailed": "Download failed",
         "downloadStarted": "Download started",
         "uploadTitle": "Upload backup",
@@ -9039,6 +9040,7 @@
           "fresh": "Every account has a recent copy in the off-host bucket."
         },
         "restore_drill": {
+          "last_failed": "The last run could not copy every account. Accounts without a new copy: {accounts}.",
           "not_configured": "The drill reads the off-host bucket, which is not set up.",
           "not_run_yet": "The monthly restore drill has not run yet.",
           "failed": "The last restore drill failed: {failed} of {checked, plural, one {# copy} other {# copies}} could not be read back.",

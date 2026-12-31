@@ -351,6 +351,11 @@ attempt never finished (the process died under it) is taken last on the next
 run and named in Admin > Backups, so one record too large for the container
 cannot keep everyone else from a copy.
 
+A run that copied some accounts and failed on others completes, and says so the
+same day: under failing jobs, on Admin > Backups with the count, and in the
+recovery readiness (`last_failed`), which notifies the admins. The worker log
+names the account.
+
 ## A restore that stops halfway
 
 A restore is one transaction, so one that stops changed nothing. When the

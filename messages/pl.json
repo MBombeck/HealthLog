@@ -8521,6 +8521,7 @@
         },
         "download": "Pobierz",
         "downloadAria": "Pobierz kopię zapasową dla {username}",
+        "scheduleIncompleteTitle": "Ostatnia kopia zapasowa pominęła konto",
         "downloadFailed": "Pobieranie nie powiodło się",
         "downloadStarted": "Rozpoczęto pobieranie",
         "uploadTitle": "Prześlij kopię zapasową",
@@ -9039,6 +9040,7 @@
           "fresh": "Każde konto ma aktualną kopię w buckecie poza hostem."
         },
         "restore_drill": {
+          "last_failed": "Ostatnie uruchomienie nie skopiowało wszystkich kont. Konta bez nowej kopii: {accounts}.",
           "not_configured": "Próba odczytuje bucket poza hostem, który nie jest skonfigurowany.",
           "not_run_yet": "Comiesięczna próba przywracania jeszcze się nie odbyła.",
           "failed": "Ostatnia próba przywracania nie powiodła się: nie udało się odczytać {failed} z {checked, plural, one {# kopii} few {# kopii} many {# kopii} other {# kopii}}.",

@@ -8521,6 +8521,7 @@
         },
         "download": "Télécharger",
         "downloadAria": "Télécharger la sauvegarde de {username}",
+        "scheduleIncompleteTitle": "La dernière sauvegarde a laissé un compte de côté",
         "downloadFailed": "Échec du téléchargement",
         "downloadStarted": "Téléchargement démarré",
         "uploadTitle": "Téléverser une sauvegarde",
@@ -9039,6 +9040,7 @@
           "fresh": "Chaque compte a une copie récente dans le bucket hors hôte."
         },
         "restore_drill": {
+          "last_failed": "La dernière exécution n'a pas pu copier tous les comptes. Comptes sans nouvelle copie : {accounts}.",
           "not_configured": "Le test lit le bucket hors hôte, qui n'est pas configuré.",
           "not_run_yet": "Le test de restauration mensuel n'a pas encore été lancé.",
           "failed": "Le dernier test de restauration a échoué : {failed} copies sur {checked, plural, other {#}} n'ont pas pu être relues.",

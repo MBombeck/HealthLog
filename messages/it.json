@@ -8521,6 +8521,7 @@
         },
         "download": "Scarica",
         "downloadAria": "Scarica il backup di {username}",
+        "scheduleIncompleteTitle": "L'ultimo backup ha lasciato fuori un account",
         "downloadFailed": "Download non riuscito",
         "downloadStarted": "Download avviato",
         "uploadTitle": "Carica backup",
@@ -9039,6 +9040,7 @@
           "fresh": "Ogni account ha una copia recente nel bucket fuori host."
         },
         "restore_drill": {
+          "last_failed": "L'ultima esecuzione non è riuscita a copiare tutti gli account. Account senza una nuova copia: {accounts}.",
           "not_configured": "La prova legge il bucket fuori host, che non è configurato.",
           "not_run_yet": "La prova di ripristino mensile non è ancora stata eseguita.",
           "failed": "L'ultima prova di ripristino non è riuscita: {failed} copie su {checked, plural, other {#}} non si sono potute rileggere.",

@@ -303,7 +303,8 @@ export function ScheduleHealthNotice({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  if (!schedule.stale && !schedule.lastRunFailed) return null;
+  const { stale, lastRun, lastRunFailed, lastRunIncomplete } = schedule;
+  if (!stale && !lastRunFailed && !lastRunIncomplete) return null;
 
   return (
     <Notice
@@ -314,7 +315,9 @@ export function ScheduleHealthNotice({
       title={
         schedule.stale
           ? t("admin.section.backups.scheduleStaleTitle")
-          : t("admin.section.backups.scheduleFailedTitle")
+          : lastRunFailed
+            ? t("admin.section.backups.scheduleFailedTitle")
+            : t("admin.section.backups.scheduleIncompleteTitle")
       }
     >
       {schedule.stale ? (
@@ -325,12 +328,12 @@ export function ScheduleHealthNotice({
           })}
         </p>
       ) : null}
-      {schedule.lastRunFailed && schedule.lastRun ? (
+      {(lastRunFailed || lastRunIncomplete) && lastRun ? (
         <p>
           {t("admin.section.backups.scheduleFailedDescription", {
-            when: fmt.dateTime(schedule.lastRun.at),
+            when: fmt.dateTime(lastRun.at),
             reason:
-              schedule.lastRun.error ||
+              lastRun.error ||
               t("admin.section.backups.scheduleFailedNoReason"),
           })}
         </p>
