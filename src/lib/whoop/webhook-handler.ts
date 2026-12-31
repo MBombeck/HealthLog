@@ -263,19 +263,22 @@ export async function processWhoopNotification(
           source: "WHOOP" as const,
           externalId: resourceId,
         };
-        const gone = await prisma.workout.findMany({
-          where,
-          select: { startedAt: true },
-        });
-        if (gone.length > 0) {
-          await prisma.workout.deleteMany({ where });
+        // Together with the mark on its day: without the workout nothing
+        // else says that the day's strain has lost one.
+        const gone = await prisma.$transaction(async (tx) => {
+          const rows = await tx.workout.findMany({
+            where,
+            select: { startedAt: true },
+          });
+          await tx.workout.deleteMany({ where });
           await markStrainDaysStale(
-            prisma,
+            tx,
             userId,
-            gone.map((w) => w.startedAt),
+            rows.map((w) => w.startedAt),
           );
-          invalidateUserMeasurements(userId);
-        }
+          return rows.length;
+        });
+        if (gone > 0) invalidateUserMeasurements(userId);
       }
     }
     annotate({

@@ -37,16 +37,22 @@ vi.mock("@/lib/db", () => {
     prisma: {
       whoopConnection: { findUnique: (...a: unknown[]) => findUnique(...a) },
       measurement,
-      workout: {
-        findMany: async () => [
-          { startedAt: new Date("2026-06-01T17:00:00.000Z") },
-        ],
-        deleteMany: (...a: unknown[]) => deleteMany(...a),
-      },
-      strainTrimpCache: { updateMany: (...a: unknown[]) => markStale(...a) },
       // The soft-delete runs under the account's measurement lock.
       $transaction: (run: (tx: unknown) => unknown) =>
-        run({ measurement, $queryRaw: async () => [] }),
+        run({
+          measurement,
+          $queryRaw: async () => [],
+          // Only here: a workout goes together with the mark on its day.
+          workout: {
+            findMany: async () => [
+              { startedAt: new Date("2026-06-01T17:00:00.000Z") },
+            ],
+            deleteMany: (...a: unknown[]) => deleteMany(...a),
+          },
+          strainTrimpCache: {
+            updateMany: (...a: unknown[]) => markStale(...a),
+          },
+        }),
     },
   };
 });
@@ -133,6 +139,12 @@ describe("processWhoopNotification — fetch-by-id enqueue", () => {
   it("deletes on a *.deleted event and fetches nothing", async () => {
     takeBack.mockResolvedValue([]);
     deleteMany.mockResolvedValue({ count: 1 });
+    findMany.mockImplementation(
+      async ({ where }: { where: { type?: string } }) =>
+        where.type === "STRAIN_SCORE"
+          ? [{ externalId: "strain:2026-06-01", timeZone: "Europe/Berlin" }]
+          : [],
+    );
 
     const res = await processWhoopNotification({
       user_id: 42,
