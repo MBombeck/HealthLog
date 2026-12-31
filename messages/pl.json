@@ -3121,8 +3121,8 @@
     },
     "correlation": {
       "direction": {
-        "higher": "wzrostu",
-        "lower": "spadku"
+        "higher": "wyższe",
+        "lower": "niższe"
       },
       "weekdayDirection": {
         "above": "powyżej",
@@ -3172,13 +3172,13 @@
         "MOVEMENT_DISTANCE": "przebyty dystans"
       },
       "daily": {
-        "high": "Po dniach, w których {behaviour} rośnie, {outcome} wykazuje tendencję do {direction}.",
-        "moderate": "Po dniach, w których {behaviour} rośnie, {outcome} jak dotąd wykazuje tendencję do {direction}.",
-        "faint": "Po dniach, w których {behaviour} rośnie, widać słabą wskazówkę, że {outcome} wykazuje tendencję do {direction}."
+        "high": "Po dniach, w których {behaviour} przyjmuje wyższe wartości, {outcome} częściej przyjmuje {direction} wartości.",
+        "moderate": "Po dniach, w których {behaviour} przyjmuje wyższe wartości, {outcome} jak dotąd częściej przyjmuje {direction} wartości.",
+        "faint": "Po dniach, w których {behaviour} przyjmuje wyższe wartości, widać słabą wskazówkę, że {outcome} przyjmuje {direction} wartości."
       },
       "lab": {
-        "default": "Wyższe wartości {lab} idą w parze z tym, że {outcome} wykazuje tendencję do {direction} w tych samych okresach w Twoich danych, zależność, którą warto obserwować z lekarzem, nigdy przyczyna.",
-        "faint": "Wyższe wartości {lab} co najwyżej słabo sugerują, że {outcome} wykazuje tendencję do {direction} w tych samych okresach w Twoich danych. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna, ale warto omówić to z lekarzem."
+        "default": "Wyższe wartości {lab} idą w parze z tym, że {outcome} częściej przyjmuje {direction} wartości w tych samych okresach w Twoich danych, zależność, którą warto obserwować z lekarzem, nigdy przyczyna.",
+        "faint": "Wyższe wartości {lab} co najwyżej słabo sugerują, że {outcome} częściej przyjmuje {direction} wartości w tych samych okresach w Twoich danych. To zbyt mało, by na tym polegać, i nigdy nie jest to przyczyna, ale warto omówić to z lekarzem."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3194,18 +3194,18 @@
         "weightWeekday": "{weekday}: Twoja waga jest {delta} {unit} {direction} Twojej średniej z pozostałych dni, wzorzec wart obserwacji."
       },
       "dailySameDay": {
-        "high": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} wykazuje tendencję do {direction}.",
-        "moderate": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, {outcome} jak dotąd wykazuje tendencję do {direction}.",
-        "faint": "Gdy {behaviour} rośnie tego samego dnia i dzień wcześniej, widać słabą wskazówkę, że {outcome} wykazuje tendencję do {direction}."
+        "high": "Gdy {behaviour} przyjmuje wyższe wartości tego samego dnia i dzień wcześniej, {outcome} częściej przyjmuje {direction} wartości.",
+        "moderate": "Gdy {behaviour} przyjmuje wyższe wartości tego samego dnia i dzień wcześniej, {outcome} jak dotąd częściej przyjmuje {direction} wartości.",
+        "faint": "Gdy {behaviour} przyjmuje wyższe wartości tego samego dnia i dzień wcześniej, widać słabą wskazówkę, że {outcome} przyjmuje {direction} wartości."
       },
       "channelNutrient": "spożycie składnika „{nutrient}”",
       "dailyOvernight": {
-        "high": "W noce, w które {behaviour} rośnie, {outcome} wykazuje tendencję do {direction}.",
-        "moderate": "W noce, w które {behaviour} rośnie, {outcome} jak dotąd wykazuje tendencję do {direction}.",
-        "faint": "W noce, w które {behaviour} rośnie, widać słabą wskazówkę, że {outcome} wykazuje tendencję do {direction}."
+        "high": "W noce, w które {behaviour} przyjmuje wyższe wartości, {outcome} częściej przyjmuje {direction} wartości.",
+        "moderate": "W noce, w które {behaviour} przyjmuje wyższe wartości, {outcome} jak dotąd częściej przyjmuje {direction} wartości.",
+        "faint": "W noce, w które {behaviour} przyjmuje wyższe wartości, widać słabą wskazówkę, że {outcome} przyjmuje {direction} wartości."
       },
       "caution": "To wzorzec, nie przyczyna.",
-      "channelCustom": "wartość „{name}”"
+      "channelCustom": "wskaźnik „{name}”"
     },
     "noAnalysisYet": "Brak oceny.",
     "assessmentPreparing": "Przygotowywanie oceny…",

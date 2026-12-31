@@ -3121,8 +3121,8 @@
     },
     "correlation": {
       "direction": {
-        "higher": "augmenter",
-        "lower": "diminuer"
+        "higher": "haut",
+        "lower": "bas"
       },
       "weekdayDirection": {
         "above": "au-dessus de",
@@ -3172,13 +3172,13 @@
         "MOVEMENT_DISTANCE": "la distance parcourue"
       },
       "daily": {
-        "high": "Après les jours où {behaviour} était en hausse, {outcome} avait tendance à {direction}.",
-        "moderate": "Après les jours où {behaviour} était en hausse, {outcome} avait jusqu'ici tendance à {direction}.",
-        "faint": "Après les jours où {behaviour} était en hausse, un faible indice laisse penser que {outcome} avait tendance à {direction}."
+        "high": "Après les jours où {behaviour} se situait plus haut, {outcome} avait tendance à se situer plus {direction}.",
+        "moderate": "Après les jours où {behaviour} se situait plus haut, {outcome} avait jusqu'ici tendance à se situer plus {direction}.",
+        "faint": "Après les jours où {behaviour} se situait plus haut, un faible indice laisse penser que {outcome} avait tendance à se situer plus {direction}."
       },
       "lab": {
-        "default": "Des valeurs de {lab} plus élevées vont de pair avec le fait que {outcome} tend à {direction} sur les mêmes périodes dans vos données, une association à surveiller avec votre médecin, jamais une cause.",
-        "faint": "Des valeurs de {lab} plus élevées sont tout au plus un faible indice laissant penser que {outcome} tend à {direction} sur les mêmes périodes dans vos données. C'est trop ténu pour s'y fier et jamais une cause, mais à évoquer avec votre médecin."
+        "default": "Des valeurs de {lab} plus élevées vont de pair avec le fait que {outcome} tend à se situer plus {direction} sur les mêmes périodes dans vos données, une association à surveiller avec votre médecin, jamais une cause.",
+        "faint": "Des valeurs de {lab} plus élevées sont tout au plus un faible indice laissant penser que {outcome} tend à se situer plus {direction} sur les mêmes périodes dans vos données. C'est trop ténu pour s'y fier et jamais une cause, mais à évoquer avec votre médecin."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3194,15 +3194,15 @@
         "weightWeekday": "Le poids du {weekday} est {delta} {unit} {direction} votre moyenne des autres jours, une tendance à surveiller."
       },
       "dailySameDay": {
-        "high": "Quand {behaviour} était en hausse le jour même et la veille, {outcome} avait tendance à {direction}.",
-        "moderate": "Quand {behaviour} était en hausse le jour même et la veille, {outcome} avait jusqu'ici tendance à {direction}.",
-        "faint": "Quand {behaviour} était en hausse le jour même et la veille, un faible indice laisse penser que {outcome} avait tendance à {direction}."
+        "high": "Quand {behaviour} se situait plus haut le jour même et la veille, {outcome} avait tendance à se situer plus {direction}.",
+        "moderate": "Quand {behaviour} se situait plus haut le jour même et la veille, {outcome} avait jusqu'ici tendance à se situer plus {direction}.",
+        "faint": "Quand {behaviour} se situait plus haut le jour même et la veille, un faible indice laisse penser que {outcome} avait tendance à se situer plus {direction}."
       },
       "channelNutrient": "l'apport en {nutrient}",
       "dailyOvernight": {
-        "high": "Les nuits où {behaviour} était en hausse, {outcome} avait tendance à {direction}.",
-        "moderate": "Les nuits où {behaviour} était en hausse, {outcome} avait jusqu'ici tendance à {direction}.",
-        "faint": "Les nuits où {behaviour} était en hausse, un faible indice laisse penser que {outcome} avait tendance à {direction}."
+        "high": "Les nuits où {behaviour} se situait plus haut, {outcome} avait tendance à se situer plus {direction}.",
+        "moderate": "Les nuits où {behaviour} se situait plus haut, {outcome} avait jusqu'ici tendance à se situer plus {direction}.",
+        "faint": "Les nuits où {behaviour} se situait plus haut, un faible indice laisse penser que {outcome} avait tendance à se situer plus {direction}."
       },
       "caution": "Une tendance, pas une cause.",
       "channelCustom": "la valeur de « {name} »"

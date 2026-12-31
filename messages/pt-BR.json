@@ -3121,8 +3121,8 @@
     },
     "correlation": {
       "direction": {
-        "higher": "subir",
-        "lower": "cair"
+        "higher": "maior",
+        "lower": "menor"
       },
       "weekdayDirection": {
         "above": "acima",
@@ -3139,7 +3139,7 @@
         "HEART_RATE_VARIABILITY": "a variabilidade da frequência cardíaca (SDNN)",
         "RESTING_HEART_RATE": "a frequência cardíaca em repouso",
         "TIME_IN_DAYLIGHT": "o tempo sob luz do dia",
-        "MOOD": "o humor",
+        "MOOD": "a pontuação do humor",
         "MEDICATION_COMPLIANCE": "a adesão à medicação",
         "SYMPTOM_SEVERITY": "a gravidade dos sintomas",
         "ENV_TEMP_MEAN": "a temperatura média diária",
@@ -3162,7 +3162,7 @@
         "EXERCISE_MINUTES": "o tempo de exercício",
         "STAND_MINUTES": "o tempo em pé",
         "MINDFUL_MINUTES": "o tempo de atenção plena",
-        "STATE_OF_MIND_VALENCE": "o estado mental registrado",
+        "STATE_OF_MIND_VALENCE": "a pontuação do estado mental",
         "INDOOR_CO2": "o nível de CO2 interno",
         "INDOOR_TEMPERATURE": "a temperatura do ambiente",
         "INDOOR_HUMIDITY": "a umidade do ambiente",
@@ -3172,13 +3172,13 @@
         "MOVEMENT_DISTANCE": "a distância percorrida"
       },
       "daily": {
-        "high": "Depois de dias em que {behaviour} sobe, {outcome} tende a {direction}.",
-        "moderate": "Depois de dias em que {behaviour} sobe, {outcome} até agora tende a {direction}.",
-        "faint": "Depois de dias em que {behaviour} sobe, há um leve indício de que {outcome} tende a {direction}."
+        "high": "Depois de dias em que {behaviour} foi maior, {outcome} tendeu a ser {direction}.",
+        "moderate": "Depois de dias em que {behaviour} foi maior, {outcome} até agora tendeu a ser {direction}.",
+        "faint": "Depois de dias em que {behaviour} foi maior, há um leve indício de que {outcome} tendeu a ser {direction}."
       },
       "lab": {
-        "default": "Leituras mais altas de {lab} coincidem com períodos em que {outcome} tende a {direction} nos seus dados, uma associação que vale a pena acompanhar com seu médico, nunca uma causa.",
-        "faint": "Leituras mais altas de {lab} mostram, no máximo, um leve indício de que {outcome} tende a {direction} nos mesmos períodos nos seus dados. É pequeno demais para se apoiar e nunca é uma causa, mas vale a pena mencionar ao seu médico."
+        "default": "Leituras mais altas de {lab} coincidem com períodos em que {outcome} tende a ser {direction} nos seus dados, uma associação que vale a pena acompanhar com seu médico, nunca uma causa.",
+        "faint": "Leituras mais altas de {lab} mostram, no máximo, um leve indício de que {outcome} tende a ser {direction} nos mesmos períodos nos seus dados. É pequeno demais para se apoiar e nunca é uma causa, mas vale a pena mencionar ao seu médico."
       },
       "hypothesis": {
         "bpCompliance": {
@@ -3194,15 +3194,15 @@
         "weightWeekday": "Pesos de {weekday} ficam {delta} {unit} {direction} a sua média dos outros dias, um padrão que vale a pena observar."
       },
       "dailySameDay": {
-        "high": "Quando {behaviour} sobe no dia e na véspera, {outcome} tende a {direction}.",
-        "moderate": "Quando {behaviour} sobe no dia e na véspera, {outcome} até agora tende a {direction}.",
-        "faint": "Quando {behaviour} sobe no dia e na véspera, há um leve indício de que {outcome} tende a {direction}."
+        "high": "Quando {behaviour} foi maior no dia e na véspera, {outcome} tendeu a ser {direction}.",
+        "moderate": "Quando {behaviour} foi maior no dia e na véspera, {outcome} até agora tendeu a ser {direction}.",
+        "faint": "Quando {behaviour} foi maior no dia e na véspera, há um leve indício de que {outcome} tendeu a ser {direction}."
       },
       "channelNutrient": "a ingestão de {nutrient}",
       "dailyOvernight": {
-        "high": "Nas noites em que {behaviour} sobe, {outcome} tende a {direction}.",
-        "moderate": "Nas noites em que {behaviour} sobe, {outcome} até agora tende a {direction}.",
-        "faint": "Nas noites em que {behaviour} sobe, há um leve indício de que {outcome} tende a {direction}."
+        "high": "Nas noites em que {behaviour} foi maior, {outcome} tendeu a ser {direction}.",
+        "moderate": "Nas noites em que {behaviour} foi maior, {outcome} até agora tendeu a ser {direction}.",
+        "faint": "Nas noites em que {behaviour} foi maior, há um leve indício de que {outcome} tendeu a ser {direction}."
       },
       "caution": "É um padrão, não uma causa.",
       "channelCustom": "o valor de “{name}”"
