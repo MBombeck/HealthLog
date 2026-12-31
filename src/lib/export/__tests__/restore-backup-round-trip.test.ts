@@ -45,6 +45,7 @@ vi.mock("@/lib/db", () => ({
     dataBackup: { findUnique: vi.fn() },
     user: { findUnique: vi.fn() },
     measurement: { count: vi.fn().mockResolvedValue(0) },
+    workout: { count: vi.fn().mockResolvedValue(0) },
     $transaction: mocks.transaction,
   },
   toJson: <T>(value: T) => value,
