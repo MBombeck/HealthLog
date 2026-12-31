@@ -315,8 +315,11 @@ describe("the first resting pulse", () => {
       await settled(user.id);
       const there = await results(user.id);
       expect(Object.keys(there).sort()).toEqual(["2026-06-01", "2026-06-02"]);
-      expect(there["2026-06-01"].impulse).toBeCloseTo(both / 2, 0);
-      expect(there["2026-06-02"].impulse).toBeCloseTo(both / 2, 0);
+      // Once and not twice. Not to the decimal: the person may have had their
+      // birthday there already.
+      for (const { impulse } of Object.values(there)) {
+        expect(impulse! / both).toBeCloseTo(0.5, 1);
+      }
 
       await moveTo(user.id, "Pacific/Honolulu");
       await settled(user.id);
