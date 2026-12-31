@@ -145,6 +145,8 @@
 
 ### Fixed
 
+- On a phone, the value shown after tapping a point in a chart goes away when you tap anywhere else. It used to stay open until you left the page, and the Coach button stayed hidden with it.
+- On a phone, that value no longer runs off the right edge of the screen for blood pressure and weight.
 - On a phone held sideways, menus and calendars stay clear of the notch and the home indicator, and the banners at the top reach the edge of the screen.
 - The link back to the layout page in the settings is large enough for a finger.
 - In the Coach, New conversation is at the top beside the list of conversations, with a pen as its icon. It was a floating plus right above the plus of the bottom bar, which records a reading.
