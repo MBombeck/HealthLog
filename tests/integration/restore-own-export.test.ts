@@ -229,9 +229,7 @@ describe.each(PHONE_BATCH_CASES)("$name", (c) => {
     }
   });
 
-  // A dose sent again beside one it cannot be told from is another dose
-  // (`ad-hoc-intake.ts`); the result names those, see below.
-  it.runIf(c.table in DELETES && c.table !== "medication_intake_events")(
+  it.runIf(c.table in DELETES)(
     "doubles nothing when an older file is tried first, then the newer one",
     async () => {
       const user = await person();
@@ -327,7 +325,12 @@ describe.each(HEALTH_CONNECT)("$name, on the phone after a restore", (c) => {
         body: { ...body, [part]: [], ...sent },
       });
       told.push(
-        answer.data.results.map(({ status, reason }) => [status, reason]),
+        answer.data.results.map(({ status, reason }) => [
+          // The file leaves out the breakdown of a day whose screen time was
+          // deleted, so the day row is new where it was there before.
+          kind === "screen time" && status === "inserted" ? "updated" : status,
+          reason,
+        ]),
       );
       told.push(await entries(c.table, user.id));
       told.push(await entries("measurements", user.id));
@@ -336,6 +339,10 @@ describe.each(HEALTH_CONNECT)("$name, on the phone after a restore", (c) => {
     await CLEARED[kind]?.(user.id);
     if (restored) await restore(await downloadFile(user), user.id);
     await say({ [part]: items });
+    if (kind === "screen time") {
+      // The three figures of the deleted day stay deleted.
+      expect(await alive("measurements", user.id)).toHaveLength(9);
+    }
     const at = items.length - 1;
     await say({ [part]: [CHANGED[kind]!(items[Math.min(at, 2)]!)] });
     if (part === "records") await say({ deletes: [items[at]!.id] });
@@ -411,6 +418,14 @@ describe("an iPhone deletion after a restore", () => {
     expect(await course(true)).toEqual(await course(false));
   });
 });
+
+/** The file as a version before 1.51.0 wrote it. */
+const asBefore1510 = (file: Record<string, unknown>) =>
+  JSON.parse(
+    JSON.stringify(file, (key, value) =>
+      key === "syncIds" ? undefined : value,
+    ),
+  ) as Record<string, unknown>;
 
 describe("a dose the phone still holds", () => {
   const dose = (medicationId: string, n: number) => ({
@@ -512,9 +527,56 @@ describe("a dose the phone still holds", () => {
     expect(await stored()).toEqual(before);
   });
 
+  it("brings a mirrored medication back known after a wipe", async () => {
+    const { user, id, post, before, taken } = await mirroredAccount();
+    const file = await downloadFile(user);
+    await prisma.medication.delete({ where: { id } });
+    expect(JSON.stringify(await restore(file, user.id))).not.toContain(
+      "mirroredMedication",
+    );
+    const medicationId = (await post()).data.id;
+    await sendDoses(
+      user,
+      taken.map((dose) => ({ ...dose, medicationId })),
+    );
+    expect(await prisma.medication.count()).toBe(1);
+    expect(
+      await prisma.medicationIntakeEvent.findMany({
+        where: { userId: user.id },
+        select: { externalId: true },
+        orderBy: { externalId: "asc" },
+      }),
+    ).toEqual(before.map(({ externalId }) => ({ externalId })));
+  });
+
+  it("gives another account none of its Apple Health ids", async () => {
+    const { user } = await mirroredAccount();
+    const file = await downloadFile(user);
+    expect(JSON.stringify(file)).toContain("apple-medication-concept-1");
+    const other = await person();
+    await restore(
+      { ...file, userId: other.id },
+      other.id,
+      `RETARGETED_UPLOAD_${Date.now()}`,
+    );
+    const where = { userId: other.id };
+    const select = { externalId: true } as const;
+    expect(await prisma.medication.findMany({ where, select })).toEqual([
+      { externalId: null },
+    ]);
+    expect(
+      await prisma.medicationIntakeEvent.findMany({
+        where,
+        select: { externalId: true, idempotencyKey: true },
+      }),
+    ).toEqual(
+      [2, 3, 4].map(() => ({ externalId: null, idempotencyKey: null })),
+    );
+  });
+
   it("says so when an older file took the doses out first", async () => {
     const { user, id, taken } = await mirroredAccount();
-    const newer = await downloadFile(user);
+    const newer = asBefore1510(await downloadFile(user));
     const older = { ...newer, intakeEvents: [] };
     await restore(older, user.id);
     const notice = `"catalogue":"mirroredMedication","key":"medications.${id}","links":3`;
@@ -536,7 +598,7 @@ describe("a dose the phone still holds", () => {
 
   it("says so when only the file still knows a mirrored medication", async () => {
     const { user, id } = await mirroredAccount();
-    const file = await downloadFile(user);
+    const file = asBefore1510(await downloadFile(user));
     await prisma.medication.delete({ where: { id } });
     const report = await restore(file, user.id);
     expect(JSON.stringify(report)).toContain(

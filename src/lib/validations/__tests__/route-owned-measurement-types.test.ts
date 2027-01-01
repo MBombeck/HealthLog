@@ -121,6 +121,8 @@ describe("only the rating's own paths name a route-owned type", () => {
     "src/lib/personal-records/pr-direction.ts": "no personal best",
     "src/lib/report-selection/catalogue.ts": "the report's sections",
     "src/lib/insights/chart-tokens.ts": "display: chart colour",
+    "src/components/insights/sleep/sleep-rating.tsx":
+      "display: the name on the rating's own card",
     "src/components/measurements/measurement-list-meta.ts": "display: icon",
     "src/components/measurements/measurement-type-colors.ts": "display: colour",
   };

@@ -2,8 +2,9 @@
  * A person's own export, back into the account it came from.
  *
  * The personal file leaves out what only a sync needs: which entries were
- * deleted, the ids the phone and the services know an entry by, and the row
- * ids, because the file may go into another account. Into another account
+ * deleted, most ids the phone and the services know an entry by, and the row
+ * ids, because the file may go into another account. Since v1.51.0 it holds
+ * those of the medications and doses, as `syncIds`, which are read here alone. Into another account
  * that is right. Back into the same one it cost the person twice: the phone
  * sent every deleted entry again and it was stored again, and a dose the
  * phone still held for a medication was refused, because the medication had
@@ -219,9 +220,13 @@ async function recognisePart(
   tx: Tx,
   ownerId: string,
   table: string,
-  entries: readonly Entry[],
+  inFile: readonly Entry[],
   slot?: Slot,
 ): Promise<readonly Entry[]> {
+  // What the file itself says a phone knows the entry by (`syncIds`).
+  const entries = inFile.map((entry) =>
+    isRecord(entry.syncIds) ? { ...entry.syncIds, ...entry } : entry,
+  );
   const taken = new Set<unknown>();
   for (const entry of entries) {
     taken.add(entry.id).add(entry.externalId).add(entry.idempotencyKey);
