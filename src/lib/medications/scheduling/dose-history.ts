@@ -194,7 +194,7 @@ export function reconstructDoseHistory(
   /** Skips of a plan that has no slot in `bands` for them. */
   skipsElsewhere: ReadonlySet<number> = new Set(),
   /**
-   * A take stored on a slot stays there, and only the others go by their time.
+   * A take stored on a slot stays there, also one from after its window.
    * Beside a plan counted from the last dose the windows overlap: its take
    * has one of a day either way, and drew the morning's dose off its slot.
    */
@@ -376,15 +376,19 @@ function takesByFit(
 ) {
   const ranked = taken.map((i) => {
     const takenAt = i.takenAt as Date;
-    const stored = storedSlotFirst
-      ? nearestAnchorBand(i.scheduledFor, bands)
-      : null;
-    const matched = stored
-      ? {
-          band: stored,
-          status: attributeIntakeToSlot(takenAt, [stored])?.status ?? "late",
-        }
-      : attributeIntakeToSlot(takenAt, bands);
+    const byTime = attributeIntakeToSlot(takenAt, bands);
+    const own = nearestAnchorBand(i.scheduledFor, bands);
+    // No other slot draws a take off its own: after a change of the plan the
+    // new one's first slot did, and the dose just taken was asked for again.
+    // Recorded after its window and in no other, it stays an extra one.
+    const isHeld = storedSlotFirst || byTime || (own && takenAt < own.at);
+    const matched =
+      own && isHeld
+        ? {
+            band: own,
+            status: attributeIntakeToSlot(takenAt, [own])?.status ?? "late",
+          }
+        : byTime;
     if (!matched) return { i, matched, key: [2, 0, 0] as const };
     const storedOnSlot =
       anchorDistance(i.scheduledFor, matched.band) <= ANCHOR_EPSILON_MS;
