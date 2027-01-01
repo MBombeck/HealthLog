@@ -392,6 +392,7 @@ export async function recogniseEntries(
 
 interface StoredReading {
   id: string;
+  createdAt: Date;
   type: string;
   source: string;
   slot: string;
@@ -412,7 +413,7 @@ export async function setAsideReadingIds(
     CREATE TEMP TABLE restore_reading_ids ON COMMIT DROP AS
     SELECT id, type::text, source::text,
            type || ' ' || source || ' ' || coalesce(sleep_stage::text, '') || ' ' || to_char(measured_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS slot,
-           external_id, aggregation_provenance::text, ingest_token_id, false AS used
+           external_id, aggregation_provenance::text, ingest_token_id, created_at, false AS used
       FROM measurements
      WHERE user_id = ${ownerId} AND (external_id IS NOT NULL OR ingest_token_id IS NOT NULL)`;
   await tx.$executeRaw`CREATE INDEX ON restore_reading_ids (id)`;
@@ -458,7 +459,7 @@ export async function withStoredReadingIds(
         WHERE ${by} = ANY($1::text[]) AND NOT used
         RETURNING id, type, source, slot, external_id AS "externalId",
                   aggregation_provenance AS "aggregationProvenance",
-                  ingest_token_id AS "ingestTokenId"`,
+                  ingest_token_id AS "ingestTokenId", created_at AS "createdAt"`,
       [...named.keys()],
     );
     for (const row of rows) {
@@ -481,6 +482,9 @@ export async function withStoredReadingIds(
     return {
       ...reading,
       ingestTokenId: reading.ingestTokenId ?? row.ingestTokenId,
+      // Whether the person deleted a night whole is read off when its stages
+      // were written (`nightsDeletedByPerson`).
+      createdAt: reading.createdAt ?? row.createdAt.toISOString(),
       ...(reading.externalId === undefined && {
         externalId: row.externalId,
         aggregationProvenance:

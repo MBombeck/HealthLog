@@ -30,6 +30,7 @@ import { DELETE as deleteWorkout } from "@/app/api/workouts/[id]/route";
 import type { User } from "@/generated/prisma/client";
 import { encrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
+import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { callRoute, type RouteAuth } from "../kit/call-route";
@@ -354,6 +355,88 @@ describe.each(HEALTH_CONNECT)("$name, on the phone after a restore", (c) => {
     // The same phone pairs again with an account of its own.
     await truncateAllTables(prisma);
     expect(restored).toEqual(await course(false));
+  });
+});
+
+describe("a night of which the person deleted one stage", () => {
+  const c = HEALTH_CONNECT.find(({ name }) => name.endsWith(", readings"))!;
+  const id = "5f0c1c9e-6a53-4a0e-9d0b-1f2e3d4c5b6a";
+  const at = (minutes: number) =>
+    new Date(Date.UTC(2026, 10, 1, 22, minutes)).toISOString();
+  /** Light, deep and REM sleep, an hour each, all moved by some minutes. */
+  const night = (moved: number) => ({
+    id,
+    type: "SleepSessionRecord",
+    start: at(moved),
+    end: at(moved + 180),
+    stages: [4, 5, 6].map((stage, hour) => ({
+      start: at(moved + hour * 60),
+      end: at(moved + hour * 60 + 60),
+      stage,
+    })),
+  });
+  const FILES: Record<string, (user: User) => Promise<unknown>> = {
+    "nothing restored": async () => null,
+    "the personal file": (user) => downloadFile(user),
+    "a server copy": async (user) =>
+      (
+        await buildFullBackupPayload(prisma, user.id, {
+          purpose: "disaster-recovery",
+        })
+      ).payload,
+  };
+
+  // Whether a night was deleted whole is read off when its stages were
+  // written (`nightsDeletedByPerson`), so a restore must not make them new.
+  it.each(Object.keys(FILES))("takes its revisions, after %s", async (from) => {
+    const user = await person();
+    const auth = await c.auth!(user);
+    const body = (await c.body(user)) as Record<string, Entry[]>;
+    const say = async (sent: object) => {
+      const answer = await callRoute<{ results: Entry[] }>(c.handler, {
+        method: "POST",
+        route: c.route,
+        auth,
+        headers: { "Idempotency-Key": `night-${(sends += 1)}` },
+        body: { ...body, records: [], aggregates: [], deletes: [], ...sent },
+      });
+      return answer.data.results.map(({ reason }) => reason);
+    };
+    const stages = () =>
+      prisma.measurement.findMany({
+        where: { userId: user.id, type: "SLEEP_DURATION", deletedAt: null },
+        select: { sleepStage: true, measuredAt: true, createdAt: true },
+        orderBy: { measuredAt: "asc" },
+      });
+    await say({ records: [night(0)] });
+    const deep = await prisma.measurement.findFirstOrThrow({
+      where: { userId: user.id, sleepStage: "DEEP" },
+      select: { id: true },
+    });
+    await remove("measurements", deep as Row, await makeSession(user));
+    const left = await stages();
+    expect(left.map((row) => row.sleepStage)).toEqual(["CORE", "REM"]);
+
+    const file = await FILES[from]!(user);
+    if (file) await restore(file, user.id);
+    expect(await stages()).toEqual(left);
+
+    for (const moved of [0, 1, 2]) {
+      const reasons = await say({
+        records: [night(moved)],
+        deletes: moved > 0 ? [id] : [],
+      });
+      expect(reasons).not.toContain("deleted_in_healthlog");
+      expect(
+        (await stages()).map((row) => [
+          row.sleepStage,
+          row.measuredAt.toISOString(),
+        ]),
+      ).toEqual([
+        ["CORE", at(moved + 60)],
+        ["REM", at(moved + 180)],
+      ]);
+    }
   });
 });
 
