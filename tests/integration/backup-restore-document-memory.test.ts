@@ -8,9 +8,13 @@
  *
  * How it measures. Every reading follows a forced collection, so it counts
  * what is HELD: the heap plus the buffers outside it, which is where document
- * bytes live. The readings are taken on a timer, so they fall inside every
- * pass over the file, and at each step of the restore, so one comes right
- * after the last document.
+ * bytes live. A reading is asked for on a timer, so they fall inside every
+ * pass over the file, and at each step of the restore. A forced collection
+ * stops the process, for 0.6 s on a single slow core, so the next is taken
+ * only after a pause of three times what the last one cost, whoever asks: a
+ * quarter of the time at most goes to collecting. The one at the end always is
+ * taken. The pause must stay short beside a pass over the file, or a pass that
+ * gathers the documents fits between two readings.
  */
 import { randomBytes } from "node:crypto";
 import v8 from "node:v8";
@@ -44,9 +48,14 @@ function heldBytes(): number {
   return heapUsed + external;
 }
 
+/** The shortest pause between two readings, from the end of the last one. */
+const READING_PAUSE_MS = 50;
+
 const mb = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1);
 
-async function growthForVaultOf(documents: number): Promise<number> {
+async function growthForVaultOf(
+  documents: number,
+): Promise<{ growth: number; samples: number }> {
   const prisma = getPrismaClient();
   await truncateAllTables(prisma);
   await prisma.user.create({
@@ -88,11 +97,22 @@ async function growthForVaultOf(documents: number): Promise<number> {
   const before = heldBytes();
   let peak = before;
   let samples = 0;
-  const sample = () => {
+  let collectingMs = 0;
+  const startedAt = performance.now();
+  let nextReadAt = startedAt + READING_PAUSE_MS;
+  const read = () => {
+    const from = performance.now();
     samples++;
     peak = Math.max(peak, heldBytes());
+    const until = performance.now();
+    const cost = until - from;
+    collectingMs += cost;
+    nextReadAt = until + Math.max(READING_PAUSE_MS, 3 * cost);
   };
-  const timer = setInterval(sample, 250);
+  const sample = () => {
+    if (performance.now() >= nextReadAt) read();
+  };
+  const timer = setInterval(sample, READING_PAUSE_MS);
   const outcome = await restoreBackup({
     backup,
     actorUserId: OWNER,
@@ -100,17 +120,19 @@ async function growthForVaultOf(documents: number): Promise<number> {
     restoreInstanceSettings: false,
     progress: sample,
   }).finally(() => clearInterval(timer));
-  sample();
+  read();
+  const restoreMs = performance.now() - startedAt;
   expect(outcome.ok).toBe(true);
   expect(await prisma.inboundDocument.count({ where: { userId: OWNER } })).toBe(
     documents,
   );
-  expect(samples).toBeGreaterThan(5);
   process.stderr.write(
     `[restore-document-memory] ${documents} documents: held grew by ` +
-      `${mb(peak - before)} MB (${samples} samples)\n`,
+      `${mb(peak - before)} MB (${samples} samples), ` +
+      `${(restoreMs / 1000).toFixed(1)} s, ` +
+      `${(collectingMs / 1000).toFixed(1)} s of it collecting\n`,
   );
-  return peak - before;
+  return { growth: peak - before, samples };
 }
 
 afterAll(async () => {
@@ -121,6 +143,10 @@ describe("restore of a document vault under a memory budget", () => {
   it("does not hold the documents it reads past", async () => {
     // The first restore loads modules and compiles queries, so it warms up.
     await growthForVaultOf(2);
-    expect(await growthForVaultOf(40)).toBeLessThan(GROWTH_BUDGET_BYTES);
-  }, 300_000);
+    const { growth, samples } = await growthForVaultOf(40);
+    expect(samples).toBeGreaterThan(5);
+    expect(growth).toBeLessThan(GROWTH_BUDGET_BYTES);
+    // A quiet machine needs 40 s, half a slow core about 200 s (reckoned from
+    // a restore of 119 s beside its collections): three times that.
+  }, 600_000);
 });
