@@ -3,7 +3,7 @@
  * a route answers with, and turning a run body's outcome back into the
  * response the synchronous route has always given.
  */
-import { apiError, apiSuccess } from "@/lib/api-response";
+import { apiError, apiSuccess, type Unsealed } from "@/lib/api-response";
 import { hasPreference } from "@/lib/http/prefer";
 import { AiUnavailableError } from "@/lib/ai/capabilities/refusal";
 
@@ -47,7 +47,9 @@ export function workerUnavailableResponse(): Response {
 }
 
 /** A run body's outcome as the synchronous route's response. */
-export function outcomeResponse<T>(outcome: AiRunOutcome<T>): Response {
+export function outcomeResponse<T>(
+  outcome: AiRunOutcome<T & Unsealed<T>>,
+): Response {
   return outcome.ok
     ? apiSuccess(outcome.data)
     : apiError(outcome.message, outcome.status, {
