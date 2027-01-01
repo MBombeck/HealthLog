@@ -42,6 +42,7 @@
  * it to a dose.
  */
 import { prisma } from "@/lib/db";
+import { slotOfTakeBeforeChange } from "@/lib/medications/scheduling/take-before-change";
 import {
   bindNamedTake,
   namesOpenRollingDose,
@@ -80,6 +81,17 @@ export async function resolveTakeSlotForExistingRow(input: {
     const kept = await doseOfTake({ ...input, was: input.rowTakenAt });
     if (kept === "extra") {
       return { slotInstant: takenAt, attributionSource: "USER_PIN" };
+    }
+    // Put on a day before a plan change: the dose of that day, moved since.
+    const moved =
+      userDayKey(input.rowTakenAt, userTz) !== userDayKey(takenAt, userTz)
+        ? await slotOfTakeBeforeChange(input)
+        : null;
+    if (moved) {
+      return {
+        slotInstant: moved,
+        attributionSource: pinSource(moved, takenAt),
+      };
     }
     if (kept) {
       return {

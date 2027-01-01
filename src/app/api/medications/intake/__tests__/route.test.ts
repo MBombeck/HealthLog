@@ -19,6 +19,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     // No plan counted from the last take; those run against Postgres.
+    medicationScheduleRevision: { findMany: async () => [] },
     medicationSchedule: {
       findFirst: async () => null,
       count: async (q: { where: { scheduleType: unknown } }) =>

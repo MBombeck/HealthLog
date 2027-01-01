@@ -46,6 +46,8 @@ import type {
   MedicationIntakeEvent,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { slotOfTakeBeforeChange } from "@/lib/medications/scheduling/take-before-change";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { expectedSlots } from "@/lib/medications/scheduling/project-today-intakes";
 import { resolveForcedSlotForWrite } from "@/lib/medications/scheduling/slot-upsert";
@@ -242,6 +244,16 @@ type NewTake = {
 
 /** The binding of a new take that names no slot, by the rules above. */
 export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
+  const found = await resolveOnOpenDoses(take);
+  if (found.kind !== "adHoc") return found;
+  // Entered late, a dose the plan change has put on another time since.
+  const slot = await slotOfTakeBeforeChange(take);
+  return slot
+    ? { kind: "slot", slot, attributionSource: pinSource(slot, take.takenAt) }
+    : found;
+}
+
+async function resolveOnOpenDoses(take: NewTake): Promise<TakeResolution> {
   const among = await takeAmongPlans(take);
   if (among?.kind === "repeat") {
     const row = await claimTake(prisma, among.row, take.takenVia);

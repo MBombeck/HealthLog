@@ -19,6 +19,7 @@ vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
 vi.mock("@/lib/db", () => ({
   // One plan; several run against Postgres in `take-among-plans.test.ts`.
   prisma: {
+    medicationScheduleRevision: { findMany: async () => [] },
     medicationSchedule: {
       findFirst: async () => null,
       count: async (q: { where: { scheduleType: unknown } }) =>

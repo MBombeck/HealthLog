@@ -10,6 +10,7 @@ vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationScheduleRevision: { findMany: async () => [] },
     medicationSchedule: {
       findFirst: async () => null,
       count: async (q: { where: { scheduleType: unknown } }) =>
