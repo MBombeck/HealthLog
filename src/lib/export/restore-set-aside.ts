@@ -236,13 +236,14 @@ export async function setAsideKeptRows(tx: Tx, ownerId: string): Promise<void> {
 
 /**
  * Where a parent came back under another id. A person's own export names no
- * workout ids and gives medications new ones; a workout is then the one with
- * the same source key, a medication the one written for the same entry.
+ * workout ids and gives medications and lab results new ones; a workout is then
+ * the one with the same source key, the others (`idsByTable`) the ones written
+ * for the same entry.
  */
-async function followParents(
+export async function followParents(
   tx: Tx,
   ownerId: string,
-  medicationIds: ReadonlyMap<string, string>,
+  idsByTable: Readonly<Record<string, ReadonlyMap<string, string>>>,
 ): Promise<void> {
   await tx.$executeRawUnsafe(
     "CREATE TEMP TABLE restore_moved (parent text, old_id text, new_id text) ON COMMIT DROP",
@@ -255,11 +256,12 @@ async function followParents(
        AND w.source::text = k.source AND w.external_id = k.external_id
      WHERE NOT EXISTS (SELECT 1 FROM workouts s WHERE s.id = k.id)
        AND NOT EXISTS (SELECT 1 FROM restore_workout_keys o WHERE o.id = w.id)`;
-  const moved = [...medicationIds].filter(([from, to]) => from !== to);
-  if (moved.length > 0) {
+  for (const [table, ids] of Object.entries(idsByTable)) {
+    const moved = [...ids].filter(([from, to]) => from !== to);
+    if (moved.length === 0) continue;
     await tx.$executeRaw`
       INSERT INTO restore_moved
-      SELECT 'medications', m.old_id, m.new_id
+      SELECT ${table}, m.old_id, m.new_id
         FROM unnest(${moved.map(([from]) => from)}::text[], ${moved.map(([, to]) => to)}::text[]) AS m(old_id, new_id)`;
   }
   const follow = (table: string, column: string, parent: Parent) =>
@@ -404,14 +406,17 @@ async function countLost(
   return orphans ? row!.n : row!.n - back;
 }
 
-/** After the copy is written. What finds no place is counted in `log`. */
+/**
+ * After the copy is written and {@link followParents}. What finds no place is
+ * counted in `log`. Under a parent table in `untouched`, which the restore did
+ * not empty, every row is still there.
+ */
 export async function putBackKeptRows(
   tx: Tx,
   ownerId: string,
-  medicationIds: ReadonlyMap<string, string>,
   log: RestoreSkipLog,
+  untouched: ReadonlySet<string>,
 ): Promise<void> {
-  await followParents(tx, ownerId, medicationIds);
   const back = new Map<KeptRows, number>();
   for (const rows of kept) back.set(rows, await putBack(tx, ownerId, rows));
   const sessions = await followSessions(tx, ownerId);
@@ -420,7 +425,7 @@ export async function putBackKeptRows(
       const more = await putBack(tx, ownerId, rows, sessions);
       back.set(rows, back.get(rows)! + more);
     }
-    if (rows.lost) {
+    if (rows.lost && !untouched.has(PARENTS[rows.parent].table)) {
       const lost = await countLost(tx, ownerId, rows, back.get(rows)!);
       recordLost(log, rows.lost, lost);
     }

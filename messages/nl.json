@@ -8577,6 +8577,7 @@
         "restoreSkippedToast": "Terugzetten voltooid, maar niet alles kon worden hersteld",
         "restoreSkippedTitle": "Niet alles is hersteld",
         "restoreSkippedDescription": "Wat hier staat, kon niet worden teruggezet. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
+        "restoreLeftUnchanged": "Niet in het bestand, ongewijzigd gebleven",
         "restoreSkippedLinks": "{count, plural, one {# koppeling} other {# koppelingen}}",
         "restoreSkippedCycleSymptom": "Cyclussymptoom",
         "restoreSkippedIllnessSymptom": "Ziektesymptoom",

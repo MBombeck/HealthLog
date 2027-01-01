@@ -8577,6 +8577,7 @@
         "restoreSkippedToast": "Restore complete, but not everything could be put back",
         "restoreSkippedTitle": "Not everything was restored",
         "restoreSkippedDescription": "What is listed here could not be put back. Everything else was restored. The same list is in the audit log.",
+        "restoreLeftUnchanged": "Not in the file, left unchanged",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Cycle symptom",
         "restoreSkippedIllnessSymptom": "Illness symptom",

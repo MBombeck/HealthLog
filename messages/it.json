@@ -8577,6 +8577,7 @@
         "restoreSkippedToast": "Ripristino completato, ma non tutto è stato recuperato",
         "restoreSkippedTitle": "Non tutto è stato ripristinato",
         "restoreSkippedDescription": "Ciò che è elencato qui non è stato ripristinato. Tutto il resto è stato ripristinato. Lo stesso elenco è nel registro di audit.",
+        "restoreLeftUnchanged": "Non presente nel file, rimasto invariato",
         "restoreSkippedLinks": "{count, plural, one {# collegamento} other {# collegamenti}}",
         "restoreSkippedCycleSymptom": "Sintomo del ciclo",
         "restoreSkippedIllnessSymptom": "Sintomo di malattia",

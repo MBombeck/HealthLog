@@ -8577,6 +8577,7 @@
         "restoreSkippedToast": "Przywracanie zakończone, ale nie wszystko udało się odtworzyć",
         "restoreSkippedTitle": "Nie wszystko zostało przywrócone",
         "restoreSkippedDescription": "Tego, co jest na tej liście, nie udało się przywrócić. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
+        "restoreLeftUnchanged": "Nie ma w pliku, pozostawiono bez zmian",
         "restoreSkippedLinks": "{count, plural, one {# powiązanie} few {# powiązania} many {# powiązań} other {# powiązania}}",
         "restoreSkippedCycleSymptom": "Objaw cyklu",
         "restoreSkippedIllnessSymptom": "Objaw choroby",

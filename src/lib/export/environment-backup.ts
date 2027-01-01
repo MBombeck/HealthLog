@@ -568,6 +568,8 @@ export async function restoreEnvironmentData(
   ownerId: string,
   payload: EnvironmentRestoreInput,
   skips?: RestoreSkipLog,
+  /** The file says nothing about homes; the account's own stay. */
+  homesStay = false,
 ): Promise<EnvironmentRestoreCleared> {
   // Sealed locations this host's keys do not open, by file path.
   const unopened: string[] = [];
@@ -663,7 +665,7 @@ export async function restoreEnvironmentData(
     });
   }
 
-  await restoreHomes(tx, ownerId, payload, unopened);
+  if (!homesStay) await restoreHomes(tx, ownerId, payload, unopened);
 
   if (skips) {
     recordUnknownKeys(

@@ -8577,6 +8577,7 @@
         "restoreSkippedToast": "Восстановление завершено, но вернуть удалось не всё",
         "restoreSkippedTitle": "Восстановлено не всё",
         "restoreSkippedDescription": "Перечисленное здесь восстановить не удалось. Всё остальное восстановлено. Тот же список есть в журнале аудита.",
+        "restoreLeftUnchanged": "Нет в файле, оставлено без изменений",
         "restoreSkippedLinks": "{count, plural, one {# связь} few {# связи} many {# связей} other {# связи}}",
         "restoreSkippedCycleSymptom": "Симптом цикла",
         "restoreSkippedIllnessSymptom": "Симптом заболевания",

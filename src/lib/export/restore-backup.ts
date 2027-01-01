@@ -63,9 +63,19 @@ import {
 } from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
 import {
+  followParents,
   putBackKeptRows,
   setAsideKeptRows,
 } from "@/lib/export/restore-set-aside";
+import {
+  documentsWithoutText,
+  omittedParts,
+  putBackOmittedRows,
+  setAsideOmittedRows,
+  sparedModels,
+  sparing,
+  tablesOf,
+} from "@/lib/export/restore-omitted";
 import {
   auditRefusal,
   checkBackupBeforeRestore,
@@ -334,8 +344,11 @@ async function replaceAccount(
       const skips: RestoreSkipLog = [];
       const { backupPayloadSchema } = await import("@/lib/validations/backup");
       recordUnknownSections(skips, read.payload, backupPayloadSchema.shape);
+      const omitted = omittedParts(read.streamed.raw);
+      const spared = sparedModels(omitted);
       const ctx: RestoreContext = {
-        tx,
+        tx: sparing(tx, spared),
+        spared,
         ownerId,
         payload: read.payload,
         streamed: read.streamed,
@@ -361,14 +374,20 @@ async function replaceAccount(
       // Routes, sample series and the like: in no copy, and gone with their
       // parents' delete unless they are set aside first.
       await setAsideKeptRows(tx, ownerId);
-      for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
-      for (const step of RESTORE_STEPS) await step.run(ctx);
-      await putBackKeptRows(
+      const staying = await setAsideOmittedRows(
         tx,
         ownerId,
-        ctx.links.medicationIdBySourceId,
-        skips,
+        omitted,
+        read.streamed.raw,
       );
+      for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
+      for (const step of RESTORE_STEPS) await step.run(ctx);
+      await followParents(tx, ownerId, {
+        medications: ctx.links.medicationIdBySourceId,
+        lab_results: ctx.links.labResultIdBySourceId,
+      });
+      await putBackOmittedRows(tx, ownerId, staying, skips);
+      await putBackKeptRows(tx, ownerId, skips, tablesOf(spared));
 
       const cleared = orderedCleared(ctx.cleared);
       assertNoNewForeignReferences(
@@ -395,7 +414,10 @@ async function replaceAccount(
         foldRepairReset: ctx.outputs.foldRepairReset,
         accountSettings: ctx.outputs.accountSettings,
         mergedDoseSlots: ctx.outputs.mergedDoseSlots,
-        documentsToRead: ctx.outputs.documentsToRead,
+        documentsToRead: await documentsWithoutText(
+          tx,
+          ctx.outputs.documentsToRead,
+        ),
       };
     },
     {
