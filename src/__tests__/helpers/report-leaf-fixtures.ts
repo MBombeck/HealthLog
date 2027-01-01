@@ -479,11 +479,14 @@ export const DISPOSITIONS: Record<StructuredLeafId, Disposition> = {
     data: {
       immunizations: [
         {
+          id: "dose-1",
           occurredAt: "2025-11-03T00:00:00.000Z",
           antigenSlug: null,
           vaccineName: "Seasonal influenza",
           lotNumber: "LOT-7781",
           lotExpiresOn: null,
+          doseNumber: null,
+          seriesDoses: null,
           site: null,
           practitionerName: null,
           series: [],

@@ -276,7 +276,11 @@ describe("FHIR Bundle import of a record keyed on its old Bundle.id", () => {
     await prisma.medication.deleteMany({ where: { userId: user.id } });
 
     const again = await importFile(user.id, bundle("summary-a"));
-    expect(again.result).toMatchObject({ imported: 0, duplicates: 6 });
+    expect(again.result).toMatchObject({
+      imported: 0,
+      duplicates: 5,
+      skips: [{ key: "medication", reason: "deleted_in_healthlog", count: 1 }],
+    });
     expect(await prisma.medication.count({ where: { userId: user.id } })).toBe(
       0,
     );

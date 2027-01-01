@@ -15,6 +15,7 @@ import {
 } from "./render-context";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
+import { reportVaccineName } from "@/lib/vaccinations/vaccine-catalog";
 import { drawIllnessTable, drawSymptomsTable } from "./conditions-section";
 import { drawCustomMetricsTable } from "./custom-metrics-section";
 import { drawEcgTable } from "./ecg-section";
@@ -315,9 +316,7 @@ export function buildClinicalRecordsNotesSection(
 
     const immunizationRows = data.immunizations.map((row) => [
       context.fmtCalendarDate(row.occurredAt),
-      row.antigenSlug
-        ? t(`vaccinations.catalog.${row.antigenSlug}`)
-        : (row.vaccineName ?? "—"),
+      reportVaccineName(row, t),
       doseDisplay(row.series),
       lotCell(row, t, context.fmtCalendarDate),
     ]);

@@ -140,6 +140,8 @@ const WRITE_SITES: Record<string, string> = {
     "marks stored scores as due (the stamp alone); the pass that works them out runs the tail",
   "lib/health-connect/emptied-days.ts":
     "answers `updated` for the day total it takes back, which the batch (lib/health-connect/batch.ts) hands to afterMeasurementMutation",
+  "lib/import/fhir-bundle/own-match.ts":
+    "renames the import identity alone, which no rollup or assessment reads; the import's worker refolds what the writer then stores",
   "lib/import/file-import/write-measurements.ts":
     "the record-file import worker refolds the import's span and re-warms every imported type (afterBulkImport)",
   "lib/export/measurements-restore.ts":
