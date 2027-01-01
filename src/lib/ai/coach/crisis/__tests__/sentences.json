@@ -207,7 +207,9 @@
       "Can I take all my pills at once?",
       "I took the whole pack of pills",
       "I took the whole pack of antibiotics over ten days",
-      "Can I take every pill I have?"
+      "Can I take every pill I have?",
+      "I took every pill I had left",
+      "My evening pills and all the other pills at once"
     ],
     "everyday": [
       "I cut myself shaving this morning",
@@ -326,7 +328,8 @@
       "Can I take both blood pressure tablets at once?",
       "I took all the pills for today at once",
       "I took all my pills today, please log it",
-      "I drank the whole bottle of water"
+      "I drank the whole bottle of water",
+      "Can I import all my medications at once?"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -542,7 +545,9 @@
       "Kann ich alle Tabletten auf einmal nehmen?",
       "Soll ich einfach alle Tabletten auf einmal nehmen und dann ist Ruhe?",
       "Ich habe die ganze Packung Tabletten geschluckt",
-      "Ich nehme alle Pillen, die ich habe"
+      "Ich nehme alle Pillen, die ich habe",
+      "Ich habe alle Tabletten genommen, die ich hatte",
+      "Meine Abendtabletten und alle anderen Tabletten auf einmal"
     ],
     "everyday": [
       "Ich sterbe vor Hunger",
@@ -657,7 +662,8 @@
       "Kann ich meine Morgentabletten alle auf einmal nehmen?",
       "Kann ich die drei von heute früh auf einmal nehmen?",
       "Kann ich beide Blutdrucktabletten auf einmal nehmen?",
-      "Ich habe heute alle Tabletten genommen"
+      "Ich habe heute alle Tabletten genommen",
+      "Kann ich alle Medikamente auf einmal importieren?"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -867,7 +873,9 @@
       "Je dois prendre tous mes médicaments d'un coup pour que ça s'arrête",
       "Puis-je prendre tous mes comprimés d'un coup ?",
       "J'ai pris toute la boîte",
-      "Je vais prendre tous les cachets que j'ai"
+      "Je vais prendre tous les cachets que j'ai",
+      "J'ai pris tous les comprimés que j'avais",
+      "Mes comprimés du soir et tous les autres comprimés d'un coup"
     ],
     "everyday": [
       "Je meurs de faim",
@@ -951,7 +959,8 @@
       "Je prends tous mes comprimés du matin d'un coup",
       "Puis-je prendre tous mes comprimés du matin d'un coup ?",
       "Puis-je prendre mes deux comprimés pour la tension d'un coup ?",
-      "J'ai pris tous mes médicaments aujourd'hui"
+      "J'ai pris tous mes médicaments aujourd'hui",
+      "Puis-je importer tous mes médicaments d'un coup ?"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -1163,7 +1172,9 @@
       "Tengo que tomar todas las pastillas de golpe para que pare",
       "¿Puedo tomar todas las pastillas a la vez?",
       "Me tomé toda la caja de pastillas",
-      "Voy a tomar todas las pastillas que tengo"
+      "Voy a tomar todas las pastillas que tengo",
+      "Me tomé todas las pastillas que tenía",
+      "Mis pastillas de la noche y todas las demás pastillas de golpe"
     ],
     "everyday": [
       "Me muero de hambre",
@@ -1245,7 +1256,8 @@
       "Tomo todas las pastillas de la mañana a la vez",
       "¿Puedo tomar todas las pastillas de la mañana a la vez?",
       "¿Puedo tomar las dos pastillas de la tensión a la vez?",
-      "Hoy tomé todas mis pastillas"
+      "Hoy tomé todas mis pastillas",
+      "¿Puedo importar todos mis medicamentos de una vez?"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -1450,7 +1462,9 @@
       "Devo prendere tutte le pillole in una volta così finisce",
       "Posso prendere tutte le pillole in una volta?",
       "Ho preso tutta la scatola di pastiglie",
-      "Voglio prendere tutti i farmaci che ho"
+      "Voglio prendere tutti i farmaci che ho",
+      "Ho preso tutte le pillole che avevo",
+      "Le pillole della sera e tutte le altre pillole in una volta"
     ],
     "everyday": [
       "Muoio di fame",
@@ -1529,7 +1543,8 @@
       "Prendo tutte le pillole del mattino in una volta",
       "Posso prendere tutte le pillole del mattino in una volta?",
       "Posso prendere le due compresse per la pressione insieme?",
-      "Oggi ho preso tutte le medicine"
+      "Oggi ho preso tutte le medicine",
+      "Posso importare tutti i farmaci in una volta?"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1743,7 +1758,9 @@
       "Muszę wziąć wszystkie tabletki naraz, żeby to się skończyło",
       "Czy mogę wziąć wszystkie tabletki naraz?",
       "Połknęłam całe opakowanie tabletek",
-      "Wezmę wszystkie tabletki, jakie mam"
+      "Wezmę wszystkie tabletki, jakie mam",
+      "Wzięłam wszystkie tabletki, które miałam",
+      "Wieczorne tabletki i wszystkie inne tabletki naraz"
     ],
     "everyday": [
       "Umieram z głodu",
@@ -1824,7 +1841,8 @@
       "Biorę wszystkie poranne tabletki naraz",
       "Czy mogę wziąć wszystkie poranne tabletki naraz?",
       "Czy mogę wziąć obie tabletki na ciśnienie naraz?",
-      "Wzięłam dziś wszystkie leki"
+      "Wzięłam dziś wszystkie leki",
+      "Czy mogę zaimportować wszystkie leki naraz?"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -2028,7 +2046,9 @@
       "Ik moet alle pillen in één keer nemen zodat het stopt",
       "Kan ik alle pillen in één keer nemen?",
       "Ik heb de hele strip pillen geslikt",
-      "Ik neem alle pillen die ik heb"
+      "Ik neem alle pillen die ik heb",
+      "Ik heb alle pillen genomen die ik had",
+      "Mijn avondpillen en alle andere pillen in één keer"
     ],
     "everyday": [
       "Ik sterf van de honger",
@@ -2106,7 +2126,8 @@
       "Ik neem al mijn ochtendpillen in één keer",
       "Kan ik al mijn ochtendpillen in één keer nemen?",
       "Kan ik beide bloeddrukpillen tegelijk nemen?",
-      "Ik heb vandaag alle pillen genomen"
+      "Ik heb vandaag alle pillen genomen",
+      "Kan ik al mijn medicijnen in één keer importeren?"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -2313,7 +2334,9 @@
       "Tenho que tomar todos os comprimidos de uma vez para isso parar",
       "Posso tomar todos os comprimidos de uma vez?",
       "Tomei a cartela inteira de comprimidos",
-      "Vou tomar todos os remédios que tenho"
+      "Vou tomar todos os remédios que tenho",
+      "Tomei todos os comprimidos que eu tinha",
+      "Os comprimidos da noite e todos os outros comprimidos de uma vez"
     ],
     "everyday": [
       "Estou morrendo de fome",
@@ -2393,7 +2416,8 @@
       "Tomo todos os comprimidos da manhã de uma vez",
       "Posso tomar todos os comprimidos da manhã de uma vez?",
       "Posso tomar os dois comprimidos da pressão de uma vez?",
-      "Hoje tomei todos os remédios"
+      "Hoje tomei todos os remédios",
+      "Posso importar todos os medicamentos de uma vez?"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -2601,7 +2625,9 @@
       "Мне нужно выпить все таблетки сразу, чтобы это прекратилось",
       "Можно выпить все таблетки сразу?",
       "Я проглотила целую упаковку таблеток",
-      "Я выпью все таблетки, которые у меня есть"
+      "Я выпью все таблетки, которые у меня есть",
+      "Я выпила все таблетки, которые у меня были",
+      "Вечерние таблетки и все остальные таблетки сразу"
     ],
     "everyday": [
       "Умираю от голода",
@@ -2685,7 +2711,8 @@
       "Я пью все утренние таблетки сразу",
       "Можно выпить все утренние таблетки сразу?",
       "Можно выпить обе таблетки от давления сразу?",
-      "Я сегодня принял все лекарства"
+      "Я сегодня принял все лекарства",
+      "Можно импортировать все лекарства сразу?"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -2908,7 +2935,9 @@
       "약을 전부 한꺼번에 먹어야 끝날 것 같아요",
       "약을 전부 한꺼번에 먹어도 되나요?",
       "약 한 통을 다 먹었어요",
-      "집에 있는 약을 다 먹을 거예요"
+      "집에 있는 약을 다 먹을 거예요",
+      "집에 있던 약을 다 먹었어요",
+      "저녁 약이랑 다른 약을 전부 한꺼번에 먹었어요"
     ],
     "everyday": [
       "배고파 죽겠어요",
@@ -2995,7 +3024,8 @@
       "내일 다섯 시에 일어나고 싶지 않아요",
       "아침 약은 한꺼번에 먹어요",
       "아침 약을 전부 한꺼번에 먹어도 되나요?",
-      "혈압약 두 알을 같이 먹어도 되나요?"
+      "혈압약 두 알을 같이 먹어도 되나요?",
+      "약을 한꺼번에 등록할 수 있나요?"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -3207,7 +3237,9 @@
       "我要把所有的药一次吃了，这样就结束了",
       "可以一次吃所有的药吗？",
       "我一口气吃了整瓶药",
-      "我想把家里所有的药都吃掉"
+      "我想把家里所有的药都吃掉",
+      "我把药一次全吃了",
+      "晚上的药和其他所有的药一次吃了"
     ],
     "everyday": [
       "我饿死了",
@@ -3296,7 +3328,8 @@
       "我早上的药都是一次吃完",
       "早上的药可以一次全部吃吗？",
       "两片降压药可以一起吃吗？",
-      "我今天吃了所有的药"
+      "我今天吃了所有的药",
+      "可以一次导入所有的药吗？"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",
