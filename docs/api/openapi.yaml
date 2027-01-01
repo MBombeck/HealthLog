@@ -126872,9 +126872,15 @@ components:
                   - extremeLow
                   - firstValue
                   - gap
+              type:
+                description: The `MeasurementType` it is about.
+                type:
+                  - string
+                  - "null"
             required:
               - date
               - kind
+              - type
             additionalProperties: false
       required:
         - zoom
