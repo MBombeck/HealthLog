@@ -618,6 +618,8 @@
 - The day beside the page no longer shuts again over an error that is not its own. Opened a second time while an earlier request for it was still failing, it closed with "Could not load" without having asked for itself.
 - Two buttons side by side keep the space around their labels. Where a label would only fit by filling its button from edge to edge, as at large text sizes, the two buttons now stand below each other. On a medication card they stay side by side in every state and language: the button for a take outside the plan says "Extra dose", and a button that names a time does so without parentheses.
 - In the cycle calendar, predicted period days are a dashed outline and only logged days are filled, and today has a clear border around it. A predicted day looked like a day with a light period, and today stood out only by a bold number. (#2306)
+- A child's or teenager's record is no longer measured against adult values. Under 18, blood pressure, body fat, steps and sleep show the reading without a target range, a category or a colour, on the dashboard, the target cards, in the doctor report and in what the Coach and a connected assistant read. The chart no longer draws the adult limit of 140/90 there either. An own goal set for the record still draws its range, for blood pressure also when only one of the two values has one. The goal fields start empty there instead of suggesting a range. A record without a date of birth stays as it was. (#2068)
+- Without blood pressure medication, a blood pressure below the target range is no longer shown as a warning, down to 90/60. It counts as unremarkable on the dashboard, the blood pressure page and in the AI notes. The alert for a really low reading stays.
 
 ### Security
 

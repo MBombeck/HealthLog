@@ -611,7 +611,7 @@ export function buildMeasurementsChartsSection(
 
   const sysStat = data.stats.BLOOD_PRESSURE_SYS;
   const diaStat = data.stats.BLOOD_PRESSURE_DIA;
-  if (sysStat && diaStat) {
+  if (sysStat && diaStat && data.adultReferences !== false) {
     heading();
     y = drawBpClassification(context, y, sysStat.avg, diaStat.avg);
   }

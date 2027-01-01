@@ -59,6 +59,9 @@ vi.mock("@/lib/db", () => ({
 }));
 
 const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
+vi.mock("@/lib/medications/bp-medication", () => ({
+  takesBpMedication: vi.fn().mockResolvedValue(false),
+}));
 vi.mock("@/lib/modules/gate", () => ({
   resolveModuleMap: async () => modules.map,
 }));

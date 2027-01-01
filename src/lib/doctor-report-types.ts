@@ -140,6 +140,8 @@ export interface DoctorReportData extends SelfRecordedReport {
    */
   glucoseKetoneIndex?: DoctorReportStats | null;
   bmi: number | null;
+  /** False under 18: no ESH class then. Absent (older fixtures) classifies. */
+  adultReferences?: boolean;
   /** Keyed by medication id; see `DoctorReportCompliance`. */
   compliance: Record<string, DoctorReportCompliance>;
   medications: Array<{

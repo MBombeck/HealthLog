@@ -405,8 +405,7 @@ export async function collectDoctorReportData(
         }
       : null;
 
-  // BMI from the latest weight and the profile height, gated by the leaf that
-  // gates the BODY_MASS_INDEX rows too.
+  // From the latest weight and the profile height, gated like the BMI rows.
   const bmi = await reportBmi(userId, userProfile, stats.WEIGHT, reportTz, end);
 
   // Per-context glucose stats + effective ranges (canonical mg/dL). The whole
@@ -617,6 +616,7 @@ export async function collectDoctorReportData(
     glucoseKetoneIndex: await readReportGki(gate, stats, userId, start, end),
     glucoseUnit: resolveGlucoseUnit(userProfile?.glucoseUnit ?? null),
     bmi: gate.admits("BODY_MASS_INDEX") ? bmi.value : null,
+    adultReferences: bmi.adultReferences,
     compliance: gate.admits("MEDICATION_COMPLIANCE") ? compliance : {},
     medications: gate.admits("MEDICATION_LIST")
       ? toReportMedicationRows(medications, reportWindow)

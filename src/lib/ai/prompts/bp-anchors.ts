@@ -8,6 +8,7 @@
 import {
   BP_SCHEME,
   BP_TARGET_BANDS,
+  BP_UNREMARKABLE_FROM,
   type BpTargets,
 } from "@/lib/analytics/bp-targets";
 import {
@@ -30,20 +31,18 @@ export const BP_EXAMPLE_BAND = bpBandText(BP_TARGET_BANDS[0].targets);
 /** Where hypertension starts, as systolic/diastolic. */
 export const BP_HYPERTENSION_TEXT = `${BP_HYPERTENSION_FROM.sys}/${BP_HYPERTENSION_FROM.dia}`;
 
+/** From where a value below the default band is unremarkable when untreated. */
+export const BP_UNREMARKABLE_TEXT = `${BP_UNREMARKABLE_FROM.sys}/${BP_UNREMARKABLE_FROM.dia}`;
+
 /** The default target band of each age group, in one line. */
 export function bpTargetBandsText(locale: PromptLocale): string {
   return BP_TARGET_BANDS.map((band, index) => {
     const next = BP_TARGET_BANDS[index + 1];
-    const ages =
-      index === 0 && next
-        ? locale === "de"
-          ? `unter ${next.fromAge}`
-          : `under ${next.fromAge}`
-        : next
-          ? `${band.fromAge}-${next.fromAge - 1}`
-          : locale === "de"
-            ? `ab ${band.fromAge}`
-            : `${band.fromAge} and over`;
+    const ages = next
+      ? `${band.fromAge}-${next.fromAge - 1}`
+      : locale === "de"
+        ? `ab ${band.fromAge}`
+        : `${band.fromAge} and over`;
     return `${ages}: ${bpBandText(band.targets)}`;
   }).join(", ");
 }

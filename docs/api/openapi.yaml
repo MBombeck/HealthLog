@@ -91584,7 +91584,7 @@ components:
                   additionalProperties: false
                 - type: "null"
               description: "Blood-pressure target numbers: the user's own target (`/api/user/thresholds`) where set, else the
-                age-banded default. Null when there is neither a target nor a date of birth."
+                age-banded default. Null without a target when there is no date of birth or the record is under 18."
             bpSysRange:
               anyOf:
                 - type: object
@@ -91597,6 +91597,10 @@ components:
                       type: number
                     orangeMax:
                       type: number
+                    unremarkableMin:
+                      description: "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the
+                        age default of a record without blood-pressure medication."
+                      type: number
                   required:
                     - greenMin
                     - greenMax
@@ -91604,8 +91608,8 @@ components:
                     - orangeMax
                   additionalProperties: false
                 - type: "null"
-              description: Systolic traffic-light range, the user's own target winning over the age default. Null when there is
-                neither a target nor a date of birth.
+              description: Systolic traffic-light range, the user's own target winning over the age default. Null without a target
+                when there is no date of birth or the record is under 18.
             bpDiaRange:
               anyOf:
                 - type: object
@@ -91618,6 +91622,10 @@ components:
                       type: number
                     orangeMax:
                       type: number
+                    unremarkableMin:
+                      description: "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the
+                        age default of a record without blood-pressure medication."
+                      type: number
                   required:
                     - greenMin
                     - greenMax
@@ -91625,8 +91633,8 @@ components:
                     - orangeMax
                   additionalProperties: false
                 - type: "null"
-              description: Diastolic traffic-light range, the user's own target winning over the age default. Null when there is
-                neither a target nor a date of birth.
+              description: Diastolic traffic-light range, the user's own target winning over the age default. Null without a target
+                when there is no date of birth or the record is under 18.
             pulseDisplayRange:
               type: object
               properties:
@@ -92898,7 +92906,7 @@ components:
                 - diaHigh
               additionalProperties: false
             - type: "null"
-          description: Age-banded targets; null without a date of birth.
+          description: Age-banded targets; null without a date of birth and, without an own target, under 18.
         weightBpCorrelation:
           anyOf:
             - $ref: "#/components/schemas/CorrelationStat"
@@ -96142,8 +96150,9 @@ components:
           description: The band the tile grades against, resolved from the account's own profile facts and any personal override.
             Null when no band can be resolved.
         unremarkableMin:
-          description: "v1.51 — on the resting-pulse tile without an own target: from here up to `range.min` a value is
-            unremarkable. Draw it without a warning tone and do not call it low."
+          description: "v1.51 — on the resting-pulse and blood-pressure tiles without an own target (blood pressure: the systolic
+            side, and only without blood-pressure medication): from here up to `range.min` a value is unremarkable. Draw
+            it without a warning tone and do not call it low."
           type: number
         classification:
           anyOf:

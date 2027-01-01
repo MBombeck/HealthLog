@@ -39,6 +39,8 @@
  * (one short line each) and a hard `MAX_GROUNDING_METRICS` cap, so even a
  * 15-metric snapshot stays a few hundred tokens.
  */
+import { ageInYears } from "@/lib/tz/date-only";
+import { publishedRangeApplies } from "@/lib/analytics/classifications";
 import {
   classifyReference,
   getReferenceRange,
@@ -87,6 +89,11 @@ export interface ReferenceGroundingInput {
    * for the glucose line ONLY. Never inferred from a reading.
    */
   readonly hasDiabetes: boolean;
+  /**
+   * The record's age; null when unknown. Under 18 the adult bands are left
+   * out (`publishedRangeApplies`).
+   */
+  readonly ageYears: number | null;
   /**
    * The reader's two unit choices. The band text is printed in them, so the
    * line sits beside the glucose block (already in the reader's glucose unit)
@@ -292,6 +299,18 @@ function standardLine(
   return `- ${label}: ${placementPhrase(placement)} (${cite}).`;
 }
 
+/** What the grounding asks of the profile row. */
+export function groundingProfile(
+  row: { hasDiabetes: boolean; dateOfBirth: Date | null } | null,
+  timezone: string,
+  now: Date,
+): Pick<ReferenceGroundingInput, "hasDiabetes" | "ageYears"> {
+  return {
+    hasDiabetes: row?.hasDiabetes ?? false,
+    ageYears: ageInYears(row?.dateOfBirth, timezone, now),
+  };
+}
+
 /**
  * Build the Coach reference-grounding block, or null when no metric in the
  * input is covered by the reference backbone (so the prompt carries no
@@ -308,6 +327,7 @@ export function buildReferenceGroundingBlock(
   for (const m of input.metrics) {
     if (seen.has(m.metric)) continue;
     if (!getReferenceRange(m.metric)) continue;
+    if (!publishedRangeApplies(m.metric, input.ageYears)) continue;
     // STEPS is excluded from grounding for now: the caller feeds the
     // intra-day MEAN of the ACTIVITY_STEPS rows, so a day logged across
     // several rows is averaged DOWN and can be misclassified below the

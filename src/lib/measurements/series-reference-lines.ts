@@ -18,18 +18,24 @@
  *     Battelino et al. 2019), converted for an mmol/L account;
  *   - SpO2 lower edge 92 %, the red-flag floor in `clinical-floors.ts`.
  *
+ * The hypertension threshold is an adult one: under 18 a blood pressure chart
+ * carries the person's own target or no line (`adultReferencesApply`).
+ *
  * Without either, the list is empty: nothing to draw is an answer, not an
  * error.
  */
-import type {
-  ThresholdMetric,
-  UserProfileForRange,
+import { adultReferencesApply } from "@/lib/analytics/classifications";
+import {
+  profileTimezone,
+  type ThresholdMetric,
+  type UserProfileForRange,
 } from "@/lib/analytics/effective-range";
 import { BP_HYPERTENSION_FROM } from "@/lib/analytics/classifications";
 import { TIME_IN_RANGE_MGDL } from "@/lib/analytics/glucose-metrics";
 import { SPO2_RED_FLAG_PCT } from "@/lib/clinical-floors";
 import { convertGlucose, type GlucoseUnit } from "@/lib/glucose";
 import { resolvePersonalBand } from "@/lib/targets/trend-verdict";
+import { ageInYears } from "@/lib/tz/date-only";
 
 export type SeriesKind =
   | "weight"
@@ -132,15 +138,19 @@ export function resolveSeriesReferenceLines(
     case "bloodPressure": {
       const sys = personalBand("BLOOD_PRESSURE_SYS", ctx);
       const dia = personalBand("BLOOD_PRESSURE_DIA", ctx);
+      const clinical = (value: number, appliesTo: "value" | "secondary") =>
+        adultReferencesApply(
+          ageInYears(ctx.profile.dateOfBirth, profileTimezone(ctx.profile)),
+        )
+          ? [line(ctx, value, "upper", "clinical", appliesTo)]
+          : [];
       return [
         ...(sys
           ? bandLines(ctx, sys, "value")
-          : [line(ctx, ESH_HYPERTENSION_SYS, "upper", "clinical", "value")]),
+          : clinical(ESH_HYPERTENSION_SYS, "value")),
         ...(dia
           ? bandLines(ctx, dia, "secondary")
-          : [
-              line(ctx, ESH_HYPERTENSION_DIA, "upper", "clinical", "secondary"),
-            ]),
+          : clinical(ESH_HYPERTENSION_DIA, "secondary")),
       ];
     }
     case "glucose":

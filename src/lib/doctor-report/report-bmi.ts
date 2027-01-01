@@ -1,3 +1,5 @@
+import { adultReferencesApply } from "@/lib/analytics/classifications";
+import { ageInYears } from "@/lib/tz/date-only";
 import { bmiOf } from "@/lib/analytics/classifications";
 import { whoWeightBandsFor } from "@/lib/cycle/pregnancy-context";
 import { prisma } from "@/lib/db";
@@ -13,6 +15,8 @@ export interface ReportBmi {
    * at all.
    */
   keepStored: boolean;
+  /** Whether the adult references grade the record at all, BMI or not. */
+  adultReferences: boolean;
 }
 
 /**
@@ -32,6 +36,9 @@ export async function reportBmi(
   timezone: string,
   end: Date,
 ): Promise<ReportBmi> {
+  const adultReferences = adultReferencesApply(
+    ageInYears(profile?.dateOfBirth, timezone, end),
+  );
   const graded =
     profile == null ||
     (await whoWeightBandsFor(
@@ -39,12 +46,14 @@ export async function reportBmi(
       { ...profile, id: userId, timezone },
       end,
     ));
-  if (!graded) return { value: null, keepStored: false };
+  if (!graded) return { value: null, keepStored: false, adultReferences };
   const heightCm = profile?.heightCm;
-  if (!bmiIsComputed(heightCm)) return { value: null, keepStored: true };
-  if (!weight) return { value: null, keepStored: false };
+  if (!bmiIsComputed(heightCm))
+    return { value: null, keepStored: true, adultReferences };
+  if (!weight) return { value: null, keepStored: false, adultReferences };
   return {
     value: Math.round(bmiOf(weight.latest, heightCm) * 10) / 10,
     keepStored: false,
+    adultReferences,
   };
 }
