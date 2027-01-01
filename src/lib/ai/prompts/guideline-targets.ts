@@ -7,7 +7,10 @@
  * itself states is never an invented one.
  */
 import type { NumKind } from "@/lib/ai/prose-numbers";
-import { BP_TARGET_BANDS } from "@/lib/analytics/bp-targets";
+import {
+  BP_TARGET_BANDS,
+  BP_UNREMARKABLE_FROM,
+} from "@/lib/analytics/bp-targets";
 import { BP_HYPERTENSION_FROM } from "@/lib/analytics/classifications";
 import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import * as bp from "./bp-anchors";
@@ -39,6 +42,8 @@ export const GUIDELINE_TARGET_VALUES: readonly {
     ...BP_TARGET_BANDS.flatMap(({ targets }) => Object.values(targets)),
     // The hypertension threshold the prompt's schema example names.
     ...Object.values(BP_HYPERTENSION_FROM),
+    // From where an untreated value below the band is unremarkable.
+    ...Object.values(BP_UNREMARKABLE_FROM),
   ].map((value) => ({ value, kind: "pressure" as const })),
   // The normal range and the unremarkable one below it, as the prompt words them.
   ...[
@@ -66,8 +71,12 @@ const deDecimal = (n: number) => String(n).replace(".", ",");
 export const GUIDELINE_TARGETS_SECTION = {
   id: "guidelineTargets",
   en: `GUIDELINE TARGETS — generic, do NOT compute precise risk scores
+- All adult figures. When context.ageYears is under 18, use none of them: no
+  band, no category, no grade; read the person's own baseline and own target.
 - Adult blood pressure (${bp.BP_SCHEME}), default target band by age: ${bp.bpTargetBandsText("en")} mmHg.
   When the snapshot carries context.bpTargets, that is the person's band: use it instead.
+  Without blood-pressure medication a value below the default band is
+  unremarkable from ${bp.BP_UNREMARKABLE_TEXT} on: do not call it low.
 - Adult resting pulse: ${ADULT_RESTING_PULSE_TEXT.en}
 - BMI ${g.bmiMin}-${g.bmiMax} is the WHO adult-overweight cutoff. Do not classify
   individuals further than the broad WHO bands; clinical
@@ -77,8 +86,13 @@ export const GUIDELINE_TARGETS_SECTION = {
   activity-time guideline (${g.activityMinutesWeekMin}-${g.activityMinutesWeekMax} min/week moderate) is NOT a step
   count — do not cite WHO as the source for a step number.`,
   de: `LEITLINIEN-ZIELWERTE — generisch, KEINE genauen Risiko-Scores berechnen
+- Alles Werte für Erwachsene. Liegt context.ageYears unter 18, nutze keinen
+  davon: kein Band, keine Kategorie, keine Bewertung; lies die eigene
+  Baseline und das eigene Ziel der Person.
 - Erwachsenen-Blutdruck (${bp.BP_SCHEME}), Vorgabe-Zielband nach Alter: ${bp.bpTargetBandsText("de")} mmHg.
   Trägt der Snapshot context.bpTargets, ist das das Band der Person: nutze es stattdessen.
+  Ohne Blutdruck-Medikament ist ein Wert unter dem Vorgabe-Band ab
+  ${bp.BP_UNREMARKABLE_TEXT} unauffällig: nenne ihn nicht zu niedrig.
 - Erwachsenen-Ruhepuls: ${ADULT_RESTING_PULSE_TEXT.de}
 - BMI ${deDecimal(g.bmiMin)}-${deDecimal(g.bmiMax)} ist die WHO-Adipositas-Grenze. Klassifiziere
   einzelne Personen nicht über die groben WHO-Bänder hinaus —

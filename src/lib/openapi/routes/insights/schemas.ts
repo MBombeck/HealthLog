@@ -1784,7 +1784,7 @@ export const dashboardSnapshotResponse = z
           })
           .nullable()
           .describe(
-            "Blood-pressure target numbers: the user's own target (`/api/user/thresholds`) where set, else the age-banded default. Null when there is neither a target nor a date of birth.",
+            "Blood-pressure target numbers: the user's own target (`/api/user/thresholds`) where set, else the age-banded default. Null without a target when there is no date of birth or the record is under 18.",
           ),
         bpSysRange: z
           .object({
@@ -1792,10 +1792,16 @@ export const dashboardSnapshotResponse = z
             greenMax: z.number(),
             orangeMin: z.number(),
             orangeMax: z.number(),
+            unremarkableMin: z
+              .number()
+              .optional()
+              .describe(
+                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the age default of a record without blood-pressure medication.",
+              ),
           })
           .nullable()
           .describe(
-            "Systolic traffic-light range, the user's own target winning over the age default. Null when there is neither a target nor a date of birth.",
+            "Systolic traffic-light range, the user's own target winning over the age default. Null without a target when there is no date of birth or the record is under 18.",
           ),
         bpDiaRange: z
           .object({
@@ -1803,10 +1809,16 @@ export const dashboardSnapshotResponse = z
             greenMax: z.number(),
             orangeMin: z.number(),
             orangeMax: z.number(),
+            unremarkableMin: z
+              .number()
+              .optional()
+              .describe(
+                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the age default of a record without blood-pressure medication.",
+              ),
           })
           .nullable()
           .describe(
-            "Diastolic traffic-light range, the user's own target winning over the age default. Null when there is neither a target nor a date of birth.",
+            "Diastolic traffic-light range, the user's own target winning over the age default. Null without a target when there is no date of birth or the record is under 18.",
           ),
         pulseDisplayRange: z
           .object({
@@ -2872,7 +2884,9 @@ export const insightsComprehensiveResponse = z
         diaHigh: z.number(),
       })
       .nullable()
-      .describe("Age-banded targets; null without a date of birth."),
+      .describe(
+        "Age-banded targets; null without a date of birth and, without an own target, under 18.",
+      ),
     weightBpCorrelation: correlationStat.nullable(),
     scatterData: z
       .array(z.object({ weight: z.number(), sysBP: z.number() }))
@@ -3536,7 +3550,7 @@ const targetItem = z
       .number()
       .optional()
       .describe(
-        "v1.51 — on the resting-pulse tile without an own target: from here up to `range.min` a value is unremarkable. Draw it without a warning tone and do not call it low.",
+        "v1.51 — on the resting-pulse and blood-pressure tiles without an own target (blood pressure: the systolic side, and only without blood-pressure medication): from here up to `range.min` a value is unremarkable. Draw it without a warning tone and do not call it low.",
       ),
     classification: z
       .object({ category: z.string(), color: z.string() })

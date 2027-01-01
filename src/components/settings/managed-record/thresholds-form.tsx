@@ -14,7 +14,6 @@ import { ALL_METRICS } from "@/lib/validations/thresholds";
 
 import { METRIC_LABEL_KEYS } from "../managed-record-settings-labels";
 import {
-  asNumber,
   asRecord,
   FormFooter,
   formNumber,
@@ -45,14 +44,16 @@ export function ThresholdsSettingsForm({
     "metric",
     resolveGlucoseUnit(bounds.unit),
   );
-  const minimum = asNumber(
-    overrideRange.min,
-    asNumber(defaultRange.greenMin, bounds.min),
-  );
-  const maximum = asNumber(
-    overrideRange.max,
-    asNumber(defaultRange.greenMax, bounds.max),
-  );
+  // Without an own goal and without a default (a child's record) the fields
+  // start empty: the outer bounds are no suggestion.
+  const seed = (own: unknown, fallback: unknown) =>
+    typeof own === "number"
+      ? own
+      : typeof fallback === "number"
+        ? fallback
+        : null;
+  const minimum = seed(overrideRange.min, defaultRange.greenMin);
+  const maximum = seed(overrideRange.max, defaultRange.greenMax);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,8 +61,8 @@ export function ThresholdsSettingsForm({
     onSave({
       overrides: {
         [metric]: {
-          min: formNumber(form, "minimum", minimum),
-          max: formNumber(form, "maximum", maximum),
+          min: formNumber(form, "minimum", minimum ?? bounds.min),
+          max: formNumber(form, "maximum", maximum ?? bounds.max),
         },
       },
     });
@@ -93,7 +94,7 @@ export function ThresholdsSettingsForm({
       >
         <GoalValueInput
           bounds={bounds}
-          defaultValue={units.toDisplay(minimum)}
+          defaultValue={minimum === null ? "" : units.toDisplay(minimum)}
           disabled={disabled}
           id="managed-threshold-minimum"
           key={`${metric}-minimum`}
@@ -108,7 +109,7 @@ export function ThresholdsSettingsForm({
       >
         <GoalValueInput
           bounds={bounds}
-          defaultValue={units.toDisplay(maximum)}
+          defaultValue={maximum === null ? "" : units.toDisplay(maximum)}
           disabled={disabled}
           id="managed-threshold-maximum"
           key={`${metric}-maximum`}

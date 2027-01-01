@@ -265,18 +265,18 @@ function MetricRow({
     unit: measurementUnitLabel(metric, units.unit, t),
   };
 
-  /** Canonical seed → the string the field shows, falling back to the bound. */
-  const seedString = (canonical: number | undefined, fallback: number) =>
-    String(canonical == null ? fallback : units.toDisplay(canonical));
+  /** Canonical seed → the string the field shows; empty without a default. */
+  const seedString = (canonical: number | undefined) =>
+    canonical == null ? "" : String(units.toDisplay(canonical));
 
   const hasOverride = override !== null;
   const [overrideMode, setOverrideMode] = useState(hasOverride);
   const [confirmSwitchOff, setConfirmSwitchOff] = useState(false);
   const [minStr, setMinStr] = useState(
-    seedString(override?.min ?? effective?.default?.greenMin, bounds.min),
+    seedString(override?.min ?? effective?.default?.greenMin),
   );
   const [maxStr, setMaxStr] = useState(
-    seedString(override?.max ?? effective?.default?.greenMax, bounds.max),
+    seedString(override?.max ?? effective?.default?.greenMax),
   );
 
   // v1.30.1 — the row is keyed on the stable `metric`, so a per-row
@@ -297,12 +297,8 @@ function MetricRow({
   if (overrideIdentity !== syncedIdentity) {
     setSyncedIdentity(overrideIdentity);
     setOverrideMode(hasOverride);
-    setMinStr(
-      seedString(override?.min ?? effective?.default?.greenMin, bounds.min),
-    );
-    setMaxStr(
-      seedString(override?.max ?? effective?.default?.greenMax, bounds.max),
-    );
+    setMinStr(seedString(override?.min ?? effective?.default?.greenMin));
+    setMaxStr(seedString(override?.max ?? effective?.default?.greenMax));
   }
 
   const minNum = parseFloat(minStr);

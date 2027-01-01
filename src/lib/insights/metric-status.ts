@@ -41,6 +41,10 @@ import {
   type MetricStatusMetricId,
 } from "@/lib/insights/metric-status-registry";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
+import {
+  adultReferencesApply,
+  publishedRangeApplies,
+} from "@/lib/analytics/classifications";
 import { ageInYears } from "@/lib/tz/date-only";
 import { lookupNormalRange } from "@/lib/insights/derived/norms";
 import { buildMetricSignal } from "@/lib/insights/metric-signal";
@@ -286,7 +290,7 @@ async function prepareMetricStatus(
   // the canonical value; the block then prints in the reader's unit.
   const interpretationValue = signal?.current ?? latest?.value ?? null;
   const interpretationBlock =
-    interpretationValue !== null
+    interpretationValue !== null && built.interpretable
       ? buildInterpretationBlock({
           metricKey: meta.id,
           value: reading.toCanonical(interpretationValue),
@@ -473,9 +477,15 @@ async function buildMetricSnapshot(
     },
   };
 
+  // A band that does not describe this age reaches no prompt line either.
+  const adult = adultReferencesApply(ageYears);
+
   return {
     snapshot,
-    shownMeta,
+    shownMeta: adult
+      ? shownMeta
+      : { ...shownMeta, normalRange: normalRange ?? undefined },
+    interpretable: publishedRangeApplies(meta.id, ageYears),
     reading,
     graded,
     summary,
@@ -569,7 +579,9 @@ function metricRangeAndSignal(args: {
   // metric + profile; otherwise keep the existing flat anchor (strictly
   // additive, never a regression). Age + sex only — no ancestry/region.
   const sharpenedRange = lookupNormalRange(meta.id, ageYears, sex);
-  const canonicalRange = sharpenedRange ?? meta.normalRange;
+  const canonicalRange =
+    sharpenedRange ??
+    (publishedRangeApplies(meta.id, ageYears) ? meta.normalRange : undefined);
   const normalRange = canonicalRange
     ? {
         ...canonicalRange,

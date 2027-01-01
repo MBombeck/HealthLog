@@ -152,6 +152,8 @@ export async function resolveSnapshotPrelude(
         // toggle (an explicit opt-in/out overrides the gender default). Read
         // both columns here so a non-cycle account pays no extra round-trip.
         gender: true,
+        // The adult reference bands ground no child's record.
+        dateOfBirth: true,
         cycleProfile: { select: { cycleTrackingEnabled: true } },
         // v1.16.16 — the glucose block converts canonical mg/dL to the user's
         // display unit so the Coach reads the same number every other surface

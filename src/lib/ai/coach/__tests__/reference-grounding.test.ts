@@ -39,9 +39,29 @@ const BRAND_TOKENS = [
 ];
 
 describe("buildReferenceGroundingBlock", () => {
+  it("grounds a record under 18 only in the ranges that hold for a child", () => {
+    const at = (ageYears: number | null) =>
+      buildReferenceGroundingBlock({
+        metrics: [
+          { metric: "BLOOD_PRESSURE", value: 118 },
+          { metric: "BODY_TEMPERATURE", value: 36.8 },
+        ],
+        hasDiabetes: false,
+        ageYears,
+      });
+    expect(at(17)).not.toContain("- blood pressure (");
+    expect(at(17)).toContain("- body temperature:");
+    expect(at(18)).toContain("- blood pressure (");
+    expect(at(null)).toContain("- blood pressure (");
+  });
+
   it("returns null when no metric is covered by the backbone", () => {
     expect(
-      buildReferenceGroundingBlock({ metrics: [], hasDiabetes: false }),
+      buildReferenceGroundingBlock({
+        metrics: [],
+        hasDiabetes: false,
+        ageYears: null,
+      }),
     ).toBeNull();
   });
 
@@ -49,6 +69,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_PRESSURE", value: 118 }],
       hasDiabetes: false,
+      ageYears: null,
     });
     expect(block).not.toBeNull();
     expect(block).toContain("ESH 2023");
@@ -65,6 +86,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_PRESSURE", value: 165 }],
       hasDiabetes: false,
+      ageYears: null,
     });
     expect(block).toContain("sits outside the general reference band");
   });
@@ -73,6 +95,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "BMI", value: 22 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     expect(block).toContain("general guidance");
     expect(block).toContain("not a diagnosis");
@@ -85,6 +108,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_GLUCOSE", value: 92 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     expect(block).toContain("general non-diabetic normal");
     // The non-diabetic fasting normal ceiling is 100 mg/dL.
@@ -97,6 +121,7 @@ describe("buildReferenceGroundingBlock", () => {
     const inGoal = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_GLUCOSE", value: 110 }],
       hasDiabetes: true,
+      ageYears: null,
     })!;
     // The ADA diabetic fasting goal band, framed as a clinician-set goal.
     expect(inGoal).toContain("80–130 mg/dL");
@@ -109,6 +134,7 @@ describe("buildReferenceGroundingBlock", () => {
     const outOfGoal = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_GLUCOSE", value: 200 }],
       hasDiabetes: true,
+      ageYears: null,
     })!;
     expect(outOfGoal).toContain("outside the typical diabetes management goal");
   });
@@ -132,6 +158,7 @@ describe("buildReferenceGroundingBlock", () => {
     const general = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_GLUCOSE", value: 92 }],
       hasDiabetes: false,
+      ageYears: null,
       units,
     })!;
     expect(general).toContain("≤5.5 mmol/L");
@@ -142,6 +169,7 @@ describe("buildReferenceGroundingBlock", () => {
     const goal = buildReferenceGroundingBlock({
       metrics: [{ metric: "BLOOD_GLUCOSE", value: 200 }],
       hasDiabetes: true,
+      ageYears: null,
       units,
     })!;
     expect(goal).toContain("4.4–7.2 mmol/L");
@@ -153,6 +181,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "BODY_TEMPERATURE", value: 36.8 }],
       hasDiabetes: false,
+      ageYears: null,
       units: { system: "imperial", glucoseUnit: "mg/dL" },
     })!;
     expect(block).toContain("96.3–99.3 °F");
@@ -166,6 +195,7 @@ describe("buildReferenceGroundingBlock", () => {
     const normal = buildReferenceGroundingBlock({
       metrics: [{ metric: "BMI", value: 22 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     const bmiLine = normal.split("\n").find((l) => l.startsWith("- BMI:"))!;
     expect(bmiLine).toContain("18.5–24.9 kg/m²");
@@ -177,6 +207,7 @@ describe("buildReferenceGroundingBlock", () => {
     const under = buildReferenceGroundingBlock({
       metrics: [{ metric: "BMI", value: 17 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     expect(under.split("\n").find((l) => l.startsWith("- BMI:"))).toContain(
       "sits just outside the general reference band",
@@ -186,6 +217,7 @@ describe("buildReferenceGroundingBlock", () => {
     const over = buildReferenceGroundingBlock({
       metrics: [{ metric: "BMI", value: 27 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     expect(over.split("\n").find((l) => l.startsWith("- BMI:"))).toContain(
       "sits just outside the general reference band",
@@ -196,6 +228,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "PULSE_PRESSURE", value: 40 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     const line = block
       .split("\n")
@@ -212,6 +245,7 @@ describe("buildReferenceGroundingBlock", () => {
         { metric: "BMI", value: 22 },
       ],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     // STEPS is dropped; the BMI line still renders.
     expect(block).not.toContain("daily steps");
@@ -223,6 +257,7 @@ describe("buildReferenceGroundingBlock", () => {
       buildReferenceGroundingBlock({
         metrics: [{ metric: "STEPS", value: 9000 }],
         hasDiabetes: false,
+        ageYears: null,
       }),
     ).toBeNull();
   });
@@ -231,6 +266,7 @@ describe("buildReferenceGroundingBlock", () => {
     const block = buildReferenceGroundingBlock({
       metrics: [{ metric: "HEART_RATE_VARIABILITY", value: 45 }],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     expect(block).toContain("no fixed population band");
     expect(block).not.toContain("sits outside");
@@ -244,6 +280,7 @@ describe("buildReferenceGroundingBlock", () => {
         { metric: "SLEEP_DURATION" as const, value: 7.5 },
       ],
       hasDiabetes: false,
+      ageYears: null,
     };
     expect(buildReferenceGroundingBlock(input)).toEqual(
       buildReferenceGroundingBlock(input),
@@ -257,6 +294,7 @@ describe("buildReferenceGroundingBlock", () => {
         { metric: "BMI", value: 23 },
       ],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     // De-duped: only one BMI line.
     const bmiLines = block.split("\n").filter((l) => l.startsWith("- BMI:"));
@@ -282,10 +320,12 @@ describe("buildReferenceGroundingBlock", () => {
           { metric: "HEART_RATE_VARIABILITY", value: 40 },
         ],
         hasDiabetes: false,
+        ageYears: null,
       }),
       buildReferenceGroundingBlock({
         metrics: [{ metric: "BLOOD_GLUCOSE", value: 140 }],
         hasDiabetes: true,
+        ageYears: null,
       }),
     ];
     for (const block of blocks) {
@@ -304,6 +344,7 @@ describe("buildReferenceGroundingBlock", () => {
         { metric: "SLEEP_DURATION", value: 8 },
       ],
       hasDiabetes: false,
+      ageYears: null,
     })!;
     // Each cited source label ("NAME (YEAR)") corresponds to a real
     // registry entry — no fabricated guideline names.

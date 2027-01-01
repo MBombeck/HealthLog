@@ -1,3 +1,4 @@
+import { adultReferencesApply } from "@/lib/analytics/classifications";
 import { isWindowSufficient } from "@/lib/analytics/window-confidence";
 import {
   classifyBMI,
@@ -9,8 +10,13 @@ import {
   getWeightRange,
   heightSquaredM2,
 } from "@/lib/analytics/classifications";
+import { resolveThresholdOverride } from "@/lib/analytics/effective-range";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
-import { BP_SCHEME, bpTargetsForAge } from "@/lib/analytics/bp-targets";
+import {
+  BP_SCHEME,
+  bpTargetsForAge,
+  bpUnremarkable,
+} from "@/lib/analytics/bp-targets";
 import { pairByTimestamp } from "@/lib/analytics/correlations";
 import {
   classifyPulseByTarget,
@@ -92,6 +98,15 @@ interface VitalTargetsInput {
    */
   bpTargetOverride?: BloodPressureTargetRange | null;
   /**
+   * The record's own goals from `User.thresholdsJson`, read where no adult
+   * default applies: the body-fat and step cards under 18, and a
+   * blood-pressure side without a pair (an own systolic goal where no default
+   * fills in the diastolic one).
+   */
+  thresholdsJson?: unknown;
+  /** `takesBpMedication`; absent where the caller does not know. */
+  takesBpMedication?: boolean;
+  /**
    * The user's own resting-pulse band from `User.thresholdsJson`, resolved
    * through `getEffectiveRange` (wings included). When present it replaces the
    * normal range for the age on the card, its classification and its seven-day
@@ -110,7 +125,10 @@ interface VitalTargetsInput {
 
 export interface VitalTargetsResult {
   targets: TargetItem[];
+  /** The band both sides are judged by; null while one of them has none. */
   bpRange: BloodPressureTargetRange | null;
+  /** The diastolic band beside the blood-pressure card's systolic one. */
+  bpDiastolicRange: { min: number; max: number } | null;
 }
 
 function computeTrend(
@@ -213,7 +231,7 @@ function pulseTargetFor(
 /** The trend and the week strip of the step card, from its days' totals. */
 function judgeStepDays(
   days: VitalTargetsInput["stepDays"],
-  range: { min: number; max: number },
+  range: { min: number; max: number } | null,
   clock: { timezone: string; now: Date },
 ) {
   return {
@@ -230,66 +248,43 @@ function judgeStepDays(
   };
 }
 
-export function buildVitalTargets({
+/**
+ * The blood-pressure card, and the share of pairs inside the band beside it
+ * where both sides have one.
+ */
+function buildBloodPressureCards({
   recentMeasurements,
-  stepDays,
-  restingPulseProxy,
   latestByType,
   average30ByType,
-  heightCm,
   age,
-  gender,
   timezone,
   now,
-  weightTargetOverride,
-  bpTargetOverride = null,
-  pulseTargetOverride = null,
-  whoWeightBands = true,
-}: VitalTargetsInput): VitalTargetsResult {
+  bpTargetOverride,
+  thresholdsJson,
+  takesBpMedication,
+}: Pick<
+  VitalTargetsInput,
+  | "recentMeasurements"
+  | "latestByType"
+  | "average30ByType"
+  | "age"
+  | "timezone"
+  | "now"
+  | "bpTargetOverride"
+  | "thresholdsJson"
+  | "takesBpMedication"
+>): VitalTargetsResult {
   const targets: TargetItem[] = [];
   const consistencyClock = { timezone, now };
-  // The BP / pulse / body-fat tables are published for two groups and have
-  // no third row. Narrow once, here, where that is true — each helper
-  // answers a null with a neutral value, never with one of the two sides.
-  const referenceSex = binaryReferenceSex(gender);
-
-  // A user-set target outranks the WHO BMI band; the BMI category stays
-  // WHO-derived (a reference fact, not a goal). None in a pregnancy.
-  const whoHeightCm = whoWeightBands ? heightCm : null;
-  const weightRange =
-    weightTargetOverride ?? (whoHeightCm ? getWeightRange(whoHeightCm) : null);
-  let weightClassification: TargetItem["classification"] = null;
-  if (latestByType.WEIGHT != null && whoHeightCm) {
-    const classification = classifyBMI(bmiOf(latestByType.WEIGHT, whoHeightCm));
-    weightClassification = {
-      category: classification.category,
-      color: classification.color,
-    };
-  }
-  targets.push({
-    type: "WEIGHT",
-    label: "serverText.targetLabels.weight",
-    current: latestByType.WEIGHT ?? null,
-    average30: average30ByType.WEIGHT ?? null,
-    trend: computeTrend(recentMeasurements, "WEIGHT"),
-    unit: "kg",
-    range: weightRange,
-    classification: weightClassification,
-    source: weightTargetOverride ? "Custom" : "WHO BMI",
-    ...rollupConsistency({
-      events: recentMeasurements.filter(
-        (measurement) => measurement.type === "WEIGHT",
-      ),
-      classify: makeRangeClassifier(weightRange),
-      ...consistencyClock,
-    }),
-  });
-
   const bpRange =
     bpTargetOverride ?? (age != null ? bpTargetsForAge(age) : null);
+  const ownSys = resolveThresholdOverride(thresholdsJson, "BLOOD_PRESSURE_SYS");
+  const ownDia = resolveThresholdOverride(thresholdsJson, "BLOOD_PRESSURE_DIA");
   const bpPairsByDay = buildBpPairsByDay(recentMeasurements, bpRange, timezone);
+  const ownBp = bpTargetOverride ?? ownSys ?? ownDia;
   let bpClassification: TargetItem["classification"] = null;
   if (
+    adultReferencesApply(age) &&
     average30ByType.BLOOD_PRESSURE_SYS != null &&
     average30ByType.BLOOD_PRESSURE_DIA != null
   ) {
@@ -309,9 +304,13 @@ export function buildVitalTargets({
     average30: average30ByType.BLOOD_PRESSURE_SYS ?? null,
     trend: computeTrend(recentMeasurements, "BLOOD_PRESSURE_SYS"),
     unit: "mmHg",
-    range: bpRange ? { min: bpRange.sysLow, max: bpRange.sysHigh } : null,
+    range: bpRange ? { min: bpRange.sysLow, max: bpRange.sysHigh } : ownSys,
+    unremarkableMin:
+      bpRange && !ownBp
+        ? bpUnremarkable("sys", takesBpMedication).unremarkableMin
+        : undefined,
     classification: bpClassification,
-    source: bpTargetOverride ? "Custom" : BP_SCHEME,
+    source: ownBp ? "Custom" : BP_SCHEME,
     ...rollupFromDayMap({
       dayBandByKey: bpPairsByDay,
       ...consistencyClock,
@@ -365,6 +364,88 @@ export function buildVitalTargets({
       }),
     });
   }
+
+  return {
+    targets,
+    bpRange,
+    bpDiastolicRange: bpRange
+      ? { min: bpRange.diaLow, max: bpRange.diaHigh }
+      : ownDia,
+  };
+}
+
+export function buildVitalTargets({
+  recentMeasurements,
+  stepDays,
+  restingPulseProxy,
+  latestByType,
+  average30ByType,
+  heightCm,
+  age,
+  gender,
+  timezone,
+  now,
+  weightTargetOverride,
+  bpTargetOverride = null,
+  thresholdsJson = null,
+  takesBpMedication,
+  pulseTargetOverride = null,
+  whoWeightBands = true,
+}: VitalTargetsInput): VitalTargetsResult {
+  const targets: TargetItem[] = [];
+  const consistencyClock = { timezone, now };
+  // The BP / pulse / body-fat tables are published for two groups and have
+  // no third row. Narrow once, here, where that is true — each helper
+  // answers a null with a neutral value, never with one of the two sides.
+  const referenceSex = binaryReferenceSex(gender);
+  // Without the adult references a card shows its reading and, where the
+  // person set one, their own goal.
+  const adult = adultReferencesApply(age);
+
+  // A user-set target outranks the WHO BMI band; the BMI category stays
+  // WHO-derived (a reference fact, not a goal). None in a pregnancy.
+  const whoHeightCm = whoWeightBands ? heightCm : null;
+  const weightRange =
+    weightTargetOverride ?? (whoHeightCm ? getWeightRange(whoHeightCm) : null);
+  let weightClassification: TargetItem["classification"] = null;
+  if (latestByType.WEIGHT != null && whoHeightCm) {
+    const classification = classifyBMI(bmiOf(latestByType.WEIGHT, whoHeightCm));
+    weightClassification = {
+      category: classification.category,
+      color: classification.color,
+    };
+  }
+  targets.push({
+    type: "WEIGHT",
+    label: "serverText.targetLabels.weight",
+    current: latestByType.WEIGHT ?? null,
+    average30: average30ByType.WEIGHT ?? null,
+    trend: computeTrend(recentMeasurements, "WEIGHT"),
+    unit: "kg",
+    range: weightRange,
+    classification: weightClassification,
+    source: weightTargetOverride ? "Custom" : "WHO BMI",
+    ...rollupConsistency({
+      events: recentMeasurements.filter(
+        (measurement) => measurement.type === "WEIGHT",
+      ),
+      classify: makeRangeClassifier(weightRange),
+      ...consistencyClock,
+    }),
+  });
+
+  const bloodPressure = buildBloodPressureCards({
+    recentMeasurements,
+    latestByType,
+    average30ByType,
+    age,
+    timezone,
+    now,
+    bpTargetOverride,
+    thresholdsJson,
+    takesBpMedication,
+  });
+  targets.push(...bloodPressure.targets);
 
   const pulseTarget = pulseTargetFor(pulseTargetOverride, age);
   const restingResolved = mergeRestingWithProxy({
@@ -485,7 +566,7 @@ export function buildVitalTargets({
   }
 
   let bodyFatClassification: TargetItem["classification"] = null;
-  if (latestByType.BODY_FAT != null && age != null) {
+  if (latestByType.BODY_FAT != null && age != null && adult) {
     const classification = classifyBodyFat(
       latestByType.BODY_FAT,
       referenceSex,
@@ -496,7 +577,11 @@ export function buildVitalTargets({
       color: classification.color,
     };
   }
-  const bodyFatRange = age != null ? getBodyFatTargetRange(referenceSex) : null;
+  const bodyFatRange = !adult
+    ? resolveThresholdOverride(thresholdsJson, "BODY_FAT")
+    : age != null
+      ? getBodyFatTargetRange(referenceSex)
+      : null;
   targets.push({
     type: "BODY_FAT",
     label: "serverText.targetLabels.bodyFat",
@@ -506,7 +591,7 @@ export function buildVitalTargets({
     unit: "%",
     range: bodyFatRange,
     classification: bodyFatClassification,
-    source: "ACE",
+    source: adult ? "ACE" : "Custom",
     ...rollupConsistency({
       events: recentMeasurements.filter(
         (measurement) => measurement.type === "BODY_FAT",
@@ -516,9 +601,11 @@ export function buildVitalTargets({
     }),
   });
 
-  const stepsRange = getStepsRange();
+  const stepsRange = adult
+    ? getStepsRange()
+    : resolveThresholdOverride(thresholdsJson, "ACTIVITY_STEPS");
   let stepsClassification: TargetItem["classification"] = null;
-  if (average30ByType.ACTIVITY_STEPS != null) {
+  if (adult && average30ByType.ACTIVITY_STEPS != null) {
     const classification = classifySteps(average30ByType.ACTIVITY_STEPS);
     stepsClassification = {
       category: classification.category,
@@ -535,9 +622,13 @@ export function buildVitalTargets({
     unit: "steps",
     range: stepsRange,
     classification: stepsClassification,
-    source: "Saint-Maurice JAMA 2020",
+    source: adult ? "Saint-Maurice JAMA 2020" : "Custom",
     ...stepVerdict.consistency,
   });
 
-  return { targets, bpRange };
+  return {
+    targets,
+    bpRange: bloodPressure.bpRange,
+    bpDiastolicRange: bloodPressure.bpDiastolicRange,
+  };
 }

@@ -78,6 +78,52 @@ describe("managed-record goals form", () => {
   });
 });
 
+describe("a metric without a default, as on a child's record", () => {
+  it("starts empty and refuses to save until both ends are typed", async () => {
+    const onSave = vi.fn();
+    await renderWithApp(
+      <ThresholdsSettingsForm
+        settings={{ overrides: {}, effective: { WEIGHT: { range: null } } }}
+        disabled={false}
+        onSave={onSave}
+        saveLabel="Save"
+      />,
+    );
+    expect(input("#managed-threshold-minimum").value).toBe("");
+    expect(input("#managed-threshold-maximum").value).toBe("");
+    input("#managed-threshold-minimum").form!.requestSubmit();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("starts empty on the goals card too", async () => {
+    stubFetch().on("GET", "/api/user/thresholds", {
+      data: {
+        effective: {
+          WEIGHT: {
+            range: null,
+            isOverride: false,
+            default: null,
+            bounds: { min: 1, max: 300, unit: "kg" },
+          },
+        },
+        overrides: {},
+      },
+    });
+    const { screen } = await renderWithApp(
+      <ThresholdsEditorSection id="thresholds" />,
+    );
+    await expect
+      .poll(() => document.querySelector("#override-WEIGHT"))
+      .not.toBeNull();
+    await screen.getByRole("switch", { name: /weight/i }).click();
+    await expect
+      .poll(() => document.querySelector("#min-WEIGHT"))
+      .not.toBeNull();
+    expect(input("#min-WEIGHT").value).toBe("");
+    expect(input("#max-WEIGHT").value).toBe("");
+  });
+});
+
 describe("a step goal off the whole hundreds", () => {
   it("is valid as stored and saves unchanged", async () => {
     const onSave = vi.fn();

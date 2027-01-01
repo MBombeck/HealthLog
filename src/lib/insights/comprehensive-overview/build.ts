@@ -25,7 +25,8 @@ import {
 } from "@/lib/analytics/bp-in-target";
 import { readDayMeanSeries } from "@/lib/insights/derived/baseline";
 import { probeRollupCoverage } from "@/lib/rollups/measurement-coverage";
-import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { ageInYears, dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { adultReferencesApply } from "@/lib/analytics/classifications";
 import {
   bmiOf,
   classifyBMI,
@@ -69,6 +70,7 @@ function classifyProfile(
     dateOfBirth: Date | null;
     gender: string | null;
     thresholdsJson: unknown;
+    timezone: string | null;
   } | null,
   framing: { pregnancy: boolean; whoBands: boolean },
 ) {
@@ -86,7 +88,15 @@ function classifyProfile(
   const bpTargets = dbUser
     ? resolveEffectiveBpTargets(dbUser, dbUser.thresholdsJson)
     : null;
+  // The ESH category is an adult one; the mean itself stays in `summaries`.
+  const adult = adultReferencesApply(
+    ageInYears(
+      dbUser?.dateOfBirth ?? null,
+      dbUser?.timezone ?? DEFAULT_TIMEZONE,
+    ),
+  );
   if (
+    adult &&
     summaries.BLOOD_PRESSURE_SYS?.avg30 &&
     summaries.BLOOD_PRESSURE_DIA?.avg30
   ) {
@@ -236,8 +246,12 @@ export async function buildComprehensiveResponse(user: OverviewRecord) {
   const alerts = generateAlertSpecs({
     // The alert grades on the adult cut-offs: none where they do not apply.
     bmi: bmiClassification ? bmi : null,
-    bpAvgSys: summaries.BLOOD_PRESSURE_SYS?.avg30 ?? null,
-    bpAvgDia: summaries.BLOOD_PRESSURE_DIA?.avg30 ?? null,
+    bpAvgSys: bpClassification
+      ? (summaries.BLOOD_PRESSURE_SYS?.avg30 ?? null)
+      : null,
+    bpAvgDia: bpClassification
+      ? (summaries.BLOOD_PRESSURE_DIA?.avg30 ?? null)
+      : null,
     bpReadings30: sys.filter((r) => r.measuredAt.getTime() >= thirtyDaysAgo)
       .length,
     bpPctInTarget,

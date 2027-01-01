@@ -253,7 +253,7 @@
     "lib/strava/sync.ts :: runStravaSync": 209,
     "lib/support/report.ts :: collectSupportReportFacts": 275,
     "lib/targets/build-response.ts :: buildTargetsResponse": 276,
-    "lib/targets/vitals-builder.ts :: buildVitalTargets": 311,
+    "lib/targets/vitals-builder.ts :: buildVitalTargets": 258,
     "lib/telegram-webhook-handlers.ts :: handleCallback": 361,
     "lib/telegram-webhook-handlers.ts :: handleTextMessage": 277,
     "lib/withings/sync-activity.ts :: syncUserActivity": 322,

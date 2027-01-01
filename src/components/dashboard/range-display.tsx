@@ -73,6 +73,8 @@ export function getRangeHint(
   if (!range) return undefined;
 
   const format = (value: number) => formatNumber(value, 1);
+  // No amber below the band where its unremarkable stretch reaches the red.
+  const amberBelowTo = range.unremarkableMin ?? range.greenMin;
 
   return (
     <>
@@ -84,8 +86,12 @@ export function getRangeHint(
         <span className="text-warning font-bold">
           {t("charts.colorOrange")}
         </span>{" "}
-        {format(range.orangeMin)}-
-        {format(range.unremarkableMin ?? range.greenMin)} {t("common.or")}{" "}
+        {range.orangeMin !== amberBelowTo ? (
+          <>
+            {format(range.orangeMin)}-{format(amberBelowTo)}{" "}
+            {t("common.or")}{" "}
+          </>
+        ) : null}
         {format(range.greenMax)}-{format(range.orangeMax)} {unit}
       </p>
       <p>

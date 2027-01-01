@@ -29,16 +29,17 @@ import {
  * v1.15.0 — the month calendar.
  *
  * Renders one month at a time over the calendar read's day grid. Logged
- * period days carry a filled rose pip; the predicted next period renders as
- * a ranged BAND (a soft rose underline spanning the predicted days, never a
- * single dated dot); the fertile window (already goal-gated server-side — the
- * API nulls it unless TRYING_TO_CONCEIVE) renders as a green ring; the
- * predicted-ovulation day gets an amber marker; per-day symptom presence
- * shows a small dot; intercourse shows a diamond; anything else logged that
- * day (a test, contraception, spotting, a temperature, a mucus or cervix
- * reading, a note) shows a hollow ring, so a day with only one of those
- * logged no longer looks like a day with nothing logged. Selecting a day
- * calls `onSelectDay` (the log-day sheet).
+ * period days carry a filled rose pip; predicted period days carry the same
+ * shape as a dashed outline with no fill, so a rose fill always means a logged
+ * day; today has a solid neutral ring around its cell; the fertile window
+ * (already goal-gated server-side — the API nulls it unless
+ * TRYING_TO_CONCEIVE) renders as a soft green band; the predicted-ovulation
+ * day gets an amber marker; per-day symptom presence shows a small dot;
+ * intercourse shows a diamond; anything else logged that day (a test,
+ * contraception, spotting, a temperature, a mucus or cervix reading, a note)
+ * shows a hollow ring, so a day with only one of those logged no longer looks
+ * like a day with nothing logged. Selecting a day calls `onSelectDay` (the
+ * log-day sheet); without it the cells are not controls.
  *
  * a11y: each day is a real `<button>` with an aria-label restating the date
  * + its markers; the colour markers are paired with the aria text so the
@@ -361,9 +362,12 @@ export function CycleCalendar({
               const isPredictedOvulationDot =
                 !!info?.isPredictedOvulation && !isConfirmedOvulation;
 
+              const isPredictedPeriod =
+                !!info?.isPredictedPeriod && !info.isPeriodLogged;
+
               const markers: string[] = [];
               if (info?.isPeriodLogged) markers.push(periodMarker(info, t));
-              if (info?.isPredictedPeriod)
+              if (isPredictedPeriod)
                 markers.push(t("cycle.calendar.legendPredicted"));
               if (info?.isFertileWindow)
                 markers.push(t("cycle.calendar.legendFertile"));
@@ -434,19 +438,13 @@ export function CycleCalendar({
                     {cell.getDate()}
                   </span>
 
-                  {/* Predicted-period day: a soft FILL behind the number (like a
-                  logged period day, but lighter) with a dashed outline so it
-                  still reads as predicted, not confirmed — replaces the old
-                  hatched underline, which looked unfinished. */}
-                  {info?.isPredictedPeriod && !info?.isPeriodLogged ? (
+                  {/* Predicted-period day: an outline, never a fill. A pale fill
+                  read as one more flow grade of a logged day. */}
+                  {isPredictedPeriod ? (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-1 rounded-md border border-dashed"
-                      style={{
-                        backgroundColor: FLOW_HUE,
-                        opacity: 0.3,
-                        borderColor: FLOW_HUE,
-                      }}
+                      className="absolute inset-1 rounded-md border-2 border-dashed"
+                      style={{ borderColor: FLOW_HUE }}
                     />
                   ) : null}
 
@@ -484,7 +482,8 @@ export function CycleCalendar({
 
               const cellClass = cn(
                 "relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-lg text-sm transition-colors",
-                isToday && "font-semibold",
+                // A border, so the focus ring outside it stays visible.
+                isToday && "border-primary border-2 font-semibold",
               );
               const cellAttrs = {
                 role: "gridcell" as const,
@@ -493,10 +492,7 @@ export function CycleCalendar({
                 "data-date": date,
                 "data-flow-level": flowLevel,
                 "data-fertile": info?.isFertileWindow ? "true" : undefined,
-                "data-predicted":
-                  info?.isPredictedPeriod && !info?.isPeriodLogged
-                    ? "true"
-                    : undefined,
+                "data-predicted": isPredictedPeriod ? "true" : undefined,
                 "data-ovulation": isConfirmedOvulation
                   ? "confirmed"
                   : isPredictedOvulationDot
@@ -537,8 +533,8 @@ export function CycleCalendar({
 function CalendarLegend() {
   const { t } = useTranslations();
   // Each swatch mirrors its grid affordance: period = filled, predicted =
-  // dashed, fertile = a soft band fill, predicted-ovulation = a filled dot,
-  // confirmed-ovulation = a ringed light oval (distinct from the dot), symptom
+  // a dashed outline, fertile = a soft band fill, predicted-ovulation = a
+  // filled dot, confirmed-ovulation = a ringed light oval (distinct from the dot), symptom
   // = the small grey marker dot the grid draws, intercourse = the
   // diamond, other entries = the hollow ring.
   const items: {
@@ -604,15 +600,17 @@ function CalendarLegend() {
             className={cn(
               it.variant === "oval" &&
                 "h-2.5 w-3.5 rounded-full ring-[1.5px] ring-inset",
+              // The cell markers are rounded squares, and so are their swatches;
+              // round is left to the dots and rings.
               (it.variant === "fill" ||
                 it.variant === "dashed" ||
-                it.variant === "band" ||
-                it.variant === "dot") &&
-                "h-2.5 w-2.5 rounded-full",
+                it.variant === "band") &&
+                "size-3 rounded-xs",
+              it.variant === "dot" && "size-2.5 rounded-full",
               it.variant === "smallDot" && "h-1 w-1 rounded-full",
               it.variant === "diamond" && "mx-0.5 size-2 rotate-45",
               it.variant === "ring" && "size-2 rounded-full border",
-              it.variant === "dashed" && "opacity-60",
+              it.variant === "dashed" && "border border-dashed",
               it.variant === "band" && "opacity-30",
             )}
             style={
@@ -622,7 +620,7 @@ function CalendarLegend() {
                     opacity: 0.3,
                     "--tw-ring-color": it.hue,
                   } as React.CSSProperties)
-                : it.variant === "ring"
+                : it.variant === "ring" || it.variant === "dashed"
                   ? { borderColor: it.hue }
                   : { backgroundColor: it.hue }
             }

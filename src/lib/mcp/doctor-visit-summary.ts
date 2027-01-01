@@ -16,6 +16,7 @@
  * Absence is honest — a section is omitted rather than zero-filled. No verdict,
  * no diagnosis.
  */
+import { publishedRangeApplies } from "@/lib/analytics/classifications";
 import { restingPulseRange } from "@/lib/insights/derived/norms";
 import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -51,7 +52,7 @@ const FALLBACK_UNITS: Record<string, string> = {
 
 function unitAndBandFor(
   type: string,
-  dateOfBirth: string | null,
+  ageYears: number | null,
 ): {
   unit: string;
   referenceBand: MetricNormalRange | null;
@@ -63,8 +64,10 @@ function unitAndBandFor(
       // A child's resting pulse is read against the row of its age.
       referenceBand:
         type === "RESTING_HEART_RATE"
-          ? restingPulseRange(ageInYears(dateOfBirth, DEFAULT_TIMEZONE))
-          : (meta.normalRange ?? null),
+          ? restingPulseRange(ageYears)
+          : publishedRangeApplies(type, ageYears)
+            ? (meta.normalRange ?? null)
+            : null,
     };
   }
   return { unit: ownValue(FALLBACK_UNITS, type) ?? "", referenceBand: null };
@@ -79,11 +82,9 @@ const round = (n: number): number => Math.round(n * 100) / 100;
 export function summariseForVisit(
   data: DoctorReportData,
 ): Record<string, unknown> {
+  const ageYears = ageInYears(data.patient.dateOfBirth, DEFAULT_TIMEZONE);
   const vitals = Object.entries(data.stats).map(([type, s]) => {
-    const { unit, referenceBand } = unitAndBandFor(
-      type,
-      data.patient.dateOfBirth,
-    );
+    const { unit, referenceBand } = unitAndBandFor(type, ageYears);
     return {
       metric: type,
       unit,

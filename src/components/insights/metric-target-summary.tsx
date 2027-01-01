@@ -17,7 +17,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { useTargetAdjust } from "@/lib/insights/target-adjust-context";
 import { apiGet } from "@/lib/api/api-fetch";
 import { RESTING_PULSE_WING } from "@/lib/analytics/pulse-targets";
-import { bpOrangeWings } from "@/lib/analytics/bp-targets";
+import { bpOrangeWings, bpUnremarkable } from "@/lib/analytics/bp-targets";
 import { resolveGlucoseUnit, type GlucoseUnit } from "@/lib/glucose";
 
 /**
@@ -241,6 +241,17 @@ function barWings(
   component: "sys" | "dia",
   band: TargetRange,
 ): { orangeMin?: number; orangeMax?: number; unremarkableMin?: number } {
+  if (target.type === "BLOOD_PRESSURE" && target.source !== "Custom") {
+    // The card carries the systolic start of the unremarkable stretch; its
+    // presence says the record takes no blood-pressure medication.
+    return {
+      ...bpOrangeWings(component, band),
+      ...bpUnremarkable(
+        component,
+        target.unremarkableMin === undefined ? undefined : false,
+      ),
+    };
+  }
   if (target.unremarkableMin !== undefined) {
     return {
       orangeMin: target.unremarkableMin - RESTING_PULSE_WING,
@@ -251,9 +262,7 @@ function barWings(
   if (target.type === "MEDICATION_COMPLIANCE") {
     return { orangeMin: 70, orangeMax: 100 };
   }
-  return target.type === "BLOOD_PRESSURE" && target.source !== "Custom"
-    ? bpOrangeWings(component, band)
-    : {};
+  return {};
 }
 
 /**
