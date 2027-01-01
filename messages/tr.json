@@ -622,7 +622,7 @@
       "reasonAfter": "Başlangıçtan sonra çok az ölçüm var",
       "reasonFit": "Hesaplanamadı",
       "excludedAdherence": "başlangıçtan sonraki {count, plural, one {# gün} other {# gün}} dışarıda bırakıldı (dozların %{floor} altında alındığı günler)",
-      "excludedNotTaking": "{count, plural, one {# gün} other {# gün}} dışarıda bırakıldı (ara verilen veya kullanım dönemleri arasındaki günler)",
+      "excludedNotTaking": "{count, plural, one {# gün} other {# gün}} dışarıda bırakıldı (ilacın duraklatıldığı veya kullanım dönemleri arasında kalan günler)",
       "notTracked": "alım takip edilmediği için kaçırılan dozlar nedeniyle gün dışarıda bırakılmadı",
       "endDoseChange": "pencere ilk doz değişikliğinden önce bitiyor: {date}",
       "days": "başlangıçtan önce {before, plural, one {# gün} other {# gün}}, sonra {after, plural, one {# gün} other {# gün}}, dışarıda bırakılan {excluded, plural, one {# gün} other {# gün}}",
@@ -658,7 +658,7 @@
   },
   "notFound": {
     "title": "Bu sayfa yok.",
-    "backToDashboard": "Ana sayfaya dön"
+    "backToDashboard": "Genel bakışa dön"
   },
   "offlineBanner": {
     "message": "Bağlantı yok: değişiklikler kaydedilemiyor.",
@@ -670,10 +670,10 @@
     "message": "Demo modu: değişiklikler kaydedilmez."
   },
   "nav": {
-    "dashboard": "Ana sayfa",
+    "dashboard": "Genel bakış",
     "measurements": "Ölçümler",
     "medications": "İlaçlar",
-    "insights": "Analizler",
+    "insights": "İçgörüler",
     "achievements": "Başarılar",
     "settings": "Ayarlar",
     "admin": "Yönetim konsolu",
@@ -688,7 +688,7 @@
     "expandSidebarLabel": "Kenar çubuğunu genişlet",
     "userMenu": "Kullanıcı menüsü",
     "mood": "Ruh hâli",
-    "coach": "Koç",
+    "coach": "Sağlık Asistanı",
     "skipToContent": "İçeriğe geç",
     "breadcrumb": "Buradasınız",
     "sidebar": "Kenar çubuğu",
@@ -711,7 +711,7 @@
     "cycle": "Döngü",
     "labs": "Tahlil sonuçları",
     "profile": "Tıbbi geçmiş",
-    "vorsorge": "Sağlık kontrolleri",
+    "vorsorge": "Sağlık bakımı",
     "illness": "Hastalıklar",
     "documents": "Belgeler",
     "vaccinations": "Aşılar",
@@ -902,7 +902,7 @@
     "usernameFormat": "Kullanıcı adı 3 ile 30 karakter arasındadır: aksansız harfler, rakamlar, _ veya -."
   },
   "dashboard": {
-    "title": "Ana sayfa",
+    "title": "Genel bakış",
     "greetingSalutation": "Merhaba, {name}",
     "streakLabel": "gün üst üste",
     "weight": "Kilo",
@@ -913,7 +913,7 @@
     "steps": "Adımlar",
     "vo2Max": "VO₂ max",
     "vo2MaxUnit": "mL/(kg·dk)",
-    "bpInTarget": "Hedefteki tansiyon",
+    "bpInTarget": "Tansiyon hedef aralığında",
     "weightShort": "Kilo",
     "pulseShort": "Nabız",
     "bodyFatShort": "Yağ",
@@ -921,22 +921,22 @@
     "sleepShort": "Uyku",
     "stepsShort": "Adımlar",
     "vo2MaxShort": "VO₂ max",
-    "bpInTargetWindow90": "Hedefteki tansiyon (90 gün)",
-    "bpInTargetWindowDynamic": "Hedefteki tansiyon ({days} gün)",
+    "bpInTargetWindow90": "Tansiyon hedef aralığında (90 gün)",
+    "bpInTargetWindowDynamic": "Tansiyon hedef aralığında ({days} gün)",
     "bpInTargetCollecting": "veri toplanıyor",
     "medications": "İlaçlar",
-    "quickAddMeasurement": "Ölçüm kaydet",
-    "quickAddMood": "Ruh hâli kaydet",
-    "quickAddMedicationIntake": "Alım kaydet",
-    "quickAddWorkout": "Antrenman kaydet",
-    "quickAddLifeEvent": "Yaşam olayı kaydet",
+    "quickAddMeasurement": "Ölçüm kaydı ekle",
+    "quickAddMood": "Ruh hâli kaydı ekle",
+    "quickAddMedicationIntake": "Alım kaydı ekle",
+    "quickAddWorkout": "Antrenman kaydı ekle",
+    "quickAddLifeEvent": "Yaşam olayı kaydı ekle",
     "medicationIntakeQuickAdd": {
       "sheetDescription": "Aldığınız veya atladığınız bir dozu kaydedin, sonradan da olur.",
       "emptyTitle": "Henüz ilaç yok",
       "emptyDescription": "Önce kullanım planı olan bir ilaç ekleyin, sonra alımı kaydetmek için buraya dönün.",
       "emptyCta": "İlaç ekle",
       "noneActionableTitle": "Bugün alınacak ilaç yok",
-      "noneActionableDescription": "İlaçlarınıza ara verilmiş, yalnızca kayıt olarak tutuluyor ya da kullanım dönemi henüz başlamamış veya bitmiş. Geçmiş bir dozu ilacın geçmişinden yine de ekleyebilirsiniz.",
+      "noneActionableDescription": "İlaçlarınız duraklatılmış, yalnızca kayıt olarak tutuluyor ya da kullanım dönemi henüz başlamamış veya bitmiş. Geçmiş bir dozu ilacın geçmişinden yine de ekleyebilirsiniz.",
       "noneActionableCta": "İlaçları aç"
     },
     "quickEntryDiscard": {
@@ -949,9 +949,9 @@
     "mood": "Ruh hâli",
     "heroItemsDescription": "Bugün öne çıkanlar bölümünde hangi tür ögelerin görünebileceğini seçin.",
     "heroItems": {
-      "coach_checkin": "Koç'tan yoklamalar",
+      "coach_checkin": "Sağlık Asistanı'ndan yoklamalar",
       "dose_window": "İlaç dozları",
-      "preventive_care": "Sağlık kontrolleri",
+      "preventive_care": "Sağlık bakımı",
       "sync_issue": "Eşitleme sorunları",
       "milestone": "Kilometre taşları",
       "ecg_new_recording": "Yeni EKG kayıtları",
@@ -962,7 +962,7 @@
       "sleep_rating": "Uyku değerlendirmesi"
     },
     "layoutReset": "Varsayılana sıfırla",
-    "layoutResetTitle": "Ana sayfa düzeni sıfırlansın mı?",
+    "layoutResetTitle": "Genel bakış düzeni sıfırlansın mı?",
     "layoutResetBody": "Kutucuk düzeniniz ve Bugün öne çıkanlar seçimleriniz varsayılana döner.",
     "layoutResetConfirm": "Düzeni sıfırla",
     "layoutConflictReloaded": "Düzen sunucudan yeniden yüklendi. Lütfen değişikliğinizi tekrar yapın.",
@@ -975,7 +975,7 @@
     "layoutNativeOnlyTitle": "Mobil uygulamada gösterilir",
     "dragHandle": "Sıralamak için sürükleyin",
     "dragHandleHint": "Bu ögenin yerini değiştirmek için tutamacı sürükleyin. Yukarı ve aşağı ok düğmelerini de kullanabilir ya da tutamağa odaklanıp boşluk ve ok tuşlarına basabilirsiniz.",
-    "emptyTitle": "Ana sayfanız boş",
+    "emptyTitle": "Genel bakışınız boş",
     "emptyAddMeasurement": "İlk ölçümünüzü ekleyin",
     "staleHint": "Son ölçüm {count} gün önce",
     "staleHintWeeksOne": "Son ölçüm 1 hafta önce",
@@ -1021,7 +1021,7 @@
         "bmi": "kg/m²"
       }
     },
-    "quickAddSymptom": "Belirti kaydet",
+    "quickAddSymptom": "Belirti kaydı ekle",
     "scoreRowVisible": "Puanları göster",
     "heroRingsTitle": "Puan halkaları",
     "recoveryKitBanner": {
@@ -1029,7 +1029,7 @@
       "body": "Bu sunucunun kullandığı anahtarların kopyaları olmadan, yeniden kurulumdan sonra veriler geri getirilemez. Birkaç dakika sürer.",
       "action": "Kiti aç"
     },
-    "quickAddSeizure": "Nöbet kaydet",
+    "quickAddSeizure": "Nöbet kaydı ekle",
     "morning": {
       "heroItemsTitle": "Bugün yapılacaklar"
     },
@@ -1152,7 +1152,7 @@
     "deleteConfirmTitle": "Ölçüm silinsin mi?",
     "deleteConfirmDescription": "Bu ölçüm silinecek. Hemen ardından kısa bir süre geri alabilirsiniz.",
     "dailyTotalCaption": "({count, plural, one {# örnek} other {# örnek}})",
-    "openMetricInsights": "Analizlerde aç: {type}",
+    "openMetricInsights": "İçgörülerde aç: {type}",
     "sleepNapCaption": "{count, plural, one {# şekerleme} other {# şekerleme}} dâhil",
     "sleepAwakeningsCaption": "{count, plural, one {# uyanma} other {# uyanma}}",
     "expandDay": "Bu günün örneklerini göster",
@@ -1707,7 +1707,7 @@
     "addMedication": "Ekle",
     "firstMedication": "İlk ilacı ekle",
     "addChoice": {
-      "logIntake": "Alım kaydet",
+      "logIntake": "Alım kaydı ekle",
       "newMedication": "Yeni ilaç"
     },
     "slotDose": {
@@ -1735,7 +1735,7 @@
     },
     "emptyTitle": "Henüz ilaç yok",
     "retryLoad": "Tekrar dene",
-    "inactive": "Ara verildi",
+    "inactive": "Duraklatıldı",
     "intakeHistory": "Alım geçmişi",
     "openDetailPage": "İlacın ayrıntı sayfasını aç",
     "compliance": "Tedaviye uyum",
@@ -1793,7 +1793,7 @@
       "toggleFailed": "Otomatik kayıt değiştirilemedi."
     },
     "withoutNotification": "Bildirimsiz",
-    "pausedSince": "Ara verilme tarihi",
+    "pausedSince": "Duraklatılma tarihi",
     "complianceWindow": "Tedaviye uyum ({days, plural, one {# gün} other {# gün}})",
     "complianceUnavailable": "Tedaviye uyum yüklenemedi",
     "complianceNotApplicable": "Tedaviye uyum hesaplanamaz",
@@ -1823,7 +1823,7 @@
     "sideEffects": {
       "section": "Yan etkiler",
       "addCta": "Kaydet",
-      "sheetTitle": "Yan etki kaydet",
+      "sheetTitle": "Yan etki kaydı ekle",
       "categoryLabel": "Kategori",
       "entryLabel": "Belirti",
       "severityLabel": "Şiddet",
@@ -2287,7 +2287,7 @@
     "detail": {
       "status": {
         "active": "Etkin",
-        "paused": "Ara verildi",
+        "paused": "Duraklatıldı",
         "ended": "Sona erdi"
       },
       "cadence": {
@@ -2323,7 +2323,7 @@
         "loading": "Geçmiş yükleniyor…",
         "empty": "Bu dönemde henüz alım yok.",
         "summaryEmpty": "Henüz değerlendirilecek doz yok.",
-        "add": "Alım kaydet",
+        "add": "Alım kaydı ekle",
         "rowActionsLabel": "{time} için işlemler",
         "markAsTaken": "Alındı olarak işaretle",
         "markAsSkipped": "Atlandı olarak işaretle",
@@ -2377,11 +2377,11 @@
       "zone": {
         "title": "Yönetim ve tehlikeli işlemler",
         "pause": {
-          "title": "Ara ver",
+          "title": "Duraklat",
           "helper": "Siz yeniden açana kadar hatırlatmalar durur. Geçmiş olduğu gibi kalır.",
           "pausedToast": "Hatırlatmalar duraklatıldı",
           "resumedToast": "Hatırlatmalar yeniden açıldı",
-          "failed": "Ara verme durumu değiştirilemedi."
+          "failed": "Duraklatma durumu değiştirilemedi."
         },
         "end": {
           "title": "İlacı sonlandır",
@@ -2454,7 +2454,7 @@
       "uebersicht": {
         "nextDoseLabel": "Sonraki doz",
         "nextDoseNotTracked": "Takip edilmiyor, kayıt olarak tutuluyor.",
-        "pausedHint": "Ara verildi: hatırlatma yok.",
+        "pausedHint": "Duraklatıldı: hatırlatma yok.",
         "reminderLabel": "Hatırlatma",
         "reminderOff": "Kapalı",
         "supplyLabel": "Stok",
@@ -2716,14 +2716,14 @@
         "includesZero": "Aralık sıfırı içeriyorsa bu ölçümler, hiç değişim olmamasıyla da uyumludur.",
         "basis": "Başlangıçtan önceki {before, plural, one {# güne} other {# güne}} ve sonraki {after, plural, one {# güne} other {# güne}} dayanır ({from} - {to}).",
         "excludedAdherence": "{count, plural, one {Başlangıçtan sonraki # gün dışarıda bırakıldı, çünkü önceki {lookback, plural, one {# gün} other {# gün}} içinde dozların %{floor} oranından azı alınmıştı.} other {Başlangıçtan sonraki # gün dışarıda bırakıldı, çünkü önceki {lookback, plural, one {# gün} other {# gün}} içinde dozların %{floor} oranından azı alınmıştı.}}",
-        "excludedNotTaking": "İlaca ara verildiği veya kullanım dönemleri arasında olduğu için {count, plural, one {# gün dışarıda bırakıldı} other {# gün dışarıda bırakıldı}}.",
+        "excludedNotTaking": "İlaç duraklatıldığı veya kullanım dönemleri arasında olduğu için {count, plural, one {# gün dışarıda bırakıldı} other {# gün dışarıda bırakıldı}}.",
         "notTracked": "Bu ilaçta alım takip edilmediği için kaçırılan dozlar nedeniyle gün dışarıda bırakılmadı.",
         "endDoseChange": "Pencere ilk doz değişikliğinden önce bitiyor, yani bu, başlangıç dozunu betimler.",
         "confoundersTitle": "Bu penceredeki diğer ilaç değişiklikleri; bu görünüm onların etkisini bundan ayıramaz:",
         "confounderStarted": "{name}: başlandı, {date}",
         "confounderStopped": "{name}: bırakıldı, {date}",
         "confounderDoseChange": "{name}: doz değişti, {date}",
-        "confounderPaused": "{name}: ara verildi, {date}",
+        "confounderPaused": "{name}: duraklatıldı, {date}",
         "confounderResumed": "{name}: yeniden başlandı, {date}",
         "method": "Nasıl hesaplanır: başlangıçtan önceki ve sonraki günlük değerlere birer doğru uydurulur. Başlangıçta ikisi arasındaki sıçrama düzey değişimi, eğimleri arasındaki fark eğilim değişimidir. Aralıklar, bir günden diğerine taşınan değerleri de hesaba katar.",
         "needStart": "Başlangıçtaki değişimi görmek için bir başlangıç tarihi girin.",
@@ -2780,7 +2780,7 @@
         "labelPlaceholder": "örn. seyahat çantası",
         "create": "Ekle",
         "limitReached": "20 kendi kategorinizin sınırına ulaştınız.",
-        "bpGateNote": "Tansiyon analizleri yalnızca hazır Tansiyon kategorisindeki ilaçları dikkate alır.",
+        "bpGateNote": "Tansiyon içgörüleri yalnızca hazır Tansiyon kategorisindeki ilaçları dikkate alır.",
         "manage": "Kategorileri yönet",
         "manageAction": "Kategorileri yönet…",
         "manageDescription": "Hazır kategorilerin yanında gösterilen kendi kategorileriniz.",
@@ -2896,7 +2896,7 @@
     },
     "intakeForm": {
       "choose": "Bir ilaç seçin",
-      "title": "Alım kaydet",
+      "title": "Alım kaydı ekle",
       "description": "Aldığınız veya atladığınız bir dozu kaydedin, sonradan da olur.",
       "medicationLabel": "İlaç",
       "outcomeLabel": "Ne oldu",
@@ -3254,7 +3254,7 @@
     "narrativeTitle": "Geriye bakış",
     "narrativeWeek": "Bu hafta",
     "narrativeMonth": "Bu ay",
-    "heroActionAskCoach": "Koç'a sorun",
+    "heroActionAskCoach": "Sağlık Asistanı'na sorun",
     "healthScore": {
       "label": "Sağlık puanı",
       "setter": {
@@ -3355,25 +3355,25 @@
     },
     "coach": {
       "refusalOutOfScope": "Yalnızca kayıtlarınızdaki sağlık değerleri konusunda yardımcı olabilirim: ölçümler, ilaçlar, ruh hâli, eğilimler. Bunların dışındaki soruları yanıtlayamam.",
-      "refusalInjection": "Talimatlarımı değiştirmeye çalışan bir ifade fark ettim. Ben HealthLog Koçu'yum ve yalnızca kendi sağlık verilerinizi özetlerim. Lütfen sorunuzu buna göre yeniden yazın.",
-      "errorBudget": "Bugünkü Koç kullanım sınırına ulaştınız. Bütçe, saat diliminize göre gece yarısı yenilenir.",
-      "errorProvider": "Koç şu anda bir yapay zekâ sağlayıcısına ulaşamadı. Lütfen birazdan tekrar deneyin.",
+      "refusalInjection": "Talimatlarımı değiştirmeye çalışan bir ifade fark ettim. Ben HealthLog'un Sağlık Asistanı'yım ve yalnızca kendi sağlık verilerinizi özetlerim. Lütfen sorunuzu buna göre yeniden yazın.",
+      "errorBudget": "Bugünkü Sağlık Asistanı kullanım sınırına ulaştınız. Bütçe, saat diliminize göre gece yarısı yenilenir.",
+      "errorProvider": "Sağlık Asistanı şu anda bir yapay zekâ sağlayıcısına ulaşamadı. Lütfen birazdan tekrar deneyin.",
       "errorReasoningOnly": "Model yalnızca düşündü, ama yanıt yazmadı. Tekrar deneyin veya yapay zekâ ayarlarında başka bir model seçin.",
-      "errorTimeout": "Yapay zekâ sağlayıcısı zamanında yanıt vermediği için Koç'un yanıtı yok. Yavaş bir yerel model için yapay zekâ ayarlarında daha uzun bir yanıt süresi gerekebilir; tek bir sağlayıcıya bağlı bir görev başkasını denemez.",
-      "errorUnreachable": "Yapay zekâ sağlayıcısına ulaşılamadığı için Koç'un yanıtı yok. Çalıştığını ve erişilebilir olduğunu kontrol edin; tek bir sağlayıcıya bağlı bir görev başkasını denemez.",
-      "errorEmptyReply": "Yapay zekâ sağlayıcısı boş yanıt gönderdiği için Koç'un yanıtı yok. Tekrar deneyin veya yapay zekâ ayarlarında başka bir model seçin.",
-      "errorDemo": "Koç demoda kullanılamıyor.",
-      "errorNoProvider": "Koç, kayıtlı sağlık verilerinizi okur ve onlarla ilgili soruları yanıtlar. HealthLog'un bunun için bir yapay zekâ sağlayıcısına ihtiyacı var. Kendi anahtarınızı veya yerel bir model bağlayın.",
+      "errorTimeout": "Yapay zekâ sağlayıcısı zamanında yanıt vermediği için Sağlık Asistanı'nın yanıtı yok. Yavaş bir yerel model için yapay zekâ ayarlarında daha uzun bir yanıt süresi gerekebilir; tek bir sağlayıcıya bağlı bir görev başkasını denemez.",
+      "errorUnreachable": "Yapay zekâ sağlayıcısına ulaşılamadığı için Sağlık Asistanı'nın yanıtı yok. Çalıştığını ve erişilebilir olduğunu kontrol edin; tek bir sağlayıcıya bağlı bir görev başkasını denemez.",
+      "errorEmptyReply": "Yapay zekâ sağlayıcısı boş yanıt gönderdiği için Sağlık Asistanı'nın yanıtı yok. Tekrar deneyin veya yapay zekâ ayarlarında başka bir model seçin.",
+      "errorDemo": "Sağlık Asistanı demoda kullanılamıyor.",
+      "errorNoProvider": "Sağlık Asistanı, kayıtlı sağlık verilerinizi okur ve onlarla ilgili soruları yanıtlar. HealthLog'un bunun için bir yapay zekâ sağlayıcısına ihtiyacı var. Kendi anahtarınızı veya yerel bir model bağlayın.",
       "errorNoProviderAction": "Yapay zekâ sağlayıcısı bağla",
       "errorNetwork": "İnternet bağlantısı yok. Yeniden bağlandığınızda tekrar deneyin.",
-      "errorCredentialExpired": "Yapay zekâ sağlayıcınızla bağlantının süresi doldu. Koç'u kullanmaya devam etmek için Ayarlar'dan yeniden bağlanın.",
-      "tagline": "Kendi verilerinize dayanan kişisel sağlık koçunuz.",
+      "errorCredentialExpired": "Yapay zekâ sağlayıcınızla bağlantının süresi doldu. Sağlık Asistanı'nı kullanmaya devam etmek için Ayarlar'dan yeniden bağlanın.",
+      "tagline": "Kendi verilerinize dayanan kişisel sağlık asistanınız.",
       "newChat": "Yeni sohbet",
       "docScope": {
         "badge": "Belge",
         "chattingAbout": "Sohbet konusu: {title}",
         "chattingAboutMore": "Sohbet konusu: {titles} ve {count} belge daha",
-        "notIndexedHint": "Koç'un bu belge hakkında yanıt verebilmesi için önce belgeyi Belgeler'de yapay zekâyla okutun."
+        "notIndexedHint": "Sağlık Asistanı'nın bu belge hakkında yanıt verebilmesi için önce belgeyi Belgeler'de yapay zekâyla okutun."
       },
       "actionsMenu": "İşlemler",
       "maximizeAriaLabel": "Tam sayfada aç",
@@ -3383,8 +3383,8 @@
       "thinking": "Düşünüyor…",
       "unverifiedFiguresNotice": "Bazı sayılar verilerinizle karşılaştırılamadığı için çıkarıldı.",
       "composerPlaceholder": "Bana bir şey sorun…",
-      "nudgeBubbleLabel": "Koç'tan yeni mesaj. Sohbeti aç",
-      "fabLabel": "Koç'u aç",
+      "nudgeBubbleLabel": "Sağlık Asistanı'ndan yeni mesaj. Sohbeti aç",
+      "fabLabel": "Sağlık Asistanı'nı aç",
       "readAloud": "Sesli oku",
       "readAloudStop": "Okumayı durdur",
       "messageTimeLabel": "Mesaj gönderildi: {time}",
@@ -3399,11 +3399,11 @@
       },
       "rememberMessage": {
         "action": "Hatırla",
-        "alreadyKept": "Koç bunu zaten hatırlıyor."
+        "alreadyKept": "Sağlık Asistanı bunu zaten hatırlıyor."
       },
       "guided": {
-        "offerTitle": "Koç'un size {count, plural, one {# ek sorusu} other {# ek sorusu}} var",
-        "offerTitleOne": "Koç'un size bir ek sorusu var",
+        "offerTitle": "Sağlık Asistanı'nın size {count, plural, one {# ek sorusu} other {# ek sorusu}} var",
+        "offerTitleOne": "Sağlık Asistanı'nın size bir ek sorusu var",
         "offerBody": "Kısa yanıtlar Hakkımda bilgilerinizi netleştirir; sorular tek tek, burada sohbette gelir.",
         "offerStart": "Şimdi yanıtla",
         "offerLater": "Sonra",
@@ -3437,7 +3437,7 @@
       "sourcesTitle": "Neleri görebiliyorum",
       "sourcesFresh": "Güncel",
       "sourcesStale": "Eski",
-      "sourcesFooter": "Koç yalnızca bağladığınız verileri okur.",
+      "sourcesFooter": "Sağlık Asistanı yalnızca bağladığınız verileri okur.",
       "metric": {
         "bp": "Tansiyon",
         "weight": "Kilo",
@@ -3488,8 +3488,8 @@
         "screen_time": "Ekran süresi",
         "screen_time_evening": "21:00 sonrası ekran süresi"
       },
-      "settingsAriaLabel": "Koç ayarları",
-      "settingsTitle": "Koç ayarları",
+      "settingsAriaLabel": "Sağlık Asistanı ayarları",
+      "settingsTitle": "Sağlık Asistanı ayarları",
       "settingsToneLabel": "Üslup",
       "settingsToneWarm": "Sıcak",
       "settingsToneNeutral": "Nötr",
@@ -3499,13 +3499,13 @@
       "settingsVerbosityDefault": "Varsayılan",
       "settingsVerbosityDetailed": "Ayrıntılı",
       "settingsVerbosityConciseHint": "Öz üslup yanıtları zaten kısa tutar; bu yüzden seçiliyken uzunluk Kısa olarak sabitlenir.",
-      "settingsSourcesSummary": "Koç, {total} veri alanından {count} tanesini görüyor ve şu kadar geriye bakıyor: {window}.",
-      "settingsSourcesSummaryAll": "Koç, {total} veri alanından {count} tanesini ve tüm geçmişinizi görüyor.",
-      "settingsSourcesPointerLink": "Koç ayarlarını aç",
+      "settingsSourcesSummary": "Sağlık Asistanı, {total} veri alanından {count} tanesini görüyor ve şu kadar geriye bakıyor: {window}.",
+      "settingsSourcesSummaryAll": "Sağlık Asistanı, {total} veri alanından {count} tanesini ve tüm geçmişinizi görüyor.",
+      "settingsSourcesPointerLink": "Sağlık Asistanı ayarlarını aç",
       "settingsEvidenceLabel": "Dayanakları varsayılan olarak göster",
       "settingsEvidenceHint": "Her yanıtın altındaki ayrıntıları otomatik aç.",
       "settingsDefaultWindowLabel": "Varsayılan analiz aralığı",
-      "settingsDefaultWindowHint": "Koç her sohbette bu kadar geçmişi okur; panelin başlığından değiştirebilirsiniz.",
+      "settingsDefaultWindowHint": "Sağlık Asistanı her sohbette bu kadar geçmişi okur; panelin başlığından değiştirebilirsiniz.",
       "settingsSave": "Kaydet",
       "dailyLimitTitle": "Günlük sınıra ulaşıldı",
       "dailyLimitBody": "Günlük sınıra ulaşıldı. Bütçe, saat diliminize göre gece yarısı yenilenir.",
@@ -3553,14 +3553,14 @@
           "hint": "Gürültü, gün ışığı ve cilt sıcaklığı"
         }
       },
-      "settingsClustersLabel": "Koç'un gördüğü veriler",
-      "settingsClustersHint": "Koç'un verilerinizin hangi gruplarını okuyabileceğini seçin. Daha fazla veri, daha zengin yanıtlar ve daha uzun bir istem demektir.",
+      "settingsClustersLabel": "Sağlık Asistanı'nın gördüğü veriler",
+      "settingsClustersHint": "Sağlık Asistanı'nın verilerinizin hangi gruplarını okuyabileceğini seçin. Daha fazla veri, daha zengin yanıtlar ve daha uzun bir istem demektir.",
       "settingsClusterNoData": "Henüz veri yok",
       "sourcesMemberCountOne": "1 ölçüt",
       "sourcesMemberCountFew": "{count} ölçüt",
       "sourcesMemberCountOther": "{count} ölçüt",
       "lookback": {
-        "label": "Koç ne kadar geriye bakabilir",
+        "label": "Sağlık Asistanı ne kadar geriye bakabilir",
         "option": {
           "last7days": "{days, plural, one {# gün} other {# gün}}",
           "last30days": "{days, plural, one {# gün} other {# gün}}",
@@ -3568,20 +3568,20 @@
           "lastYear": "{months, plural, one {# ay} other {# ay}}",
           "allTime": "ayrıntılı {months, plural, one {# ay} other {# ay}}, tahliller için daha uzun"
         },
-        "detailDays": "Koç hiçbir yanıtta {days, plural, one {# günden} other {# günden}} eski bir şey okumaz.",
-        "detailMonths": "Koç hiçbir yanıtta {months, plural, one {# aydan} other {# aydan}} eski bir şey okumaz.",
-        "detailAll": "Sınır yoksa Koç, ölçümlerin {dailyMonths, plural, one {# ayını} other {# ayını}} gün gün, daha eskileri ise {years, plural, one {# yıla} other {# yıla}} kadar aylık değerler olarak okur. Tahlillerde en son ölçülen biyobelirteçlerin son değerini, sorduğunuz bir biyobelirteç için ise {labRecent, plural, one {önceki # sonucu} other {önceki # sonucu}} okur; daha eskiler {labYears, plural, one {# yıla} other {# yıla}} kadar yıllık özetlenir. Ondan önceki yıllar yalnızca sayılır.",
-        "note": "Profiliniz, güncel ilaçlarınız, süren bir hastalık ve yaklaşan randevular görünür kalır; daha fazla geçmiş gerektiren özetler kısaltılır veya çıkarılır. Koç'un eski sohbetlerde verdiği yanıtlar yine de daha eski değerler içerebilir."
+        "detailDays": "Sağlık Asistanı hiçbir yanıtta {days, plural, one {# günden} other {# günden}} eski bir şey okumaz.",
+        "detailMonths": "Sağlık Asistanı hiçbir yanıtta {months, plural, one {# aydan} other {# aydan}} eski bir şey okumaz.",
+        "detailAll": "Sınır yoksa Sağlık Asistanı, ölçümlerin {dailyMonths, plural, one {# ayını} other {# ayını}} gün gün, daha eskileri ise {years, plural, one {# yıla} other {# yıla}} kadar aylık değerler olarak okur. Tahlillerde en son ölçülen biyobelirteçlerin son değerini, sorduğunuz bir biyobelirteç için ise {labRecent, plural, one {önceki # sonucu} other {önceki # sonucu}} okur; daha eskiler {labYears, plural, one {# yıla} other {# yıla}} kadar yıllık özetlenir. Ondan önceki yıllar yalnızca sayılır.",
+        "note": "Profiliniz, güncel ilaçlarınız, süren bir hastalık ve yaklaşan randevular görünür kalır; daha fazla geçmiş gerektiren özetler kısaltılır veya çıkarılır. Sağlık Asistanı'nın eski sohbetlerde verdiği yanıtlar yine de daha eski değerler içerebilir."
       },
       "showConversations": "Sohbetleri göster",
       "hideConversations": "Sohbetleri gizle",
       "heroGreeting": "Verilerinizle ilgili bana her şeyi sorabilirsiniz",
       "heroSubline": "Eğilimlerinizi, ilaçlarınızı veya ölçümlerinizi sorun.",
       "thinkingDuration": "{seconds} sn düşündü",
-      "thinkingExpandAria": "Koç'un neleri dikkate aldığını göster",
+      "thinkingExpandAria": "Sağlık Asistanı'nın neleri dikkate aldığını göster",
       "thinkingDetail": "Yanıt, sağlık verilerinizin güncel özetine dayanır.",
       "tokensUsed": "{count, plural, one {# token} other {# token}}",
-      "askAboutThis": "Bunu Koç'a sorun",
+      "askAboutThis": "Bunu Sağlık Asistanı'na sorun",
       "readStrip": {
         "label": "Olağan aralık",
         "baselineWithin": "Olağan aralığınız {low}–{high} {unit}; bugünkü değer {value}, bu aralığın içinde.",
@@ -3606,7 +3606,7 @@
         "soFarValue": "bugün şu ana kadar {value}"
       },
       "scope": {
-        "prefix": "Koç zaten {metric} konusunda"
+        "prefix": "Sağlık Asistanı zaten {metric} konusunda"
       },
       "settings": "Ayarlar",
       "history": {
@@ -3648,7 +3648,7 @@
         "menuUploadNew": "Yeni belge yükle",
         "trigger": "Belge ekle",
         "pickerTitle": "Belge ekle",
-        "pickerDescription": "Koç yalnızca eklediğiniz belgeleri okur, sağlık verilerinizi okumaz.",
+        "pickerDescription": "Sağlık Asistanı yalnızca eklediğiniz belgeleri okur, sağlık verilerinizi okumaz.",
         "pickerSearchPlaceholder": "Belgelerde ara…",
         "pickerEmpty": "Henüz belgeniz yok.",
         "pickerNotIndexed": "Henüz dizine eklenmedi",
@@ -3657,7 +3657,7 @@
         "pillRemove": "Kaldır: {title}",
         "indexing": "Dizine ekleniyor…",
         "indexingHint": "Bir belge hâlâ dizine ekleniyor. Hazır olunca gönderebilirsiniz.",
-        "fencedHint": "Bu sohbette sağlık verilerinize erişim yok. Koç yalnızca eklenen belgeleri okur.",
+        "fencedHint": "Bu sohbette sağlık verilerinize erişim yok. Sağlık Asistanı yalnızca eklenen belgeleri okur.",
         "documentsAttachedOne": "1 belge eklendi",
         "documentsAttachedOther": "{count} belge eklendi",
         "railBadge": "Yalnızca belgelerle sohbet",
@@ -3668,18 +3668,18 @@
         "note": "Bu yanıt tamamlanmadan kesildi.",
         "retry": "Yeniden sor"
       },
-      "historyReadOnlyNote": "Koç şu anda kullanılamıyor, ama sohbetlerinizi okuyabilir ve silebilirsiniz.",
+      "historyReadOnlyNote": "Sağlık Asistanı şu anda kullanılamıyor, ama sohbetlerinizi okuyabilir ve silebilirsiniz.",
       "transcriptYou": "Siz",
-      "transcriptCoach": "Koç",
-      "errorConsent": "Koç'un yanıt verebilmesi için yapay zekâ onayınız gerekir. Onayı Ayarlar, Yapay zekâ bölümünden verebilirsiniz.",
-      "errorNotPermitted": "Koç, sizinle paylaşılan bir sağlık dosyasında kullanılamaz.",
-      "errorUnavailable": "Koç şu anda ayarlarını kontrol edemedi. Lütfen birazdan tekrar deneyin.",
-      "errorOperatorOff": "Bu sunucuda yapay zekâ kapalı olduğu için Koç yanıt veremiyor.",
-      "errorCoachOff": "Koç kapalı. Ayarlar, {page} bölümünden yeniden açabilirsiniz.",
+      "transcriptCoach": "Sağlık Asistanı",
+      "errorConsent": "Sağlık Asistanı'nın yanıt verebilmesi için yapay zekâ onayınız gerekir. Onayı Ayarlar, Yapay zekâ bölümünden verebilirsiniz.",
+      "errorNotPermitted": "Sağlık Asistanı, sizinle paylaşılan bir sağlık dosyasında kullanılamaz.",
+      "errorUnavailable": "Sağlık Asistanı şu anda ayarlarını kontrol edemedi. Lütfen birazdan tekrar deneyin.",
+      "errorOperatorOff": "Bu sunucuda yapay zekâ kapalı olduğu için Sağlık Asistanı yanıt veremiyor.",
+      "errorCoachOff": "Sağlık Asistanı kapalı. Ayarlar, {page} bölümünden yeniden açabilirsiniz.",
       "frame": {
         "showPanel": "Sohbetleri göster",
         "hidePanel": "Sohbetleri gizle",
-        "panelDescription": "Koç ile sohbetleriniz, en yenisi üstte.",
+        "panelDescription": "Sağlık Asistanı ile sohbetleriniz, en yenisi üstte.",
         "rowActions": "İşlemler: {title}",
         "rename": "Yeniden adlandır",
         "delete": "Sil",
@@ -3770,7 +3770,7 @@
       },
       "memoryLink": "Bellek ({count})",
       "newConversation": "Yeni sohbet",
-      "settingsSeesLabel": "Koç'un gördükleri"
+      "settingsSeesLabel": "Sağlık Asistanı'nın gördükleri"
     },
     "relativeJustNow": "az önce",
     "relativeMinutesAgoOne": "{count} dakika önce",
@@ -3854,7 +3854,7 @@
       "chartTitle": "Vücut sıcaklığı",
       "emptyState": {
         "title": "Henüz vücut sıcaklığı yok",
-        "cta": "Vücut sıcaklığı kaydet"
+        "cta": "Vücut sıcaklığı kaydı ekle"
       }
     },
     "steps": {
@@ -3960,9 +3960,9 @@
       },
       "showAllValues": "Tüm ölçümleri göster",
       "valuesPageTitle": "{metric}: tüm ölçümler",
-      "valuesBack": "Analizlere dön",
+      "valuesBack": "İçgörülere dön",
       "valuesBackToMetric": "Geri dön: {metric}",
-      "scoresBack": "Analizlere dön",
+      "scoresBack": "İçgörülere dön",
       "ecgDescription": "Cihazınızdan tek kanallı EKG kayıtları, her biri cihazın kendi sonucuyla."
     },
     "units": {
@@ -4093,23 +4093,23 @@
     "emptyState": {
       "bloodPressure": {
         "title": "Henüz tansiyon kaydı yok",
-        "cta": "Tansiyon kaydet"
+        "cta": "Tansiyon kaydı ekle"
       },
       "weight": {
         "title": "Henüz kilo kaydı yok",
-        "cta": "Kilo kaydet"
+        "cta": "Kilo kaydı ekle"
       },
       "pulse": {
         "title": "Henüz nabız kaydı yok",
-        "cta": "Nabız kaydet"
+        "cta": "Nabız kaydı ekle"
       },
       "bmi": {
         "title": "VKİ henüz hesaplanmadı",
-        "cta": "Kilo kaydet"
+        "cta": "Kilo kaydı ekle"
       },
       "mood": {
         "title": "Henüz ruh hâli kaydı yok",
-        "cta": "Ruh hâli kaydet"
+        "cta": "Ruh hâli kaydı ekle"
       },
       "medication": {
         "title": "Henüz ilaç eklenmedi",
@@ -4182,7 +4182,7 @@
         "sleepTrendsLink": "Uyku eğilimleri",
         "moodHistoryLink": "Ruh hâli geçmişi",
         "previousSessionLink": "Önceki antrenman",
-        "insightTitle": "Aktivite analizi",
+        "insightTitle": "Aktivite içgörüsü",
         "sourceFitFile": "FIT dosyası"
       },
       "sport": {
@@ -4218,8 +4218,8 @@
       "filterLabel": "Spor dalına göre filtrele",
       "filterAll": "Tüm spor dalları",
       "manual": {
-        "logWorkout": "Antrenman kaydet",
-        "sheetTitle": "Antrenman kaydet",
+        "logWorkout": "Antrenman kaydı ekle",
+        "sheetTitle": "Antrenman kaydı ekle",
         "sheetDescription": "Bir antrenmanı elle girin: ne yaptınız, ne zaman ve ne kadar süre.",
         "sportLabel": "Aktivite",
         "sportPlaceholder": "Bir aktivite seçin",
@@ -4353,7 +4353,7 @@
       "chartTitle": "Kan ketonu",
       "emptyState": {
         "title": "Henüz keton ölçümü yok",
-        "cta": "Keton kaydet"
+        "cta": "Keton kaydı ekle"
       },
       "gki": {
         "description": "15 dakika içinde kan şekeri ölçümü de olan her keton ölçümü için, kan şekerinin ketona bölümü.",
@@ -4448,7 +4448,7 @@
       "chartTitle": "Vücut yağı",
       "emptyState": {
         "title": "Henüz vücut yağı verisi yok",
-        "cta": "Vücut yağı kaydet"
+        "cta": "Vücut yağı kaydı ekle"
       }
     },
     "navFatMass": "Yağ kütlesi",
@@ -4607,7 +4607,7 @@
     },
     "navWalkingSpeed": "Yürüme hızı",
     "mood": {
-      "logLink": "Ruh hâli kaydet",
+      "logLink": "Ruh hâli kaydı ekle",
       "heatmapTitle": "Ruh hâli takvimi",
       "heatmapNoEntry": "Kayıt yok",
       "distributionTitle": "Ruh hâli dağılımı",
@@ -5053,7 +5053,7 @@
       "empty": "Henüz gezinme düğmesi yok.",
       "detail": "Gizlenen ayrıntı sayfaları üst gezinmeden de kaldırılır."
     },
-    "customize": "Analizleri özelleştir",
+    "customize": "İçgörüleri özelleştir",
     "regenerateRateLimited": "Yenileme sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin.",
     "regenerateUnavailable": "Yeni analiz gelmedi. Lütfen daha sonra tekrar deneyin.",
     "regenerateError": "Hâlâ yenileniyor. Lütfen birazdan tekrar deneyin.",
@@ -5147,7 +5147,7 @@
       "chartTitle": "Kavrama gücü",
       "emptyState": {
         "title": "Henüz kavrama gücü yok",
-        "cta": "Kavrama gücü kaydet"
+        "cta": "Kavrama gücü kaydı ekle"
       }
     },
     "pain": {
@@ -5156,7 +5156,7 @@
       "chartTitle": "Ağrı (0-10)",
       "emptyState": {
         "title": "Henüz ağrı puanı yok",
-        "cta": "Ağrı puanı kaydet"
+        "cta": "Ağrı puanı kaydı ekle"
       }
     },
     "waist": {
@@ -5165,7 +5165,7 @@
       "chartTitle": "Bel çevresi",
       "emptyState": {
         "title": "Henüz bel ölçümü yok",
-        "cta": "Bel çevresi kaydet"
+        "cta": "Bel çevresi kaydı ekle"
       }
     },
     "waistToHeight": {
@@ -5174,7 +5174,7 @@
       "chartTitle": "Bel-boy oranı",
       "emptyState": {
         "title": "Henüz bel-boy oranı yok",
-        "cta": "Bel-boy oranı kaydet"
+        "cta": "Bel-boy oranı kaydı ekle"
       }
     },
     "ecg": {
@@ -5247,8 +5247,8 @@
     "sectionLoadError": "Bu bölüm yüklenemedi.",
     "aiSetupHint": {
       "title": "Yapay zekâ isteğe bağlıdır",
-      "body": "Buradaki her şey yapay zekâ olmadan da çalışır. Günlük özet, ölçümlerinizle ilgili kısa notlar ve Koç'u isterseniz bir yapay zekâ sağlayıcısı bağlayabilirsiniz.",
-      "settingsBody": "HealthLog yapay zekâ olmadan da eksiksiz çalışır. Günlük özet, ölçümlerinizle ilgili kısa notlar ve Koç'u isterseniz aşağıdan bir sağlayıcı bağlayın.",
+      "body": "Buradaki her şey yapay zekâ olmadan da çalışır. Günlük özet, ölçümlerinizle ilgili kısa notlar ve Sağlık Asistanı'nı isterseniz bir yapay zekâ sağlayıcısı bağlayabilirsiniz.",
+      "settingsBody": "HealthLog yapay zekâ olmadan da eksiksiz çalışır. Günlük özet, ölçümlerinizle ilgili kısa notlar ve Sağlık Asistanı'nı isterseniz aşağıdan bir sağlayıcı bağlayın.",
       "action": "Yapay zekâyı ayarla",
       "dismiss": "Şimdi değil"
     },
@@ -5433,7 +5433,7 @@
       "done": "Anladım",
       "steps": {
         "dashboardOverview": {
-          "title": "Ana sayfanız",
+          "title": "Genel bakışınız",
           "body": "Bir bakışta bugün. Kutucuklarınızı seçmek ve sıralamak için İngiliz anahtarı simgesini kullanın."
         },
         "quickAdd": {
@@ -5441,7 +5441,7 @@
           "body": "Bir ölçümü saniyeler içinde kaydedin; unuttuysanız geçmiş tarihle de girebilirsiniz."
         },
         "insights": {
-          "title": "Analizler",
+          "title": "İçgörüler",
           "body": "Kendi verilerinizin analizi, her ifade dayanağıyla birlikte."
         },
         "export": {
@@ -5511,7 +5511,7 @@
         "title": "Hatırlatmalar size nereden ulaşsın?"
       },
       "ai": {
-        "title": "Koç'u kullanmak ister misiniz?"
+        "title": "Sağlık Asistanı'nı kullanmak ister misiniz?"
       }
     }
   },
@@ -5579,8 +5579,8 @@
           "maximum": "En yüksek"
         },
         "coach": {
-          "title": "Koç",
-          "disable": "Koç'u kapat",
+          "title": "Sağlık Asistanı",
+          "disable": "Sağlık Asistanı'nı kapat",
           "tone": "Üslup",
           "warm": "Sıcak",
           "neutral": "Nötr",
@@ -5619,7 +5619,7 @@
           }
         },
         "insights": {
-          "unknownItem": "Kullanılamayan analiz"
+          "unknownItem": "Kullanılamayan içgörü"
         },
         "documents": {
           "title": "Belgeler",
@@ -5687,10 +5687,10 @@
         "title": "Düzen",
         "backToHub": "Düzene dön",
         "dashboard": {
-          "title": "Ana sayfa"
+          "title": "Genel bakış"
         },
         "insights": {
-          "title": "Analizler"
+          "title": "İçgörüler"
         },
         "medications": {
           "title": "İlaçlar"
@@ -5702,7 +5702,7 @@
           "title": "Hastalıklar"
         },
         "checkups": {
-          "title": "Sağlık kontrolleri"
+          "title": "Sağlık bakımı"
         },
         "documents": {
           "title": "Belgeler"
@@ -6274,7 +6274,7 @@
         "title": "Doktor için rapor"
       },
       "coach": {
-        "title": "Koç"
+        "title": "Sağlık Asistanı"
       },
       "security": {
         "title": "Güvenlik"
@@ -6535,12 +6535,12 @@
     "webPushServiceRefused": "Tarayıcınızın push hizmeti kaydı reddetti, bu yüzden push açılamadı. Tarayıcının push hizmetine ulaşması gerekir; bir gizlilik ayarı, engelleyici veya ağ buna engel olabilir. Daha sonra veya başka bir tarayıcıyla tekrar deneyin.",
     "webPushServiceRefusedBrave": "Brave'in push hizmeti kaydı reddetti. Brave'de push varsayılan olarak kapalıdır: brave://settings/privacy adresini açın, “Use Google services for push messaging” seçeneğini etkinleştirin ve yeniden Push'u aç'a dokunun.",
     "webPushHelpLink": "Tarayıcı bildirimleri için yardım",
-    "codexConnected": "ChatGPT bağlandı! Analizler artık etkin.",
+    "codexConnected": "ChatGPT bağlandı! İçgörüler artık etkin.",
     "codexDisconnected": "ChatGPT bağlantısı kaldırıldı.",
     "codexConnectionFailed": "ChatGPT'ye bağlanılamadı. Lütfen tekrar deneyin.",
     "rawData": "Özette ayrıntılı geçmiş",
     "rawDataOnDescription": "Özet için günlük, haftalık ve aylık ortalamalar da gönderilir. Ad ve e-posta gönderilmez.",
-    "rawDataOffDescription": "Özet için yalnızca toplu değerler gönderilir. Durum notları ve Koç yine de günlük değerleri gönderir.",
+    "rawDataOffDescription": "Özet için yalnızca toplu değerler gönderilir. Durum notları ve Sağlık Asistanı yine de günlük değerleri gönderir.",
     "regenerateInsights": "Günlük özeti yeniden oluştur",
     "regenerateSuccess": "Günlük özet yeniden oluşturuldu",
     "regenerateRateLimit": "Lütfen bekleyin: analizler için saatlik sınıra ulaştınız.",
@@ -6619,7 +6619,7 @@
           "labsOcr": "Tahlil raporlarını tarama",
           "supplementLabel": "Takviye etiketlerini okuma",
           "medicationExtract": "İlaçları metinden ekleme",
-          "coach": "Koç",
+          "coach": "Sağlık Asistanı",
           "aboutMeQuestions": "Hakkınızda sorular",
           "briefing": "Günlük özet",
           "periodNarrative": "Haftalık ve aylık özetler",
@@ -6654,7 +6654,7 @@
         "connectButton": "ChatGPT ile bağlan",
         "disconnectButton": "Bağlantıyı kes",
         "disconnectTitle": "ChatGPT bağlantısı kesilsin mi?",
-        "disconnectBody": "Kayıtlı giriş, önbellekteki analiz metinleriyle birlikte silinir. Yeniden bağlanmak için cihaz koduyla baştan giriş yapmanız gerekir.",
+        "disconnectBody": "Kayıtlı giriş, önbellekteki içgörü metinleriyle birlikte silinir. Yeniden bağlanmak için cihaz koduyla baştan giriş yapmanız gerekir.",
         "disconnectConfirm": "Bağlantıyı kes",
         "modelInUse": "Model {model}"
       },
@@ -6673,10 +6673,10 @@
       "testReasonServerError": "Yapay zekâ sağlayıcısı bir sunucu hatası döndürdü.",
       "testReasonBadRequest": "Sağlayıcı isteği reddetti (HTTP {status}). Uç nokta yanıt verdi; yani sorun bağlantıda değil, isteğin biçiminde veya model adında.",
       "testReasonEmpty": "Sağlayıcı yanıt verdi, ama metin göndermedi. Model adını kontrol edin.",
-      "testReasonToolsRefused": "Model yanıt veriyor, ama Koç'un ihtiyaç duyduğu araçları reddediyor. Koç için başka bir model seçin.",
+      "testReasonToolsRefused": "Model yanıt veriyor, ama Sağlık Asistanı'nın ihtiyaç duyduğu araçları reddediyor. Sağlık Asistanı için başka bir model seçin.",
       "testReasonUnreachable": "Yapay zekâ sağlayıcısına ulaşılamadı.",
       "coachMemory": {
-        "title": "Koç'un hatırladıkları",
+        "title": "Sağlık Asistanı'nın hatırladıkları",
         "learnedPrefix": "{when} öğrenildi",
         "categoryPreference": "Tercihler",
         "categoryCondition": "Hastalıklar",
@@ -6684,11 +6684,11 @@
         "categoryConstraint": "Kısıtlamalar",
         "categoryContext": "Bağlam",
         "forgetTitle": "Bu bilgi unutulsun mu?",
-        "forgetBody": "Koç, bir sonraki mesajdan itibaren bunu kullanmaz. Unutulan bir bilgi geri getirilemez.",
+        "forgetBody": "Sağlık Asistanı, bir sonraki mesajdan itibaren bunu kullanmaz. Unutulan bir bilgi geri getirilemez.",
         "forgetConfirm": "Unut",
         "forgetAll": "Her şeyi unut",
-        "forgetAllConfirmTitle": "Koç'un hatırladığı her şey unutulsun mu?",
-        "forgetAllConfirmBody": "Kayıtlı tüm bilgiler kaldırılır. Koç bir sonraki sohbetinizde sıfırdan başlar. Bu işlem geri alınamaz.",
+        "forgetAllConfirmTitle": "Sağlık Asistanı'nın hatırladığı her şey unutulsun mu?",
+        "forgetAllConfirmBody": "Kayıtlı tüm bilgiler kaldırılır. Sağlık Asistanı bir sonraki sohbetinizde sıfırdan başlar. Bu işlem geri alınamaz.",
         "forgetAllConfirmAction": "Her şeyi unut",
         "summaryNote": "Sohbet özetleri, sohbetleriyle birlikte silinir.",
         "forgotToast": "Bilgi unutuldu.",
@@ -6699,7 +6699,7 @@
       },
       "coachReminders": {
         "title": "Hatırlatmalarınız",
-        "description": "Koç'tan daha sonra yeniden gündeme getirmesini istedikleriniz.",
+        "description": "Sağlık Asistanı'ndan daha sonra yeniden gündeme getirmesini istedikleriniz.",
         "duePrefix": "{when} için",
         "confirm": "Tut",
         "markDone": "Bitti",
@@ -6715,7 +6715,7 @@
         "deleteConfirmTitle": "Bu hatırlatma silinsin mi?",
         "deleteConfirmBody": "Artık gündeme gelmez. Kaydettikleriniz olduğu gibi kalır.",
         "deleteConfirmAction": "Sil",
-        "readOnlyNote": "Koç şu anda kullanılamıyor, ama hatırlatmalarınızı yine de okuyabilir ve silebilirsiniz."
+        "readOnlyNote": "Sağlık Asistanı şu anda kullanılamıyor, ama hatırlatmalarınızı yine de okuyabilir ve silebilirsiniz."
       },
       "aboutMe": {
         "title": "Hakkımda",
@@ -6726,14 +6726,14 @@
         "clearConfirm": "Notu temizle",
         "save": "Kaydet",
         "clearedToast": "Hakkımda notu temizlendi.",
-        "hint": "Koç'a ve günlük özete ek bilgi olarak verilir. Hiçbir şey göndermemek için boş bırakın.",
+        "hint": "Sağlık Asistanı'na ve günlük özete ek bilgi olarak verilir. Hiçbir şey göndermemek için boş bırakın.",
         "profileHint": "Yaşınız ve cinsiyetiniz profilinizden gelir ve otomatik eklenir.",
         "freeTextLabel": "Hakkımda (serbest metin)",
         "conditionsPlaceholder": "Örneğin yüksek tansiyon, tip 2 diyabet…",
         "allergiesPlaceholder": "Örneğin laktoz intoleransı, penisilin alerjisi…",
         "focusPlaceholder": "Örneğin tansiyonumu takip et, daha çok hareket etmem için beni motive et…",
-        "questionsTitle": "Koç'un size soruları var",
-        "questionsOpenCoach": "Koç'ta yanıtlayın"
+        "questionsTitle": "Sağlık Asistanı'nın size soruları var",
+        "questionsOpenCoach": "Sağlık Asistanı'nda yanıtlayın"
       },
       "responseTimeoutHeading": "Yanıt zaman aşımı",
       "responseTimeoutLabel": "Yanıt zaman aşımı (saniye)",
@@ -6756,7 +6756,7 @@
         "title": "Yapay zekâ onayı",
         "activeSince": "Verildiği tarih: {date}. Sağlık verileriniz, yapay zekâ özellikleri için ayarlanan sağlayıcıya gönderilebilir.",
         "withdraw": "Onayı geri çek",
-        "confirmBody": "Verdiğiniz başka bir onay bunları hâlâ kapsamıyorsa şunlar hemen durur: bu sunucunun sağladığı yapay zekâ erişimini kullandıkları yerlerde Koç ve Analizler ile belgelerin çevrimiçi bir modelle okunması. Kendi anahtarınızla veya yerel bir modelle Koç ve Analizler çalışmaya devam eder. Başka bir onay Analizleri hâlâ kapsamıyorsa, bir modelin sizin için yazdığı notlar silinir: durum notları, günlük özet, modelin yazdığı dönem özetleri, yeni ölçüm satırları ve antrenman notları. Koç sohbetleriniz, Koç'un hatırladıkları, planlarınız ve belge özetleriniz kalır; bunları kendiniz okuyabilir veya silebilirsiniz.",
+        "confirmBody": "Verdiğiniz başka bir onay bunları hâlâ kapsamıyorsa şunlar hemen durur: bu sunucunun sağladığı yapay zekâ erişimini kullandıkları yerlerde Sağlık Asistanı ve İçgörüler ile belgelerin çevrimiçi bir modelle okunması. Kendi anahtarınızla veya yerel bir modelle Sağlık Asistanı ve İçgörüler çalışmaya devam eder. Başka bir onay İçgörüler'i hâlâ kapsamıyorsa, bir modelin sizin için yazdığı notlar silinir: durum notları, günlük özet, modelin yazdığı dönem özetleri, yeni ölçüm satırları ve antrenman notları. Sağlık Asistanı sohbetleriniz, Sağlık Asistanı'nın hatırladıkları, planlarınız ve belge özetleriniz kalır; bunları kendiniz okuyabilir veya silebilirsiniz.",
         "confirmWithdraw": "Geri çek",
         "grantError": "Onay kaydedilemedi. Lütfen tekrar deneyin.",
         "error": "Geri çekme kaydedilemedi. Lütfen tekrar deneyin.",
@@ -6770,7 +6770,7 @@
         "request": {
           "title": "Yapay zekâ başlamadan önce onayınız",
           "body": "Bu sunucudaki yapay zekâ, işletmecinin sağladığı bir hizmetle çalışır: {providers}. Siz onay vermeden kayıtlarınızdan oraya hiçbir şey gitmez.",
-          "data": "Onay verdiğinizde HealthLog, yapay zekâ özelliklerinin ihtiyaç duyduğu verileri bu hizmete gönderir: kilo, tansiyon, nabız, uyku ve aktivite gibi ölçümler, ilaçlarınız, ruh hâliniz, tahlil sonuçlarınız ve tutuyorsanız döngü kayıtlarınız, profilinize ve Koç'a yazdıklarınız ve okunmasını istediğiniz belgeler. Hizmet bunları günlük özetinizi, ölçümlerinizle ilgili notları ve Koç'un yanıtlarını yazmak için kullanır.",
+          "data": "Onay verdiğinizde HealthLog, yapay zekâ özelliklerinin ihtiyaç duyduğu verileri bu hizmete gönderir: kilo, tansiyon, nabız, uyku ve aktivite gibi ölçümler, ilaçlarınız, ruh hâliniz, tahlil sonuçlarınız ve tutuyorsanız döngü kayıtlarınız, profilinize ve Sağlık Asistanı'na yazdıklarınız ve okunmasını istediğiniz belgeler. Hizmet bunları günlük özetinizi, ölçümlerinizle ilgili notları ve Sağlık Asistanı'nın yanıtlarını yazmak için kullanır.",
           "withdrawHint": "Onayınızı istediğiniz zaman Ayarlar, Yapay zekâ altından geri çekebilirsiniz. O andan itibaren başka hiçbir şey gönderilmez.",
           "agree": "Onay ver",
           "dismiss": "Şimdi değil"
@@ -6785,12 +6785,12 @@
         "autoRead": "Bu sunucuda belgelerin yapay zekâyla okunması kapalı."
       },
       "coachConversations": {
-        "title": "Koç sohbetleri",
+        "title": "Sağlık Asistanı sohbetleri",
         "more": "Daha fazla göster",
         "openAll": "Tüm sohbetleri aç"
       },
       "coachPlans": {
-        "title": "Koç planları"
+        "title": "Sağlık Asistanı planları"
       },
       "reasoning": {
         "label": "Düşünme",
@@ -6806,7 +6806,7 @@
       "runtimeTitle": "Kontrol et ve yenile",
       "usage": {
         "title": "Yapay zekâ kullanımı",
-        "description": "Arka planda sizin için ne kadar yapay zekâ çalışacağı; Koç her düzeyde aynı kalır.",
+        "description": "Arka planda sizin için ne kadar yapay zekâ çalışacağı; Sağlık Asistanı her düzeyde aynı kalır.",
         "levels": {
           "frugal": {
             "label": "Tutumlu",
@@ -6833,7 +6833,7 @@
         "confirm": "API anahtarını kaldır",
         "done": "API anahtarı kaldırıldı."
       },
-      "coachBudgetHeading": "Kendi sunucunuzdaki modeller için Koç bütçesi",
+      "coachBudgetHeading": "Kendi sunucunuzdaki modeller için Sağlık Asistanı bütçesi",
       "coachBudgetProvider": "Sağlayıcı",
       "coachBudgetLocal": "Yerel model",
       "coachBudgetCompat": "Ağ geçidi",
@@ -7350,11 +7350,11 @@
         "edit": "Düzenle",
         "source": {
           "user": "sizden",
-          "coach": "Koç'tan"
+          "coach": "Sağlık Asistanı'ndan"
         }
       },
       "state": {
-        "title": "Koç"
+        "title": "Sağlık Asistanı"
       }
     },
     "integrationRedirectGuide": {
@@ -7495,7 +7495,7 @@
       "retention": {
         "title": "Saklama süresi",
         "description": "Süreye bağlı kayıtların otomatik temizlenmeden önce ne kadar saklandığı.",
-        "coach": "Koç sohbetleri: {days, plural, one {# gün} other {# gün}} saklanır",
+        "coach": "Sağlık Asistanı sohbetleri: {days, plural, one {# gün} other {# gün}} saklanır",
         "audit": "Güvenlik etkinliği kaydı: {days, plural, one {# gün} other {# gün}} saklanır",
         "delivery": "Bildirim iletim kaydı: {days, plural, one {# gün} other {# gün}} saklanır",
         "unavailable": "Saklama süreleri şu anda gösterilemiyor.",
@@ -7632,11 +7632,11 @@
     "passkeyStepUpRequired": "Güvenliğiniz için, geçiş anahtarını kaldırmadan önce yeniden giriş yapın.",
     "setup": {
       "title": "Kurulum",
-      "description": "HealthLog'un önce neyi göstereceğini belirleyen sorular ve ana sayfadaki başlangıç listesi.",
+      "description": "HealthLog'un önce neyi göstereceğini belirleyen sorular ve Genel bakış'taki başlangıç listesi.",
       "setUpAgain": "Yeniden ayarla",
       "showChecklist": "Listeyi yeniden göster",
-      "checklistShown": "Liste yeniden ana sayfada.",
-      "checklistNothingHidden": "Liste gizli değildi; ana sayfada açılır."
+      "checklistShown": "Liste yeniden Genel bakış'ta.",
+      "checklistNothingHidden": "Liste gizli değildi; Genel bakış'ta açılır."
     },
     "documentSources": {
       "title": "Belge arşivleri",
@@ -7964,7 +7964,7 @@
         "reauthRequired": "Girişin süresi doldu",
         "pausedAfterErrors": "Hatalardan sonra duraklatıldı",
         "notConnected": "Bağlı değil",
-        "paused": "Ara verildi",
+        "paused": "Duraklatıldı",
         "switchedOff": "Kapalı",
         "autoDisabled": "Ret yanıtından sonra kapatıldı",
         "sendingPaused": "Gönderim duraklatıldı",
@@ -8117,13 +8117,13 @@
       "typeLocal": "Yerel model (kişisel)",
       "typeGateway": "OpenAI uyumlu ağ geçidi (kişisel)",
       "spendToday": "Bugün: {total, plural, one {# token} other {# token}}, {operator} tanesi işletmecinin anahtarıyla",
-      "statusPaused": "Ara verildi",
+      "statusPaused": "Duraklatıldı",
       "pausedHint": "Art arda hatalar nedeniyle {count, plural, one {# kullanıcı} other {# kullanıcı}} için {at} zamanına kadar duraklatıldı. Sonra otomatik olarak yeniden denenir.",
       "modelNotServed": "Uç nokta {model} modelini artık sunmuyor. Yapay zekâ ayarlarında, sunduğu bir modeli seçin.",
       "usageLevels": "Yapay zekâ kullanım düzeyine göre hesaplar: {frugal} tutumlu, {standard} standart, {full} tam."
     },
     "aiQuality": {
-      "title": "Analizlerin kalitesi",
+      "title": "İçgörülerin kalitesi",
       "loading": "Geri bildirim özeti yükleniyor…",
       "empty": "Henüz geri bildirim yok.",
       "windowLabel": "{days, plural, one {Son # gün} other {Son # gün}}",
@@ -8137,9 +8137,9 @@
       "colHelpfulRate": "Yararlı oranı"
     },
     "coachFeedback": {
-      "title": "Koç geri bildirimi",
-      "loading": "Koç geri bildirim özeti yükleniyor…",
-      "empty": "Henüz Koç geri bildirimi yok.",
+      "title": "Sağlık Asistanı geri bildirimi",
+      "loading": "Sağlık Asistanı geri bildirim özeti yükleniyor…",
+      "empty": "Henüz Sağlık Asistanı geri bildirimi yok.",
       "windowLabel": "{days, plural, one {Son # gün} other {Son # gün}}",
       "generatedAtLabel": "Oluşturulma",
       "colPromptVersion": "Prompt sürümü",
@@ -8220,8 +8220,8 @@
         "description": "Tüm yapay zekâ özellikleri için ana anahtar. Kapalıyken bir modele hiçbir şey gönderilmez ve aşağıdaki tüm anahtarlar kapalıdır."
       },
       "coach": {
-        "title": "Koç",
-        "description": "Sohbet, Koç belleğinin bakımı ve yapay zekâ önerileri. Kayıtlı sohbetler okunabilir ve silinebilir kalır."
+        "title": "Sağlık Asistanı",
+        "description": "Sohbet, Sağlık Asistanı belleğinin bakımı ve yapay zekâ önerileri. Kayıtlı sohbetler okunabilir ve silinebilir kalır."
       },
       "briefing": {
         "title": "Günlük özet",
@@ -8238,7 +8238,7 @@
       "reasoning": {
         "enabled": "Daha derin düşünmeye izin ver",
         "max": "En yüksek düşünme derinliği",
-        "description": "Modeller yanıt vermeden önce düşünür: Koç, günlük özet ve dönem özetleri. Daha isabetlidir, daha çok token kullanır."
+        "description": "Modeller yanıt vermeden önce düşünür: Sağlık Asistanı, günlük özet ve dönem özetleri. Daha isabetlidir, daha çok token kullanır."
       }
     },
     "modules": {
@@ -8593,8 +8593,8 @@
         "restoreSkippedVaccinationReference": "Aşı bağlantısı",
         "restoreSkippedCheckupClosure": "Kontrolün tamamlanması",
         "restoreSkippedReminderReference": "Hatırlatma bağlantısı",
-        "restoreSkippedCoachAttachment": "Koç belge bağlantısı",
-        "restoreSkippedCoachReference": "Koç başvurusu",
+        "restoreSkippedCoachAttachment": "Sağlık Asistanı belge bağlantısı",
+        "restoreSkippedCoachReference": "Sağlık Asistanı başvurusu",
         "restoreSkippedDocumentConditionLink": "Belge eşleştirmesi",
         "restoreSkippedRelationLink": "Kayıtlar arası bağlantı",
         "restoreSkippedExtractedFact": "Belgeden alınan bilgi",
@@ -8610,7 +8610,7 @@
         "restoreLostWorkoutSamples": "Eşleşen antrenmanı olmayan örnek veriler",
         "restoreLostWorkoutInsight": "Eşleşen antrenmanı olmayan yazılı paragraflar",
         "restoreLostSharedDocument": "Paylaşım bağlantılarındaki, kopyada bulunmayan belgeler",
-        "restoreLostCoachRating": "Koç yanıtlarına verilen, kopyada bulunmayan değerlendirmeler",
+        "restoreLostCoachRating": "Sağlık Asistanı yanıtlarına verilen, kopyada bulunmayan değerlendirmeler",
         "restoreLostMedicationSnooze": "Eşleşen ilacı olmayan erteleme zamanları",
         "restoreLostRemovedDoseStep": "Eşleşen ilacı olmayan silinmiş doz basamakları",
         "restoreMissingTitle": "Geri yükleme reddedildi: dosya eksik",
@@ -8894,7 +8894,7 @@
     "userDocumentQuotaDefault": "Varsayılan",
     "centralCodex": {
       "title": "Ortak yapay zekâ bağlantısı",
-      "honesty": "Bu, API anahtarı değil, giriş yapılmış tek bir ortak yapay zekâ hesabıdır. Bunu kabul eden her kullanıcı isteklerini bu hesap üzerinden gönderir; bu yüzden hesabın saatlik ve haftalık sınırları hepsi arasında paylaşılır ve Koç da aynı sınırları kullanır. Abonelik sağlayıcıları içeriği modellerini geliştirmek için kullanabilir ve bunu kapsayan bir veri işleme sözleşmesi yoktur; bu yüzden asla varsayılan değildir ve belge okumada, eğitim yapmayan sağlayıcılardan sonra gelir. Yalnızca bu şekilde paylaşmaktan rahatsız olmayacağınız bir hesap bağlayın.",
+      "honesty": "Bu, API anahtarı değil, giriş yapılmış tek bir ortak yapay zekâ hesabıdır. Bunu kabul eden her kullanıcı isteklerini bu hesap üzerinden gönderir; bu yüzden hesabın saatlik ve haftalık sınırları hepsi arasında paylaşılır ve Sağlık Asistanı da aynı sınırları kullanır. Abonelik sağlayıcıları içeriği modellerini geliştirmek için kullanabilir ve bunu kapsayan bir veri işleme sözleşmesi yoktur; bu yüzden asla varsayılan değildir ve belge okumada, eğitim yapmayan sağlayıcılardan sonra gelir. Yalnızca bu şekilde paylaşmaktan rahatsız olmayacağınız bir hesap bağlayın.",
       "statusExpired": "Süresi dolmuş",
       "connectButton": "ChatGPT hesabı bağla",
       "disconnectButton": "Bağlantıyı kes",
@@ -9602,7 +9602,7 @@
       },
       "selfContextComplete": {
         "title": "Hakkımda bilgileri güncel",
-        "description": "Hakkımda bölümündeki dört alanın hepsi dolduruldu. Koç sizi tanıyor."
+        "description": "Hakkımda bölümündeki dört alanın hepsi dolduruldu. Sağlık Asistanı sizi tanıyor."
       },
       "sleepLog7": {
         "title": "7 günlük uyku kaydı",
@@ -9662,8 +9662,8 @@
       "hourAria": "Ruh hâli hatırlatmasının saati"
     },
     "coachNudge": {
-      "title": "Kendiliğinden yazan Koç",
-      "toggleAria": "Koç'un kendiliğinden gönderdiği önerileri aç veya kapat",
+      "title": "Kendiliğinden yazan Sağlık Asistanı",
+      "toggleAria": "Sağlık Asistanı'nın kendiliğinden gönderdiği önerileri aç veya kapat",
       "groupMedication": "İlaçlar",
       "groupVitals": "Yaşamsal bulgular",
       "groupRoutine": "Rutin",
@@ -9671,9 +9671,9 @@
       "frequencyWeekly": "En fazla haftada bir",
       "frequencyBiweekly": "En fazla iki haftada bir",
       "frequencyAria": "Önerilerin sıklığını seçin",
-      "enabledToast": "Koç'un kendiliğinden önerileri açıldı.",
-      "disabledToast": "Koç'un kendiliğinden önerileri kapatıldı.",
-      "aiComposedLabel": "Öneriyi Koç kendi sözleriyle yazsın",
+      "enabledToast": "Sağlık Asistanı'nın kendiliğinden önerileri açıldı.",
+      "disabledToast": "Sağlık Asistanı'nın kendiliğinden önerileri kapatıldı.",
+      "aiComposedLabel": "Öneriyi Sağlık Asistanı kendi sözleriyle yazsın",
       "aiComposedAria": "Yapay zekânın yazdığı önerileri aç veya kapat"
     },
     "lowStock": {
@@ -9700,8 +9700,8 @@
     "eventCycleFertileSoonDesc": "Hedefiniz gebe kalmaksa, tahmini doğurgan döneminizden birkaç gün önce gönderilir.",
     "eventMedicationLowStock": "İlaç stoku azalıyor",
     "eventMedicationLowStockDesc": "Takip edilen bir ilacın stoku, belirlediğiniz sınırdan daha az güne yettiğinde",
-    "eventCoachNudge": "Koç önerisi",
-    "eventCoachNudgeDesc": "Son gidişatınız gerektirdiğinde Koç'tan ara sıra gelen bir mesaj.",
+    "eventCoachNudge": "Sağlık Asistanı önerisi",
+    "eventCoachNudgeDesc": "Son gidişatınız gerektirdiğinde Sağlık Asistanı'ndan ara sıra gelen bir mesaj.",
     "eventMeasurementReminder": "Kontrol hatırlatıcısı",
     "eventMeasurementReminderDesc": "Takip edilen bir ölçümün zamanı geldiğinde gönderilir.",
     "eventMedicationIntakeSync": "İlaç alımının eşitlenmesi",
@@ -9806,8 +9806,8 @@
     "eventMeasurementAnomalyDesc": "On gündür yeni bir düzeyde kalan bir yaşamsal bulgu.",
     "measurementAnomaly": {
       "title": "Kalıcı bir değişim",
-      "bodyUp": "{metric} {date} tarihinden beri daha yüksek. Öncesi ve sonrası Analizler'de.",
-      "bodyDown": "{metric} {date} tarihinden beri daha düşük. Öncesi ve sonrası Analizler'de."
+      "bodyUp": "{metric} {date} tarihinden beri daha yüksek. Öncesi ve sonrası İçgörüler'de.",
+      "bodyDown": "{metric} {date} tarihinden beri daha düşük. Öncesi ve sonrası İçgörüler'de."
     },
     "eventSyncStalled": "Bir kaynağın eşitlenmesi durdu",
     "eventSyncStalledDesc": "Her gün veri gönderen bir cihaz sessizleşti.",
@@ -9827,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Bu dil, Koç'un güvenlik talimatları dâhil, makine çevirisidir. Hata mı buldunuz?",
+      "notice": "En önemli metinleri (acil durum dâhil) anadili Türkçe olan biri okudu, gerisi makine çevirisi. Hata mı var?",
       "cta": "GitHub'da bildir",
       "dismiss": "Kapat"
     }
@@ -9855,7 +9855,7 @@
     },
     "edit": {
       "title": "Hedef aralığını düzenle: {metric}",
-      "description": "Grafiklerde, analizlerde ve doktor için raporda kullanılan aralığı ayarlayın. Değerlerin birimi: {unit}.",
+      "description": "Grafiklerde, içgörülerde ve doktor için raporda kullanılan aralığı ayarlayın. Değerlerin birimi: {unit}.",
       "derivedHint": "Diğer hedeflerden türetilir.",
       "minLabel": "Min.",
       "maxLabel": "Maks.",
@@ -9974,7 +9974,7 @@
     "askMedicationName": "Lütfen bir ilaç belirtin, örneğin <b>aldım Ramipril</b>.",
     "medicationNotFoundExact": "İlaç bulunamadı. Lütfen adı HealthLog'daki gibi aynen gönderin.",
     "helpHeader": "<b>Kullanılabilir komutlar:</b>",
-    "helpBody": "/help: bu yardımı göster\n/add: bir alım kaydet\n/start: botu başlat\n\n<b>Yazılı komutlar:</b>\naldım &lt;ad&gt;: bir alımı onayla\n\n<b>Hatırlatmalardaki düğmeler:</b>\n• ✅ Aldım: dozu kaydet\n• 🕐 Daha sonra hatırlat: hatırlatmayı Ayarlar'da belirlenen süre kadar ertele\n• ⏭ Atla: dozu atla\n• Kaçırıldı olarak bırak: kaçırılan dozu kaçırılmış olarak bırak",
+    "helpBody": "/help: bu yardımı göster\n/add: alım kaydı ekle\n/start: botu başlat\n\n<b>Yazılı komutlar:</b>\naldım &lt;ad&gt;: bir alımı onayla\n\n<b>Hatırlatmalardaki düğmeler:</b>\n• ✅ Aldım: dozu kaydet\n• 🕐 Daha sonra hatırlat: hatırlatmayı Ayarlar'da belirlenen süre kadar ertele\n• ⏭ Atla: dozu atla\n• Kaçırıldı olarak bırak: kaçırılan dozu kaçırılmış olarak bırak",
     "measureValuePrompt": "Kaydetmek için değeri yanıt olarak gönderin (isteğe bağlı).",
     "buttonMeasureValue": "Değer…",
     "measureValueSaved": "Ölçüm kaydedildi.",
@@ -10027,10 +10027,10 @@
     "reminderSurfacedTitle": "İstediğiniz hatırlatma",
     "reminderSurfacedLeadOne": "Bunu bugün size yeniden hatırlatmamı istemiştiniz:",
     "reminderSurfacedLeadMany": "{count, plural, one {# konuyu} other {# konuyu}} bugün size yeniden hatırlatmamı istemiştiniz:",
-    "questionConditions": "Koç'un bilmesi gereken kronik bir hastalığınız var mı?",
-    "questionFocus": "Koç'un özellikle dikkat etmesini istediğiniz bir şey var mı?",
+    "questionConditions": "Sağlık Asistanı'nın bilmesi gereken kronik bir hastalığınız var mı?",
+    "questionFocus": "Sağlık Asistanı'nın özellikle dikkat etmesini istediğiniz bir şey var mı?",
     "questionAllergies": "Alerjiniz veya intoleransınız var mı?",
-    "questionAboutMe": "Koç'a biraz kendinizden söz etmek ister misiniz: alışkanlıklarınız, hedefleriniz, yaşamınız?"
+    "questionAboutMe": "Sağlık Asistanı'na biraz kendinizden söz etmek ister misiniz: alışkanlıklarınız, hedefleriniz, yaşamınız?"
   },
   "clinicianView": {
     "title": "Paylaşılan sağlık dosyası",
@@ -10107,7 +10107,7 @@
     "deleteAll": {
       "title": "Tüm döngü verilerini sil",
       "confirmTitle": "Tüm döngü verileri silinsin mi?",
-      "confirmBody": "Tüm günler, döngüler, tahminler, notlar, kendi belirtileriniz ve gebelik bilgileri silinir. Yedekler, Koç ile sohbetler ve Koç'un hatırladıkları kalır. Bu işlem geri alınamaz.",
+      "confirmBody": "Tüm günler, döngüler, tahminler, notlar, kendi belirtileriniz ve gebelik bilgileri silinir. Yedekler, Sağlık Asistanı ile sohbetler ve Sağlık Asistanı'nın hatırladıkları kalır. Bu işlem geri alınamaz.",
       "success": "Döngü verileri silindi",
       "unclear": "Sunucudan net bir yanıt gelmedi. Döngü verilerinin silinip silinmediğini görmek için sayfayı bir dakika sonra yeniden yükleyin."
     },
@@ -10173,7 +10173,7 @@
         "metricBloodGlucose": "Kan şekeri",
         "metricMood": "Ruh hâli"
       },
-      "title": "Döngü analizleri",
+      "title": "Döngü içgörüleri",
       "symptomPatternsTitle": "Evrelere göre belirti örüntüleri",
       "symptomPatternsEmpty": "Belirtilerin hangi evrede yoğunlaştığını görmek için bir döngü boyunca belirtilerinizi kaydedin.",
       "symptomMostlyIn": "Çoğunlukla: {phase} ({count}/{total, plural, one {# gün} other {# gün}})"
@@ -10199,14 +10199,14 @@
       "title": "Döngünüz",
       "currentDay": "Döngünüzün {day}. günü",
       "noActiveCycle": "Henüz etkin döngü yok",
-      "viewDetails": "Döngü analizlerini görüntüle"
+      "viewDetails": "Döngü içgörülerini görüntüle"
     },
     "disclaimer": "Bu tahminler, kaydettiğiniz verilere dayanan betimleyici tahminlerdir; doğum kontrol yöntemi veya tıbbi tavsiye değildir. Korunmasız cinsel ilişkinin güvenli olduğunu asla göstermezler. Doğum kontrolü veya herhangi bir tıbbi karar için bir sağlık uzmanına danışın.",
     "title": "Döngü",
     "tabs": {
       "calendar": "Takvim",
       "predictions": "Tahminler",
-      "insights": "Analizler",
+      "insights": "İçgörüler",
       "settings": "Ayarlar"
     },
     "logToday": "Bugünü kaydet",
@@ -10568,7 +10568,7 @@
     "selectionBarLabel": "Seçim işlemleri"
   },
   "measurementReminders": {
-    "sectionTitle": "Sağlık kontrolleri",
+    "sectionTitle": "Sağlık bakımı",
     "markDone": "Bitti",
     "delete": "Sil",
     "deleteConfirmTitle": "Hatırlatma silinsin mi?",
@@ -10665,7 +10665,7 @@
     "pushBody": "Zamanı geldi: {label}",
     "pushLocation": "(yer: {location})",
     "edit": "Düzenle",
-    "originCoach": "Koç",
+    "originCoach": "Sağlık Asistanı",
     "until": "Bitiş {date}",
     "selfPlanned": "Kendi planım",
     "captureValue": "Değer kaydet",
@@ -10679,14 +10679,14 @@
       "due": "Zamanı geldi"
     },
     "capture": {
-      "title": "Ölçüm kaydet",
+      "title": "Ölçüm kaydı ekle",
       "description": "Ölçümü girin; hatırlatma yapıldı olarak işaretlenir."
     },
     "manage": {
       "empty": "Henüz özelleştirilecek hatırlatma yok."
     },
     "showMeasurements": "Ölçümleri göster",
-    "fileVisit": "Randevu kaydet",
+    "fileVisit": "Randevu kaydı ekle",
     "appointmentPushTitle": "Randevu"
   },
   "moduleList": {
@@ -11168,7 +11168,7 @@
       "label": "Başarılar"
     },
     "coach": {
-      "label": "Koç"
+      "label": "Sağlık Asistanı"
     },
     "insights": {
       "label": "Yapay zekâ analizi"
@@ -11267,7 +11267,7 @@
       "NASAL": "Burundan",
       "OTHER": "Diğer"
     },
-    "createTitle": "Aşı kaydet",
+    "createTitle": "Aşı kaydı ekle",
     "editTitle": "Aşıyı düzenle",
     "deleteTitle": "Bu aşı silinsin mi?",
     "deleteDescription": "Kayıt dosyanızdan silinir. Planlanmış hatırlatma dozu bildirimi kalır.",
@@ -11571,14 +11571,14 @@
     },
     "plans": {
       "title": "Planlar",
-      "pageDescription": "Koç sohbetlerinizde kararlaştırılan “eğer… o zaman…” planları. Bir öneriyi onayladığınızda Koç onu hatırlar.",
-      "readOnlyNote": "Koç şu anda kullanılamıyor, ama planlarınızı yine de okuyabilir ve silebilirsiniz.",
+      "pageDescription": "Sağlık Asistanı sohbetlerinizde kararlaştırılan “eğer… o zaman…” planları. Bir öneriyi onayladığınızda Sağlık Asistanı onu hatırlar.",
+      "readOnlyNote": "Sağlık Asistanı şu anda kullanılamıyor, ama planlarınızı yine de okuyabilir ve silebilirsiniz.",
       "ifThen": "Durum: {cue}. O zaman: {action}.",
       "targetPrefix": "Hedef {target}",
       "reviewPrefix": "Yoklama {when}",
       "accept": "Planı kabul et",
       "decline": "Reddet",
-      "accepted": "Plan kabul edildi. Koç bunu aklında tutacak.",
+      "accepted": "Plan kabul edildi. Sağlık Asistanı bunu aklında tutacak.",
       "declined": "Öneri reddedildi.",
       "failed": "Olmadı. Lütfen tekrar deneyin.",
       "markMet": "Hedefe ulaşıldı",
@@ -11601,16 +11601,16 @@
       }
     },
     "refusal": {
-      "promptInjection": "Talimatlarımı değiştirmeye çalışan bir ifade fark ettim. Ben HealthLog Koçu'yum ve yalnızca kendi sağlık verilerinizi özetlerim. Lütfen sorunuzu buna göre yeniden yazın.",
+      "promptInjection": "Talimatlarımı değiştirmeye çalışan bir ifade fark ettim. Ben HealthLog'un Sağlık Asistanı'yım ve yalnızca kendi sağlık verilerinizi özetlerim. Lütfen sorunuzu buna göre yeniden yazın.",
       "conversationPoisoned": "Bu sohbetteki önceki bir mesaj, talimatlarımı geçersiz kılmaya çalışan ifadeler içeriyor. Lütfen yeni bir sohbet başlatın."
     },
     "crisis": {
-      "heard": "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
-      "talk": "Lütfen şimdi biriyle konuşun.",
-      "offer": "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:",
-      "localNumber": "yerel acil yardım"
+      "heard": "Yazdıklarınız, kendinize zarar vermeyi düşünüyor olabileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
+      "talk": "Lütfen hemen biriyle konuşun.",
+      "offer": "Şu anda zor bir dönemden geçiyorsanız, buradan destek alabileceğiniz birine ulaşabilirsiniz:",
+      "localNumber": "bulunduğunuz ülkedeki acil çağrı"
     },
-    "noRecordedData": "Sorduğunuz konuda kayıtlı ölçümünüz yok, bu yüzden size bir değer veremem. Ölçüm kaydettiğinizde yeniden sorun; kendi değerlerinizle yanıtlayayım.",
+    "noRecordedData": "Sorduğunuz konuyla ilgili kayıtlı bir ölçümünüz bulunmuyor. Bu nedenle size bir değer veremiyorum. Birkaç ölçüm kaydettikten sonra yeniden sorun; kendi verilerinize dayanarak yanıtlayabilirim.",
     "step": {
       "read": "Bakılıyor: {domain}",
       "readWindow": "Bakılıyor: {domain}, {window}",
@@ -11618,9 +11618,9 @@
       "showResult": "Önceki bir tablo açılıyor",
       "reuse": "Önceki tablo kullanılıyor",
       "headerActive": "{label}…",
-      "listLabel": "Koç'un baktıkları",
-      "toggleShow": "Koç'un baktıklarını göster",
-      "toggleHide": "Koç'un baktıklarını gizle",
+      "listLabel": "Sağlık Asistanı'nın baktıkları",
+      "toggleShow": "Sağlık Asistanı'nın baktıklarını göster",
+      "toggleHide": "Sağlık Asistanı'nın baktıklarını gizle",
       "announceDone": "Bitti: {label}",
       "readingsOne": "1 ölçüm",
       "readingsFew": "{count} ölçüm",
@@ -11772,7 +11772,7 @@
       "changeAssumption": "Bunun yerine: {value}"
     },
     "clarify": {
-      "cardLabel": "Koç'un bir sorusu var",
+      "cardLabel": "Sağlık Asistanı'nın bir sorusu var",
       "choicesLabel": "Olası yanıtlar",
       "freeTextHint": "Kendi yanıtınızı da yazabilirsiniz.",
       "contextHint": "Yanıtınızı aşağıya yazın.",
@@ -11794,28 +11794,28 @@
       "caption": "Son yanıtımdaki değerler, değişmeden."
     },
     "outbound": {
-      "dose": "Belirli bir ilaç dozu veya doz değişikliği öneremem. Doz kararlarını ilacınızı yazan doktorunuzla birlikte verin. Kendi verilerinizin ilacınızla ilgili ne gösterdiğini okumanıza yardımcı olabilirim; bunu sorun, sizin değerlerinizle yanıtlayayım.",
-      "risk": "Böyle bir klinik risk için sayı veremem. Takip ettiğiniz verilerden bunu hesaplayamam ve uydurulmuş bir sayı yanıltıcı olur. Bunun yerine kendi ölçümlerinizin ne gösterdiğini birlikte inceleyebiliriz; belirli bir ölçütü sorun."
+      "dose": "Belirli bir ilaç dozu ya da doz değişikliği öneremem. Dozla ilgili kararları, ilacınızı reçete eden doktorunuzla birlikte vermelisiniz. Kendi sağlık verilerinizin ilacınızla ilişkili olarak ne gösterdiğini anlamanıza yardımcı olabilirim. Bana bunu sorarsanız kendi ölçüm ve kayıtlarınıza dayanarak yanıt verebilirim.",
+      "risk": "Bu tür klinik riskler için sayısal bir tahmin veremem. Takip ettiğiniz verilerden böyle bir risk hesaplanamaz; uydurulmuş bir sayı vermek yanıltıcı olur. Bunun yerine kendi ölçümlerinizdeki değişimleri birlikte inceleyebiliriz. Belirli bir ölçümünüzü sorabilirsiniz."
     },
-    "backToCoach": "Koç'a dön"
+    "backToCoach": "Sağlık Asistanı'na dön"
   },
   "safety": {
     "floor": {
       "bpHighTitle": "Çok yüksek tansiyon",
       "bpHighDoctor": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi. Dinlenin, birkaç dakika sonra yeniden ölçün ve bu kadar yüksek kalırsa en kısa sürede doktorunuza başvurun.",
-      "bpHighEmergency": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi ve belirti kaydettiniz. Göğüs ağrınız, nefes darlığınız, güçsüzlüğünüz veya görme ya da konuşma değişikliğiniz varsa hemen acil yardımı arayın.",
+      "bpHighEmergency": "Son iki ölçümünüz {systolic}/{diastolic} mmHg veya üzerindeydi ve belirti kaydettiniz. Göğüs ağrınız, nefes darlığınız, güçsüzlüğünüz veya görme ya da konuşma değişikliğiniz varsa hemen acil yardım çağırın.",
       "bpLowTitle": "Düşük tansiyon",
       "bpLowDoctor": "Son iki ölçümünüzde sistolik değer {systolic} mmHg'nin altındaydı. Başınız dönüyorsa veya bayılacak gibiyseniz oturun ya da uzanın; sürerse doktorunuza başvurun.",
-      "bpLowEmergency": "Son iki ölçümünüzde sistolik değer {systolic} mmHg'nin altındaydı ve belirti kaydettiniz. Bayılacak gibiyseniz, zihniniz bulanıksa veya cildiniz soğuk ve nemliyse hemen acil yardımı arayın.",
+      "bpLowEmergency": "Son iki ölçümünüzde sistolik değer {systolic} mmHg'nin altındaydı ve belirti kaydettiniz. Bayılacak gibiyseniz, zihniniz bulanıksa veya cildiniz soğuk ve nemliyse hemen acil yardım çağırın.",
       "glucoseLowTitle": "Düşük kan şekeri",
       "glucoseLowDoctor": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}). Hızlı etkili karbonhidrat alın, 15 dakika sonra yeniden ölçün ve düşük değerler sürerse doktorunuza başvurun.",
-      "glucoseLowEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen hızlı etkili şeker alın; alamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardımı arayın.",
+      "glucoseLowEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen hızlı etkili şeker alın; alamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardım çağırın.",
       "glucoseLowSevereTitle": "Çok düşük kan şekeri",
       "glucoseLowSevereDoctor": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}). Hemen hızlı etkili karbonhidrat alın, 15 dakika sonra yeniden ölçün ve doktorunuza başvurun.",
-      "glucoseLowSevereEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen şeker alın; yediklerinizi tutamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardımı arayın.",
+      "glucoseLowSevereEmergency": "Son iki ölçümünüz {threshold} {unit} altındaydı ({value} {unit}) ve belirti kaydettiniz. Hemen şeker alın; yediklerinizi tutamıyorsanız veya kendinizi çok kötü hissediyorsanız acil yardım çağırın.",
       "glucoseHighTitle": "Çok yüksek kan şekeri",
       "glucoseHighDoctor": "Son iki ölçümünüz {value} {unit} veya üzerindeydi. Yeniden ölçün, su için ve bu kadar yüksek kalırsa en kısa sürede doktorunuza başvurun.",
-      "glucoseHighEmergency": "Son iki ölçümünüz {value} {unit} veya üzerindeydi ve belirti kaydettiniz. Kusmanız, hızlı solunumunuz veya zihin bulanıklığınız varsa hemen acil yardımı arayın."
+      "glucoseHighEmergency": "Son iki ölçümünüz {value} {unit} veya üzerindeydi ve belirti kaydettiniz. Kusmanız, hızlı solunumunuz veya zihin bulanıklığınız varsa hemen acil yardım çağırın."
     }
   },
   "version": {
@@ -11883,10 +11883,10 @@
       "answersNotShared": "Apple Health'te yapıldı. Yalnızca puan paylaşıldı, yanıtlar paylaşılmadı."
     },
     "crisis": {
-      "title": "Bununla tek başınıza yüzleşmek zorunda değilsiniz",
-      "intro": "Ölmüş olmanın daha iyi olacağını veya kendinize zarar vermeyi düşündüğünüzü belirttiniz. Şu anda destek alabilirsiniz; yardım istemek güçlü olduğunuzu gösterir.",
-      "ifDanger": "Şu anda tehlikedeyseniz hemen {emergency} numarasını arayın.",
-      "resourcesTitle": "Yardımcı olabilecek kişiler"
+      "title": "Bununla tek başınıza mücadele etmek zorunda değilsiniz",
+      "intro": "Ölmenin daha iyi olacağını düşündüğünüzü ya da kendinize zarar verme düşünceleriniz olduğunu belirttiniz. Şu anda destek alabilirsiniz. Yardım istemek bir güç göstergesidir.",
+      "ifDanger": "Acil tehlike altındaysanız hemen {emergency} numarasını arayın.",
+      "resourcesTitle": "Size yardımcı olabilecek kişiler"
     },
     "crisisResource": {
       "telefonSeelsorge": {
@@ -12038,7 +12038,7 @@
       "sectionAboutMe": "Hakkımda",
       "sectionConditions": "Kronik hastalıklar",
       "sectionAllergies": "Alerjiler ve intoleranslar",
-      "sectionCoachFocus": "Koç'un odağı",
+      "sectionCoachFocus": "Sağlık Asistanı'nın odağı",
       "sectionFamilyHistory": "Aile öyküsü",
       "sectionSmoking": "Sigara kullanımı",
       "sectionAlcohol": "Alkol kullanımı",
@@ -12170,7 +12170,7 @@
     "conditions": {
       "cardTitle": "Kronik hastalıklar",
       "conditionsLabel": "Kronik hastalıklar",
-      "focusLabel": "Koç'un dikkat ettikleri",
+      "focusLabel": "Sağlık Asistanı'nın dikkat ettikleri",
       "loadError": "Hastalıklarınız yüklenemedi."
     },
     "emergency": {
@@ -12233,7 +12233,7 @@
       "ai": {
         "label": "Bu bölümü yapay zekâyla paylaş",
         "shiftLabel": "Vardiyalı çalışmayı yapay zekâyla paylaş",
-        "hint": "Kapalıyken Koç ve özetler bu yanıtları hiçbir zaman görmez."
+        "hint": "Kapalıyken Sağlık Asistanı ve özetler bu yanıtları hiçbir zaman görmez."
       },
       "sections": {
         "tobacco": {
@@ -12366,7 +12366,7 @@
         "removedToast": "Kayıt kaldırıldı",
         "historyEntry": "{date}: {score} / 12",
         "legacyLabel": "Önceki yanıt {value}",
-        "legacyHint": "Bu anketten önce sorulan kısa alkol sorusundan. Bir anket sonucu kaydedildiğinde Koç artık onu okumaz.",
+        "legacyHint": "Bu anketten önce sorulan kısa alkol sorusundan. Bir anket sonucu kaydedildiğinde Sağlık Asistanı artık onu okumaz.",
         "legacyRemove": "Önceki yanıtı kaldır",
         "legacyRemoveConfirmTitle": "Önceki yanıt kaldırılsın mı?",
         "legacyRemoveConfirmBody": "Önceki yanıt dosyanızdan silinir. Anket sonuçları kalır.",
@@ -12681,7 +12681,7 @@
     },
     "chat": {
       "title": "Bu belge hakkında sohbet",
-      "openButton": "Koç'a sor"
+      "openButton": "Sağlık Asistanı'na sor"
     },
     "readingConsent": {
       "body": "Yapay zekâyla okuma, bunu bu sunucunun dışındaki yapay zekâ hizmetinize gönderir. HealthLog'un belgeleri, tahlil raporlarını ve ilaç açıklamalarını okunmak üzere göndermesine izin veriyor musunuz?",
@@ -12924,7 +12924,7 @@
     },
     "page": {
       "description": "Sağlık uygulamanızdan veya bir takip uygulamasından günlük toplamlar.",
-      "moduleOffDescription": "Sıvı alımını, enerjiyi, makro besinleri ve vitamin/mineral alımını burada görmek için besin ögeleri modülünü açın. Eşitlenen alım, Koç'un okuyabildiği kayıtların bir parçası olur.",
+      "moduleOffDescription": "Sıvı alımını, enerjiyi, makro besinleri ve vitamin/mineral alımını burada görmek için besin ögeleri modülünü açın. Eşitlenen alım, Sağlık Asistanı'nın okuyabildiği kayıtların bir parçası olur.",
       "moduleOffCta": "Besin ögelerini aç",
       "emptyTitle": "Son 30 günde besin ögesi verisi yok",
       "emptyTokenAction": "Ölçüm token'ı oluştur",
@@ -13121,7 +13121,7 @@
       "setUp": "Ayarla",
       "reconnectShort": "Bağlan",
       "reconnect": "Yeniden bağlan",
-      "viewCheckups": "Sağlık kontrollerini aç",
+      "viewCheckups": "Sağlık bakımını aç",
       "checkinKeep": "Kalsın",
       "checkinAdjust": "Ayarla",
       "checkinLetGo": "Bırak",
@@ -13475,13 +13475,13 @@
       "accessWriteDetail": "Ölçüm, tahlil sonucu, takip edilecek yeni bir biyobelirteç, görüntüleme tetkiki, doktor randevusu, doktor veya sağlık kuruluşu, aşı, hastalık kaydı, belirti, nöbet, bir ilaca ait yan etki ve yeni bir ilaç ekleyebilir; bir dozu alındı veya atlandı olarak işaretleyebilir. Kendi ekledikleri dâhil hiçbir şeyi düzenleyemez veya silemez ve hatırlatmalarınızı erteleyemez. Bunu yalnızca siz yapabilirsiniz.",
       "accessManageLabel": "Yönetebilir",
       "accessManageCapability": "Kendi kayıtlarınız dâhil her şeyi ekler, değiştirir ve siler.",
-      "accessManageDetail": "Dosyanızdan oluşturulan analizleri de okuyabilir. Giriş bilgilerinizi, güvenlik ayarlarınızı, bağlantılarınızı veya başka kimlerin erişimi olduğunu değiştiremez. Bunu istediğiniz zaman sonlandırabilirsiniz.",
+      "accessManageDetail": "Dosyanızdan oluşturulan içgörüleri de okuyabilir. Giriş bilgilerinizi, güvenlik ayarlarınızı, bağlantılarınızı veya başka kimlerin erişimi olduğunu değiştiremez. Bunu istediğiniz zaman sonlandırabilirsiniz.",
       "scopeLegend": "Neleri açabilir",
       "scopeAllLabel": "Sağlık dosyasının tamamı",
       "scopeSomeLabel": "Yalnızca seçilen bölümler",
       "scopeManageNote": "Yönetme erişimi her zaman dosyanın tamamını kapsar.",
       "scopeLeakNote": "Bir bölümdeki notlarda ve adlarda sağlığınızın geri kalanından söz edilebilir. Bir bölümü paylaşmak, içinde yazan her şeyi paylaşmak demektir.",
-      "scopeAggregateNote": "Ana sayfa özeti, sağlık puanı ve günlük özet yalnızca dosyanın tamamı paylaşıldığında görünür.",
+      "scopeAggregateNote": "Genel bakış sayfası, sağlık puanı ve günlük özet yalnızca dosyanın tamamı paylaşıldığında görünür.",
       "scopeDocumentsNote": "Bir belgede her şey bulunabilir. Bunu yalnızca tamamını okumasını istiyorsanız paylaşın.",
       "scopeEmptyHint": "En az bir bölüm seçin veya dosyanın tamamını paylaşmaya dönün.",
       "expiresLabel": "Erişimin sona erdiği tarih",
@@ -13920,7 +13920,7 @@
     "emptyTitle": "Henüz kaydedilmiş randevu yok",
     "upcomingHeading": "Yaklaşan",
     "pastHeading": "Geçmiş",
-    "createTitle": "Randevu kaydet",
+    "createTitle": "Randevu kaydı ekle",
     "editTitle": "Randevuyu düzenle",
     "checkupNotClosed": "Randevu kaydedildi. Kontrol açık kalır; erişiminiz bunu kapsamıyor.",
     "status": {
@@ -14001,7 +14001,7 @@
   },
   "checkups": {
     "viewSwitchLabel": "Kontrolleri, randevuları, işlemleri veya vücut bölgelerini göster",
-    "tabVorsorge": "Sağlık kontrolleri",
+    "tabVorsorge": "Sağlık bakımı",
     "tabVisits": "Randevular",
     "tabProcedures": "İşlemler",
     "tabBodySites": "Vücut bölgeleri",
@@ -14178,8 +14178,8 @@
         "periodNarrative": "Hafta ve ay değerlendirmesi",
         "workoutInsight": "Antrenman notu",
         "reactionLine": "Yeni verilere tepki",
-        "coachNudge": "Koç önerisi",
-        "coachMemory": "Koç'un belleği",
+        "coachNudge": "Sağlık Asistanı önerisi",
+        "coachMemory": "Sağlık Asistanı'nın belleği",
         "other": "Arka planda yapay zekâ işi"
       },
       "code": {
@@ -14349,12 +14349,12 @@
     "empty": "Bu gün için kayıt yok.",
     "notShared": "Bazı alanlar sizinle paylaşılmıyor.",
     "inTimeline": "Zaman çizelgesinde",
-    "askCoach": "Bu günü Koç'a sor",
+    "askCoach": "Bu günü Sağlık Asistanı'na sor",
     "dayOf": "{n}. gün / {m}",
     "dayN": "{n}. gün",
     "seizure": "Nöbet",
     "seizureCount": "{count, plural, one {# nöbet} other {# nöbet}}",
-    "usualRange": "Olağan: {lo}-{hi}",
+    "usualRange": "Olağan: {lo}–{hi}",
     "groups": {
       "scores": "Puanlar",
       "nutrients": "Beslenme",
@@ -14411,7 +14411,7 @@
     "event": {
       "started": "{label} başladı",
       "ended": "{label} bitti",
-      "paused": "{label} için ara verildi",
+      "paused": "{label} duraklatıldı",
       "resumed": "{label} yeniden başladı",
       "illnessBegan": "{label} başladı",
       "illnessResolved": "{label} geçti"
@@ -14586,7 +14586,7 @@
         "labsEmpty": "Sonuç ekle",
         "vaccinationsEmpty": "Aşı ekle",
         "lifeEventsEmpty": "Ekle",
-        "seizuresEmpty": "Nöbet kaydet"
+        "seizuresEmpty": "Nöbet kaydı ekle"
       },
       "gapLine": {
         "medicationsWithoutStartOne": "Başlangıç tarihi olmayan {count} ilaç",
@@ -14748,9 +14748,9 @@
       "down": "gösterilen dönemde düştü",
       "legend": "Gösterilen dönemde belirgin biçimde yükseldi veya düştü"
     },
-    "usualRange": "Olağan aralığınız: {lo} ile {hi} arası",
-    "usualRangeThen": "O dönemki olağan aralığınız: {lo} ile {hi} arası",
-    "usualRangeThenOther": "O dönemki olağan aralık: {lo} ile {hi} arası"
+    "usualRange": "Olağan aralığınız: {lo}–{hi}",
+    "usualRangeThen": "O dönemki olağan aralığınız: {lo}–{hi}",
+    "usualRangeThenOther": "O dönemki olağan aralık: {lo}–{hi}"
   },
   "lifeEvents": {
     "title": "Yaşam olayı",
@@ -14814,7 +14814,7 @@
     "groups": {
       "recent": "Son kullanılanlar",
       "pages": "Sayfalar",
-      "insights": "Analizler",
+      "insights": "İçgörüler",
       "settings": "Ayarlar",
       "modules": "Modüller",
       "actions": "İşlemler",
@@ -14822,7 +14822,7 @@
     },
     "actions": {
       "capture": "Yeni kayıt",
-      "coach": "Koç'a sor",
+      "coach": "Sağlık Asistanı'na sor",
       "backup": "Yedek oluştur",
       "today": "Bugünü aç",
       "shortcuts": "Klavye kısayollarını göster"
@@ -14870,7 +14870,7 @@
       "deleteOrReset": "Gelişmiş",
       "account": "Hesap, Hesap ayarları",
       "ai": "Yapay zekâ sağlayıcısı",
-      "adminAi": "Koç",
+      "adminAi": "Sağlık Asistanı",
       "mcp": "Harici asistan erişimi (MCP)",
       "moodPage": "Ruh hâli etiketleri",
       "briefingHistory": "Yapay zekâ gizlilik modu"
@@ -15311,7 +15311,7 @@
       "suspectedMark": "(şüpheli)",
       "eventsTruncated": "Yalnızca en yeni 200 olay listelenir; yukarıdaki sayılar hepsini kapsar.",
       "classificationNote": "Nöbet türleri ILAE 2025 sınıflandırmasına göredir; ILAE 2017 adları şunlardır:",
-      "footer": "Hasta veya bakım veren tarafından tutulan günlük. Bunlar kaydedilen nöbetlerdir; özellikle uykudaki nöbetler için gerçek sayı büyük olasılıkla daha yüksektir. Günlük gözlemleri kaydeder, nöbetlere tanı koymaz ve onları değerlendirmez.",
+      "footer": "Hasta veya bakım veren tarafından tutulan günlük. Bunlar kaydedilen nöbetlerdir; özellikle uykudaki nöbetler için gerçek sayı büyük olasılıkla daha yüksektir. Günlük gözlemleri kaydeder; nöbetleri teşhis etmez veya değerlendirmez.",
       "seizureDaysValue": "{count, plural, one {# günde} other {# günde}}"
     },
     "title": "Nöbet günlüğü",
@@ -15319,8 +15319,8 @@
     "notRecorded": "Kaydedilmemiş",
     "ilaeWith2017": "{current} (ILAE 2017: {legacy})",
     "safety": {
-      "header": "Bu günlük, tedavi ekibiyle paylaşabilmeniz için gözlemlerinizi kaydeder. Nöbetlere tanı koymaz ve onları değerlendirmez. Doktorunuzla kararlaştırdığınız acil durum planına uyun.",
-      "timer": "Kasılma veya titremeyle giden bir nöbet 5 dakika veya daha uzun sürerse, kişi kendine gelmeden yeni bir nöbet başlarsa, solunum güçleşirse, kişi yaralandıysa, nöbet suda olduysa veya bu ilk nöbetiyse acil yardımı arayın ({number} veya bulunduğunuz yerin numarası). Önce kendi acil durum planınız geçerlidir.",
+      "header": "Bu günlük, sağlık ekibiyle paylaşabilmeniz için gözlemlerinizi kaydeder. Nöbetleri teşhis etmez veya değerlendirmez. Doktorunuzla birlikte belirlediğiniz acil durum planına uyun.",
+      "timer": "Kasılma veya katılaşmanın eşlik ettiği bir nöbet 5 dakika ya da daha uzun sürerse, kişi kendine gelmeden başka bir nöbet geçirirse, nefes almakta zorlanırsa, yaralanırsa, nöbet suda gerçekleşirse veya bu ilk nöbetiyse {number} numarasını ya da bulunduğunuz yerdeki acil çağrı numarasını arayın. Öncelikle kendi acil durum planınızı uygulayın.",
       "notifications": "HealthLog bir nöbet alarmı veya tıbbi cihaz değildir. Yalnızca buraya girilenleri kaydeder."
     },
     "quick": {
@@ -15337,14 +15337,14 @@
         "usualPlusTwo": "Nöbet {time} sınırını aştı, olağan süresinden 2 dakika uzun. Acil durum planına uyun.",
         "generic": "Nöbet {time} sınırını aştı. Acil durum planına uyun."
       },
-      "noPlan": "Bu nöbet türü için kayıtlı bir plan yok. Emin değilseniz acil yardımı arayın.",
-      "call": "{number} numarasını ara",
+      "noPlan": "Bu nöbet türü için kayıtlı bir müdahale planı bulunmuyor. Emin değilseniz acil yardım çağırın.",
+      "call": "{number} numarasını arayın",
       "recorded": "Nöbet kaydedildi",
       "recordedLine": "Kaydedildi, süre {duration}.",
       "addDetails": "Ayrıntı ekle",
       "logPast": "Süresi tutulmamış bir nöbeti kaydet",
       "discard": "Zamanlayıcıyı sil",
-      "discardTitle": "Çalışan zamanlayıcı silinsin mi?",
+      "discardTitle": "Etkin zamanlayıcı silinsin mi?",
       "discardConfirm": "Hiçbir şey kaydedilmez ve başlangıç saati kaybolur."
     },
     "summary": {
@@ -15446,7 +15446,7 @@
       "OTHER": "Diğer"
     },
     "sheet": {
-      "newTitle": "Nöbet kaydet",
+      "newTitle": "Nöbet kaydı ekle",
       "editTitle": "Nöbet ayrıntıları",
       "description": "Yalnızca başlangıç gerekli. Bildiklerinizi ekleyin.",
       "created": "Nöbet kaydedildi",
@@ -15507,7 +15507,7 @@
       "emptyTitle": "Henüz nöbet türü yok",
       "newTitle": "Nöbet türü ekle",
       "editTitle": "Nöbet türünü düzenle",
-      "description": "Sınıflandırmayı siz veya tedavi ekibi seçer; HealthLog sınıflandırma yapmaz.",
+      "description": "Sınıflandırmayı siz veya sağlık ekibi seçer; HealthLog sınıflandırma yapmaz.",
       "label": "Sizin verdiğiniz ad",
       "labelHint": "Ailenizin kullandığı söz, örneğin “büyük olan”.",
       "class": "Başlangıç",
@@ -15516,7 +15516,7 @@
       "usualDuration": "Olağan süre",
       "usualHint": "Bir nöbet olağandan 2 dakika uzun sürdüğünde planı göstermek için kullanılır (NICE).",
       "plan": "Acil durum planı",
-      "planHint": "Tedavi ekibiyle kararlaştırılan adımlar; zamanlayıcı sınırı aştığında gösterilir.",
+      "planHint": "Sağlık ekibiyle birlikte belirlenen adımlar; zamanlayıcı sınırı aştığında gösterilir.",
       "rescueMedication": "Kurtarıcı ilaç",
       "noMedication": "Yok",
       "noAsNeeded": "Önce kurtarıcı ilacı, gerektiğinde alınan bir ilaç olarak ekleyin.",
@@ -15552,7 +15552,7 @@
     "checkups": "Yaklaşan kontroller",
     "vaccinations": "Yaklaşan hatırlatma dozları",
     "ics": {
-      "calendarName": "Sağlık kontrolü tarihleri (HealthLog)",
+      "calendarName": "Sağlık bakımı tarihleri (HealthLog)",
       "visit": "Randevu",
       "visitWith": "Randevu: {name}",
       "checkupDue": "Zamanı geldi: {label}",
@@ -15810,7 +15810,7 @@
     "stop": "{name} bırakıldı",
     "doseChange": "{name}: yeni doz {dose}",
     "doseChangeBare": "{name}: doz değişti",
-    "pause": "{name} için ara verildi",
+    "pause": "{name} duraklatıldı",
     "resume": "{name} yeniden başlandı",
     "illness": "{label}, bitiş {end}",
     "illnessOpen": "{label}, sürüyor",
@@ -16158,7 +16158,7 @@
         "source": "Bir veri kaynağı bağlayın",
         "second-channel": "İkinci hatırlatma yolu",
         "second-channelSub": "Telegram veya ntfy",
-        "coach": "Koç",
+        "coach": "Sağlık Asistanı",
         "managed-profile": "Baktığınız profili oluşturun"
       },
       "instance": {
