@@ -6,10 +6,10 @@
  * twice. One left open is due once, at the new time, also when that had passed.
  *
  * Another day, once a week or more rarely: the first date of the new plan that
- * is closer to the last take than half the rhythm is that take's. Monday's dose
- * moved to Tuesday is due again on Tuesday next week, not tomorrow. Left open,
- * it goes over to that date; a skip stays where it is, and the date is asked
- * for.
+ * is closer to the last take than half the rhythm is that take's
+ * (`same-dose.ts`). Monday's dose moved to Tuesday is due again on Tuesday next
+ * week, not tomorrow. Left open, it goes over to that date; a skip stays where
+ * it is, and the date is asked for.
  *
  * So it is with the open dose of a plan counted from the last one that goes
  * over to fixed days (`open-rolling-dose.ts`), also one due days ago.
@@ -27,9 +27,14 @@ import {
   occurrencesBetween,
   type CanonicalSchedule,
 } from "@/lib/medications/scheduling/recurrence";
+import {
+  daysApart,
+  firstDateOf,
+  isSameDose,
+  REACH_DAYS,
+} from "@/lib/medications/scheduling/same-dose";
 import type { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
-import { userDayKey } from "@/lib/tz/format";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { rollingDosesAt } from "./open-rolling-dose";
 import type { MovedDose } from "./plan-handover";
@@ -37,33 +42,7 @@ import type { MovedDose } from "./plan-handover";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A rhythm of a week, also over the night the clocks change. */
 const WEEK_MS = 7 * DAY_MS - 2 * 60 * 60 * 1000;
-/** How far apart the doses of a plan can be, and how far it is looked through. */
-const REACH_DAYS = 400;
 const REACH_MS = REACH_DAYS * DAY_MS;
-
-/** How many days of the user's calendar lie between two instants. */
-const daysApart = (a: Date, b: Date, userTz: string): number =>
-  Math.abs(
-    Date.parse(userDayKey(a, userTz)) - Date.parse(userDayKey(b, userTz)),
-  ) / DAY_MS;
-
-/**
- * Whether the first date of a changed plan is the dose of `at`: fewer days of
- * the calendar away than half the new rhythm. Exactly half is not, and two
- * minutes never decide: weekly put on every other week falls a week after the
- * last take, and that date is asked for, not the one two weeks later.
- */
-export function isSameDose(input: {
-  at: Date;
-  to: Date;
-  /** The date after `to`; absent for the only one within reach. */
-  next: Date | undefined;
-  userTz: string;
-}): boolean {
-  const { at, to, next, userTz } = input;
-  const rhythm = next ? daysApart(next, to, userTz) : REACH_DAYS;
-  return daysApart(to, at, userTz) < rhythm / 2;
-}
 
 export interface ShiftedDose {
   /** The plan it was a dose of. */
@@ -206,13 +185,25 @@ export async function shiftedDoses(
   /** The dose of this week, on another day. */
   const otherDay = (dose: PlannedDose) => {
     const ahead = new Date(+now + REACH_MS);
-    const [to, second] = slotsOf(after, dose.next!, now, ahead);
     const old = slotsOf(before, dose, new Date(+now - WEEK_MS - DAY_MS), ahead);
-    if (!to || (second && +second - +to < WEEK_MS)) return undefined;
-    if (old.some((slot, i) => i > 0 && +slot - +old[i - 1]! < WEEK_MS)) {
-      return undefined;
-    }
-    const isNear = (at: Date) => isSameDose({ at, to, next: second, userTz });
+    const first = firstDateOf({
+      plan: after.find((plan) => plan.id === dose.next!.scheduleId)!,
+      clock: dose.next!.clock,
+      old: {
+        days:
+          before.find((plan) => plan.id === dose.scheduleId)!
+            .rollingIntervalDays ??
+          Math.min(
+            ...old.slice(1).map((slot, i) => daysApart(slot, old[i]!, userTz)),
+          ),
+        isCounted: dose.rolling,
+      },
+      now,
+      ctx,
+      userTz,
+    });
+    if (!first) return undefined;
+    const isNear = (at: Date) => isSameDose({ at, ...first, userTz });
     const near = old.filter(
       (slot) =>
         slot < new Date(+now + WEEK_MS) && (dose.rolling || isExpected(slot)),
@@ -223,7 +214,7 @@ export async function shiftedDoses(
       if (row?.skipped) return false;
       return slot <= now && isNear(slot) && isOpen(slot);
     });
-    return from && { from, to };
+    return from && { from, to: first.to };
   };
 
   const unchanged = input.doses.filter((dose) => !changed.includes(dose));

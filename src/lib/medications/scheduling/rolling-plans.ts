@@ -35,6 +35,7 @@ import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-tak
 import {
   anchorAtChange,
   anchorPastSkips,
+  ofItsDay,
   startOf,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
@@ -364,10 +365,9 @@ function openingOf(
   const takes = lastTake ? [lastTake.takenAt!] : [];
   const skips = rows
     .slice(last + 1)
-    .map(({ scheduledFor, updatedAt = scheduledFor }) => ({
-      scheduledFor,
-      updatedAt,
-    }));
+    .map(({ scheduledFor, updatedAt = scheduledFor }) =>
+      ofItsDay({ scheduledFor, updatedAt }),
+    );
   const opened = { takes, lastTake, skips, start: null };
   const due =
     lastTake && dueOf({ ...opened, plan, ids: [], skipped: [], rows: [] }, ctx);

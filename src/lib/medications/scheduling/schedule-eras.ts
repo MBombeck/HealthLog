@@ -482,7 +482,21 @@ export function buildBandsForSchedulesWithEras(input: {
       }));
       return ended(era, groups, schedule.id);
     });
-  return eras.flatMap(bandsOf);
+  const groups = eras.flatMap(bandsOf);
+  if (!input.includeOpenRollingOccurrence) return groups;
+  // Due before the plan was changed, the open dose of a plan counted from the
+  // last one is asked for by the plan in force now, and lies before its era.
+  const isKnown = ({ at }: { at: Date }) =>
+    groups.some(({ bands }) => bands.some((band) => +band.at === +at));
+  const open = buildBandsForSchedules({
+    ...input,
+    schedules: input.schedules.filter((s) => s.rollingIntervalDays !== null),
+    intakeInstants: [],
+  }).map((group) => ({
+    ...group,
+    bands: group.bands.filter((band) => !isKnown(band)),
+  }));
+  return [...groups, ...open.filter(({ bands }) => bands.length > 0)];
 }
 
 /**

@@ -1,0 +1,79 @@
+name: Plan change grid
+
+# Every medication plan changed into every other, spread over fifteen runners.
+# Each one plays every forty-fifth journey in three files, each against its own
+# database. Green only when every journey was played and none broke the rule.
+on:
+  push:
+    branches: ["probe/plan-change-grid*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plan-change-grid-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  grid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Play the journeys
+        env:
+          PART: ${{ matrix.part }}
+          DOSE_GRID: full
+          HEALTHLOG_INTEGRATION_WORKERS: "3"
+          VITEST_MAX_WORKERS: "3"
+        run: |
+          mkdir -p grid-out
+          cd tests/integration
+          for k in 0 1 2; do
+            first=$((PART * 3 + k))
+            sed -e "s#process.env.GRID_STEP?.split#\"45/$first\".split#" \
+                -e "s#process.env.GRID_OUT;#\"grid-out/$first.jsonl\";#" \
+                plan-change-grid.test.ts > "grid-part-$k.test.ts"
+            grep -q "\"45/$first\".split" "grid-part-$k.test.ts"
+            grep -q "\"grid-out/$first.jsonl\"" "grid-part-$k.test.ts"
+          done
+          cd ../..
+          pnpm exec vitest run --silent=true --config vitest.integration.config.mts tests/integration/grid-part-
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: grid-${{ matrix.part }}
+          path: grid-out
+          retention-days: 7
+
+  summary:
+    runs-on: ubuntu-24.04
+    needs: grid
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: grid-out
+          merge-multiple: true
+      - name: Every journey was played and none broke the rule
+        env:
+          RESULT: ${{ needs.grid.result }}
+        run: |
+          cat grid-out/*.jsonl | jq -rs '.[].wrong[]'
+          cat grid-out/*.jsonl | jq -rs 'group_by(.before)[] | "\(.[0].before): played \(map(.played) | add) of \(.[0].of), wrong \(map(.wrong | length) | add)"'
+          cat grid-out/*.jsonl | jq -es 'group_by(.before) | length == 12 and all(.[]; (map(.played) | add) == .[0].of and all(.[]; .wrong == []))'
+          [ "$RESULT" = "success" ]

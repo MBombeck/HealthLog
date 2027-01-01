@@ -149,7 +149,7 @@ function onceAcrossPlans(
  * answers both. Until then it is asked for at its old time.
  */
 function openWhenRemoved(
-  { plan, intakes, intakeInstants, now }: ExpectedLedgerInput,
+  { plan, intakes, intakeInstants, now, rollingAnchor }: ExpectedLedgerInput,
   schedules: readonly CanonicalSchedule[],
   rollingPlans: RollingPlans | undefined,
   openDoses: () => readonly SlotBand[],
@@ -187,8 +187,32 @@ function openWhenRemoved(
       .map((at) => at.getTime()),
   );
   const gone = new Set<number>();
+  const changedAt = Math.max(
+    ...(plan.scheduleRevisions ?? [])
+      .filter((r) => !r.supersededByRevisionId)
+      .map((r) => +r.validUntil),
+  );
+  /**
+   * A dose skipped before the change, at the time it would have by the plan
+   * since. The plan counts on from after it, and no row stands on that time: it
+   * was asked for again the next day, beside the dose that followed it.
+   */
+  const isPassedOver = ({ at, scheduleId = "" }: SlotBand): boolean => {
+    const isLive = schedules.some(
+      (s) => s.id === scheduleId && s.rollingIntervalDays !== null,
+    );
+    const own = rollingPlans?.get(scheduleId);
+    const anchor = own ? own.anchor : rollingAnchor;
+    const last = takesOf(scheduleId).at(-1);
+    return (
+      isLive &&
+      Boolean(anchor && at <= anchor) &&
+      (!last || (at > last && +last < changedAt))
+    );
+  };
   return {
     has: (slot: SlotBand): boolean => {
+      if (!answered.has(+slot.at) && isPassedOver(slot)) return true;
       const removedAt = removalOf(slot);
       const at = slot.at.getTime();
       const handedOnAt = handedOn.get(slot.scheduleId ?? "");

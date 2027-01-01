@@ -27,6 +27,24 @@ async function isAnswered(
   return row !== null;
 }
 
+async function isMinuteOfTake(
+  client: SlotWriteClient,
+  { userId, medicationId }: { userId: string; medicationId: string },
+  takenAt: Date,
+): Promise<boolean> {
+  const row = await client.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      takenAt,
+      scheduledFor: { not: takenAt },
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 /**
  * The slot a skip, or a row without an outcome, belongs to when the client
  * names an instant: the slot at that instant, else the one whose band holds
@@ -58,10 +76,16 @@ export async function resolveNamedSlotForWrite(input: {
   // The skip of a dose recorded at that very time, taken as needed, is for that
   // one: it answered the open weekly dose, or the daily one whose window held it.
   if (skip && (await isAnswered(client, input, instant))) return instant;
-  const { slotInstant: near } = await resolveSlotForWriteByBand({
+  const { slotInstant: found } = await resolveSlotForWriteByBand({
     ...rest,
     takenAt: instant,
   });
+  // A plan counted from the last dose has a slot at each take, and that dose is
+  // taken: on its minute the skip read as the answer of another one.
+  const near =
+    skip && found && (await isMinuteOfTake(client, input, found))
+      ? null
+      : found;
   if (!skip) return near;
   const loaded = await loadAttributeMedication({ ...rest, client });
   if (!loaded) return near;
