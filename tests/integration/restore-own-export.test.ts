@@ -31,6 +31,7 @@ import type { User } from "@/generated/prisma/client";
 import { encrypt } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
+import { personDeletion } from "@/lib/sync/tombstone-repost";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { callRoute, type RouteAuth } from "../kit/call-route";
@@ -296,7 +297,7 @@ const CLEARED: Record<string, (userId: string) => Promise<unknown>> = {
   "screen time": (userId) =>
     prisma.measurement.updateMany({
       where: { userId, measuredAt: { lt: new Date("2026-11-02T00:00:00Z") } },
-      data: { deletedAt: new Date() },
+      data: personDeletion(),
     }),
   heights: (id) =>
     prisma.user.update({ where: { id }, data: { heightCm: null } }),
@@ -329,7 +330,9 @@ describe.each(HEALTH_CONNECT)("$name, on the phone after a restore", (c) => {
         answer.data.results.map(({ status, reason }) => [
           // The file leaves out the breakdown of a day whose screen time was
           // deleted, so the day row is new where it was there before.
-          kind === "screen time" && status === "inserted" ? "updated" : status,
+          kind === "screen time" && status === "inserted"
+            ? "unchanged"
+            : status,
           reason,
         ]),
       );
@@ -363,17 +366,17 @@ describe("a night of which the person deleted one stage", () => {
   const id = "5f0c1c9e-6a53-4a0e-9d0b-1f2e3d4c5b6a";
   const at = (minutes: number) =>
     new Date(Date.UTC(2026, 10, 1, 22, minutes)).toISOString();
-  /** Light, deep and REM sleep, an hour each, all moved by some minutes. */
-  const night = (moved: number) => ({
+  /** An hour of light and of deep sleep, then REM sleep until `end`. */
+  const night = (end: number) => ({
     id,
     type: "SleepSessionRecord",
-    start: at(moved),
-    end: at(moved + 180),
-    stages: [4, 5, 6].map((stage, hour) => ({
-      start: at(moved + hour * 60),
-      end: at(moved + hour * 60 + 60),
-      stage,
-    })),
+    start: at(0),
+    end: at(end),
+    stages: [
+      { start: at(0), end: at(60), stage: 4 },
+      { start: at(60), end: at(120), stage: 5 },
+      { start: at(120), end: at(end), stage: 6 },
+    ],
   });
   const FILES: Record<string, (user: User) => Promise<unknown>> = {
     "nothing restored": async () => null,
@@ -397,9 +400,10 @@ describe("a night of which the person deleted one stage", () => {
         method: "POST",
         route: c.route,
         auth,
-        headers: { "Idempotency-Key": `night-${(sends += 1)}` },
+        headers: { "Idempotency-Key": `night-revision-${(sends += 1)}` },
         body: { ...body, records: [], aggregates: [], deletes: [], ...sent },
       });
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
       return answer.data.results.map(({ reason }) => reason);
     };
     const stages = () =>
@@ -408,7 +412,7 @@ describe("a night of which the person deleted one stage", () => {
         select: { sleepStage: true, measuredAt: true, createdAt: true },
         orderBy: { measuredAt: "asc" },
       });
-    await say({ records: [night(0)] });
+    await say({ records: [night(180)] });
     const deep = await prisma.measurement.findFirstOrThrow({
       where: { userId: user.id, sleepStage: "DEEP" },
       select: { id: true },
@@ -421,10 +425,12 @@ describe("a night of which the person deleted one stage", () => {
     if (file) await restore(file, user.id);
     expect(await stages()).toEqual(left);
 
-    for (const moved of [0, 1, 2]) {
+    // Sent again as it was, then revised twice. The deleted stage stays away
+    // as long as the phone has it start where it did: that names a stage.
+    for (const end of [180, 190, 200]) {
       const reasons = await say({
-        records: [night(moved)],
-        deletes: moved > 0 ? [id] : [],
+        records: [night(end)],
+        deletes: end > 180 ? [id] : [],
       });
       expect(reasons).not.toContain("deleted_in_healthlog");
       expect(
@@ -433,8 +439,8 @@ describe("a night of which the person deleted one stage", () => {
           row.measuredAt.toISOString(),
         ]),
       ).toEqual([
-        ["CORE", at(moved + 60)],
-        ["REM", at(moved + 180)],
+        ["CORE", at(60)],
+        ["REM", at(end)],
       ]);
     }
   });

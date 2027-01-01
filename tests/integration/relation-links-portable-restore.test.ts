@@ -185,9 +185,14 @@ describe("a portable restore of the five relation link tables", () => {
 
       let userId = ownerId;
       if (elsewhere) {
-        // The document entries carry their row ids, so the first account gives
-        // its document up. Its medication and its lab result stay.
-        await prisma.inboundDocument.deleteMany({ where: { userId: ownerId } });
+        // Apart from medications and lab results the entries carry their row
+        // ids, and a file whose ids another account holds is refused. The first
+        // account gives those up; its medication and its lab result stay.
+        const where = { userId: ownerId };
+        await prisma.inboundDocument.deleteMany({ where });
+        await prisma.encounter.deleteMany({ where });
+        await prisma.vaccinationRecord.deleteMany({ where });
+        await prisma.illnessEpisode.deleteMany({ where });
         const other = await prisma.user.create({
           data: {
             username: "portable-links-other",
