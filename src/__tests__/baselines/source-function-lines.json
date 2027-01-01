@@ -241,7 +241,7 @@
     "lib/measurements/dense-intraday-retention.ts :: runDenseIntradayRetention > walkSource > writeDay": 370,
     "lib/measurements/dense-intraday-retention.ts :: runDenseIntradayRetention > walkSource > writeDay > foldOnce": 208,
     "lib/measurements/drain-per-sample-cumulative.ts :: drainPerSampleCumulative": 337,
-    "lib/medications/efficacy/build-efficacy.ts :: buildMedicationEfficacy": 257,
+    "lib/medications/efficacy/build-efficacy.ts :: buildMedicationEfficacy": 251,
     "lib/medications/list-read.ts :: buildMedicationsList": 235,
     "lib/multipart/stream-to-disk.ts :: streamMultipartToDisk": 241,
     "lib/notifications/dispatcher.ts :: dispatchNotification": 318,

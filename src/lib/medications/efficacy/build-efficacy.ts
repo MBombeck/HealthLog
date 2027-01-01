@@ -26,6 +26,7 @@ import { readDayMeanSeries } from "@/lib/insights/derived/baseline";
 import {
   buildComplianceMedicationContext,
   buildMedicationComplianceBundle,
+  COMPLIANCE_EVENT_SELECT,
   dailyComplianceRatesFromLedger,
   lastNonSkippedTakenAt,
 } from "@/lib/analytics/compliance";
@@ -667,14 +668,7 @@ export async function buildMedicationEfficacy(
       scheduledFor: { gte: fetchFrom },
     },
     orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
-    select: {
-      takenAt: true,
-      skipped: true,
-      scheduledFor: true,
-      autoMissed: true,
-      attributionSource: true,
-      source: true,
-    },
+    select: COMPLIANCE_EVENT_SELECT,
   });
   const ctx = buildComplianceMedicationContext(
     med,

@@ -302,6 +302,18 @@ async function createAdHocIngest(input: {
   }
 }
 
+/**
+ * The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
+ * Beside a plan for as needed a second opening of the box is no second dose.
+ */
+async function resolveIngestTake(
+  take: Parameters<typeof resolveNewTake>[0],
+): ReturnType<typeof resolveNewTake> {
+  const sameTap = await plannedDoseOfSameTap(take);
+  const row = sameTap && (await claimTake(prisma, sameTap, take.takenVia));
+  return row ? { kind: "alreadyTaken", row } : resolveNewTake(take);
+}
+
 export const POST = apiHandler(async (request: NextRequest) => {
   annotate({ action: { name: "ingest.medication" } });
 
@@ -436,19 +448,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     takenAt: effectiveTakenAt,
   });
 
-  // Beside a plan for as needed a second opening of the box is no second dose.
-  const sameTap = await plannedDoseOfSameTap({
-    userId: apiToken.userId,
-    medicationId: medication.id,
-    takenAt: effectiveTakenAt,
-  });
-  const repeated = sameTap && (await claimTake(prisma, sameTap, "INTEGRATION"));
-  if (repeated) {
-    return alreadyTakenAnswer(repeated, call, repeated.scheduledFor);
-  }
-
-  // The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
-  const resolution = await resolveNewTake({
+  const resolution = await resolveIngestTake({
     userId: apiToken.userId,
     medicationId: medication.id,
     userTz,

@@ -101,6 +101,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the instants one medication's rows hold, for the ad-hoc insert",
   "lib/medications/record-intake/write.ts":
     "the repeat check of one write against one medication's recorded doses",
+  "lib/medications/scheduling/as-needed-take.ts":
+    "the take a second tap within a minute repeats, no rate",
   "lib/medications/scheduling/extra-dose.ts":
     "whether a recorded dose on a slot is another one, split from slot-upsert",
   "lib/medications/scheduling/take-among-plans.ts":
