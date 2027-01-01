@@ -64,7 +64,7 @@ async function world(kind: keyof typeof PLANS) {
     way: Way,
     time: string,
     key: string,
-    body: { scheduledFor?: string } = {},
+    body: { scheduledFor?: string; skipped?: boolean } = {},
   ) => {
     vi.setSystemTime(at(time));
     const takenAt = at(time).toISOString();
@@ -150,6 +150,22 @@ describe.each(Object.keys(PLANS) as Array<keyof typeof PLANS>)("%s", (kind) => {
       expect(await w.stored()).toEqual(["14:00", "14:00"]);
     },
   );
+
+  it("keeps no skip beside the recorded dose it names", async () => {
+    const w = await world(kind);
+    const own = { scheduledFor: at("14:00").toISOString() };
+    await w.send("page", "14:00", "dose-to-skip", own);
+    await w.send("page", "14:00", "the-skip-of-it", {
+      ...own,
+      skipped: true,
+    });
+    expect(await w.stored()).toEqual(["14:00"]);
+    expect(
+      await getPrismaClient().medicationIntakeEvent.count({
+        where: { skipped: true },
+      }),
+    ).toBe(0);
+  });
 
   it.each(WAYS)("counts the same request once, %s", async (way) => {
     const w = await world(kind);

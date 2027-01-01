@@ -314,6 +314,7 @@ export async function writeIntake(
       : null;
   // Two doses taken when needed in one minute are two (`isTakenAsNeeded`).
   const isSecondDose =
+    !skipped &&
     existingSlotRow !== null &&
     holdsTake(existingSlotRow) &&
     (await isTakenAsNeeded(userId, id));

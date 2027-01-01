@@ -194,6 +194,7 @@ async function isSecondDose(
 ): Promise<boolean> {
   return (
     row.takenAt !== null &&
+    !entry.skipped &&
     entry.takenAt !== undefined &&
     entry.idempotencyKey !== undefined &&
     entry.externalId === undefined &&

@@ -559,6 +559,15 @@
         "ipAddress": null
       }
     ],
-    "idempotency": []
+    "idempotency": [
+      {
+        "userId": "<id:2>",
+        "key": "<id:20>",
+        "method": "POST",
+        "path": "/api/medications/<asNeeded>/intake",
+        "responseStatus": 201,
+        "expiresAt": "2026-10-16T12:00:00.000Z"
+      }
+    ]
   }
 }
