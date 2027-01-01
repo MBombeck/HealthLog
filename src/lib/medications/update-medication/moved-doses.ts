@@ -18,6 +18,7 @@ import {
 } from "@/lib/medications/scheduling/attribute-intake";
 import { isBeforeLiveEra } from "@/lib/medications/scheduling/live-era";
 import { movedSlotsOf } from "@/lib/medications/scheduling/moved-slots";
+import { planFactOfMove } from "@/lib/medications/scheduling/plan-line";
 import type { PlannedDose } from "@/lib/medications/scheduling/planned-doses";
 import {
   occurrencesBetween,
@@ -162,7 +163,8 @@ export async function shiftedDoses(
           slotsOf(before, dose, to, to).length > 0 &&
           slotsOf(after, dose.next!, from, from).length > 0,
       );
-    return was && { from: was.to, to: was.from };
+    const [to] = was ? slotsOf(after, dose.next!, was.from, was.from) : [];
+    return was && to && { from: was.to, to };
   };
 
   /** The dose of today, at another time. */
@@ -247,6 +249,7 @@ export async function applyShifted(
       where: { id: row.id },
       data: {
         scheduledFor: to,
+        ...planFactOfMove(to),
         autoMissed: false,
         syncVersion: { increment: 1 },
         // Bound by the slot it stands on, not by the clock. On the minute it

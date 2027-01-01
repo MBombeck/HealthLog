@@ -246,8 +246,30 @@ export function createPrismaAdapter(): PrismaPg {
   return new PrismaPg(pool);
 }
 
-function createPrismaClient() {
-  return new PrismaClient({ adapter: createPrismaAdapter() });
+/**
+ * Columns no default read returns. Whole rows of these tables go out on many
+ * answers and on the sync feed, and nothing outside the server may see which
+ * line of a plan a dose was for before a reader of it exists. Whoever needs
+ * one selects it, or reads with `omit: { lineId: false }`.
+ *
+ * The client keeps its plain type: a row read without naming the column holds
+ * `undefined` there, which every reader in `plan-line.ts` takes as not known.
+ */
+const INTERNAL_COLUMNS = {
+  medicationSchedule: { lineId: true },
+  medicationIntakeEvent: {
+    planLineId: true,
+    plannedAt: true,
+    plannedZone: true,
+    outsidePlan: true,
+  },
+} satisfies Prisma.GlobalOmitConfig;
+
+function createPrismaClient(): PrismaClient {
+  return new PrismaClient({
+    adapter: createPrismaAdapter(),
+    omit: INTERNAL_COLUMNS,
+  }) as unknown as PrismaClient;
 }
 
 // One client per process, in production too. A production build gives every

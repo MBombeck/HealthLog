@@ -16,6 +16,7 @@
  * the legacy fallback path now honours `intervalWeeks > 1`, which the
  * pre-v1.5 worker did not.
  */
+import { lineOf } from "@/lib/medications/scheduling/plan-line";
 import {
   type CanonicalSchedule,
   type DoseWindowEntry,
@@ -57,6 +58,8 @@ export interface WorkerScheduleRow {
    * band minter never has to defend against an arbitrary JSON shape.
    */
   doseWindows?: unknown;
+  /** Selected where a dose is written (`plan-line.ts`). */
+  lineId?: string | null;
 }
 
 /** Minimal `Medication` projection used by the worker. */
@@ -106,6 +109,7 @@ export function buildCanonicalSchedule(
       isEmptyLegacyDaily,
       normaliseDoseWindows(schedule.doseWindows),
     ),
+    lineId: lineOf(schedule),
   };
 }
 

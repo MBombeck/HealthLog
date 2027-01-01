@@ -1592,7 +1592,8 @@
             "windowStart": "07:00",
             "windowEnd": "09:00",
             "label": null,
-            "dose": null
+            "dose": null,
+            "lineId": "<id:6>"
           }
         ],
         "sideEffects": [],
@@ -1688,7 +1689,11 @@
         "injectionSite": null,
         "doseTaken": null,
         "attributionSource": "AUTO",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": null,
+        "plannedAt": null,
+        "plannedZone": null,
+        "outsidePlan": null
       },
       {
         "id": "<id:9>",
@@ -1710,7 +1715,11 @@
         "injectionSite": null,
         "doseTaken": null,
         "attributionSource": "AUTO",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": null,
+        "plannedAt": null,
+        "plannedZone": null,
+        "outsidePlan": null
       }
     ],
     "moodEntries": [

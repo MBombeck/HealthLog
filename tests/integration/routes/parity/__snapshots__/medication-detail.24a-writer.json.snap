@@ -478,8 +478,15 @@
             "dose": null,
             "label": null,
             "rrule": "FREQ=DAILY",
+            "lineId": "<id:19>",
             "windowEnd": "10:00",
             "daysOfWeek": null,
+            "movedSlots": [
+              {
+                "to": "2026-10-15T09:30:00.000Z",
+                "from": "2026-10-15T06:00:00.000Z"
+              }
+            ],
             "timesOfDay": [
               "08:00"
             ],
@@ -496,6 +503,7 @@
             "dose": null,
             "label": null,
             "rrule": "FREQ=DAILY",
+            "lineId": "<id:20>",
             "windowEnd": "22:00",
             "daysOfWeek": null,
             "timesOfDay": [
@@ -516,7 +524,7 @@
         "createdAt": "<createdAt>"
       },
       {
-        "id": "<id:19>",
+        "id": "<id:21>",
         "medicationId": "<id:3>",
         "validFrom": "2026-10-01T06:00:00.000Z",
         "validUntil": "<now>",
@@ -525,6 +533,7 @@
             "dose": null,
             "label": null,
             "rrule": "FREQ=DAILY",
+            "lineId": "<id:22>",
             "windowEnd": "10:00",
             "daysOfWeek": null,
             "timesOfDay": [
@@ -545,7 +554,7 @@
         "createdAt": "<createdAt>"
       },
       {
-        "id": "<id:20>",
+        "id": "<id:23>",
         "medicationId": "<id:6>",
         "validFrom": "<now>",
         "validUntil": "<now>",
@@ -554,6 +563,7 @@
             "dose": null,
             "label": null,
             "rrule": "FREQ=DAILY",
+            "lineId": "<id:9>",
             "windowEnd": "08:00",
             "daysOfWeek": null,
             "timesOfDay": [
@@ -574,7 +584,7 @@
         "createdAt": "<createdAt>"
       },
       {
-        "id": "<id:21>",
+        "id": "<id:24>",
         "medicationId": "<id:1>",
         "validFrom": "<now>",
         "validUntil": "<now>",
@@ -583,6 +593,7 @@
             "dose": null,
             "label": null,
             "rrule": "FREQ=DAILY",
+            "lineId": "<id:25>",
             "windowEnd": "09:00",
             "daysOfWeek": null,
             "timesOfDay": [
@@ -605,7 +616,7 @@
     ],
     "pauseEras": [
       {
-        "id": "<id:22>",
+        "id": "<id:26>",
         "medicationId": "<id:5>",
         "userId": "<id:2>",
         "pausedAt": "<now>",
@@ -615,7 +626,7 @@
     ],
     "courses": [
       {
-        "id": "<id:23>",
+        "id": "<id:27>",
         "medicationId": "<id:4>",
         "userId": "<id:2>",
         "startsOn": "2026-08-01T00:00:00.000Z",
@@ -626,7 +637,7 @@
         "updatedAt": "<updatedAt>"
       },
       {
-        "id": "<id:24>",
+        "id": "<id:28>",
         "medicationId": "<id:4>",
         "userId": "<id:2>",
         "startsOn": "2026-10-01T00:00:00.000Z",
@@ -637,7 +648,7 @@
         "updatedAt": "<updatedAt>"
       },
       {
-        "id": "<id:25>",
+        "id": "<id:29>",
         "medicationId": "<id:3>",
         "userId": "<id:2>",
         "startsOn": "2026-10-20T00:00:00.000Z",
@@ -650,7 +661,7 @@
     ],
     "intakes": [
       {
-        "id": "<id:26>",
+        "id": "<id:30>",
         "userId": "<id:2>",
         "medicationId": "<id:7>",
         "scheduledFor": "2026-10-10T07:00:00.000Z",
@@ -673,7 +684,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:27>",
+        "id": "<id:31>",
         "userId": "<id:2>",
         "medicationId": "<id:5>",
         "scheduledFor": "2026-10-14T18:00:00.000Z",
@@ -696,15 +707,15 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:28>",
+        "id": "<id:32>",
         "userId": "<id:2>",
         "medicationId": "<id:5>",
-        "scheduledFor": "2026-10-15T06:00:00.000Z",
+        "scheduledFor": "2026-10-15T09:30:00.000Z",
         "takenAt": "2026-10-15T06:10:00.000Z",
         "skipped": false,
         "autoMissed": false,
         "autoRecorded": false,
-        "attributionSource": "AUTO",
+        "attributionSource": "USER_PIN",
         "takenVia": null,
         "source": "WEB",
         "idempotencyKey": null,
@@ -719,7 +730,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:29>",
+        "id": "<id:33>",
         "userId": "<id:2>",
         "medicationId": "<id:5>",
         "scheduledFor": "2026-10-15T18:00:00.000Z",
@@ -742,7 +753,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:30>",
+        "id": "<id:34>",
         "userId": "<id:2>",
         "medicationId": "<id:6>",
         "scheduledFor": "2026-10-16T05:00:00.000Z",
@@ -765,7 +776,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:31>",
+        "id": "<id:35>",
         "userId": "<id:2>",
         "medicationId": "<id:5>",
         "scheduledFor": "2026-10-16T06:00:00.000Z",
@@ -791,7 +802,7 @@
     "doseChanges": [],
     "inventoryItems": [
       {
-        "id": "<id:32>",
+        "id": "<id:36>",
         "userId": "<id:2>",
         "medicationId": "<id:7>",
         "state": "ACTIVE",
@@ -825,7 +836,7 @@
     ],
     "ingredients": [
       {
-        "id": "<id:33>",
+        "id": "<id:37>",
         "userId": "<id:2>",
         "medicationId": "<id:8>",
         "nutrient": "magnesium",
@@ -838,7 +849,7 @@
         "updatedAt": "<updatedAt>"
       },
       {
-        "id": "<id:34>",
+        "id": "<id:38>",
         "userId": "<id:2>",
         "medicationId": "<id:7>",
         "nutrient": "vitamin_d",
@@ -1048,7 +1059,14 @@
           "replacedScheduleCount": 2,
           "tombstonedSlotCount": 2,
           "tombstonedFrom": "2026-10-15T18:00:00.000Z",
-          "tombstonedTo": "2026-10-16T06:00:00.000Z"
+          "tombstonedTo": "2026-10-16T06:00:00.000Z",
+          "dosesMovedByPlanChange": [
+            {
+              "intakeId": "<id:32>",
+              "from": "2026-10-15T06:00:00.000Z",
+              "to": "2026-10-15T09:30:00.000Z"
+            }
+          ]
         },
         "ipAddress": null
       },

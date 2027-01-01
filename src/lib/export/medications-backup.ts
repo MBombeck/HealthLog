@@ -33,7 +33,10 @@ import { ownValue } from "@/lib/own-key";
 // no id to remap: Prisma binds the child to whatever id the parent row
 // actually got.
 const MEDICATION_BACKUP_INCLUDE = {
-  schedules: { orderBy: [{ windowStart: "asc" }, { id: "asc" }] },
+  schedules: {
+    orderBy: [{ windowStart: "asc" }, { id: "asc" }],
+    omit: { lineId: false },
+  },
   sideEffects: { orderBy: [{ occurredAt: "desc" }, { id: "asc" }] },
   pauseEras: { orderBy: [{ pausedAt: "asc" }, { id: "asc" }] },
   courses: { orderBy: [{ startsOn: "asc" }, { id: "asc" }] },
@@ -186,6 +189,9 @@ function serialiseMedicationHistory(
       windowEnd: s.windowEnd,
       label: s.label,
       dose: s.dose,
+      // The line the doses and the archived plans below name. Both purposes:
+      // a portable restore gives each line a fresh id and maps those names.
+      lineId: s.lineId ?? s.id,
     })),
     // What the person recorded against the drug, and the reason a drug may
     // have been stopped. `notes` is the same dual-column arrangement
@@ -469,6 +475,12 @@ function serialiseIntakeEvent(e: BackupIntakeEvent, disasterRecovery: boolean) {
     doseTaken: e.doseTaken,
     attributionSource: e.attributionSource,
     autoMissed: e.autoMissed,
+    // Which planned dose the row was decided for. Both purposes: it cannot be
+    // worked out again once the plan has changed.
+    planLineId: e.planLineId,
+    plannedAt: e.plannedAt?.toISOString() ?? null,
+    plannedZone: e.plannedZone,
+    outsidePlan: e.outsidePlan,
   };
 }
 
@@ -492,6 +504,12 @@ export async function* iterateBackupIntakeEvents(
       await prisma.medicationIntakeEvent.findMany({
         where: disasterRecovery ? { userId } : { userId, deletedAt: null },
         include: { medication: { select: { name: true } } },
+        omit: {
+          planLineId: false,
+          plannedAt: false,
+          plannedZone: false,
+          outsidePlan: false,
+        },
         orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
         take: BULK_PAGE_SIZE,
         ...(cursorId !== null ? { cursor: { id: cursorId }, skip: 1 } : {}),

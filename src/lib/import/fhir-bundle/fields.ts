@@ -50,6 +50,19 @@ export function conceptCode(concept: unknown, system: string): string | null {
   return null;
 }
 
+/** The code and display of the first coding under exactly this system. */
+export function codingOf(
+  concept: unknown,
+  system: string,
+): { code: string; display: string | null } | null {
+  for (const coding of arr(obj(concept)?.coding)) {
+    const c = obj(coding);
+    const code = c?.system === system ? str(c.code, 64) : null;
+    if (code) return { code, display: str(c?.display) };
+  }
+  return null;
+}
+
 /** A status code: `status` itself, or the first code of a CodeableConcept. */
 export function statusCode(value: unknown): string | null {
   if (typeof value === "string") return value.trim().toLowerCase();

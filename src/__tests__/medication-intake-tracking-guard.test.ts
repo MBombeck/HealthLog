@@ -155,8 +155,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // it to the slot it belongs to and consume stock. They derive nothing due.
   "lib/medications/scheduling/named-slot.ts":
     "the interval of the plan whose dose a take names",
-  "lib/medications/scheduling/slot-upsert.ts":
-    "binds a recorded dose to its slot",
+  "lib/medications/scheduling/attribute-intake.ts":
+    "the columns slot-upsert binds a recorded dose to its slot with",
   "lib/medications/intake-slot-dedup.ts":
     "removes open rows of doses already recorded",
   // The medication create and edit write the schedule rows and answer

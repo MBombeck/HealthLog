@@ -20,6 +20,8 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import type { SessionUser } from "@/lib/auth/session-user";
 import { setCurrentWindow } from "@/lib/medications/courses";
+import { lineOf } from "@/lib/medications/scheduling/plan-line";
+import { carryLines } from "@/lib/medications/update-medication/carry-lines";
 import {
   scheduleReplaceChangesCadence,
   toRevisionPayloadEntry,
@@ -85,7 +87,11 @@ export interface MedicationEditWrite {
   trail: EraTrail;
 }
 
-type RevisionSourceRow = Parameters<typeof toRevisionPayloadEntry>[0];
+type RevisionSourceRow = Omit<
+  Parameters<typeof toRevisionPayloadEntry>[0],
+  "lineId"
+> &
+  Parameters<typeof lineOf>[0];
 
 /**
  * Tombstone the open pending rows of this medication that the edit leaves
@@ -201,6 +207,7 @@ function revisionEntryOf(row: RevisionSourceRow) {
     dose: row.dose,
     unitsPerDose: row.unitsPerDose,
     reminderGraceMinutes: row.reminderGraceMinutes,
+    lineId: lineOf(row),
   });
 }
 
@@ -262,18 +269,22 @@ function cadenceOf(previousRows: RevisionSourceRow[]): string | null {
  * the old rows, archive them as ONE revision covering `[previous validUntil |
  * medication.createdAt, now)` — but only when a cadence-relevant field
  * actually changes. A no-op edit (the Zeitplan tab echoing the same rows
- * back) must not mint a phantom era.
+ * back) must not mint a phantom era. Answers the line each new row goes on
+ * from (`carry-lines.ts`).
  */
 async function replaceSchedules(
   tx: Prisma.TransactionClient,
   edit: MedicationEditWrite,
   normalisedSchedules: NormalisedSchedule[],
-): Promise<void> {
+): Promise<(string | null)[]> {
   const { user, id, existing, input, wasTracked, trackingChanged, trail } =
     edit;
   const previousRows = await tx.medicationSchedule.findMany({
     where: { medicationId: id },
+    omit: { lineId: false },
   });
+  const snapshots = normalisedSchedules.map((n) => n.snapshot);
+  const lines = carryLines(previousRows, snapshots);
   const previousEntries = previousRows.map(revisionEntryOf);
   trail.replacedScheduleCount = previousRows.length;
   trail.replacedCadence = cadenceOf(previousRows);
@@ -284,7 +295,7 @@ async function replaceSchedules(
   const archivedEntries = wasTracked ? previousEntries : [];
   const cadenceChanged = scheduleReplaceChangesCadence({
     before: previousEntries,
-    after: normalisedSchedules.map((n) => n.snapshot),
+    after: snapshots,
     wasTracked,
     trackingChanged,
   });
@@ -297,7 +308,10 @@ async function replaceSchedules(
           userTz,
           now: new Date(),
           before: previousRows,
-          after: normalisedSchedules.map((n) => n.snapshot),
+          after: snapshots.map((entry, i) => ({
+            ...entry,
+            ...(lines[i] && { lineId: lines[i] }),
+          })),
         })
       : null;
   if (previousRows.length > 0 && cadenceChanged) {
@@ -346,6 +360,7 @@ async function replaceSchedules(
   await tx.medicationSchedule.deleteMany({
     where: { medicationId: id },
   });
+  return lines;
 }
 
 /**
@@ -363,6 +378,7 @@ async function archiveTrackingSwitch(
   const { id, wasTracked, willTrack } = edit;
   const liveRows = await tx.medicationSchedule.findMany({
     where: { medicationId: id },
+    omit: { lineId: false },
   });
   if (liveRows.length > 0) {
     const archivedEntries = wasTracked ? liveRows.map(revisionEntryOf) : [];
@@ -374,7 +390,10 @@ async function archiveTrackingSwitch(
 }
 
 /** The medication row's update, field-by-field from the parsed body. */
-function medicationUpdateData(edit: MedicationEditWrite) {
+function medicationUpdateData(
+  edit: MedicationEditWrite,
+  lines: readonly (string | null)[],
+) {
   const { existing, input, normalisedSchedules } = edit;
   const {
     name,
@@ -456,7 +475,10 @@ function medicationUpdateData(edit: MedicationEditWrite) {
       }),
     ...(normalisedSchedules && {
       schedules: {
-        create: normalisedSchedules.map((n) => n.createData),
+        create: normalisedSchedules.map((n, i) => ({
+          ...n.createData,
+          ...(lines[i] && { lineId: lines[i] }),
+        })),
       },
     }),
   };
@@ -549,9 +571,10 @@ export async function writeMedicationEdit(
     edit;
   const { schedules } = input;
   return prisma.$transaction(async (tx) => {
+    let lines: (string | null)[] = [];
     // If schedules provided, replace all
     if (schedules && normalisedSchedules) {
-      await replaceSchedules(tx, edit, normalisedSchedules);
+      lines = await replaceSchedules(tx, edit, normalisedSchedules);
     } else if (trackingChanged) {
       await archiveTrackingSwitch(tx, edit);
     }
@@ -563,7 +586,7 @@ export async function writeMedicationEdit(
       await tombstoneOpenSlots(tx, edit);
     }
 
-    const baseUpdateData = medicationUpdateData(edit);
+    const baseUpdateData = medicationUpdateData(edit, lines);
 
     let edited = await tx.medication.update({
       where: { id },

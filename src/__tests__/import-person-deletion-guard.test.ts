@@ -48,6 +48,7 @@ const READS_THE_RULE =
 
 const WRITERS = [
   "src/lib/import/csv-write.ts",
+  "src/lib/import/fhir-bundle/own-match.ts",
   "src/lib/import/file-import/write-measurements.ts",
   "src/lib/import/health-connect/day-total-rows.ts",
   "src/lib/import/health-connect/sink.ts",

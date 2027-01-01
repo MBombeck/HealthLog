@@ -6,8 +6,10 @@
  *   Condition           → IllnessEpisode (label, onset, resolution). A
  *                         refuted or entered-in-error Condition is skipped.
  *   Immunization        → VaccinationRecord, on the free-text arm (the
- *                         vaccine as the portal names it, the lot, the dose
- *                         number). Only `completed` doses.
+ *                         vaccine as the portal names it, the batch, the dose
+ *                         number, where it was given), or on the catalogue
+ *                         entry when HealthLog wrote the file. Only
+ *                         `completed` doses.
  *   MedicationStatement → Medication without a schedule and with reminders
  *                         off: an import states what was taken, it does not
  *                         start reminding anybody. Active or ended per status
@@ -27,15 +29,24 @@ import type {
 } from "@/generated/prisma/client";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
+import {
+  immunizationResourceId,
+  isImmunizationResourceId,
+  VACCINE_SLUG_SYSTEM,
+  vaccinationSiteOf,
+  vaccineOf,
+} from "@/lib/fhir/immunization-mapping";
 import { setMedicationCategory } from "@/lib/medication-category";
 import {
   SNOMED_CUTANEOUS_ROUTE,
   storedDeliveryForm,
 } from "@/lib/medications/delivery-form";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 import {
   arr,
+  codingOf,
   conceptCode,
   conceptText,
   fhirDateKey,
@@ -67,6 +78,8 @@ export const RECORD_LINE: Record<RecordResourceType, string> = {
 export type RecordOutcome =
   | { status: "imported" }
   | { status: "duplicate" }
+  /** An earlier import wrote it, and the person deleted it here since. */
+  | { status: "deleted" }
   | { status: "skipped"; reason: string };
 
 /** The ledger key: the issuer, the type and the resource's id, digested. */
@@ -85,7 +98,7 @@ export function resourceKey(
 
 type Tx = Prisma.TransactionClient;
 
-interface Built {
+export interface Built {
   /** What identifies the resource when it carries no id. */
   fallback: string;
   /**
@@ -93,9 +106,28 @@ interface Built {
    * a repeated hour: it read the second of the two instants east of UTC.
    */
   secondPassFallback?: string | null;
+  /**
+   * What identifies a resource HealthLog's own export numbered by its place
+   * in the list, where `fallback` alone would take two records for one.
+   */
+  content?: string;
+  /**
+   * A dose id HealthLog itself gave out, unique whichever address the file
+   * came from. It may name a row this person already has.
+   */
+  ownDoseId?: string;
   create(tx: Tx, userId: string): Promise<string>;
   /** The rows, deleted ones included, that say what this resource says. */
   same(userId: string): Promise<string[]>;
+  /** The rows this resource can be when one of its fields was edited. */
+  alike?(userId: string): Promise<Array<{ id: string; updatedAt: Date }>>;
+}
+
+/** How an entry of HealthLog's own file is kept (`./own-match`). */
+export interface RecordMatch {
+  key: string;
+  /** The record it already is. */
+  recordId?: string;
 }
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
@@ -138,6 +170,11 @@ function buildCondition(
           select: { id: true },
         }),
       ),
+    alike: (userId) =>
+      prisma.illnessEpisode.findMany({
+        where: { userId, onsetAt },
+        select: { id: true, updatedAt: true },
+      }),
     create: async (tx, userId) =>
       (
         await tx.illnessEpisode.create({
@@ -168,11 +205,20 @@ function buildImmunization(
   if (!name) return { skip: "no_label" };
   const dated = firstDated(tz, r.occurrenceDateTime, r.recorded);
   if (!dated) return { skip: "no_date" };
-  if (dated.at > now) return { skip: "future_date" };
+  // By the day, not the instant: a date alone reads as noon UTC, which for a
+  // dose given this morning is still ahead.
+  if (dated.dateKey > userDayKey(now, tz)) return { skip: "future_date" };
   // The day the record states, at UTC midnight, as the vaccination model
   // stores it.
   const occurredAt = dayKeyAsUtcMidnight(dated.dateKey);
-  const dose = obj(arr(r.protocolApplied)[0])?.doseNumberPositiveInt;
+  const protocol = obj(arr(r.protocolApplied)[0]);
+  const dose = protocol?.doseNumberPositiveInt;
+  const series = protocol?.seriesDosesPositiveInt;
+  const vaccine = vaccineOf(
+    codingOf(r.vaccineCode, VACCINE_SLUG_SYSTEM),
+    conceptText(r.vaccineCode, 200) ?? name,
+  );
+  const ownId = str(r.id, 128);
   // A full day only: a month alone would be stored as its first day, a month
   // earlier than the batch actually expires.
   const lotExpiresOn =
@@ -181,6 +227,7 @@ function buildImmunization(
       : null;
   return {
     fallback: `${name}|${occurredAt.toISOString()}`,
+    ownDoseId: isImmunizationResourceId(ownId) ? ownId : undefined,
     same: async (userId) =>
       ids(
         await prisma.vaccinationRecord.findMany({
@@ -194,7 +241,7 @@ function buildImmunization(
           data: {
             userId,
             occurredAt,
-            vaccineName: name,
+            ...vaccine,
             lotNumber: str(r.lotNumber, 64),
             lotExpiresOn: lotExpiresOn
               ? dayKeyAsUtcMidnight(lotExpiresOn)
@@ -203,6 +250,17 @@ function buildImmunization(
               typeof dose === "number" && Number.isInteger(dose) && dose > 0
                 ? Math.min(dose, 20)
                 : null,
+            seriesDoses:
+              typeof series === "number" &&
+              Number.isInteger(series) &&
+              series >= 1 &&
+              series <= 10
+                ? series
+                : null,
+            site: vaccinationSiteOf(
+              (element, system) => conceptCode(r[element], system),
+              conceptText(r.site),
+            ),
           },
           select: { id: true },
         })
@@ -241,6 +299,7 @@ function buildMedication(
   const endKey = endDated?.dateKey ?? null;
   return {
     fallback: `${name}|${start?.toISOString() ?? ""}`,
+    content: `${name}|${dose}|${start?.toISOString() ?? ""}`,
     secondPassFallback:
       startDated?.secondPass &&
       `${name}|${startDated.secondPass.toISOString()}`,
@@ -259,6 +318,14 @@ function buildMedication(
           select: { id: true },
         }),
       ),
+    // Without a start day the name alone is too little to go by.
+    alike: async (userId) =>
+      startKey
+        ? prisma.medication.findMany({
+            where: { userId, name, startsOn: dayKeyAsUtcMidnight(startKey) },
+            select: { id: true, updatedAt: true },
+          })
+        : [],
     create: async (tx, userId) => {
       const course =
         start && startKey && start <= now
@@ -336,6 +403,7 @@ function buildEncounter(r: Json, tz: string): Built | { skip: string } {
   const kind = ownValue(ENCOUNTER_CLASS, classCode) ?? "OTHER";
   return {
     fallback: `${occurredAt.toISOString()}|${reason ?? ""}`,
+    content: `${occurredAt.toISOString()}|${kind}|${reason ?? ""}`,
     secondPassFallback:
       secondPass && `${secondPass.toISOString()}|${reason ?? ""}`,
     same: async (userId) =>
@@ -351,6 +419,11 @@ function buildEncounter(r: Json, tz: string): Built | { skip: string } {
             (reason ?? null),
         ),
       ),
+    alike: (userId) =>
+      prisma.encounter.findMany({
+        where: { userId, occurredAt },
+        select: { id: true, updatedAt: true },
+      }),
     create: async (tx, userId) =>
       (
         await tx.encounter.create({
@@ -367,7 +440,7 @@ function buildEncounter(r: Json, tz: string): Built | { skip: string } {
   };
 }
 
-function build(
+export function buildRecord(
   type: RecordResourceType,
   resource: Json,
   now: Date,
@@ -424,6 +497,36 @@ async function legacyRecord(
 }
 
 /**
+ * The ids HealthLog gives a person's doses, read on the first call only. A
+ * deleted dose counts: an import does not bring it back.
+ */
+export function ownDoseIds(userId: string): () => Promise<ReadonlySet<string>> {
+  let read: Promise<ReadonlySet<string>> | undefined;
+  return () =>
+    (read ??= prisma.vaccinationRecord
+      .findMany({ where: { userId }, select: { id: true } })
+      .then((rows) => new Set(rows.map((r) => immunizationResourceId(r.id)))));
+}
+
+/** A record the ledger names: still here, or deleted by the person. */
+async function heldOutcome(
+  userId: string,
+  type: RecordResourceType,
+  id: string,
+): Promise<RecordOutcome> {
+  const live = { where: { id, userId, deletedAt: null } };
+  const here =
+    type === "MedicationStatement"
+      ? await prisma.medication.count({ where: { id, userId } })
+      : type === "Condition"
+        ? await prisma.illnessEpisode.count(live)
+        : type === "Encounter"
+          ? await prisma.encounter.count(live)
+          : await prisma.vaccinationRecord.count(live);
+  return { status: here > 0 ? "duplicate" : "deleted" };
+}
+
+/**
  * Write one record resource unless the ledger already holds it. A resource
  * whose issuer changed (`legacyIssuer`, the key an earlier version derived)
  * and that an earlier import already wrote is re-keyed onto that record: a
@@ -433,37 +536,47 @@ export async function importRecordResource(input: {
   userId: string;
   issuer: string;
   legacyIssuer?: string;
+  /** Set for an entry numbered by its place; its id is not read then. */
+  match?: RecordMatch;
+  /** `ownDoseIds` of the person, shared by every entry of a file. */
+  ownDoseIds?: () => Promise<ReadonlySet<string>>;
   type: RecordResourceType;
   resource: Json;
   now: Date;
   /** The person's zone, for a time the record gives without an offset. */
   tz: string;
 }): Promise<RecordOutcome> {
-  const built = build(input.type, input.resource, input.now, input.tz);
+  const built = buildRecord(input.type, input.resource, input.now, input.tz);
   if ("skip" in built) return { status: "skipped", reason: built.skip };
-  const key = resourceKey(
-    input.issuer,
-    input.type,
-    input.resource,
-    built.fallback,
-  );
-  if (await heldUnder(input.userId, input.type, key)) {
-    return { status: "duplicate" };
+  const key =
+    input.match?.key ??
+    resourceKey(
+      built.ownDoseId ? "urn" : input.issuer,
+      input.type,
+      input.resource,
+      built.fallback,
+    );
+  const held = await heldUnder(input.userId, input.type, key);
+  if (held) return heldOutcome(input.userId, input.type, held.recordId);
+  if (built.ownDoseId) {
+    const own = await (input.ownDoseIds ?? ownDoseIds(input.userId))();
+    if (own.has(built.ownDoseId)) return { status: "duplicate" };
   }
-  if (built.secondPassFallback) {
+  if (built.secondPassFallback && !input.match) {
     const old = resourceKey(
       input.issuer,
       input.type,
       input.resource,
       built.secondPassFallback,
     );
-    if (await heldUnder(input.userId, input.type, old)) {
-      return { status: "duplicate" };
-    }
+    const before = await heldUnder(input.userId, input.type, old);
+    if (before) return heldOutcome(input.userId, input.type, before.recordId);
   }
-  const earlier = input.legacyIssuer
-    ? await legacyRecord(input, built, input.legacyIssuer)
-    : null;
+  const earlier = input.match
+    ? input.match.recordId
+    : input.legacyIssuer
+      ? await legacyRecord(input, built, input.legacyIssuer)
+      : null;
   try {
     if (earlier) {
       await prisma.fhirImportedResource.create({
@@ -474,7 +587,7 @@ export async function importRecordResource(input: {
           recordId: earlier,
         },
       });
-      return { status: "duplicate" };
+      return heldOutcome(input.userId, input.type, earlier);
     }
     await prisma.$transaction(async (tx) => {
       const recordId = await built.create(tx, input.userId);

@@ -12,12 +12,18 @@ import type {
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { isP2002 } from "@/lib/prisma-errors";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
+import {
+  noteIfOutsidePlan,
+  notePlanOfTake,
+} from "@/lib/medications/scheduling/plan-line-take";
 import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import {
   slotLockKey,
   withSlotLock,
 } from "@/lib/medications/scheduling/slot-lock";
 import {
+  ATTRIBUTE_MEDICATION_SELECT,
   attributeTakenToSlot,
   resolveForcedSlotBand,
   type AttributeIntakeMedication,
@@ -363,6 +369,7 @@ async function writeCanonicalSlot(
         // v1.28 — external dose-event id only when the write carries one.
         ...(externalId !== null && { externalId }),
         ...(takenAt !== null && takenVia !== undefined && { takenVia }),
+        ...planFactOfDose({ slot: canonicalSlot, takenAt, attributionSource }),
       },
     })) as SlotIntakeRow;
     return {
@@ -533,6 +540,11 @@ async function applyToExisting(
           fromAppleHealth: externalId !== null,
           takenVia,
         })),
+      ...planFactOfDose({
+        slot: input.canonicalSlot,
+        takenAt,
+        attributionSource,
+      }),
     },
   })) as SlotIntakeRow;
 
@@ -548,45 +560,6 @@ async function applyToExisting(
     outcomeChangeRefused: false,
   };
 }
-
-const SCHEDULE_SELECT = {
-  id: true,
-  windowStart: true,
-  windowEnd: true,
-  daysOfWeek: true,
-  timesOfDay: true,
-  reminderGraceMinutes: true,
-  rrule: true,
-  rollingIntervalDays: true,
-  scheduleType: true,
-  cyclicOnWeeks: true,
-  cyclicOffWeeks: true,
-  // v1.15.18 — the persisted per-dose window the band attribution honours so
-  // the write/edit slot binding uses the SAME on-time window as the % + history.
-  doseWindows: true,
-} as const;
-
-const MEDICATION_SELECT = {
-  id: true,
-  startsOn: true,
-  endsOn: true,
-  endedAt: true,
-  oneShot: true,
-  createdAt: true,
-  schedules: { select: SCHEDULE_SELECT },
-  // v1.16.3 — archived schedule eras: a write/edit at a historical instant
-  // attributes against the era that was live at that takenAt.
-  scheduleRevisions: {
-    orderBy: { validFrom: "asc" },
-    select: {
-      id: true,
-      validFrom: true,
-      validUntil: true,
-      payload: true,
-      supersededByRevisionId: true,
-    },
-  },
-} as const;
 
 /**
  * v1.15.18 — load a medication's schedules + rolling anchors and adapt them to
@@ -606,9 +579,15 @@ export async function loadAttributeMedication(input: {
 } | null> {
   const medication = await input.client.medication.findFirst({
     where: { id: input.medicationId, userId: input.userId },
-    select: MEDICATION_SELECT,
+    select: ATTRIBUTE_MEDICATION_SELECT,
   });
-  if (!medication || medication.schedules.length === 0) return null;
+  if (!medication) return null;
+  if (medication.schedules.length === 0) {
+    if (input.until) {
+      noteIfOutsidePlan(input.until, medication);
+    }
+    return null;
+  }
 
   // Rolling cadence anchors off the last logged intake — fetch it only when a
   // schedule actually needs it (mirrors the projector's gate).
@@ -687,20 +666,28 @@ export async function resolveSlotForWriteByBand(
     return { slotInstant: null, status: null, hasExpectedSlots: false };
   }
 
-  return attributeTakenToSlot({
+  const intakeInstants = await rollingIntakeInstantsIfNeeded(
+    loaded.medication,
+    input.userId,
+    input.medicationId,
+    input.takenAt,
+    client,
+  );
+  const attributed = attributeTakenToSlot({
     medication: loaded.medication,
     userTz: input.userTz,
     takenAt: input.takenAt,
     lastIntakeAt: loaded.lastIntakeAt,
-    intakeInstants: await rollingIntakeInstantsIfNeeded(
-      loaded.medication,
-      input.userId,
-      input.medicationId,
-      input.takenAt,
-      client,
-    ),
+    intakeInstants,
     now: input.now,
   });
+  await notePlanOfTake(client, {
+    ...input,
+    medication: loaded.medication,
+    intakeInstants,
+    slot: attributed.slotInstant,
+  });
+  return attributed;
 }
 
 export interface ResolveForcedSlotInput {

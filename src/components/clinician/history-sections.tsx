@@ -37,6 +37,7 @@ import { ecgResultLabel } from "@/lib/insights/ecg-classification";
 import { LabReadingValue } from "@/components/labs/lab-reading-value";
 import { labReadingDay } from "@/lib/labs/reading-day";
 import { roundTo } from "@/lib/stats/central";
+import { reportVaccineName } from "@/lib/vaccinations/vaccine-catalog";
 
 /** Join the parts of a composed value, dropping the ones with nothing in. */
 function compose(parts: Array<string | null | undefined>): string {
@@ -527,11 +528,7 @@ export function ImmunizationsSection({
       {doses.map((dose, index) => (
         <StatRow
           key={`${dose.occurredAt}-${index}`}
-          label={
-            dose.antigenSlug
-              ? t(`vaccinations.catalog.${dose.antigenSlug}`)
-              : (dose.vaccineName ?? "—")
-          }
+          label={reportVaccineName(dose, t)}
           value={compose([
             fmtCalendarDate(dose.occurredAt),
             doseDisplay(dose.series),

@@ -41,7 +41,10 @@ export async function loadRemindableMedications(
       ...(userId ? { userId } : {}),
     },
     include: {
-      schedules: { orderBy: MEDICATION_SCHEDULE_ORDER },
+      schedules: {
+        orderBy: MEDICATION_SCHEDULE_ORDER,
+        omit: { lineId: false },
+      },
       phaseConfig: true,
       scheduleRevisions: LIVE_ERA_REVISION_ARGS,
       // A dose that fell into a pause is not reminded once it is over.

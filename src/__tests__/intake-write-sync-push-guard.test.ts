@@ -104,6 +104,8 @@ const MEDICATION_EXEMPT: Record<string, string> = {
     "files an as-needed medication with no schedule: nothing turns due",
   "lib/import/fhir-bundle/records.ts":
     "files a medication record with no schedule rows: nothing turns due",
+  "lib/export/schedule-revisions-restore.ts":
+    "the archived plans of that restore, called by medications-restore.ts",
   "lib/export/medications-restore.ts":
     "one pass of a whole-account restore; restore-backup.ts calls the seam once it commits",
 };

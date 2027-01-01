@@ -356,6 +356,7 @@ const WRITER_FILES_WITHOUT_RESTORE = new Set([
 export const BACKUP_RESTORE_FILES: readonly string[] = [
   "src/lib/export/measurements-restore.ts",
   "src/lib/export/medications-restore.ts",
+  "src/lib/export/schedule-revisions-restore.ts",
   "src/lib/export/mood-restore.ts",
   // The visits' three link tables, written after the encounters.
   "src/lib/export/visit-links-restore.ts",

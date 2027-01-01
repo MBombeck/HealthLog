@@ -31,10 +31,12 @@ import type { MappedFhirLab } from "@/lib/labs/fhir-import/types";
 import { writeFhirLabReadings } from "@/lib/labs/fhir-import/write";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { prisma } from "@/lib/db";
+import { DELETED_IN_HEALTHLOG_REASON } from "@/lib/sync/tombstone-repost";
 import { enqueueWalletRefresh } from "@/lib/emergency-card/wallet-pass/queues";
 
 import {
   FHIR_BUNDLE_MAX_UPLOAD_BYTES,
+  RECORD_FILE_IMPORT_SOURCE,
   RecordFileImportError,
 } from "../file-import/kinds";
 import type { RecordFileImportTally } from "../file-import/tally";
@@ -44,8 +46,18 @@ import {
 } from "../file-import/write-measurements";
 import { jsonDeeperThan, UPLOADED_JSON_MAX_DEPTH } from "../json-depth";
 import { arr, firstInstant, obj, str, type Json } from "./fields";
+import { isListPosition, isOwnExport, OWN_EXPORT } from "./own-export";
+import {
+  adoptOwnLabs,
+  adoptOwnVitals,
+  earlierRuns,
+  matchOwnRecords,
+  OLD_ISSUERS,
+  type OwnVital,
+} from "./own-match";
 import {
   importRecordResource,
+  ownDoseIds,
   RECORD_LINE,
   RECORD_RESOURCE_TYPES,
   type RecordResourceType,
@@ -54,7 +66,7 @@ import { BP_PANEL_CODES, loincCodes, vitalReadings } from "./vitals";
 
 export const MAX_ENTRIES = 50_000;
 /** `LabResult.source` and `Measurement.source` of what this import writes. */
-export const FHIR_FILE_SOURCE = "IMPORT";
+export const FHIR_FILE_SOURCE = RECORD_FILE_IMPORT_SOURCE;
 
 function categories(resource: Json): string[] {
   const out: string[] = [];
@@ -100,6 +112,7 @@ export function mapVital(
   issuer: string,
   now: Date,
   tz: string,
+  byContent = false,
 ): ImportedMeasurement[] | { reason: string } {
   const status = str(resource.status, 32)?.toLowerCase();
   if (status && !["final", "amended", "corrected"].includes(status)) {
@@ -115,13 +128,22 @@ export function mapVital(
   if (at > now) return { reason: "future_date" };
   const read = vitalReadings(resource);
   if ("reason" in read) return read;
+  // A place in HealthLog's own list names no reading; its content does.
+  const identified = byContent
+    ? {
+        id: [at.toISOString(), ...read.map((v) => `${v.type}=${v.value}`)].join(
+          "|",
+        ),
+      }
+    : resource;
+  const from = byContent ? OWN_EXPORT : issuer;
   // Only a panel's halves carry their code: one id, two rows.
   const panel = loincCodes(resource.code).some((c) => BP_PANEL_CODES.has(c));
   return read.map(({ type, value, code }) => ({
     type,
     value,
     measuredAt: at,
-    externalId: vitalId(issuer, resource, panel ? `:${code}` : ""),
+    externalId: vitalId(from, identified, panel ? `:${code}` : ""),
   }));
 }
 
@@ -160,11 +182,25 @@ export async function importFhirBundleFile(input: {
       `the Bundle has more than ${MAX_ENTRIES} entries`,
     );
   }
-  await importEntries(input, entries, str(bundle.id, 128) ?? "unnamed");
+  await importEntries(
+    {
+      ...input,
+      ownExport: isOwnExport(bundle),
+      sha256: createHash("sha256").update(buffer).digest("hex"),
+    },
+    entries,
+    str(bundle.id, 128) ?? "unnamed",
+  );
 }
 
 async function importEntries(
-  input: { userId: string; tz: string; tally: RecordFileImportTally },
+  input: {
+    userId: string;
+    tz: string;
+    tally: RecordFileImportTally;
+    ownExport: boolean;
+    sha256: string;
+  },
   entries: unknown[],
   bundleId: string,
 ): Promise<void> {
@@ -174,6 +210,27 @@ async function importEntries(
   const vitals: ImportedMeasurement[] = [];
   let medications = 0;
   let conditions = 0;
+  const doseIds = ownDoseIds(userId);
+  const ownVitals: OwnVital[] = [];
+  const ownLabs: Array<{ reading: MappedFhirLab; old: string[] }> = [];
+  const earlier = input.ownExport
+    ? await earlierRuns(userId, input.sha256)
+    : { runs: [], first: false };
+  const matches = await matchOwnRecords({
+    userId,
+    entries: entries.flatMap((raw) => {
+      const resource = obj(obj(raw)?.resource);
+      const type = str(resource?.resourceType, 64) as RecordResourceType;
+      return resource &&
+        RECORD_RESOURCE_TYPES.includes(type) &&
+        isListPosition(input.ownExport, resource)
+        ? [{ type, resource }]
+        : [];
+    }),
+    runs: earlier.runs,
+    now,
+    tz: input.tz,
+  });
   for (const raw of entries) {
     if (tally.outOfTime()) break;
     const entry = obj(raw);
@@ -184,20 +241,52 @@ async function importEntries(
       continue;
     }
     const issuer = issuerOf(entry?.fullUrl, bundleId);
+    const byContent = isListPosition(input.ownExport, resource);
     if (type === "Observation") {
       const cats = categories(resource);
-      if (cats.includes("laboratory")) {
-        labs.push({
-          mapping: mapFhirLabRecord(
-            { resource, fhirVersion: "4.0.1", sourceURL: issuer },
+      // HealthLog dates a mean or a computed value by the report's period. It
+      // is no reading, and the next export states it for another period.
+      if (byContent && resource.effectivePeriod !== undefined) {
+        tally.skip("Observation", "no_date");
+      } else if (cats.includes("laboratory")) {
+        const map = (from: string, of: Json) =>
+          mapFhirLabRecord(
+            { resource: of, fhirVersion: "4.0.1", sourceURL: from },
             now,
-          ),
-          urn: issuer === "urn",
-        });
+          );
+        // Without an id the mapping identifies a result by its content.
+        const mapping = byContent
+          ? map(OWN_EXPORT, { ...resource, id: undefined })
+          : map(issuer, resource);
+        labs.push({ mapping, urn: issuer === "urn" || byContent });
+        if (byContent && mapping.kind === "reading") {
+          ownLabs.push({
+            reading: mapping.reading,
+            old: OLD_ISSUERS.flatMap((from) => {
+              const old = map(from, resource);
+              return old.kind === "reading" ? [old.reading.externalId] : [];
+            }),
+          });
+        }
       } else if (cats.includes("vital-signs")) {
-        const mapped = mapVital(resource, issuer, now, input.tz);
+        const mapped = mapVital(resource, issuer, now, input.tz, byContent);
         if ("reason" in mapped) tally.skip("Observation", mapped.reason);
-        else vitals.push(...mapped);
+        else {
+          vitals.push(...mapped);
+          if (byContent) {
+            const old = OLD_ISSUERS.map((from) =>
+              mapVital(resource, from, now, input.tz),
+            );
+            mapped.forEach((reading, i) =>
+              ownVitals.push({
+                ...reading,
+                old: old.flatMap((rows) =>
+                  "reason" in rows ? [] : [rows[i].externalId],
+                ),
+              }),
+            );
+          }
+        }
       } else {
         tally.skip("Observation", "unsupported_category");
       }
@@ -208,8 +297,10 @@ async function importEntries(
       const outcome = await importRecordResource({
         userId,
         issuer,
+        match: matches.get(resource),
         // A urn entry used to be keyed on its Bundle; the old key still counts.
         legacyIssuer: issuer === "urn" ? `bundle:${bundleId}` : undefined,
+        ownDoseIds: doseIds,
         type: recordType,
         resource,
         now,
@@ -221,7 +312,9 @@ async function importEntries(
         if (recordType === "MedicationStatement") medications += 1;
         if (recordType === "Condition") conditions += 1;
       } else if (outcome.status === "duplicate") tally.duplicate(line);
-      else tally.skip(type, outcome.reason);
+      else if (outcome.status === "deleted") {
+        tally.skip(line, DELETED_IN_HEALTHLOG_REASON);
+      } else tally.skip(type, outcome.reason);
       continue;
     }
     tally.skip(type, "unsupported_type");
@@ -229,9 +322,11 @@ async function importEntries(
   if (medications > 0) invalidateUserMedications(userId);
   // The emergency card lists the conditions and the medications.
   if (medications + conditions > 0) await enqueueWalletRefresh(userId);
+  await adoptOwnVitals(userId, ownVitals, earlier.runs);
   await writeImportedMeasurements(userId, vitals, tally, {
     skipKey: "Observation",
   });
+  await adoptOwnLabs(userId, ownLabs, earlier);
   await writeLabs(input, labs);
 }
 
@@ -252,7 +347,7 @@ async function writeLabs(
   }
   const deleted = await deletedUnderOldKey(input.userId, urnReadings);
   for (const reading of urnReadings) {
-    if (deleted(reading)) tally.duplicate("lab");
+    if (deleted(reading)) tally.skip("lab", DELETED_IN_HEALTHLOG_REASON);
     else readings.push(reading);
   }
   if (readings.length === 0) return;
@@ -264,8 +359,10 @@ async function writeLabs(
   });
   for (const status of written.statuses) {
     if (status.status === "inserted") tally.imported("lab");
-    else if (status.status === "duplicate") tally.duplicate("lab");
-    else tally.failed("Observation", status.reason);
+    else if (status.status === "duplicate") {
+      if (status.deleted) tally.skip("lab", DELETED_IN_HEALTHLOG_REASON);
+      else tally.duplicate("lab");
+    } else tally.failed("Observation", status.reason);
   }
   afterLabReadingsWritten({
     userId: input.userId,

@@ -33,6 +33,10 @@ import { pendingDeletionOf } from "@/lib/account-deletion/pending";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { MEDICATION_WINDOW_SELECT } from "@/lib/medications/course-window";
 import {
+  forgetSharedMinutes,
+  planFactOf,
+} from "@/lib/medications/scheduling/plan-line";
+import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
 } from "@/lib/medications/scheduling/worker-helpers";
@@ -161,12 +165,15 @@ export async function expectedSlots(
           scheduleType: true,
           cyclicOnWeeks: true,
           cyclicOffWeeks: true,
+          lineId: true,
         },
       },
     },
   });
 
   const projected: ExpectedSlot[] = [];
+  const ofMedication = (id: string) =>
+    projected.filter((p) => p.medicationId === id).map((p) => p.scheduledFor);
 
   // Rolling cadence anchors off the last logged intake, scoped to
   // `takenAt IS NOT NULL`: byte-identical to the reminder worker's baseline
@@ -260,6 +267,7 @@ export async function expectedSlots(
         projected.push({ medicationId: med.id, scheduledFor });
       }
     }
+    forgetSharedMinutes(ofMedication(med.id));
   }
 
   return projected;
@@ -316,6 +324,7 @@ async function projectToday(
       // no separate `SCHEDULER` literal; reusing REMINDER keeps the
       // doctor-report + analytics filters byte-stable.
       source: "REMINDER",
+      ...planFactOf(m.scheduledFor),
     })),
     // Paired with the schema-level @@unique([userId, medicationId,
     // scheduledFor, source]). A concurrent dashboard-summary + intake

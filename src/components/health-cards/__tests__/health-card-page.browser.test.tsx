@@ -82,3 +82,42 @@ it("asks nothing of a module that is switched off", async () => {
     .toBeTruthy();
   expect(net.calls("GET", "/api/vaccinations")).toEqual([]);
 });
+
+it("names the vaccinations no card can carry, once each, and offers the rest", async () => {
+  const dose = (
+    id: string,
+    slug: string | null,
+    vaccineName: string | null,
+  ) => ({
+    id,
+    occurredAt: "2025-10-01T12:00:00.000Z",
+    antigenSlug: slug,
+    vaccineName,
+    customVaccine: null,
+    catalogEntry: slug ? { slug, atc: "J07AM01", category: "standard" } : null,
+  });
+  stubFetch()
+    .on("GET", "/api/health-cards", status)
+    .on("GET", "/api/vaccinations", {
+      data: {
+        vaccinations: [
+          dose("v1", "tetanus", null),
+          dose("v2", "diphtheria", null),
+          dose("v3", "diphtheria", null),
+          dose("v4", null, "From the old card"),
+        ],
+        renewals: [],
+      },
+      meta: { total: 4 },
+    });
+  const { screen } = await renderWithApp(
+    <HealthCardPage from="vaccinations" />,
+    { user: { modules: { labs: false } } },
+  );
+  await expect
+    .element(
+      screen.getByText("Not possible on a card: Diphtheria, From the old card"),
+    )
+    .toBeVisible();
+  await expect.element(screen.getByText("0 of 1")).toBeVisible();
+});

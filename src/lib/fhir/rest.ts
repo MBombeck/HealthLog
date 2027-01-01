@@ -60,6 +60,7 @@ export const FHIR_REST_RESOURCE_TYPES = [
   "Observation",
   "MedicationStatement",
   "MedicationAdministration",
+  "Immunization",
 ] as const;
 
 /**

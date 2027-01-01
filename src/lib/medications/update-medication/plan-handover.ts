@@ -13,6 +13,7 @@
  * (`moved-doses.ts`).
  */
 import type { Prisma } from "@/generated/prisma/client";
+import { planFactOfMove } from "@/lib/medications/scheduling/plan-line";
 import {
   clockAt,
   plannedDosesOf,
@@ -216,6 +217,7 @@ export async function applyHandover(
         // Bound by the slot it stands on, not by the clock.
         attributionSource: "USER_PIN",
         syncVersion: { increment: 1 },
+        ...planFactOfMove(to),
       },
     });
     if (count > 0) applied.push(dose);

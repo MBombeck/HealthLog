@@ -50,8 +50,13 @@
 import { RRule } from "rrule";
 
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
-import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
-import { distinctInstants } from "@/lib/medications/scheduling/distinct-instants";
+import { notePlannedDose } from "@/lib/medications/scheduling/plan-line";
+import {
+  alignedRruleStart,
+  distinctInstants,
+  endOfUtcDay,
+  formatUtcBasic,
+} from "@/lib/medications/scheduling/aligned-rrule-start";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
@@ -120,6 +125,8 @@ export interface CanonicalSchedule {
    * `timeOfDay`. NULL / empty = every slot uses the default ±1h derivation.
    */
   doseWindows?: DoseWindowEntry[] | null;
+  /** The line this plan is (`plan-line.ts`); absent when it is not known. */
+  lineId?: string;
 }
 
 /**
@@ -453,7 +460,7 @@ function expandOneShot(
   for (const time of times) {
     const at = applyTimeOfDayToCivilDay(anchor, time, ctx.timeZone);
     if (at.getTime() < from.getTime() || at.getTime() > to.getTime()) continue;
-    slots.push(buildOccurrence(at, time, schedule));
+    slots.push(plannedOccurrence(at, time, schedule, ctx));
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -561,7 +568,7 @@ function expandRolling(
   const at = applyTimeOfDayToCivilDay(nextDue, time, ctx.timeZone);
   if (at.getTime() < from.getTime() || at.getTime() > to.getTime()) return [];
 
-  return [buildOccurrence(at, time, schedule)];
+  return [plannedOccurrence(at, time, schedule, ctx)];
 }
 
 /**
@@ -588,7 +595,7 @@ export function advanceRollingOccurrence(
   }
   const at = applyTimeOfDayToCivilDay(nextDay, time, ctx.timeZone);
   if (!beforeCourseEnded(at, ctx)) return null;
-  return buildOccurrence(at, time, schedule);
+  return plannedOccurrence(at, time, schedule, ctx);
 }
 
 /**
@@ -718,7 +725,7 @@ export function expandRollingRetrospective(
         ctx.timeZone,
       );
       if (inWindow(at)) {
-        slots.push(buildOccurrence(at, time, schedule));
+        slots.push(plannedOccurrence(at, time, schedule, ctx));
       }
     }
   }
@@ -751,7 +758,7 @@ export function expandRollingRetrospective(
       (s) => Math.abs(s.at.getTime() - at.getTime()) < cycleMs / 2,
     );
     if (inWindow(at) && !alreadyPresent) {
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
 
@@ -819,7 +826,7 @@ function expandRrule(
       const at = applyTimeOfDayToCivilDay(day, time, ctx.timeZone);
       if (at.getTime() < from.getTime()) continue;
       if (at.getTime() > to.getTime()) continue;
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -895,7 +902,7 @@ function expandLegacy(
       const at = applyTimeOfDayToCivilDay(day, time, ctx.timeZone);
       if (at.getTime() < from.getTime()) continue;
       if (at.getTime() > to.getTime()) continue;
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -1007,34 +1014,18 @@ function buildOccurrence(
   };
 }
 
+/** An occurrence the plan itself minted; the line goes along with its instant. */
+function plannedOccurrence(
+  at: Date,
+  timeOfDay: string,
+  schedule: CanonicalSchedule,
+  ctx: Pick<RecurrenceContext, "timeZone">,
+): Occurrence {
+  notePlannedDose(at, schedule.lineId, ctx.timeZone);
+  return buildOccurrence(at, timeOfDay, schedule);
+}
+
 /** The occurrence's grace window: the one rule in `grace.ts`. */
 function graceWindowMs(schedule: CanonicalSchedule): number {
   return effectiveGraceMinutes(schedule) * ONE_MINUTE_MS;
-}
-
-// ────────────────────────────────────────────────────────────────────
-// UTC date helpers (RRULE day-anchor + endsOn cap arithmetic)
-// ────────────────────────────────────────────────────────────────────
-
-function endOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(
-      d.getUTCFullYear(),
-      d.getUTCMonth(),
-      d.getUTCDate(),
-      23,
-      59,
-      59,
-      999,
-    ),
-  );
-}
-
-/** RFC 5545 basic-format UTC instant: `YYYYMMDDTHHMMSSZ`. */
-function formatUtcBasic(d: Date): string {
-  const pad = (n: number, w = 2): string => String(n).padStart(w, "0");
-  return (
-    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
-    `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
-  );
 }

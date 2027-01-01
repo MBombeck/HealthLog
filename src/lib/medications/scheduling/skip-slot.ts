@@ -1,3 +1,4 @@
+import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
 import { prisma } from "@/lib/db";
 import type { SlotWriteClient } from "./auto-take-correction";
 
@@ -70,6 +71,7 @@ export async function resolveNamedSlotForWrite(input: {
     instant,
   });
   if (open.length === 0) return near;
+  forgetSharedMinutes(near ? [near, ...open] : open);
   const isOpen = (at: Date) => open.some((o) => o.getTime() === at.getTime());
   if (near && !isOpen(near) && !(await isAnswered(client, input, near))) {
     return null;

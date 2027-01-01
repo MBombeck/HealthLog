@@ -25,6 +25,10 @@ import {
   doseInstantsOfBand,
   openDoseStateAt,
 } from "@/lib/medications/dose-state/resolve";
+import {
+  forgetSharedMinutes,
+  notePlannedDose,
+} from "@/lib/medications/scheduling/plan-line";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import { buildBandsForMedication } from "@/lib/medications/scheduling/band-minter";
 import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
@@ -413,6 +417,8 @@ export async function loadReminderSlots(
       ) {
         continue;
       }
+      // The ledger's bands come without their line; this loop knows it.
+      notePlannedDose(band.at, canonical.lineId, userTz);
       const slot = reminderSlotOf(band, schedule, {
         ownWindow: (canonical.doseWindows ?? []).some(
           (w) => w.timeOfDay === band.timeOfDay,
@@ -436,6 +442,7 @@ export async function loadReminderSlots(
     }
   }
 
+  forgetSharedMinutes(slots.map((slot) => slot.slotInstant));
   slots.sort((a, b) => a.slotInstant.getTime() - b.slotInstant.getTime());
   // By the minute: plans due together are one dose, filed under one of them,
   // and a dose of the plan before is filed under that one.
