@@ -433,31 +433,6 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
     expect(dispatchNotification).not.toHaveBeenCalled();
   });
 
-  it("suppresses an open rolling occurrence for a skipped scheduled slot", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-07-28T09:15:00.000Z"));
-    prismaMock.medication.findMany.mockResolvedValue([
-      medicationWithSchedule({
-        rrule: null,
-        rollingIntervalDays: 7,
-      }),
-    ] as never);
-    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue({
-      takenAt: new Date("2026-07-21T08:00:00.000Z"),
-    });
-    setIntakeEvents([
-      {
-        scheduledFor: new Date("2026-07-28T08:00:00.000Z"),
-        takenAt: null,
-        skipped: true,
-      },
-    ]);
-
-    await handleReminderCheck([]);
-
-    expect(dispatchNotification).not.toHaveBeenCalled();
-  });
-
   it("suppresses the effective windowStart slot for an empty legacy row", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-28T08:30:00.000Z"));

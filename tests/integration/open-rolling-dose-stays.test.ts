@@ -278,12 +278,14 @@ describe("a weekly dose nobody recorded", () => {
     );
   });
 
-  it("is missed once in the adherence, and sends no more reminders", async () => {
+  it("is missed once in the adherence, and reminded of each week", async () => {
     const world = await weekly();
     await live(8, 13);
     vi.mocked(dispatchNotification).mockClear();
     await live(14, 27);
-    expect(dispatchNotification).not.toHaveBeenCalled();
+    // On the 15th and the 22nd.
+    expect(dispatchNotification).toHaveBeenCalledTimes(2);
+    expect(remindedOf()).toEqual([at(8, "09:00").toISOString()]);
     expect((await said(world, at(28, "14:00"))).rate).toEqual([1, 1]);
   });
 
@@ -541,7 +543,9 @@ describe("a weekly dose nobody recorded", () => {
         everywhere(at(8, "09:00"), true),
       );
       await live(back, back + 9);
-      expect(dispatchNotification).not.toHaveBeenCalled();
+      // At its next time after the pause, for the same dose.
+      expect(dispatchNotification).toHaveBeenCalledTimes(1);
+      expect(remindedOf()).toEqual([at(8, "09:00").toISOString()]);
       const now = at(back + 10, "14:00");
       expect((await said(world, now)).named).toEqual(
         everywhere(at(8, "09:00"), true),

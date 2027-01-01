@@ -24,6 +24,7 @@ import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { notifyDelegatedIntake } from "@/lib/notifications/delegated-intake";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import { plannedDoseOfSameTap } from "@/lib/medications/scheduling/as-needed-take";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import {
   findKeyedIntake,
@@ -40,6 +41,7 @@ import {
   type IntakeWriteResult,
   takenViaOf,
 } from "./write";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
 
 export type IntakeInput = z.output<typeof intakeSchema>;
@@ -275,11 +277,42 @@ async function bindUnnamedTake(
   if (resolution.kind === "slot") {
     return {
       canonicalSlot: resolution.slot,
-      attributionSource: resolution.attributionSource,
+      // The slot handed on was no longer the clock's own: a take pinned to it
+      // above read as the clock's, and the ledger gave it to another dose.
+      attributionSource:
+        resolution.slot.getTime() === attribution.canonicalSlot?.getTime()
+          ? attribution.attributionSource
+          : resolution.attributionSource,
       alreadyTaken: null,
     };
   }
   return kept;
+}
+
+/**
+ * The planned dose a tap repeats beside a plan for as needed: one without a key
+ * in its body that names no dose and is no extra one.
+ */
+async function answerSameTap(
+  ctx: RecordIntakeContext,
+  data: IntakeInput,
+  takenAt: Date | null,
+): Promise<RecordIntakeOutcome | null> {
+  const namesDose =
+    data.forceSlotInstant !== undefined ||
+    (data.scheduledFor !== undefined &&
+      data.scheduledFor.getTime() !== takenAt?.getTime());
+  if (!takenAt || data.idempotencyKey || data.extraDose || namesDose) {
+    return null;
+  }
+  const same = await plannedDoseOfSameTap({
+    userId: ctx.user.id,
+    medicationId: ctx.medicationId,
+    takenAt,
+  });
+  const row =
+    same && (await claimTake(prisma, same, takenViaOf(ctx.intakeSource)));
+  return row && { kind: "alreadyTaken", row, slotInstant: row.scheduledFor };
 }
 
 /** The answer to a write whose key the ledger knows, null for a new key. */
@@ -335,6 +368,9 @@ async function recordNewIntake(
 
   const resolvedTakenAt = skipped ? null : (takenAt ?? new Date());
   const incomingScheduledFor = scheduledFor ?? takenAt ?? new Date();
+
+  const sameTap = await answerSameTap(ctx, data, resolvedTakenAt);
+  if (sameTap) return sameTap;
 
   const attribution = await resolveIntakeAttribution({
     user,

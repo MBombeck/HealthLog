@@ -72,6 +72,15 @@ describe("reminderPhaseAt", () => {
     expect(phase(DAILY, "28T12:15")).toBeNull();
   });
 
+  it("asks again at the plan's time for a dose open a rhythm later, for a day", () => {
+    // Due every four days: the 27th, then the 31st.
+    const open = { ...WEEKLY, repeatAt: at("31T08:00") };
+    expect(phase(open, "31T08:00")).toBe("ORANGE");
+    // Past its window it is overdue on the list, and no word of missed follows.
+    expect(phase(open, "31T09:00")).toBe("ORANGE");
+    expect(phase({ ...open, repeatAt: at("29T08:00") }, "31T08:15")).toBeNull();
+  });
+
   it("lets the settings delay a reminder, never move it ahead of the state", () => {
     const late = { orangeValue: 60, redValue: 240 };
     expect(phase(DAILY, "27T09:15", late)).toBeNull();

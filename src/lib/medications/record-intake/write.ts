@@ -8,6 +8,7 @@ import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import { sameTapAs } from "@/lib/medications/scheduling/as-needed-take";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
@@ -62,9 +63,6 @@ export type IntakeWriteResult =
 export const takenViaOf = (source: IntakeWrite["intakeSource"]) =>
   source === "WEB" ? "WEB" : "APP";
 
-/** How close to a recorded dose a second one is the same tap: a minute. */
-const REPEAT_TAP_MS = 60_000;
-
 type ReplayedIntake = Extract<
   IntakeWriteResult,
   { kind: "existing" } | { kind: "alreadyTaken" }
@@ -72,8 +70,8 @@ type ReplayedIntake = Extract<
 
 /**
  * The dose a write without a key repeats, when no slot answers it: the same
- * dose recorded within a minute of it (a double tap, a retried request). One
- * with a key is known by its key (`record-intake.ts`).
+ * dose recorded less than a minute from it (a double tap, a retried request).
+ * One with a key in its body is known by its key (`record-intake.ts`).
  *
  * The repeat is judged on what a row records, never on when the row was
  * created: a live take of the same kind with its take time within a minute,
@@ -83,10 +81,6 @@ type ReplayedIntake = Extract<
  * earlier are not this dose, and answering with one of them stored nothing
  * behind a success. An extra dose repeats only an extra dose, a plain take
  * only a plain take, and either only a row on its own instant (no slot).
- *
- * A dose taken when needed repeats none recorded here: only its key says it was
- * sent twice (`isTakenAsNeeded`), and the button is locked while a request runs.
- * One Apple Health recorded in that minute is the same dose from there.
  *
  * A repeated take answers `alreadyTaken`, like a repeat the slot write or the
  * new-take rule finds, and only while it is there (`claimTake`).
@@ -99,17 +93,13 @@ export async function findReplayedIntake(
   // own repeats under the slot lock.
   if (write.idempotencyKey || write.canonicalSlot) return null;
   if (skipped) {
-    const at = write.incomingScheduledFor.getTime();
     const skip = await prisma.medicationIntakeEvent.findFirst({
       where: {
         userId,
         medicationId: id,
         deletedAt: null,
         skipped: true,
-        scheduledFor: {
-          gte: new Date(at - REPEAT_TAP_MS),
-          lte: new Date(at + REPEAT_TAP_MS),
-        },
+        scheduledFor: sameTapAs(write.incomingScheduledFor),
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
@@ -119,18 +109,13 @@ export async function findReplayedIntake(
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;
   const extra = write.attributionSource === "USER_PIN";
-  const isAsNeeded = await isTakenAsNeeded(userId, id);
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       medicationId: id,
       deletedAt: null,
       skipped: false,
-      ...(isAsNeeded && { takenVia: "APPLE_HEALTH" as const }),
-      takenAt: {
-        gte: new Date(takenAt.getTime() - REPEAT_TAP_MS),
-        lte: new Date(takenAt.getTime() + REPEAT_TAP_MS),
-      },
+      takenAt: sameTapAs(takenAt),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
@@ -312,7 +297,7 @@ export async function writeIntake(
           },
         })
       : null;
-  // Two doses taken when needed in one minute are two (`isTakenAsNeeded`).
+  // Two doses taken when needed, each under its own key, are two.
   const isSecondDose =
     !skipped &&
     existingSlotRow !== null &&

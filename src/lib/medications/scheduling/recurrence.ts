@@ -44,13 +44,7 @@
  * `computeNextDueAt` returns null on an empty
  * schedule list by construction, the reminder worker iterates no
  * schedules, the projector mints no slots, and compliance expands no
- * expected doses. The MEDICATION_LOW_STOCK runway is likewise null (no
- * consuming schedule) — that is correct and intended: an as-needed
- * supply is not falling on a predictable cadence, so no runway-based
- * alert can be honest. Intakes for such medications are ad-hoc rows
- * (`scheduledFor = takenAt`, the documented standalone-insert
- * contract); the schedule-level `scheduleType = "PRN"` early-returns
- * below are the per-schedule prior art for the same semantics.
+ * expected doses. Intakes for such medications stand on their own time.
  */
 
 import { RRule } from "rrule";
@@ -62,7 +56,7 @@ import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
-import { lastTakeOfPlan, type RollingPlans } from "./rolling-plan-takes";
+import type { RollingPlans } from "./rolling-plan-takes";
 
 /**
  * Where a recurrence rule that does not parse is reported.
@@ -176,6 +170,12 @@ export interface RecurrenceContext {
   /** The takes of each plan counted from the last dose, beside another. */
   rollingPlans?: RollingPlans;
 }
+
+/** The take the next dose of a plan is counted from. */
+const lastTakeOfPlan = ({ id }: CanonicalSchedule, ctx: RecurrenceContext) =>
+  ctx.rollingPlans
+    ? (ctx.rollingPlans.get(id)?.anchor ?? null)
+    : ctx.lastIntakeAt;
 
 export interface Occurrence {
   /** Canonical schedule owner; part of the occurrence identity. */

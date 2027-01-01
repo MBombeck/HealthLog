@@ -615,7 +615,10 @@ describe("rollingPlansOf", () => {
       [first],
       era([weekly, daily]),
     );
-    expect(edited?.get("weekly")?.anchor).toEqual(at(1, "09:05"));
+    // The dose of the 8th was open at the change and stays it, at the new time.
+    expect(edited?.get("weekly")?.anchor).toEqual(
+      new Date(at(8, "10:00").getTime() - 14 * 86_400_000),
+    );
     expect(edited?.get("rev:r:0")?.takes).toEqual([at(1, "09:05")]);
 
     // Added on the 10th at noon: 9 o'clock of that day is before the plan.

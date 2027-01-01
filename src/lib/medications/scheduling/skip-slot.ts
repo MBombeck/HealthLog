@@ -53,14 +53,15 @@ export async function resolveNamedSlotForWrite(input: {
     slotInstant: instant,
   });
   if (named) return named;
+  const client = input.client ?? prisma;
+  // The skip of a dose recorded at that very time, taken as needed, is for that
+  // one: it answered the open weekly dose, or the daily one whose window held it.
+  if (skip && (await isAnswered(client, input, instant))) return instant;
   const { slotInstant: near } = await resolveSlotForWriteByBand({
     ...rest,
     takenAt: instant,
   });
-  const client = input.client ?? prisma;
-  // The skip of a dose recorded at that very time, taken as needed, is for that
-  // one: it answered the open weekly dose.
-  if (!skip || (await isAnswered(client, input, instant))) return near;
+  if (!skip) return near;
   const loaded = await loadAttributeMedication({ ...rest, client });
   if (!loaded) return near;
   const open = await openRollingSlotsForSkip(client, {

@@ -104,4 +104,20 @@ describe("after a list with one time of day", () => {
     await j.take("page", "8 22:40", "8 21:00");
     expect((await j.asked("8 22:41")).list).toBe("8 09:00");
   });
+
+  it("and a weekly dose taken and undone is due again", async () => {
+    const j = await start(
+      [daily("08:00"), fromLast(7, "22:00")],
+      [...run("08:00", 1, 8), "1 22:00"],
+    );
+    await importList(j, "8 21:15", ["6 21:15", "7 21:15"]);
+    await j.take("page", "8 22:10", "8 22:00");
+    expect(naming(await j.asked("8 22:11"), "8 22:00")).toEqual([]);
+    await j.undo("8 22:12", "8 22:10");
+    expect(await j.asked("8 22:13")).toMatchObject({
+      list: "8 22:00",
+      today: ["8 22:00"],
+      reminders: ["8 22:00"],
+    });
+  });
 });

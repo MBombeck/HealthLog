@@ -199,17 +199,23 @@ describe("a phone that knows the dose by its old time", () => {
 });
 
 describe("Apple Health after the change", () => {
+  /** The weekly plan on a medication read from there. */
+  const fromHealth = async () => {
+    const j = await start([weekly], ["1 09:00"]);
+    await prisma.medication.update({
+      where: { id: j.medicationId },
+      data: {
+        externalSource: "APPLE_HEALTH",
+        externalId: "health-medication",
+      },
+    });
+    return j;
+  };
+
   it.each(["8 07:57", "8 07:59"])(
     "copies the same take, %s",
     async (copied) => {
-      const j = await start([weekly], ["1 09:00"]);
-      await prisma.medication.update({
-        where: { id: j.medicationId },
-        data: {
-          externalSource: "APPLE_HEALTH",
-          externalId: "health-medication",
-        },
-      });
+      const j = await fromHealth();
       await j.take("page", "8 07:57", "8 09:00");
       await j.change("8 07:59", [fixed]);
       const takenAt = at(copied).toISOString();
@@ -232,7 +238,7 @@ describe("Apple Health after the change", () => {
   );
 
   it("had copied the take before it", async () => {
-    const j = await start([weekly], ["1 09:00"]);
+    const j = await fromHealth();
     const takenAt = at("8 07:57").toISOString();
     const copy = {
       source: "APPLE_HEALTH",

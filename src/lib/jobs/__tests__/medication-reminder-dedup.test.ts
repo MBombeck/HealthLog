@@ -440,22 +440,6 @@ describe("a reminder says overdue and missed when the card does", () => {
     ]);
   });
 
-  it("a rolling seven-day dose the same, from the last take on", async () => {
-    prismaMock.medication.findMany.mockResolvedValue([
-      scheduled({ rollingIntervalDays: 7 }),
-    ]);
-    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue({
-      takenAt: new Date("2026-06-08T08:00:00Z"),
-    });
-    expect(await walk("2026-06-14T06:00Z", "2026-06-21T20:00Z")).toEqual([
-      "Mon 08:00 GREEN",
-      "Mon 08:30 YELLOW",
-      "Tue 08:00 ORANGE",
-      "Sat 08:00 RED",
-    ]);
-    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue(null);
-  });
-
   it("a single dose holds its whole day, and its last word waits for morning", async () => {
     prismaMock.medication.findMany.mockResolvedValue([
       scheduled(

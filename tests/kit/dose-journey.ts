@@ -7,6 +7,7 @@ import { expect, vi } from "vitest";
 
 import { GET as historyGET } from "@/app/api/medications/[id]/dose-history/route";
 import { GET as complianceGET } from "@/app/api/medications/[id]/compliance/route";
+import { DELETE as intakeDELETE } from "@/app/api/medications/[id]/intake/[eventId]/route";
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
 import { PUT as medicationPUT } from "@/app/api/medications/[id]/route";
 import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
@@ -161,6 +162,21 @@ export async function start(
         skipped: false,
         extraDose: true,
       }),
+    /** Delete the entry of the take at `taken`. */
+    undo: async (when: string, taken: string) => {
+      const { id: eventId } =
+        await prisma.medicationIntakeEvent.findFirstOrThrow({
+          where: { medicationId: id, takenAt: at(taken), deletedAt: null },
+        });
+      vi.setSystemTime(at(when));
+      const { status } = await callRoute(intakeDELETE, {
+        method: "DELETE",
+        route: "/api/medications/{id}/intake/{eventId}",
+        params: { id, eventId },
+        auth,
+      });
+      expect(status).toBeLessThan(300);
+    },
     /** "Assign to this dose". */
     pin: (when: string, slot: string) =>
       page(when, {

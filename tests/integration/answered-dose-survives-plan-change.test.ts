@@ -123,6 +123,36 @@ describe("a dose answered before the change", () => {
   });
 });
 
+describe("an extra dose before the change", () => {
+  // Saturday 4 July 2026.
+  it.each([
+    ["daily", daily("20:00"), "4 20:00"],
+    ["twice a day", daily("12:00", "20:00"), "4 12:00"],
+    ["on fixed days", onDays("WE,SA", "20:00"), "4 20:00"],
+  ])("answers no dose of the new plan, %s", async (_name, next, due) => {
+    const j = await start([fromLast(7, "09:00")], ["1 09:00"]);
+    await j.extra("4 09:10");
+    await j.change("4 10:05", [next]);
+    const now = due.replace(":00", ":05");
+    expect(await j.asked(now)).toMatchObject({ list: due, reminders: [due] });
+    expect((await j.asked(now)).today).toContain(due);
+  });
+});
+
+describe("a dose taken and undone after the change", () => {
+  it("is due again, beside a plan added that day", async () => {
+    const plans = [daily("08:00"), fromLast(7, "09:00")];
+    const j = await start(plans, [...run("08:00", 1, 8), "1 09:00"]);
+    await j.change("8 10:10", [...plans, fromLast(3, "12:00")]);
+    await j.take("page", "8 11:40", "8 09:00");
+    expect(naming(await j.asked("8 11:41"), "8 09:00")).toEqual([]);
+    await j.undo("8 11:42", "8 11:40");
+    const asked = await j.asked("8 11:45");
+    expect(asked).toMatchObject({ list: "8 09:00", reminders: ["8 09:00"] });
+    expect(asked.today).toContain("8 09:00");
+  });
+});
+
 describe("a dose open at the change to fixed days", () => {
   const world = () =>
     start(

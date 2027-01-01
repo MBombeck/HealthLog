@@ -125,7 +125,10 @@ export async function planHandover(
   }
 }
 
-/** The last take of a plan, with the one before, unless it is another's too. */
+/**
+ * The last take of a plan, with the one before, unless it is another's too. An
+ * extra dose was for none: moved onto tonight's dose it kept that one silent.
+ */
 async function lastTakeOf(
   tx: Prisma.TransactionClient,
   input: { userId: string; medicationId: string; userTz: string; now: Date },
@@ -140,6 +143,10 @@ async function lastTakeOf(
       deletedAt: null,
       skipped: false,
       takenAt: own ? { in: own } : { not: null, lte: input.now },
+      NOT: {
+        attributionSource: "USER_PIN",
+        scheduledFor: { equals: tx.medicationIntakeEvent.fields.takenAt },
+      },
     },
     orderBy: [{ takenAt: "desc" }, { id: "desc" }],
     take: 2,

@@ -2,8 +2,7 @@
 // (the barrel) for the module map. Pure move — no logic changes.
 
 import {
-  anchorPastSkips,
-  anchorSinceSwitch,
+  rollingPosition,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
 import { rollingPlansOf } from "@/lib/medications/scheduling/rolling-plans";
@@ -144,8 +143,9 @@ export function rollingPositionOf(
   intakes: ComplianceIntakeInstant[],
 ): Date | null {
   const lastIntakeAt = lastNonSkippedTakenAt(intakes) ?? ctx.lastIntakeAt;
-  return anchorPastSkips(
+  return rollingPosition(
     schedules.map((s, i) => toCanonicalSchedule(s, `position-${i}`)),
+    ctx.scheduleRevisions,
     { ...toRecurrenceCtx(ctx, "position"), lastIntakeAt },
     skipsAfter(lastIntakeAt, intakes),
   );
@@ -191,13 +191,12 @@ export function buildCurrentCycle(
     }
   };
 
-  const lastTake = anchorSinceSwitch(canonicals, ctx.scheduleRevisions, {
-    ...recurrenceCtx,
-    lastIntakeAt: lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt,
-  });
-  // Past the doses skipped since, like the list's next dose.
-  const lastIntakeAt = anchorPastSkips(
+  const lastTake = lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt;
+  // Through the plan's changes and past the doses skipped since, like the
+  // list's next dose.
+  const lastIntakeAt = rollingPosition(
     canonicals,
+    ctx.scheduleRevisions,
     { ...recurrenceCtx, lastIntakeAt: lastTake },
     skipsAfter(lastTake, allIntakes),
   );

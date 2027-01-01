@@ -37,7 +37,10 @@ import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { ingestAnswer, type IngestCall } from "@/lib/medications/ingest-answer";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
-import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
+import {
+  plannedDoseOfSameTap,
+  sameTapAs,
+} from "@/lib/medications/scheduling/as-needed-take";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -253,8 +256,7 @@ function recordInvalidIntake(userId: string) {
 
 /**
  * The standalone row of a take no slot answers. Two openings of the box
- * within a minute are one dose, unless it is taken when needed
- * (`isTakenAsNeeded`), and two requests racing on one key are one
+ * within a minute are one dose, and two requests racing on one key are one
  * row: the second answers with the first.
  */
 async function createAdHocIngest(input: {
@@ -266,20 +268,15 @@ async function createAdHocIngest(input: {
   extra?: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
   const { userId, medicationId } = input;
-  const recent = (await isTakenAsNeeded(userId, medicationId))
-    ? null
-    : await prisma.medicationIntakeEvent.findFirst({
-        where: {
-          userId,
-          medicationId,
-          deletedAt: null,
-          skipped: false,
-          takenAt: {
-            gte: new Date(input.takenAt.getTime() - 60_000),
-            lte: new Date(input.takenAt.getTime() + 60_000),
-          },
-        },
-      });
+  const recent = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      skipped: false,
+      takenAt: sameTapAs(input.takenAt),
+    },
+  });
   const held = recent && (await claimTake(prisma, recent, "INTEGRATION"));
   if (held) return { kind: "existing", row: held };
   try {
@@ -438,6 +435,17 @@ export const POST = apiHandler(async (request: NextRequest) => {
     userTz,
     takenAt: effectiveTakenAt,
   });
+
+  // Beside a plan for as needed a second opening of the box is no second dose.
+  const sameTap = await plannedDoseOfSameTap({
+    userId: apiToken.userId,
+    medicationId: medication.id,
+    takenAt: effectiveTakenAt,
+  });
+  const repeated = sameTap && (await claimTake(prisma, sameTap, "INTEGRATION"));
+  if (repeated) {
+    return alreadyTakenAnswer(repeated, call, repeated.scheduledFor);
+  }
 
   // The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
   const resolution = await resolveNewTake({

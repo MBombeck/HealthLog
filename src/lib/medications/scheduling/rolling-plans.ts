@@ -33,6 +33,7 @@ import {
 } from "@/lib/medications/scheduling/planned-doses";
 import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
+  anchorAtChange,
   anchorPastSkips,
   startOf,
   type RollingSkip,
@@ -78,6 +79,8 @@ interface Line {
   answered?: number;
   /** Where the plan stands without a take of its own; null: at the course. */
   start: Date | null;
+  /** Where a change of its rhythm put the plan, until the next take. */
+  moved?: Date | null;
   /** The open dose, until the next answer; undefined: not worked out yet. */
   due?: number | null;
 }
@@ -178,7 +181,7 @@ export function rollingPlansOf(input: {
             ),
             ctx,
           );
-    lines = linesOf(era, lines, opening);
+    lines = linesOf(era, lines, opening, ctx);
     for (const line of lines) if (!all.includes(line)) all.push(line);
     const fixed = fixedOf[index]!;
     const rows = held;
@@ -209,6 +212,7 @@ export function rollingPlansOf(input: {
         line.rows.push(row);
         if (row.takenAt) {
           line.takes.push(row.takenAt);
+          line.moved = undefined;
           line.skips = [];
         } else {
           const { scheduledFor, updatedAt = scheduledFor } = row;
@@ -250,9 +254,12 @@ function decidedAt(
   return (takenAt ?? (isBeforeChange ? updatedAt : scheduledFor)).getTime();
 }
 
+const anchorBeforeSkips = ({ moved, takes, start }: Line): Date | null =>
+  moved !== undefined ? moved : (takes.at(-1) ?? start);
+
 /** The take the next dose of a plan is counted from, past the doses skipped. */
 function anchorOf(line: Line, ctx: RecurrenceContext): Date | null {
-  const lastIntakeAt = line.takes[line.takes.length - 1] ?? line.start;
+  const lastIntakeAt = anchorBeforeSkips(line);
   return anchorPastSkips([line.plan], { ...ctx, lastIntakeAt }, line.skips);
 }
 
@@ -392,6 +399,7 @@ function linesOf(
   era: ScheduleEra,
   before: readonly Line[],
   opening: (plan: CanonicalSchedule) => Pick<Line, "takes" | "skips" | "start">,
+  ctx: RecurrenceContext,
 ): Line[] {
   const plans = era.schedules.filter(isRolling);
   const left = new Set(before);
@@ -412,6 +420,15 @@ function linesOf(
       const line = [...left].find((l) => same(l.plan, plan));
       if (!line) continue;
       left.delete(line);
+      if (!sameDays(line.plan, plan)) {
+        const change = { at: era.from, before: line.plan, after: plan };
+        line.moved = anchorAtChange(
+          change,
+          { ...ctx, lastIntakeAt: anchorBeforeSkips(line) },
+          line.skips,
+        );
+        line.skips = [];
+      }
       line.plan = plan;
       line.ids.push(plan.id);
       line.due = undefined;

@@ -64,7 +64,11 @@ async function world(kind: keyof typeof PLANS) {
     way: Way,
     time: string,
     key: string,
-    body: { scheduledFor?: string; skipped?: boolean } = {},
+    body: {
+      scheduledFor?: string;
+      skipped?: boolean;
+      idempotencyKey?: string;
+    } = {},
   ) => {
     vi.setSystemTime(at(time));
     const takenAt = at(time).toISOString();
@@ -139,17 +143,17 @@ describe.each(Object.keys(PLANS) as Array<keyof typeof PLANS>)("%s", (kind) => {
     expect(await w.next()).toEqual(next);
   });
 
-  it.each(["page", "batch"] as const)(
-    "stores two in one minute, %s",
-    async (way) => {
-      const w = await world(kind);
+  it("stores two in one minute, each under its own key", async () => {
+    const w = await world(kind);
+    for (const idempotencyKey of ["first-of-two", "second-of-two"]) {
       // Both name their own time, as the apps do.
-      const own = { scheduledFor: at("14:00").toISOString() };
-      await w.send(way, "14:00", "first-of-two", own);
-      await w.send(way, "14:00", "second-of-two", own);
-      expect(await w.stored()).toEqual(["14:00", "14:00"]);
-    },
-  );
+      const own = { scheduledFor: at("14:00").toISOString(), idempotencyKey };
+      await w.send("page", "14:00", idempotencyKey, own);
+    }
+    await w.send("batch", "15:00", "first-of-batch");
+    await w.send("batch", "15:00", "second-of-batch");
+    expect(await w.stored()).toEqual(["14:00", "14:00", "15:00", "15:00"]);
+  });
 
   it("keeps no skip beside the recorded dose it names", async () => {
     const w = await world(kind);
@@ -163,6 +167,22 @@ describe.each(Object.keys(PLANS) as Array<keyof typeof PLANS>)("%s", (kind) => {
     expect(
       await getPrismaClient().medicationIntakeEvent.count({
         where: { skipped: true },
+      }),
+    ).toBe(0);
+  });
+
+  // Inside the window of the daily dose, which stays open.
+  it("skips the recorded dose a skip names, not the planned one", async () => {
+    const w = await world(kind);
+    await w.send("extra", "07:55", "dose-to-skip");
+    await w.send("page", "08:40", "the-skip-of-it", {
+      scheduledFor: at("07:55").toISOString(),
+      skipped: true,
+    });
+    if (w.isPlanned) expect(await w.next()).toEqual(at("08:00"));
+    expect(
+      await getPrismaClient().medicationIntakeEvent.count({
+        where: { skipped: true, scheduledFor: at("08:00") },
       }),
     ).toBe(0);
   });

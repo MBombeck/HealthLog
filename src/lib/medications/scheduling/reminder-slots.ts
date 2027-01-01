@@ -9,7 +9,8 @@
  * The windows are shared, the attribution is not: which slot a take or a
  * skip answers is decided here a second time ({@link answeredSlots}), beside
  * the dose ledger (`reconstructDoseHistory`), over the narrow read a tick can
- * afford. The two follow the same rules; a new reader takes the ledger.
+ * afford. The two follow the same rules; a new reader takes the ledger. So do
+ * the plans counted from the last dose ({@link openOnLedger}).
  *
  * What stays the reminder's own is when it speaks: `announceFrom` and
  * `announceUntil` span the reminders that announce the dose, at its time and
@@ -31,6 +32,7 @@ import {
 } from "@/lib/medications/scheduling/attribution";
 import { TRACKED_INTAKE_EVENT_WHERE } from "@/lib/medications/intake-tracking";
 import { buildBandsForMedication } from "@/lib/medications/scheduling/band-minter";
+import { fieldShapeFamily } from "@/lib/medications/scheduling/cadence-family";
 import {
   nearestAnchorBand,
   slotOfSkip,
@@ -42,8 +44,13 @@ import {
 } from "@/lib/medications/scheduling/live-era";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
-import { loadRollingPlans } from "@/lib/medications/scheduling/rolling-plans-load";
-import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  advanceRollingOccurrence,
+  type CanonicalSchedule,
+  type Occurrence,
+  type RecurrenceContext,
+} from "@/lib/medications/scheduling/recurrence";
+import { mixesRollingPlans } from "@/lib/medications/scheduling/rolling-plans";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -85,6 +92,11 @@ export interface ReminderSlot {
   missedFrom: Date;
   /** False for a dose whose time had passed when the medication was added. */
   owed: boolean;
+  /**
+   * For a dose counted from the last one, open a whole rhythm after it was due:
+   * the plan's latest time since. The reminder comes once at each.
+   */
+  repeatAt?: Date;
 }
 
 /** The key one slot of one schedule row is answered under. */
@@ -98,7 +110,12 @@ export function reminderSlotKey(slot: {
 function reminderSlotOf(
   band: SlotBand,
   schedule: WorkerScheduleRow,
-  opts: { ownWindow: boolean; oneShot: boolean; owed: boolean },
+  opts: {
+    ownWindow: boolean;
+    oneShot: boolean;
+    owed: boolean;
+    repeatAt: Date | null;
+  },
 ): ReminderSlot {
   const { dueAt, overdueSince, missedAfter } = doseInstantsOfBand(band);
   const at = band.at.getTime();
@@ -129,6 +146,7 @@ function reminderSlotOf(
       ? new Date(Math.max(missedAfter.getTime(), at + DAY_MS))
       : missedAfter,
     owed: opts.owed,
+    ...(opts.repeatAt && { repeatAt: opts.repeatAt }),
   };
 }
 
@@ -163,8 +181,6 @@ export interface ReminderSlots {
 interface OwnedBand {
   scheduleId: string;
   band: SlotBand;
-  /** Of a plan counted from the last dose. */
-  rolling: boolean;
 }
 
 type RecordedDose = SlotOutcome & {
@@ -208,12 +224,10 @@ function onePerMinute(slots: readonly ReminderSlot[]): ReminderSlot[] {
 }
 
 /**
- * The slots recorded doses answer. A take binds to the slot whose window it
- * falls in; a skip to the slot it is for (`slotOfSkip`), of a plan counted from
- * the last dose only to one at its minute, because the plan's position is
- * already past the doses skipped (`loadRollingAnchors`); a take the person
- * pinned to the slot they name. A released pin (`scheduledFor` is `takenAt`)
- * answers none. Each binds to one slot, over all schedule rows of the
+ * The slots of fixed plans that recorded doses answer. A take binds to the slot
+ * whose window it falls in, a skip to the slot it is for (`slotOfSkip`), a take
+ * the person pinned to the slot they name. A released pin (`scheduledFor` is
+ * `takenAt`) answers none. Each binds to one slot, over all schedule rows of the
  * medication at once.
  */
 function answeredSlots(
@@ -222,7 +236,6 @@ function answeredSlots(
   eraStart: number | null,
 ): Set<string> {
   const pool = bands.map((b) => b.band);
-  const fixed = bands.flatMap((b) => (b.rolling ? [] : [b.band]));
   const out = new Set<string>();
   for (const dose of recorded) {
     const pinned = dose.attributionSource === "USER_PIN";
@@ -234,7 +247,7 @@ function answeredSlots(
         eraStart !== null && dose.scheduledFor.getTime() < eraStart;
       band =
         nearestAnchorBand(dose.scheduledFor, pool) ??
-        (ofPlanBefore ? null : slotOfSkip(dose.scheduledFor, fixed));
+        (ofPlanBefore ? null : slotOfSkip(dose.scheduledFor, pool));
     } else if (
       dose.takenAt &&
       !pinned &&
@@ -258,59 +271,76 @@ function answeredSlots(
   return out;
 }
 
-/** The slots the dose ledger holds no open dose at. */
-async function answeredOnLedger(
+interface OpenOnLedger {
+  /** {@link reminderSlotKey} of every open dose. */
+  keys: ReadonlySet<string>;
+  /** The open doses of the plans counted from the last one. */
+  rolling: readonly SlotBand[];
+}
+
+/**
+ * The open doses of the dose ledger, which the list, the card and Today name.
+ * A dose counted from the last one is taken from here alone: nothing takes its
+ * place until it is answered, however long ago it was due.
+ */
+async function openOnLedger(
   prisma: PrismaClient,
   { id, userId }: { id: string; userId: string },
-  slots: readonly ReminderSlot[],
   window: { userTz: string; from: Date; to: Date; now: Date },
-): Promise<Set<string>> {
+): Promise<OpenOnLedger> {
   const medication = await prisma.medication.findFirst({
     where: { id, userId },
     include: DOSE_LEDGER_MEDICATION_INCLUDE,
   });
-  if (!medication) return new Set();
+  if (!medication) return { keys: new Set(), rolling: [] };
   const ledger = await loadDoseLedger({ medication, userId, ...window });
-  const open = new Set(
-    [
-      ...ledger.rows.flatMap(({ kind, status, band }) =>
-        kind === "slot" && band && ["upcoming", "missed"].includes(status)
-          ? [band]
-          : [],
-      ),
-      ...ledger.openRollingBands,
-    ].map((band) =>
-      reminderSlotKey({
-        scheduleId: band.scheduleId ?? "",
-        slotInstant: band.at,
-      }),
+  const onRows = ledger.rows.flatMap(({ kind, status, band }) =>
+    kind === "slot" && band && ["upcoming", "missed"].includes(status)
+      ? [band]
+      : [],
+  );
+  const keyOf = (band: SlotBand) =>
+    reminderSlotKey({
+      scheduleId: band.scheduleId ?? "",
+      slotInstant: band.at,
+    });
+  // Each once, with the window it had: a dose past it carries a moved one.
+  const withOwnWindow = new Map(
+    [...onRows, ...ledger.openRollingBands].map((band) => [keyOf(band), band]),
+  );
+  const rolling = new Map(
+    [...ledger.stillOpenRollingBands, ...ledger.openRollingBands].map(
+      (band) => [keyOf(band), withOwnWindow.get(keyOf(band)) ?? band],
     ),
   );
-  return new Set(slots.map(reminderSlotKey).filter((key) => !open.has(key)));
+  return {
+    keys: new Set([...withOwnWindow.keys(), ...rolling.keys()]),
+    rolling: [...rolling.values()],
+  };
 }
 
 /**
- * The latest take, which a rolling cadence counts its next dose from; not
- * read for a calendar one, which ignores it.
+ * The plan's latest time since an open dose was due, a rhythm or more later:
+ * every day for a daily plan, every week for a weekly one.
  */
-async function lastTakeOf(
-  prisma: PrismaClient,
-  medication: ReminderMedicationRow,
-): Promise<Date | null> {
-  if (medication.schedules.every((s) => s.rollingIntervalDays === null)) {
-    return null;
+function lastRepeatOf(
+  band: SlotBand,
+  schedule: CanonicalSchedule,
+  ctx: RecurrenceContext,
+  now: Date,
+): Date | null {
+  let last: Date | null = null;
+  let next: Occurrence | null = {
+    scheduleId: schedule.id,
+    at: band.at,
+    graceUntil: band.at,
+    timeOfDay: band.timeOfDay,
+  };
+  while ((next = advanceRollingOccurrence(schedule, next, ctx))) {
+    if (next.at > now) break;
+    last = next.at;
   }
-  const row = await prisma.medicationIntakeEvent.findFirst({
-    where: {
-      userId: medication.userId,
-      medicationId: medication.id,
-      deletedAt: null,
-      takenAt: { not: null },
-    },
-    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
-    select: { takenAt: true },
-  });
-  return row?.takenAt ?? null;
+  return last;
 }
 
 /** The reminder slots of one medication around `now`, and which are answered. */
@@ -328,23 +358,20 @@ export async function loadReminderSlots(
   // dose recorded before it belongs to the plan it replaced.
   const era = liveEraStart(medication.scheduleRevisions)?.getTime() ?? null;
 
-  const lastTake = await lastTakeOf(prisma, medication);
-  const rollingAnchorOf = await loadRollingAnchors(prisma, {
-    userId: medication.userId,
-    userTz,
-    medications: [medication],
-    lastIntakeAt: () => lastTake,
-  });
-  const plans = await loadRollingPlans(prisma, {
-    userId: medication.userId,
-    userTz,
-    medications: [medication],
-  });
   const ctx = buildRecurrenceContext({
-    medication: { ...medication, rollingPlans: plans.get(medication.id) },
+    medication: { ...medication, rollingPlans: undefined },
     userTz,
-    lastIntakeAt: rollingAnchorOf(medication.id),
+    lastIntakeAt: null,
   });
+  // Beside another plan a take of one would answer a slot of the other here.
+  const isMixed = mixesRollingPlans({
+    schedules: medication.schedules,
+    scheduleRevisions: medication.scheduleRevisions ?? [],
+  });
+  const onLedger =
+    isMixed || medication.schedules.some((s) => s.rollingIntervalDays)
+      ? await openOnLedger(prisma, medication, { userTz, from, to, now })
+      : null;
   // Every slot around `now`, the ones ahead included: a snooze may answer
   // the next one.
   const slots: ReminderSlot[] = [];
@@ -353,29 +380,37 @@ export async function loadReminderSlots(
   for (const schedule of medication.schedules) {
     const canonical = buildCanonicalSchedule(schedule);
     const rolling = canonical.rollingIntervalDays !== null;
-    const { bands, family } = buildBandsForMedication({
-      medication,
-      schedule: canonical,
-      ctx,
-      userTz,
-      range: { from, to },
-      now,
-      includeOpenRollingOccurrence: true,
-    });
+    const { bands, family } =
+      rolling && onLedger
+        ? {
+            bands: onLedger.rolling.filter((b) => b.scheduleId === schedule.id),
+            family: fieldShapeFamily(canonical),
+          }
+        : buildBandsForMedication({
+            medication,
+            schedule: canonical,
+            ctx,
+            userTz,
+            range: { from, to },
+            now,
+          });
     for (const band of bands) {
-      if (era !== null && band.at.getTime() < era) continue;
+      if (!rolling && era !== null && band.at.getTime() < era) continue;
       if (
+        !rolling &&
         pauseTookSlot(band.at, medication, { rolling, timeZone: userTz, now })
       ) {
         continue;
       }
-      owned.push({ scheduleId: schedule.id, band, rolling });
+      // An open dose of the ledger is answered by nothing recorded.
+      if (!rolling) owned.push({ scheduleId: schedule.id, band });
       const slot = reminderSlotOf(band, schedule, {
         ownWindow: (canonical.doseWindows ?? []).some(
           (w) => w.timeOfDay === band.timeOfDay,
         ),
         oneShot: family === "one_shot",
         owed: !predatesMedication(band.at, medication, rolling),
+        repeatAt: rolling ? lastRepeatOf(band, canonical, ctx, now) : null,
       });
       slots.push(slot);
       // A dose of an earlier day is still today's business when it was not
@@ -384,6 +419,7 @@ export async function loadReminderSlots(
       if (
         band.at.getTime() <= todayEnd.getTime() &&
         (family !== "daily" ||
+          slot.repeatAt !== undefined ||
           ["pending", "due"].includes(openDoseStateAt(slot, todayStart)))
       ) {
         ofToday.add(slot);
@@ -418,14 +454,10 @@ export async function loadReminderSlots(
     return actionAt !== null && actionAt.getTime() >= era;
   });
   slots.sort((a, b) => a.slotInstant.getTime() - b.slotInstant.getTime());
-  // Beside another plan a take of one would answer a slot of the other here.
-  const answered = plans.has(medication.id)
-    ? await answeredOnLedger(prisma, medication, slots, {
-        userTz,
-        from,
-        to,
-        now,
-      })
+  const answered = isMixed
+    ? new Set(
+        slots.map(reminderSlotKey).filter((key) => !onLedger?.keys.has(key)),
+      )
     : answeredSlots(owned, ofThisEra, era);
 
   // The doses a snooze can hold, by the today list's own rule.
@@ -450,9 +482,7 @@ export async function loadReminderSlots(
     (s) => ofToday.has(s) || (justOver && putOff.has(s.slotInstant.getTime())),
   );
   return {
-    remindable: plans.has(medication.id)
-      ? remindable
-      : onePerMinute(remindable),
+    remindable: isMixed ? remindable : onePerMinute(remindable),
     answered,
     held,
     putOff,

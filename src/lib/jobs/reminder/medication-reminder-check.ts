@@ -150,9 +150,10 @@ export async function handleReminderCheck(
               scheduleId: schedule.id,
               slotTime,
               phase: currentPhase,
-              localDate: slotScheduledFor.toLocaleDateString("sv-SE", {
-                timeZone: userTz,
-              }),
+              localDate: (slot.repeatAt ?? slotScheduledFor).toLocaleDateString(
+                "sv-SE",
+                { timeZone: userTz },
+              ),
               snoozedAt: again ? snoozedAt : null,
             });
 
