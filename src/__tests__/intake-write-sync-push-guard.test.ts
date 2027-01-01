@@ -74,6 +74,8 @@ const EXEMPT: Record<string, string> = {
     "runs inside a course write of courses.ts, which calls the seam",
   "lib/medications/update-medication/plan-handover.ts":
     "runs inside the edit of update-medication.ts, which calls the seam",
+  "lib/medications/update-medication/moved-doses.ts":
+    "runs inside the edit of update-medication.ts, which calls the seam",
   "lib/medications/update-medication/write.ts":
     "called by update-medication.ts, which calls the seam",
   "lib/export/medications-restore.ts":
