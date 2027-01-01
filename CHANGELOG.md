@@ -163,6 +163,7 @@
 
 ### Fixed
 
+- In Italian the doctor report is called "Report per il medico". "Referto medico" is the finding a doctor issues, and the report is not one.
 - Importing your own measurement CSV back into your account no longer writes readings a second time. A reading counts as the same only when type, time, value, unit and source all match. The file now carries the milliseconds of a time that has them, so two readings within one second stay two. Nights of sleep, which the file sums up, are still added.
 - A screen reader says which entry of a searchable list is chosen, and announces the QR code of a SMART Health Card once it is ready.
 - The AI notes on training load (day strain, workout strain, cardio load, acute load) follow the Workouts module. They were refused with Recovery off, and still written with Workouts off.
