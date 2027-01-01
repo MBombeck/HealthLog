@@ -130,6 +130,7 @@ describe("a document observation's marker review", () => {
             name: "Glucose",
             unit: "mg/dL",
             analyteKey: "fasting-glucose",
+            unitChangedAt: null,
             lowerBound: null,
             upperBound: null,
             panel: null,

@@ -78,6 +78,7 @@ function toResolved(
     upperBound: number | null;
     panel: string | null;
     analyteKey: string | null;
+    unitChangedAt: Date | null;
   } | null,
 ): ResolvedBiomarker | null {
   return bm ?? null;
@@ -155,6 +156,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
             upperBound: true,
             panel: true,
             analyteKey: true,
+            unitChangedAt: true,
           },
         },
       },
@@ -466,6 +468,7 @@ function findOwnedMarker(userId: string, biomarkerId: string) {
       upperBound: true,
       panel: true,
       analyteKey: true,
+      unitChangedAt: true,
     },
   });
 }

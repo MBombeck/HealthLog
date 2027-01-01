@@ -8,8 +8,8 @@ import { isDimensionlessUnit } from "@/lib/labs/dimensionless";
 import { LabUnitInput } from "./lab-unit-input";
 
 /**
- * The value of the reading being edited: a text result, or a number. A number
- * stored without its unit (`unitNotStated`) also asks for that unit, empty:
+ * The value of the reading being edited: a text result, or a number. A reading
+ * stored without its unit (`unitMissing`) also asks for that unit, empty:
  * the marker's would be a guess, which is why the reading has none.
  */
 export function LabValueEditField({

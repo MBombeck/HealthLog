@@ -11104,7 +11104,8 @@
       }
     },
     "unit": {
-      "none": "Bez jednostki"
+      "none": "Bez jednostki",
+      "missing": "Brak jednostki"
     },
     "filter": {
       "searchPlaceholder": "Szukaj biomarkerów…",

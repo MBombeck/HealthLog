@@ -383,6 +383,7 @@ export async function importLabsCsv(args: {
           ...mintedBounds(row.sourceReferenceLow, row.sourceReferenceHigh),
           panel: row.panel,
           analyteKey: matchAnalyteKey({ name: row.analyte, unit }),
+          unitChangedAt: null,
           hidden: false,
           createdAt: new Date(),
           units: [],

@@ -100,6 +100,7 @@ export async function loadLabResults(
       value: reading.value,
       valueText: reading.valueText,
       unit: reading.unit,
+      unitMissing: reading.unitMissing,
       sourceValue: reading.sourceValue,
       referenceLow: range.low,
       referenceHigh: range.high,

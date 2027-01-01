@@ -18,8 +18,9 @@
  *
  * A bound that is still as it opened is left out. When the unit changes with
  * the edit, the server converts such a bound with the values, or drops it
- * when the marker had no unit for it to be in; a bound typed anew is in the
- * new unit.
+ * when the marker had no unit for it to be in. A bound typed anew is in the
+ * unit of the one left beside it, or in the new one when it has the range to
+ * itself.
  */
 
 import { DIMENSIONLESS_UNIT, markerHasNoUnit } from "@/lib/labs/dimensionless";
@@ -69,11 +70,14 @@ export function buildBiomarkerBody(
   // bound is in. A marker without a unit has none to name.
   if (
     initial &&
-    body.unit === undefined &&
+    !markerHasNoUnit(initial.unit) &&
     !markerHasNoUnit(unit) &&
     (body.lowerBound != null || body.upperBound != null)
   ) {
-    body.numbersUnit = unit;
+    const keepsBound =
+      (lower !== null && body.lowerBound === undefined) ||
+      (upper !== null && body.upperBound === undefined);
+    body.numbersUnit = keepsBound ? initial.unit : unit;
   }
   if (panel) body.panel = panel;
   else if (initial?.panel) body.panel = null;

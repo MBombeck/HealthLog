@@ -69,7 +69,7 @@
  */
 import { textContains } from "@/lib/db-like";
 import type { Prisma } from "@/generated/prisma/client";
-import { sameLabUnit } from "@/lib/labs/unit-normalise";
+import { comparableReadings } from "@/lib/labs/comparable";
 import {
   UNBOUNDED_REACH,
   reachFloor,
@@ -493,13 +493,10 @@ export async function buildLabsSnapshotBlock(
     const existing = entries.get(key);
     if (existing) {
       // One unit written two ways ("mg/dl", "mg/dL") is one series.
-      if (
-        named &&
-        resolved.value !== null &&
-        sameLabUnit(resolved.unit, existing.unit)
-      ) {
+      const [earlier] = comparableReadings([resolved], existing.unit);
+      if (named && earlier) {
         existing.earlier.push({
-          value: resolved.value,
+          value: earlier.value,
           takenAt: row.takenAt,
           rangeStatus: resolved.rangeStatus,
           ...id,

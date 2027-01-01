@@ -15,6 +15,7 @@ const reading: LabResultDto = {
   value: 104,
   valueText: null,
   unit: "",
+  unitMissing: true,
   converted: false,
   sourceValue: null,
   sourceUnit: null,
@@ -26,7 +27,7 @@ const reading: LabResultDto = {
   sourceReferenceHigh: null,
   sourceReferenceText: null,
   printedReferenceText: null,
-  referenceOrigin: null,
+  referenceOrigin: "none",
   referenceDivergesFromCatalog: false,
   takenAt: "2026-12-20T08:00:00.000Z",
   source: "MANUAL",
@@ -53,7 +54,9 @@ describe("a reading without its unit", () => {
     const { screen } = await renderWithApp(
       <LabHistoryList readings={[reading]} markerUnit="mmol/L" />,
     );
-    await expect.element(screen.getByText("104").first()).toBeVisible();
+    await expect
+      .element(screen.getByText("Unit missing").first())
+      .toBeVisible();
     expect(document.body.textContent).not.toContain("mmol/L");
 
     await screen.getByRole("button", { name: "Edit reading" }).first().click();
@@ -69,11 +72,45 @@ describe("a reading without its unit", () => {
     });
   });
 
+  it("asks for the unit of a bound too, and sends the bound with it", async () => {
+    const fetches = api();
+    const { screen } = await renderWithApp(
+      <LabHistoryList
+        readings={[{ ...reading, value: null, valueText: "<5" }]}
+        markerUnit="mmol/L"
+      />,
+    );
+    await screen.getByRole("button", { name: "Edit reading" }).first().click();
+    const dialog = screen.getByRole("dialog");
+    await dialog.getByLabelText("Unit", { exact: true }).fill("mg/dL");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => fetches.calls("PUT", "/api/labs/l").length).toBe(1);
+    expect(fetches.calls("PUT", "/api/labs/l")[0].body).toMatchObject({
+      valueText: "<5",
+      unit: "mg/dL",
+    });
+  });
+
+  it("says nothing about a value that never had a unit", async () => {
+    await page.viewport(390, 844);
+    api();
+    const { screen } = await renderWithApp(
+      <LabHistoryList
+        readings={[{ ...reading, unitMissing: false }]}
+        markerUnit=""
+      />,
+    );
+    await expect.element(screen.getByText("104").first()).toBeVisible();
+    expect(document.body.textContent).not.toContain("Unit missing");
+  });
+
   it("does not ask where the reading has one", async () => {
     api();
     const { screen } = await renderWithApp(
       <LabHistoryList
-        readings={[{ ...reading, unit: "mmol/L", value: 5.4 }]}
+        readings={[
+          { ...reading, unit: "mmol/L", unitMissing: false, value: 5.4 },
+        ]}
         markerUnit="mmol/L"
       />,
     );

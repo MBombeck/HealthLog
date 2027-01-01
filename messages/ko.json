@@ -11104,7 +11104,8 @@
       }
     },
     "unit": {
-      "none": "단위 없음"
+      "none": "단위 없음",
+      "missing": "단위 누락"
     },
     "filter": {
       "searchPlaceholder": "바이오마커 검색…",

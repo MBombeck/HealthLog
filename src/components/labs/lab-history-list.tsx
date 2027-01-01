@@ -37,8 +37,7 @@ import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import {
-  asksForUnit,
-  editedNumber,
+  editedReading,
   resolveValueForUpdate,
   valueEditSeed,
 } from "@/lib/labs/value-update";
@@ -55,6 +54,7 @@ import {
   fetchLabResultDetail,
   LabResultRelatedLinks,
 } from "./lab-result-related-links";
+import { LabReadingValue } from "./lab-reading-value";
 import { LabValueEditField } from "./lab-value-edit-field";
 import type { LabResultDto } from "./types";
 import { LabDayLink, useLabDate, useLabNumber } from "./use-lab-format";
@@ -76,6 +76,25 @@ const RANGE_RANK: Record<string, number> = {
   above: 2,
   unknown: 3,
 };
+
+/** The number and its unit apart, as the day sets every value. */
+function valueAndUnit(
+  reading: LabResultDto,
+  labNumber: ReturnType<typeof useLabNumber>,
+  t: (key: string) => string,
+) {
+  const isText = reading.value === null;
+  return {
+    value: isText
+      ? (reading.valueText ?? "")
+      : labNumber(reading.value as number, reading.sourceValue),
+    unit: reading.unitMissing
+      ? t("labs.unit.missing")
+      : isText
+        ? undefined
+        : labUnitDisplay(reading.unit),
+  };
+}
 
 /**
  * v1.18.1 — reverse-chronological reading history for one biomarker, with
@@ -106,16 +125,11 @@ export function LabHistoryList({
     const before = at > 0 ? chronological[at - 1] : undefined;
     return {
       label: reading.analyte,
-      // The number and its unit apart, as the day sets every value.
-      value:
-        reading.value === null
-          ? (reading.valueText ?? "")
-          : labNumber(reading.value, reading.sourceValue),
-      unit: reading.value === null ? undefined : labUnitDisplay(reading.unit),
+      ...valueAndUnit(reading, labNumber, t),
       compare: before
         ? {
             label: t("day.previousReading", { date: labDate(before.takenAt) }),
-            value: formatLabReading(before, labNumber),
+            value: formatLabReading(before, labNumber, t),
           }
         : undefined,
     };
@@ -134,15 +148,13 @@ export function LabHistoryList({
   const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
-  // The unit the number is edited in; null for a qualitative reading, which has
-  // a text field and a PUT with `valueText`.
-  const [editUnit, setEditUnit] = useState<string | null>(null);
+  const [editUnit, setEditUnit] = useState("");
   const [editValueText, setEditValueText] = useState("");
   const [editTakenAt, setEditTakenAt] = useState("");
   const [editNote, setEditNote] = useState("");
   const [editSeed, setEditSeed] = useState({
     value: "",
-    unit: "",
+    statedUnit: "",
     valueText: "",
     takenAt: "",
     note: "",
@@ -150,9 +162,11 @@ export function LabHistoryList({
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const editing = readings.find((reading) => reading.id === editingId);
+  // A qualitative reading has a text field and a PUT with `valueText`.
+  const isText = editing?.value === null;
   const editingTakenAt = editing?.takenAt ?? null;
   // Stored without its unit: the form asks for it (`LabValueEditField`).
-  const unitMissing = asksForUnit(editing, markerUnit);
+  const unitMissing = editing?.unitMissing === true;
   // True when the decrypted-note GET failed to load for the row being edited.
   // We must NOT send `note: null` in that case — an empty editor then would
   // wipe a note we simply couldn't read. Instead the PUT omits `note` so the
@@ -199,8 +213,7 @@ export function LabHistoryList({
       note: string | null | undefined;
     }) =>
       apiPut<LabResultDto>(`/api/labs/${body.id}`, {
-        ...editedNumber(body.value, unitMissing, editUnit),
-        ...(body.valueText !== null ? { valueText: body.valueText } : {}),
+        ...editedReading(body, unitMissing, editUnit),
         takenAt: body.takenAt,
         ...(body.note === undefined ? {} : { note: body.note }),
       }),
@@ -209,7 +222,7 @@ export function LabHistoryList({
       toast.success(t("common.saved"));
       setEditSeed({
         value: editValue,
-        unit: editUnit ?? "",
+        statedUnit: editUnit,
         valueText: editValueText,
         takenAt: editTakenAt,
         note: editNote,
@@ -224,7 +237,7 @@ export function LabHistoryList({
     seed: editSeed,
     value: {
       value: editValue,
-      unit: editUnit ?? "",
+      statedUnit: editUnit,
       valueText: editValueText,
       takenAt: editTakenAt,
       note: editNote,
@@ -235,13 +248,13 @@ export function LabHistoryList({
   async function openEdit(reading: LabResultDto) {
     const seed = {
       value: valueEditSeed(reading, locale),
-      unit: reading.value === null ? "" : reading.unit,
+      statedUnit: reading.unit,
       valueText: reading.valueText ?? "",
       takenAt: instantFieldValue(reading.takenAt, timeZone),
       note: "",
     };
     setEditingId(reading.id);
-    setEditUnit(reading.value === null ? null : reading.unit);
+    setEditUnit(reading.unit);
     setEditValue(seed.value);
     setEditValueText(seed.valueText);
     setEditTakenAt(seed.takenAt);
@@ -283,7 +296,7 @@ export function LabHistoryList({
     if (!editingId) return;
     let numericValue: number | null = null;
     let qualitativeValue: string | null = null;
-    if (editUnit === null) {
+    if (isText) {
       const trimmed = editValueText.trim();
       if (trimmed === "") {
         setEditError(t("labs.form.requiredError"));
@@ -406,7 +419,7 @@ export function LabHistoryList({
           <li key={r.id} className="flex items-start gap-3 py-3">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="font-semibold tabular-nums">
-                {formatLabReading(r, labNumber)}
+                <LabReadingValue reading={r} formatNumber={labNumber} t={t} />
                 <LabConvertedNote
                   reading={r}
                   className="text-muted-foreground ml-2 text-xs font-normal"
@@ -484,7 +497,13 @@ export function LabHistoryList({
               <TableRow key={r.id}>
                 <TableCell className="font-semibold tabular-nums">
                   <div className="space-y-2">
-                    <span>{formatLabReading(r, labNumber)}</span>
+                    <span>
+                      <LabReadingValue
+                        reading={r}
+                        formatNumber={labNumber}
+                        t={t}
+                      />
+                    </span>
                     <LabConvertedNote
                       reading={r}
                       className="text-muted-foreground block text-xs font-normal"
@@ -546,9 +565,9 @@ export function LabHistoryList({
         <form id={editFormId} onSubmit={submitEdit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <LabValueEditField
-              text={editUnit === null}
-              value={editUnit === null ? editValueText : editValue}
-              onChange={editUnit === null ? setEditValueText : setEditValue}
+              text={isText}
+              value={isText ? editValueText : editValue}
+              onChange={isText ? setEditValueText : setEditValue}
               unit={unitMissing ? editUnit : null}
               onUnitChange={setEditUnit}
               markerUnit={markerUnit}

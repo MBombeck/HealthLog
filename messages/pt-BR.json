@@ -11104,7 +11104,8 @@
       }
     },
     "unit": {
-      "none": "Sem unidade"
+      "none": "Sem unidade",
+      "missing": "Falta a unidade"
     },
     "filter": {
       "searchPlaceholder": "Buscar biomarcadores…",

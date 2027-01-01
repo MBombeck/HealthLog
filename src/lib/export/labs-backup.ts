@@ -423,10 +423,40 @@ export async function clearLabResults(ctx: RestoreContext): Promise<void> {
 }
 
 export async function clearBiomarkers(ctx: RestoreContext): Promise<void> {
-  const biomarkers = await ctx.tx.biomarker.deleteMany({
-    where: { userId: ctx.ownerId },
+  const where = { userId: ctx.ownerId };
+  const former = await ctx.tx.biomarker.findMany({
+    where,
+    select: { id: true, name: true, unit: true, unitChangedAt: true },
   });
+  for (const { id, name, ...marker } of former) {
+    ctx.links.formerMarkers.set(id, marker).set(`name:${name}`, marker);
+  }
+  const biomarkers = await ctx.tx.biomarker.deleteMany({ where });
   ctx.cleared.biomarkers = biomarkers.count;
+}
+
+/**
+ * When the restored marker last got another unit. One that comes back in
+ * another unit than the record had gets it now: an app that saw the former
+ * unit may still send numbers in it. Otherwise the later of the two dates.
+ */
+function unitChangedByRestore(
+  links: RestoreContext["links"],
+  marker: {
+    id?: string;
+    name: string;
+    unit: string;
+    unitChangedAt?: string | null;
+  },
+): Date | null {
+  const stated = marker.unitChangedAt ? new Date(marker.unitChangedAt) : null;
+  const former =
+    (marker.id ? links.formerMarkers.get(marker.id) : undefined) ??
+    links.formerMarkers.get(`name:${marker.name}`);
+  if (!former || former.unit.trim() === "") return stated;
+  if (!sameLabUnit(former.unit, marker.unit)) return new Date();
+  const held = former.unitChangedAt;
+  return held && (!stated || held > stated) ? held : stated;
 }
 
 /**
@@ -478,6 +508,7 @@ export async function restoreLabMarkers(ctx: RestoreContext): Promise<void> {
   const { biomarkerByName, restoredBiomarkerIds } = ctx.links;
   ctx.reportSection("labs");
   for (const biomarker of payload.biomarkers) {
+    const unitChangedAt = unitChangedByRestore(ctx.links, biomarker);
     const created = await tx.biomarker.create({
       data: {
         ...(biomarker.id ? { id: biomarker.id } : {}),
@@ -497,9 +528,7 @@ export async function restoreLabMarkers(ctx: RestoreContext): Promise<void> {
               ? null
               : encryptContextToBytes(biomarker.context),
         analyteKey: biomarker.analyteKey ?? null,
-        unitChangedAt: biomarker.unitChangedAt
-          ? new Date(biomarker.unitChangedAt)
-          : null,
+        unitChangedAt,
         ...(biomarker.createdAt
           ? { createdAt: new Date(biomarker.createdAt) }
           : {}),
@@ -510,6 +539,9 @@ export async function restoreLabMarkers(ctx: RestoreContext): Promise<void> {
     });
     biomarkerByName.set(biomarker.name, created.id);
     restoredBiomarkerIds.add(created.id);
+    if (unitChangedAt && !biomarker.unitChangedAt) {
+      ctx.links.newlyDatedMarkerUnits.set(created.id, biomarker.unit);
+    }
     // The other spellings, folded the way the resolver reads them, so the
     // next scan matches them again.
     const aliasRows = (biomarker.aliases ?? [])
@@ -613,7 +645,11 @@ export async function restoreLabResults(ctx: RestoreContext): Promise<void> {
         analyte: lab.analyte,
         value: lab.value ?? null,
         valueText: lab.valueText ?? null,
-        unit: lab.unit,
+        // As `nameFormerTextUnit`: read in the marker's unit until now.
+        unit:
+          lab.unit === "" && lab.value == null && biomarkerId
+            ? (ctx.links.newlyDatedMarkerUnits.get(biomarkerId) ?? "")
+            : lab.unit,
         referenceLow: lab.referenceLow ?? null,
         referenceHigh: lab.referenceHigh ?? null,
         sourceReferenceLow: lab.sourceReferenceLow ?? null,

@@ -73,6 +73,7 @@ export async function labsPart(frame: DayFrame): Promise<SectionPart> {
                 labUnitDisplay(reading.unit),
               )
             : reading.valueText,
+        ...(reading.unitMissing ? { unitMissing: true } : {}),
         note: openText(row.noteEncrypted, "lab note"),
         docs: [],
         at: row.takenAt.toISOString(),

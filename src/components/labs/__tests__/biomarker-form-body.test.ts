@@ -150,14 +150,31 @@ describe("a no-unit marker given a unit in the editor", () => {
   });
 
   it("leaves a bound as it opened to the server when the unit changes", () => {
-    // 70 came with mg/dL: sent beside mmol/L it would read as 70 mmol/L.
     const marker = { ...initial, unit: "mg/dL", lowerBound: 70 };
+    // One range is in one unit: 110 typed beside the untouched 70 is mg/dL.
     expect(
       buildBiomarkerBody(
-        { ...fields, unit: "mmol/L", lower: 70, upper: 5.6 },
+        { ...fields, unit: "mmol/L", lower: 70, upper: 110 },
         marker,
       ),
-    ).toEqual({ name: "Ratio", unit: "mmol/L", upperBound: 5.6 });
+    ).toEqual({
+      name: "Ratio",
+      unit: "mmol/L",
+      upperBound: 110,
+      numbersUnit: "mg/dL",
+    });
+    expect(
+      buildBiomarkerBody(
+        { ...fields, unit: "mmol/L", lower: 3.9, upper: 5.6 },
+        marker,
+      ),
+    ).toEqual({
+      name: "Ratio",
+      unit: "mmol/L",
+      lowerBound: 3.9,
+      upperBound: 5.6,
+      numbersUnit: "mmol/L",
+    });
     expect(buildBiomarkerBody({ ...fields, lower: null }, marker)).toEqual({
       name: "Ratio",
       lowerBound: null,

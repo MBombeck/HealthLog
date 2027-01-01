@@ -38,7 +38,7 @@ import {
 } from "@/lib/labs/marker-unit-change";
 import { boundsInMarkerUnit } from "@/lib/labs/marker-edit-numbers";
 import { reconvertMarkerReadings } from "@/lib/labs/marker-unit-reconvert";
-import { UNIT_MOVED_MESSAGE } from "@/lib/labs/unit-moved";
+import { UNIT_MOVED_MESSAGE, nameFormerTextUnit } from "@/lib/labs/unit-moved";
 import { biomarkerStatusScope } from "@/lib/insights/biomarker-status";
 import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
@@ -471,6 +471,9 @@ async function writeEdit(
         where: { userId, metric: biomarkerStatusScope(id) },
       });
     }
+    if (edit.data.unitChangedAt) {
+      await nameFormerTextUnit(tx, userId, existing);
+    }
     const updated = await tx.biomarker.update({
       where: { id },
       data: edit.data,
@@ -568,10 +571,6 @@ export const PUT = apiHandler(
       d.unit !== undefined && !sameLabUnit(d.unit, existing.unit);
     const namesFirstUnit = unitChanges && markerHasNoUnit(existing.unit);
     const unitsBefore = await unitsOf(prisma, user.id, id);
-    const bounds = boundsInMarkerUnit(existing, unitsBefore, d);
-    if (!bounds) return markerMoved();
-    d.lowerBound = bounds.lowerBound;
-    d.upperBound = bounds.upperBound;
     let change: MarkerUnitChange | null = null;
     if (d.unit !== undefined && unitChanges && !namesFirstUnit) {
       const planned = await planUnitChange(user.id, existing, unitsBefore, {
@@ -581,6 +580,10 @@ export const PUT = apiHandler(
       if ("error" in planned) return planned.error;
       change = planned.change;
     }
+    const bounds = boundsInMarkerUnit(existing, unitsBefore, d, change);
+    if (!bounds) return markerMoved();
+    d.lowerBound = bounds.lowerBound;
+    d.upperBound = bounds.upperBound;
     if (namesFirstUnit && d.confirmUnitStamp !== true) {
       const unconfirmed = await askBeforeStamp(user.id, id);
       if (unconfirmed) return unconfirmed;

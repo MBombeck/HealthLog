@@ -112,7 +112,7 @@ export const updateBiomarkerSchema = z
     numbersUnit: requiredText(40)
       .optional()
       .describe(
-        "The unit `lowerBound` and `upperBound` are in and the factors of `units` point into. Send it with either. When it is not the marker's unit, bounds are converted, or refused with 409 `biomarkers.unit.moved`; factors are refused.",
+        "The unit `lowerBound` and `upperBound` are in and the factors of `units` point into. Send it with either. When it is not the marker's unit, bounds are converted, or refused with 409 `biomarkers.unit.moved`; factors are refused. Beside a new `unit` it is that one or the one the marker had; without it the bounds are in the new one, except that a bound equal to the stored one, and the other sent with it, is in the old.",
       ),
     // The person's yes to giving a marker without a unit its first
     // unit while numbers are linked: they take it and keep it. Without it the

@@ -71,6 +71,7 @@ function reading(id: string, value: number, takenAt: string): LabResultDto {
     value,
     valueText: null,
     unit: "mg/dL",
+    unitMissing: false,
     converted: false,
     sourceValue: null,
     sourceUnit: null,

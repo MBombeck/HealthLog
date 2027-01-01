@@ -39,6 +39,7 @@ describe("the dimensionless lab unit", () => {
     const text = formatLabReading(
       { value: 3.6, valueText: null, unit: "1" },
       (v) => String(v),
+      (key) => key,
     );
     expect(text).toBe("3.6");
   });

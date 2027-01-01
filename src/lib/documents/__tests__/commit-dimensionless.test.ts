@@ -66,6 +66,7 @@ function marker(unit: string): void {
     upperBound: 5,
     panel: null,
     analyteKey: null,
+    unitChangedAt: null,
   });
 }
 

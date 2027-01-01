@@ -192,6 +192,7 @@ async function observationMarker(
         upperBound: true,
         panel: true,
         analyteKey: true,
+        unitChangedAt: true,
       },
     });
     if (!chosen) {

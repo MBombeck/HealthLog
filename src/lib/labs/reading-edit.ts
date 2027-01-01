@@ -9,14 +9,19 @@
  *     stored number is right, and nothing says what the new one is in.
  *   - A reading stored without a unit (`unit-moved.ts`) takes the unit the
  *     edit names and becomes a reading of its marker like any other.
+ *   - A bound ("<0.5") follows the same rules, except that it is never
+ *     converted: it keeps the unit it is stated in.
  */
-import { unitNotStated } from "./dimensionless";
+import { markerHasNoUnit, unitNotStated } from "./dimensionless";
 import { readingInMarkerUnit, type ReadingMarker } from "./reading-conversion";
+import { censoredBound } from "./reading-keys";
+import { unitForStorage, unitIsMissing } from "./serialise";
 import { unitMovedRecently } from "./unit-moved";
 import { sameLabUnit } from "./unit-normalise";
 
 interface Numbers {
   value?: number;
+  valueText?: string;
   sourceReferenceLow?: number | null;
   sourceReferenceHigh?: number | null;
 }
@@ -29,6 +34,8 @@ export type EditedNumbers =
       source: { sourceValue: number; sourceUnit: string } | null;
       /** The reading had no unit and now has its marker's. */
       namesUnit: boolean;
+      /** The unit a bound is stored under, when the edit says it. */
+      textUnit?: string;
     }
   | { ok: false; reason: "moved" | "mismatch" };
 
@@ -37,10 +44,11 @@ export async function numbersForEdit(
   reading: {
     unit: string;
     value: number | null;
+    valueText: string | null;
     sourceReferenceLow: number | null;
     sourceReferenceHigh: number | null;
   },
-  marker: (ReadingMarker & { unitChangedAt?: Date | null }) | null,
+  marker: (ReadingMarker & { unitChangedAt: Date | null }) | null,
   sent: Numbers,
   typedIn: string | undefined,
 ): Promise<EditedNumbers> {
@@ -50,7 +58,11 @@ export async function numbersForEdit(
     source: null,
     namesUnit: false,
   } as const;
-  if (!marker || reading.value === null) return asSent;
+  if (!marker) return asSent;
+  if (reading.value === null) {
+    const unit = boundUnit(reading, marker, sent.valueText, typedIn);
+    return typeof unit === "object" ? unit : { ...asSent, textUnit: unit };
+  }
   const namesUnit =
     typedIn !== undefined && unitNotStated(reading.unit, marker);
   if (typedIn === undefined) {
@@ -102,4 +114,28 @@ export async function numbersForEdit(
         : null,
     namesUnit,
   };
+}
+
+/**
+ * The unit an edited bound is stored under; undefined when the edit says
+ * nothing about it (another text, or one sent back as it is).
+ */
+function boundUnit(
+  reading: { unit: string; value: number | null; valueText: string | null },
+  marker: { unit: string; unitChangedAt: Date | null },
+  sentText: string | undefined,
+  typedIn: string | undefined,
+): string | undefined | { ok: false; reason: "moved" | "mismatch" } {
+  const missing = unitIsMissing(reading, marker);
+  const text = sentText ?? reading.valueText ?? "";
+  if (censoredBound(text)?.unit !== null) return undefined;
+  if (sentText === undefined && !missing) return undefined;
+  if (typedIn === undefined) {
+    return !missing && unitMovedRecently(marker.unitChangedAt)
+      ? { ok: false, reason: "moved" }
+      : undefined;
+  }
+  return markerHasNoUnit(typedIn) && !markerHasNoUnit(marker.unit)
+    ? { ok: false, reason: "mismatch" }
+    : unitForStorage(text, typedIn, marker);
 }

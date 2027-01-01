@@ -11104,7 +11104,8 @@
       }
     },
     "unit": {
-      "none": "Geen eenheid"
+      "none": "Geen eenheid",
+      "missing": "Eenheid ontbreekt"
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",

@@ -36,7 +36,7 @@ import {
   type ResolvedLabReading,
 } from "@/lib/labs/serialise";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
-import { sameLabUnit } from "@/lib/labs/unit-normalise";
+import { comparableReadings } from "@/lib/labs/comparable";
 import { isModuleEnabled } from "@/lib/modules/gate";
 import { ROLLUP_FOLD_WINDOW_MS } from "@/lib/rollups/measurement-rollups";
 import { readRollupBuckets } from "@/lib/rollups/measurement-rollup-reads";
@@ -499,13 +499,11 @@ export async function readLabsBriefingBlock(
     // in the same unit.
     let trend: "rising" | "falling" | "flat" | null = null;
     if (resolved.value !== null) {
-      const prior = list.find(
-        ({ reading }, i) =>
-          i > 0 &&
-          reading.value !== null &&
-          sameLabUnit(reading.unit, resolved.unit),
-      )?.reading;
-      if (prior?.value != null) {
+      const [prior] = comparableReadings(
+        list.slice(1).map(({ reading }) => reading),
+        resolved.unit,
+      );
+      if (prior) {
         const delta = resolved.value - prior.value;
         const eps = Math.max(Math.abs(prior.value) * 0.02, 1e-9);
         trend = delta > eps ? "rising" : delta < -eps ? "falling" : "flat";

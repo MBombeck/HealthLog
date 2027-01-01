@@ -32,6 +32,7 @@ function marker(
     analyteKey: null,
     hidden: false,
     createdAt: new Date(Date.UTC(2026, 0, seq)),
+    unitChangedAt: null,
     units: [],
     ...extra,
   } satisfies IndexedMarker;

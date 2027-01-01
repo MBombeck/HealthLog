@@ -21,6 +21,7 @@
  * the marker (its printed window with it), and otherwise left out
  * and counted in `excluded`: it is never drawn on a scale it is not in.
  */
+import { comparableReadings } from "@/lib/labs/comparable";
 import { resolveLabReading, type LabFieldRow } from "@/lib/labs/serialise";
 import type { MarkerUnitFactor } from "@/lib/labs/unit-conversion/convert";
 import {
@@ -45,6 +46,7 @@ export interface LabLineMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  unitChangedAt: Date | null;
   /** The further units the person gave the marker, with their factors. */
   units?: readonly MarkerUnitFactor[];
 }
@@ -64,8 +66,11 @@ function inMarkerUnit(
   row: LabLineRow,
   marker: LabLineMarker,
 ): Omit<TimelineLabPoint, "id" | "date" | "report"> | null {
-  const reading = resolveLabReading(row, marker);
-  if (!reading.onMarkerScale || reading.value === null) return null;
+  const [reading] = comparableReadings(
+    [resolveLabReading(row, marker)],
+    marker.unit,
+  );
+  if (!reading) return null;
   return {
     value: reading.value,
     // The figure the report printed sets the precision the value is shown with.
@@ -143,6 +148,7 @@ const MARKER_SELECT = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  unitChangedAt: true,
   units: { select: { unit: true, factor: true } },
 } as const;
 

@@ -31,6 +31,7 @@ const FERRITIN: LabLineMarker = {
   upperBound: 400,
   panel: "Iron",
   analyteKey: "ferritin",
+  unitChangedAt: null,
 };
 
 const GLUCOSE: LabLineMarker = {
@@ -41,6 +42,7 @@ const GLUCOSE: LabLineMarker = {
   upperBound: 99,
   panel: null,
   analyteKey: "fasting-glucose",
+  unitChangedAt: null,
 };
 
 function row(over: Partial<LabLineRow> & Pick<LabLineRow, "id">): LabLineRow {

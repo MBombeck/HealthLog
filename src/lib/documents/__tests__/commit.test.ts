@@ -147,6 +147,7 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
         name: "Blood glucose",
         unit: "",
         analyteKey: null,
+        unitChangedAt: null,
       }),
     );
     vi.mocked(prisma.labResult.create).mockResolvedValue({
@@ -185,6 +186,7 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
       upperBound: 400,
       panel: null,
       analyteKey: null,
+      unitChangedAt: null,
     });
 
     await expect(
@@ -213,6 +215,7 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
       upperBound: 100,
       panel: null,
       analyteKey: "fasting-glucose",
+      unitChangedAt: null,
     });
     vi.mocked(prisma.labResult.create).mockResolvedValue({
       id: "lr-conv",
@@ -249,6 +252,7 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
       upperBound: null,
       panel: null,
       analyteKey: "fasting-glucose",
+      unitChangedAt: null,
     });
     vi.mocked(prisma.labResult.create).mockResolvedValue({
       id: "lr-same",
@@ -278,6 +282,7 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
       upperBound: 100,
       panel: null,
       analyteKey: null,
+      unitChangedAt: null,
     });
     vi.mocked(prisma.labResult.create).mockResolvedValue({
       id: "lr-1",
@@ -316,6 +321,7 @@ describe("commitApprovedFact — OBSERVATION unit integrity", () => {
       upperBound: null,
       panel: null,
       analyteKey: null,
+      unitChangedAt: null,
     });
     vi.mocked(prisma.labResult.create).mockResolvedValue({
       id: "lr-2",
@@ -364,6 +370,7 @@ describe("commitApprovedFact — OBSERVATION date when the value states none", (
       upperBound: null,
       panel: null,
       analyteKey: null,
+      unitChangedAt: null,
     });
     vi.mocked(prisma.labResult.create).mockResolvedValue({
       id: "lr-3",

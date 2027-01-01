@@ -45,7 +45,8 @@ import {
   type ConversionRefusal,
 } from "./unit-conversion/convert";
 import { lockMarkers, unitsByMarker, unitsOf } from "./biomarker-units";
-import { unitNotStated } from "./dimensionless";
+import { markerHasNoUnit, unitNotStated } from "./dimensionless";
+import { nameFormerTextUnit, unitMovedRecently } from "./unit-moved";
 import { normaliseLabUnit, sameLabUnit } from "./unit-normalise";
 
 export type MergeConversion = "none" | "converted" | "refused";
@@ -169,19 +170,68 @@ async function carrySourceUnits(
 }
 
 /**
- * A qualitative reading, one already in the target's unit, or one that names
- * no unit has nothing to convert.
+ * A number already in the target's unit, or one that names no unit, has nothing
+ * to convert.
  */
 function movesAsItIs(
-  reading: { value: number | null; unit: string },
+  reading: { unit: string },
   source: { unit: string },
   target: { unit: string },
 ): boolean {
   return (
-    reading.value === null ||
     sameLabUnit(reading.unit, target.unit) ||
     unitNotStated(reading.unit, source)
   );
+}
+
+/**
+ * Since when a number that names no unit may be in another than the target's:
+ * the latest change any of the markers had, and the merge itself when it
+ * converts. A source in another unit whose readings are all text moves it too,
+ * unless the target is within that month already.
+ */
+function unitChangedByMerge(
+  target: { unit: string; unitChangedAt: Date | null },
+  sources: ReadonlyArray<{ unit: string; unitChangedAt: Date | null }>,
+  converted: number,
+): Date | null {
+  const latest = [target, ...sources].reduce<Date | null>(
+    (held, { unitChangedAt: at }) => (at && (!held || at > held) ? at : held),
+    null,
+  );
+  const differs = sources.some(
+    (s) =>
+      !markerHasNoUnit(s.unit) &&
+      !markerHasNoUnit(target.unit) &&
+      !sameLabUnit(s.unit, target.unit),
+  );
+  return converted > 0 || (differs && !unitMovedRecently(latest))
+    ? new Date()
+    : latest;
+}
+
+/** Each converted reading, moved to the target. */
+async function writeConverted(
+  tx: Prisma.TransactionClient,
+  targetId: string,
+  updates: readonly ReadingUpdate[],
+): Promise<void> {
+  for (const update of updates) {
+    await tx.labResult.update({
+      where: { id: update.id },
+      data: {
+        biomarkerId: targetId,
+        value: update.value,
+        unit: update.unit,
+        referenceLow: update.referenceLow,
+        referenceHigh: update.referenceHigh,
+        sourceReferenceLow: update.sourceReferenceLow,
+        sourceReferenceHigh: update.sourceReferenceHigh,
+        sourceValue: update.sourceValue,
+        sourceUnit: update.sourceUnit,
+      },
+    });
+  }
 }
 
 async function runMerge(
@@ -237,7 +287,9 @@ async function runMerge(
     let converted = 0;
     let refusal: ConversionRefusal | null = null;
     for (const reading of own) {
-      if (movesAsItIs(reading, source, target)) continue;
+      // A text result has no number to convert.
+      if (reading.value === null || movesAsItIs(reading, source, target))
+        continue;
       const way = {
         analyteKey,
         from: reading.unit,
@@ -321,22 +373,11 @@ async function runMerge(
 
   let mergeId: string | null = null;
   if (!dryRun) {
-    for (const update of updates) {
-      await tx.labResult.update({
-        where: { id: update.id },
-        data: {
-          biomarkerId: targetId,
-          value: update.value,
-          unit: update.unit,
-          referenceLow: update.referenceLow,
-          referenceHigh: update.referenceHigh,
-          sourceReferenceLow: update.sourceReferenceLow,
-          sourceReferenceHigh: update.sourceReferenceHigh,
-          sourceValue: update.sourceValue,
-          sourceUnit: update.sourceUnit,
-        },
-      });
+    const unitChangedAt = unitChangedByMerge(target, sources, updates.length);
+    for (const marker of unitChangedAt ? markers : []) {
+      await nameFormerTextUnit(tx, userId, marker);
     }
+    await writeConverted(tx, targetId, updates);
     await tx.labResult.updateMany({
       where: { userId, biomarkerId: { in: [...sourceIds] } },
       data: { biomarkerId: targetId },
@@ -381,12 +422,13 @@ async function runMerge(
       });
       mergeId ??= row.id;
     }
-    if (adoptedPanel !== null) {
-      await tx.biomarker.update({
-        where: { id: targetId },
-        data: { panel: adoptedPanel },
-      });
-    }
+    await tx.biomarker.update({
+      where: { id: targetId },
+      data: {
+        unitChangedAt,
+        ...(adoptedPanel !== null ? { panel: adoptedPanel } : {}),
+      },
+    });
     await tx.biomarker.deleteMany({
       where: { userId, id: { in: [...sourceIds] } },
     });

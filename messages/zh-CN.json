@@ -11104,7 +11104,8 @@
       }
     },
     "unit": {
-      "none": "无单位"
+      "none": "无单位",
+      "missing": "缺少单位"
     },
     "filter": {
       "searchPlaceholder": "搜索生物标志物……",

@@ -26,6 +26,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { ApiError, apiGet } from "@/lib/api/api-fetch";
 import { summarize, type DataSummary } from "@/lib/analytics/trends";
 import { DESCRIBED_SEEDS } from "@/lib/labs/biomarker-catalog";
+import { comparableReadings } from "@/lib/labs/comparable";
 import { useTranslations } from "@/lib/i18n/context";
 import { LabSourceLine } from "./lab-source-line";
 import {
@@ -61,7 +62,6 @@ import type {
   LabResultDto,
   LabResultListResponse,
 } from "./types";
-import { numbersInUnit } from "@/lib/labs/value-update";
 import { labUnitLabel, labUnitDisplay } from "@/lib/labs/dimensionless";
 
 // v1.18.11 — defer the recharts biomarker chart through
@@ -229,13 +229,13 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
   // brand-new marker paints neither.
   const seriesUnit = marker?.unit ?? latest?.unit;
   const numericReadings = useMemo(
-    () => numbersInUnit(readings, seriesUnit),
+    () => comparableReadings(readings, seriesUnit),
     [readings, seriesUnit],
   );
-  // A marker is qualitative when it has readings but none of them carry a
-  // numeric value — a stat strip / chart make no sense, so the page shows the
-  // latest result text + assessment + the history (via the values sub-page).
-  const isQualitative = latest !== null && numbersInUnit(readings).length === 0;
+  // None of the readings is a number: no stat strip or chart, the page shows
+  // the latest result text, the assessment and the history.
+  const isQualitative =
+    latest !== null && readings.every((r) => r.value === null);
   const summary = useMemo<DataSummary | null>(
     () =>
       numericReadings.length > 0

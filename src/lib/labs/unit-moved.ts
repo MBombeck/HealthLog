@@ -14,7 +14,7 @@
  * Every path that writes a reading takes its unit from here;
  * `lab-reading-marker-scale-guard.test.ts` holds new ones to it.
  */
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 import { censoredBound } from "./reading-keys";
 import { unitForStorage } from "./serialise";
@@ -62,4 +62,22 @@ export async function unitToStore(
     if (unitMovedRecently(row?.unitChangedAt)) return "";
   }
   return unitForStorage(reading.valueText, reading.unit, marker);
+}
+
+/**
+ * Called before `marker` is dated for the first time. Until then a text result
+ * stored without a unit was read in the marker's; from then on that is how one
+ * looks whose unit nobody knows (`unitIsMissing`), so the older ones get the
+ * unit they were read in.
+ */
+export async function nameFormerTextUnit(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  marker: { id: string; unit: string; unitChangedAt: Date | null },
+): Promise<void> {
+  if (marker.unitChangedAt !== null || marker.unit.trim() === "") return;
+  await tx.labResult.updateMany({
+    where: { userId, biomarkerId: marker.id, value: null, unit: "" },
+    data: { unit: marker.unit },
+  });
 }

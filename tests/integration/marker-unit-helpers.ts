@@ -231,27 +231,22 @@ export async function importCsv(stream: ReadableStream<Uint8Array>) {
   });
 }
 
-/** Back the account up, delete it, and restore it from that file. */
-export async function backUpAndRestore() {
-  const prisma = getPrismaClient();
+/** The account's backup file as it stands now. */
+export async function backUp() {
   const { streamFullBackupJson } =
     await import("@/lib/export/full-backup-stream");
-  const data = await legacyStreamedBlobFrom(async (write) => {
-    await streamFullBackupJson(prisma, OWNER, write, {
+  return legacyStreamedBlobFrom(async (write) => {
+    await streamFullBackupJson(getPrismaClient(), OWNER, write, {
       purpose: "disaster-recovery",
       exportedAt: new Date(),
     });
   });
-  await prisma.user.delete({ where: { id: OWNER } });
-  await prisma.user.create({
-    data: {
-      id: OWNER,
-      username: "unit-change",
-      email: "uc@example.test",
-      role: "ADMIN",
-    },
-  });
-  await signIn(OWNER);
+}
+
+/** Restore that file over whatever the account holds. */
+export async function restoreFrom(data: Awaited<ReturnType<typeof backUp>>) {
+  const prisma = getPrismaClient();
+  await prisma.user.update({ where: { id: OWNER }, data: { role: "ADMIN" } });
   const backup = await prisma.dataBackup.create({
     data: { userId: OWNER, type: "UNIT_CHANGE", data },
   });
@@ -265,4 +260,16 @@ export async function backUpAndRestore() {
   );
   expect(res.status).toBe(200);
   await signIn(OWNER);
+}
+
+/** Back the account up, delete it, and restore it from that file. */
+export async function backUpAndRestore() {
+  const prisma = getPrismaClient();
+  const data = await backUp();
+  await prisma.user.delete({ where: { id: OWNER } });
+  await prisma.user.create({
+    data: { id: OWNER, username: "unit-change", email: "uc@example.test" },
+  });
+  await signIn(OWNER);
+  await restoreFrom(data);
 }

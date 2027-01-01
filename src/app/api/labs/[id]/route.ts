@@ -22,10 +22,10 @@ import {
   serialiseLabResult,
   serialiseLabResultDetail,
   shownResultText,
+  unitIsMissing,
 } from "@/lib/labs/serialise";
 import { numbersForEdit } from "@/lib/labs/reading-edit";
 import { UNIT_MOVED_MESSAGE } from "@/lib/labs/unit-moved";
-import { unitNotStated } from "@/lib/labs/dimensionless";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { decryptNoteFromBytes, encryptNoteToBytes } from "@/lib/labs/store";
 import { annotate } from "@/lib/logging/context";
@@ -61,6 +61,7 @@ const biomarkerSelect = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  unitChangedAt: true,
 } as const;
 
 function toResolved(
@@ -72,6 +73,7 @@ function toResolved(
     upperBound: number | null;
     panel: string | null;
     analyteKey: string | null;
+    unitChangedAt: Date | null;
   } | null,
 ): ResolvedBiomarker | null {
   return bm ?? null;
@@ -256,7 +258,7 @@ export const PUT = apiHandler(
     const existing = await prisma.labResult.findFirst({
       where: { id, deletedAt: null },
       include: {
-        biomarker: { select: { ...biomarkerSelect, unitChangedAt: true } },
+        biomarker: { select: biomarkerSelect },
       },
     });
     if (!existing || existing.userId !== user.id) {
@@ -308,17 +310,17 @@ export const PUT = apiHandler(
     // editable on a linked row and there is nothing on the biomarker to edit
     // it on instead.
     //
-    // A `unit` beside a number is not an edit: it says which unit the number
+    // A `unit` beside a value is not an edit: it says which unit the number
     // was typed in, and is checked below. On its own it names the unit of a
     // reading that was stored without one.
     const isLinked = existing.biomarkerId !== null;
     const statesUnit =
       isLinked &&
       (d.value !== undefined ||
+        d.valueText !== undefined ||
         d.sourceReferenceLow !== undefined ||
         d.sourceReferenceHigh !== undefined ||
-        (existing.value !== null &&
-          unitNotStated(existing.unit, existing.biomarker)));
+        unitIsMissing(existing, existing.biomarker));
     const typedIn = statesUnit ? d.unit : undefined;
     if (typedIn !== undefined) delete d.unit;
     if (
@@ -362,7 +364,7 @@ export const PUT = apiHandler(
         ? markerMoved()
         : unitDoesNotFit(typedIn, existing.biomarker);
     }
-    Object.assign(d, typed.numbers);
+    Object.assign(d, typed.numbers, typed.textUnit && { unit: typed.textUnit });
     if (d.panel !== undefined) data.panel = d.panel;
     if (d.analyte !== undefined) data.analyte = d.analyte;
     // Set when a changed value retires its printed range text (see below).

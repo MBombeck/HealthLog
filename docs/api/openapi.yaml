@@ -22766,10 +22766,11 @@ paths:
             in the marker's unit, lies outside it (`meta.min`, `meta.max`). A unit is compared only when one is sent;
             with a `biomarkerId` it may be omitted and the marker's unit is then the stated one, except in the 30 days
             after the marker's unit changed (v1.51): such a number may be in the old unit, so it is stored as sent, with
-            an empty `unit`, no reference window and `rangeStatus` `unknown`, until a `PUT` names its unit. Send `unit`
-            always. Spelling is forgiven (`mmol/l`, `ug/L` for `µg/L`); a different unit is converted when the marker's
-            analyte is known and the pair is in the unit-conversion registry (the 201 response then carries `converted:
-            true`), and refused otherwise, never relabelled."
+            an empty `unit` and `unitMissing: true`, judged against no range but its own report's (`rangeStatus`
+            `unknown` without one), until a `PUT` names its unit. Send `unit` always. Spelling is forgiven (`mmol/l`,
+            `ug/L` for `µg/L`); a different unit is converted when the marker's analyte is known and the pair is in the
+            unit-conversion registry (the 201 response then carries `converted: true`), and refused otherwise, never
+            relabelled."
           content:
             application/json:
               schema:
@@ -22881,13 +22882,13 @@ paths:
       summary: Edit a lab result
       description: "Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound.
         A changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with
-        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). On a linked reading `unit` names the unit `value` and the
-        source bounds were typed in (v1.51): send it beside them. One other than the marker's, because the marker
-        changed its unit since, is converted like a new reading (`converted: true`). A reading whose `unit` is empty
-        takes `unit` alone too and is then a reading of its marker like any other; a unit that does not convert is
-        refused with 422 `labs.unit.mismatch`. In the 30 days after the marker's unit changed a new number without
-        `unit` is refused with 409 `biomarkers.unit.moved`; one sent back unchanged is not. Audits as
-        `labResult.update`."
+        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). On a linked reading `unit` names the unit `value`,
+        `valueText` and the source bounds were typed in (v1.51): send it beside them. One other than the marker's,
+        because the marker changed its unit since, is converted like a new reading (`converted: true`); a bound such as
+        `<0.5` is not converted and keeps the unit it names. A reading with `unitMissing` takes `unit` alone too and is
+        then a reading of its marker like any other; a unit that does not convert is refused with 422
+        `labs.unit.mismatch`. In the 30 days after the marker's unit changed a new number without `unit` is refused with
+        409 `biomarkers.unit.moved`; one sent back unchanged is not. Audits as `labResult.update`."
       parameters:
         - in: path
           name: id
@@ -47562,7 +47563,8 @@ components:
         numbersUnit:
           description: The unit `lowerBound` and `upperBound` are in and the factors of `units` point into. Send it with either.
             When it is not the marker's unit, bounds are converted, or refused with 409 `biomarkers.unit.moved`; factors
-            are refused.
+            are refused. Beside a new `unit` it is that one or the one the marker had; without it the bounds are in the
+            new one, except that a bound equal to the stored one, and the other sent with it, is in the old.
           type: string
           minLength: 1
           maxLength: 40
@@ -58526,6 +58528,7 @@ components:
               - profile.week-start
               - settings.vaccinations-group-by
               - labs.marker-units
+              - labs.marker-unit-change
               - medication.topical
               - mental-health.wording
               - medication.intake-edit-dose
@@ -59056,33 +59059,35 @@ components:
             without the key refuses the list, so send it only when the key is listed. `labs.marker-units`: A lab marker
             takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10,
             replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and
-            the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. The marker's own
-            unit changes with its stored values: PUT with a new unit answers 422 biomarkers.unit.locked with
-            meta.conversion { from, factorNeeded, value, converted } and meta.readingCount; ask, then send it again with
-            unitConversion { from, factor? }. Send unit beside value (and sourceReferenceLow/High) on PUT /api/labs/{id}
-            and POST /api/labs, and numbersUnit beside lowerBound, upperBound or units on PUT /api/biomarkers/{id}: the
-            unit the numbers were typed in. One the marker had before is converted. For 30 days after a change a new
-            reading without unit is stored with unit \"\" (show it bare and off the chart; PUT /api/labs/{id} with unit
-            alone names it), and a changed value, bound or factor without one is refused with 409 biomarkers.unit.moved.
-            A server without the key drops units without an error. `medication.topical`: deliveryForm takes and serves
-            TOPICAL, on the skin, in POST and PUT /api/medications and every medication read, and the dose unit
-            applications means an amount nobody weighed: such a medication takes nothing from the supply,
-            stockUnitsRemaining, stockDosesRemaining and runwayDays are null, GET /api/medications/{id}/inventory
-            carries summary null and items with unitsRemaining null until the pack is used up (0; send markAsUsedUp
-            true). A pack is recorded without unitsTotal, and its contents stay unknown (unitsTotal null, and no stock
-            figure, no days, no notice) also once the dose counts again, until a PATCH sends unitsRemaining, which then
-            counts as both; under applications a number above 0 only takes a used-up pack back, as a full one;
-            unitsTotal is served only where a request gave it. Over Bearer all of this comes only when the request names
-            this key in the X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is OTHER, dose (also in GET
-            /api/emergency-card and GET /api/insights/comprehensive) and the dose of each schedule and each archived
-            plan are worded in the response language, unitsTotal is null too, and a PUT that sends deliveryForm OTHER
-            back keeps TOPICAL. `mental-health.wording`: GET /api/mental-health/wording?locale= (an app language,
-            required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for
-            word, each with validated, source (validated entries only), attribution, stems, items, anchors (by group,
-            then by score) and, for PHQ9, functional. language is the language the text is in, not the one asked for:
-            zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show the text and the
-            attribution as given, and say so beside an entry with validated false. An answer above 0 on PHQ9 items[8]
-            shows the crisis card whatever the total. `medication.intake-edit-dose`: PUT
+            the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the
+            key drops units without an error. `labs.marker-unit-change`: A lab marker's own unit changes with its stored
+            values: PUT /api/biomarkers/{id} with a new unit answers 422 biomarkers.unit.locked with meta.conversion {
+            from, factorNeeded, value, converted } and meta.readingCount; ask, then send it again with unitConversion {
+            from, factor? }. Send unit beside value or valueText (and sourceReferenceLow/High) on POST /api/labs and PUT
+            /api/labs/{id}, and numbersUnit beside lowerBound, upperBound or units on PUT /api/biomarkers/{id}: the unit
+            the numbers were typed in. One the marker had before is converted; a bound (<0.5) keeps the one it names.
+            For 30 days after a change a new reading without unit is stored with unit \"\" and served with unitMissing
+            true: say so where the unit stands, leave it off the chart, and let PUT /api/labs/{id} with unit alone name
+            it. A changed value, bound or factor without one is refused with 409 biomarkers.unit.moved. A server without
+            the key refuses unit on PUT of a linked reading with 422 labs.update.linkedFieldsImmutable.
+            `medication.topical`: deliveryForm takes and serves TOPICAL, on the skin, in POST and PUT /api/medications
+            and every medication read, and the dose unit applications means an amount nobody weighed: such a medication
+            takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining and runwayDays are null, GET
+            /api/medications/{id}/inventory carries summary null and items with unitsRemaining null until the pack is
+            used up (0; send markAsUsedUp true). A pack is recorded without unitsTotal, and its contents stay unknown
+            (unitsTotal null, and no stock figure, no days, no notice) also once the dose counts again, until a PATCH
+            sends unitsRemaining, which then counts as both; under applications a number above 0 only takes a used-up
+            pack back, as a full one; unitsTotal is served only where a request gave it. Over Bearer all of this comes
+            only when the request names this key in the X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is
+            OTHER, dose (also in GET /api/emergency-card and GET /api/insights/comprehensive) and the dose of each
+            schedule and each archived plan are worded in the response language, unitsTotal is null too, and a PUT that
+            sends deliveryForm OTHER back keeps TOPICAL. `mental-health.wording`: GET /api/mental-health/wording?locale=
+            (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5
+            and SCI word for word, each with validated, source (validated entries only), attribution, stems, items,
+            anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not
+            the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show
+            the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on
+            PHQ9 items[8] shows the crisis card whatever the total. `medication.intake-edit-dose`: PUT
             /api/medications/{id}/intake/{eventId} takes doseTaken, the amount of a taken dose (free text, 1 to 50
             characters): null takes it off, absent keeps it. It changes no stock. A server without the key ignores the
             field and answers 200, so offer the field only with it. `medication.dose-history-earlier-slots`: GET
@@ -104212,6 +104217,11 @@ components:
             real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
             value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
             its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
+        unitMissing:
+          type: boolean
+          description: "The marker has a unit, but this number (or bound, `<0.5`) was sent without one shortly after the marker's
+            changed (v1.51): say so where the unit stands, leave it out of every comparison, and ask for the unit when
+            the reading is edited."
         converted:
           type: boolean
         sourceValue:
@@ -104281,6 +104291,7 @@ components:
         - value
         - valueText
         - unit
+        - unitMissing
         - converted
         - sourceValue
         - sourceUnit
@@ -104694,6 +104705,11 @@ components:
             real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
             value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
             its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
+        unitMissing:
+          type: boolean
+          description: "The marker has a unit, but this number (or bound, `<0.5`) was sent without one shortly after the marker's
+            changed (v1.51): say so where the unit stands, leave it out of every comparison, and ask for the unit when
+            the reading is edited."
         converted:
           type: boolean
         sourceValue:
@@ -104765,6 +104781,7 @@ components:
         - value
         - valueText
         - unit
+        - unitMissing
         - converted
         - sourceValue
         - sourceUnit
@@ -105032,6 +105049,9 @@ components:
             - "null"
         unit:
           type: string
+        unitMissing:
+          type: boolean
+          description: As on `GET /api/labs`.
         converted:
           type: boolean
         sourceValue:
@@ -105107,6 +105127,7 @@ components:
         - value
         - valueText
         - unit
+        - unitMissing
         - converted
         - sourceValue
         - sourceUnit
@@ -126354,6 +126375,9 @@ components:
             - title
             - minutes
           additionalProperties: false
+        unitMissing:
+          description: True when `meta` is a lab value stored without a unit though its marker has one; absent otherwise.
+          type: boolean
       required:
         - at
         - kind

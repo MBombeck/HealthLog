@@ -21,6 +21,7 @@ const glucose = {
   upperBound: 5.5,
   panel: null,
   analyteKey: "fasting-glucose",
+  unitChangedAt: new Date("2026-12-01T08:00:00.000Z"),
 };
 
 const client = (unitChangedAt: Date | null) =>

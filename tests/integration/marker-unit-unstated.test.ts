@@ -205,9 +205,7 @@ describe("no reader fills in the marker's unit", () => {
 
     const { GET: CHANGES } =
       await import("@/app/api/insights/labs-changes/route");
-    const changes = await (
-      await CHANGES(request("GET", "/api/insights/labs-changes"))
-    ).text();
+    const changes = await (await CHANGES()).text();
     expect(changes).not.toMatch(/104[^}]*mmol/);
   });
 

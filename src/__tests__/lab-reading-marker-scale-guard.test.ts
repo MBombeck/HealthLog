@@ -73,6 +73,8 @@ describe("a new lab reading takes its unit from one place", () => {
       writers.filter((f) => !asking.includes(f) && !restoring.includes(f)),
     ).toEqual([]);
     expect(files(/\bunitForStorage\s*\(/g, 2).sort()).toEqual([
+      // An edited bound, in the unit the edit names.
+      "lib/labs/reading-edit.ts",
       "lib/labs/serialise.ts",
       "lib/labs/unit-moved.ts",
     ]);
