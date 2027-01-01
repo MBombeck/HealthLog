@@ -80,14 +80,16 @@ describe("a merge carries the month in which a unit must be named", () => {
 
     expect(r.status).toBe(409);
   });
-  it("the kept marker keeps its own date; bare stays bare across merge + second change", async () => {
+  it("the kept marker is dated anew; bare stays bare across merge + second change", async () => {
     const { marker } = await moved();
     const src = await other("mg/dL");
     const before = await date(marker.id);
     const bare = (await postReading({ biomarkerId: marker.id, value: 104 }))
       .body.data.id;
     expect((await mergeMarkers(marker.id, [src.id])).status).toBe(200);
-    expect(await date(marker.id)).toEqual(before);
+    expect((await date(marker.id))!.getTime()).toBeGreaterThan(
+      before!.getTime(),
+    );
     expect((await putMarker(marker.id, toMgdl)).status).toBe(200);
     expect((await putMarker(marker.id, toMmol)).status).toBe(200);
     expect(await row(bare)).toMatchObject({ value: 104, unit: "" });
@@ -360,5 +362,80 @@ describe("a bound from before a merge that dates the marker", () => {
       "mg/dL",
       false,
     ]);
+  });
+});
+
+describe("a merge of text results in another unit", () => {
+  it("starts the month anew, also shortly before it ends", async () => {
+    const { marker } = await seedGlucose();
+    await putMarker(marker.id, toMmol);
+    const source = await other("mg/dL");
+    await getPrismaClient().biomarker.update({
+      where: { id: marker.id },
+      data: { unitChangedAt: new Date(Date.now() - 29 * 86_400_000) },
+    });
+    expect((await mergeMarkers(marker.id, [source.id])).status).toBe(200);
+    const at = (await date(marker.id))!.getTime();
+    expect(Date.now() - at).toBeLessThan(86_400_000);
+  });
+});
+
+describe("a client that shows 15 digits and sends them back", () => {
+  const short = (n: number | null) => Number(n!.toPrecision(15));
+  const stored = (id: string) =>
+    getPrismaClient().biomarker.findUniqueOrThrow({ where: { id } });
+
+  it("changes no range: renamed within the month", async () => {
+    const { marker } = await seedGlucose();
+    await putMarker(marker.id, toMmol);
+    const held = await stored(marker.id);
+    expect(short(held.lowerBound)).not.toBe(held.lowerBound);
+    const res = await putMarker(marker.id, {
+      name: "Glucose fasting",
+      lowerBound: short(held.lowerBound),
+      upperBound: short(held.upperBound),
+    });
+    expect(res.status).toBe(200);
+    expect(await stored(marker.id)).toMatchObject({
+      lowerBound: held.lowerBound,
+      upperBound: held.upperBound,
+    });
+  });
+  it("changes no reading: what the report printed stays", async () => {
+    const { marker, rows } = await seedGlucose();
+    await putMarker(marker.id, toMmol);
+    const held = await getPrismaClient().labResult.update({
+      where: { id: rows.newest.id },
+      data: { value: 5.494444506110488 },
+    });
+    expect(held.sourceValue).not.toBeNull();
+    expect(short(held.value)).not.toBe(held.value);
+    const res = await putReading(rows.newest.id, { value: short(held.value) });
+    expect(res.status).toBe(200);
+    expect(await row(rows.newest.id)).toMatchObject({
+      value: held.value,
+      sourceValue: held.sourceValue,
+      sourceUnit: held.sourceUnit,
+    });
+  });
+});
+
+describe("the models that read lab values", () => {
+  it("are told that the unit is missing", async () => {
+    const { marker } = await seedGlucose();
+    await putMarker(marker.id, toMmol);
+    const made = await postReading({ biomarkerId: marker.id, value: 104 });
+    const { readLabReading } = await import("@/lib/ai/coach/labs-snapshot");
+    expect(await readLabReading(OWNER, made.body.data.id)).toMatchObject({
+      value: 104,
+      unit: "",
+      unitMissing: true,
+    });
+    const { labsPanelEvidence } = await import("@/lib/jobs/reaction-line-labs");
+    const lines = await labsPanelEvidence(OWNER, {
+      occurredAt: new Date(made.body.data.takenAt),
+      refId: null,
+    });
+    expect(lines).toContain("104 (unit missing).");
   });
 });

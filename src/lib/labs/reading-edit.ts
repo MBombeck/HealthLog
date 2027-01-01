@@ -15,6 +15,7 @@
 import { markerHasNoUnit, unitNotStated } from "./dimensionless";
 import { readingInMarkerUnit, type ReadingMarker } from "./reading-conversion";
 import { censoredBound } from "./reading-keys";
+import { asStored } from "./same-figure";
 import { unitForStorage, unitIsMissing } from "./serialise";
 import { unitMovedRecently } from "./unit-moved";
 import { sameLabUnit } from "./unit-normalise";
@@ -49,9 +50,21 @@ export async function numbersForEdit(
     sourceReferenceHigh: number | null;
   },
   marker: (ReadingMarker & { unitChangedAt: Date | null }) | null,
-  sent: Numbers,
+  edit: Numbers,
   typedIn: string | undefined,
 ): Promise<EditedNumbers> {
+  const sent = {
+    ...edit,
+    value: asStored(edit.value, reading.value),
+    sourceReferenceLow: asStored(
+      edit.sourceReferenceLow,
+      reading.sourceReferenceLow,
+    ),
+    sourceReferenceHigh: asStored(
+      edit.sourceReferenceHigh,
+      reading.sourceReferenceHigh,
+    ),
+  };
   const asSent = {
     ok: true,
     numbers: sent,

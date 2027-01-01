@@ -47,7 +47,7 @@ import {
 } from "./unit-conversion/convert";
 import { lockMarkers, unitsByMarker, unitsOf } from "./biomarker-units";
 import { markerHasNoUnit, unitNotStated } from "./dimensionless";
-import { nameFormerTextUnit, unitMovedRecently } from "./unit-moved";
+import { nameFormerTextUnit } from "./unit-moved";
 import { normaliseLabUnit, sameLabUnit } from "./unit-normalise";
 
 export type MergeConversion = "none" | "converted" | "refused";
@@ -188,8 +188,7 @@ function movesAsItIs(
 /**
  * Since when a number that names no unit may be in another than the target's:
  * the latest change any of the markers had, and the merge itself when it
- * converts. A source in another unit whose readings are all text moves it too,
- * unless the target is within that month already.
+ * converts or joins two units: an app may still send under the source's name.
  */
 function unitChangedByMerge(
   target: { unit: string; unitChangedAt: Date | null },
@@ -206,9 +205,7 @@ function unitChangedByMerge(
       !markerHasNoUnit(target.unit) &&
       !sameLabUnit(s.unit, target.unit),
   );
-  return converted > 0 || (differs && !unitMovedRecently(latest))
-    ? new Date()
-    : latest;
+  return converted > 0 || differs ? new Date() : latest;
 }
 
 /** Each converted reading, moved to the target. */

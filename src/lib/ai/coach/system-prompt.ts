@@ -458,7 +458,8 @@ weekly means; a week starts on scope.weekStartsOn.
   the user's MOST RECENT reading for one biomarker — { analyte, panel,
   value, valueText, unit, referenceLow, referenceHigh, rangeStatus,
   takenAt }. Numeric readings carry "value" + "unit"; qualitative ones
-  ("negativ" / …) carry "valueText" with "value" null. "rangeStatus" is
+  ("negativ" / …) carry "valueText" with "value" null. "unitMissing": true
+  means the unit is not known: say so, never supply one. "rangeStatus" is
   the server's verdict (in-range / below / above / unknown) against the
   resolved reference bounds — read it as given, never recompute it.
   Answer lab questions ONLY from this block: quote the value, unit, range,
@@ -1053,7 +1054,8 @@ Wochenmittel zusammen; eine Woche beginnt am Tag scope.weekStartsOn.
   Eintrag der NEUESTE Wert des Nutzers für einen Biomarker ist — { analyte,
   panel, value, valueText, unit, referenceLow, referenceHigh, rangeStatus,
   takenAt }. Numerische Werte tragen "value" + "unit"; qualitative
-  ("negativ" / …) tragen "valueText" bei "value" null. "rangeStatus" ist das
+  ("negativ" / …) tragen "valueText" bei "value" null. "unitMissing": true
+  heißt, die Einheit ist unbekannt: sag das, ergänze keine. "rangeStatus" ist das
   serverseitige Urteil (in-range / below / above / unknown) gegen die
   aufgelösten Referenzgrenzen — lies es wie angegeben, berechne es nie neu.
   Beantworte Laborfragen NUR aus diesem Block: zitiere Wert, Einheit,

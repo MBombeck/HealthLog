@@ -3,6 +3,7 @@
  * marker has now.
  */
 import { markerHasNoUnit } from "./dimensionless";
+import { asStored, sameFigure } from "./same-figure";
 import { labValueOnMarkerScale, type ResolvedBiomarker } from "./serialise";
 import type { MarkerUnitFactor } from "./unit-conversion/convert";
 import { unitMovedRecently } from "./unit-moved";
@@ -26,7 +27,7 @@ export function boundsInMarkerUnit(
     upperBound: number | null;
   },
   units: readonly MarkerUnitFactor[],
-  edit: Bounds & {
+  sent: Bounds & {
     unit?: string;
     numbersUnit?: string;
     units?: readonly MarkerUnitFactor[];
@@ -34,8 +35,11 @@ export function boundsInMarkerUnit(
   /** The unit change this edit makes, when it makes one that converts. */
   change: { convert(value: number): number } | null = null,
 ): Bounds | null {
-  const { lowerBound, upperBound, numbersUnit } = edit;
+  const { numbersUnit } = sent;
+  const lowerBound = asStored(sent.lowerBound, marker.lowerBound);
+  const upperBound = asStored(sent.upperBound, marker.upperBound);
   const asSent = { lowerBound, upperBound };
+  const edit = { ...sent, ...asSent };
   if (
     edit.unit !== undefined &&
     !sameLabUnit(edit.unit, marker.unit) &&
@@ -48,10 +52,11 @@ export function boundsInMarkerUnit(
       (lowerBound != null && lowerBound !== marker.lowerBound) ||
       (upperBound != null && upperBound !== marker.upperBound) ||
       (edit.units ?? []).some(
-        (sent) =>
+        (own) =>
           !units.some(
             (held) =>
-              sameLabUnit(held.unit, sent.unit) && held.factor === sent.factor,
+              sameLabUnit(held.unit, own.unit) &&
+              sameFigure(own.factor, held.factor),
           ),
       );
     return changed &&

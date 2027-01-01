@@ -143,6 +143,8 @@ export interface CoachLabReading {
   valueText: string | null;
   /** Resolved unit; empty for a qualitative marker and for a ratio. */
   unit: string;
+  /** Set when nobody knows the unit of the number (`unitIsMissing`). */
+  unitMissing?: true;
   referenceLow: number | null;
   referenceHigh: number | null;
   /** in-range / below / above / unknown — computed from the resolved bounds. */
@@ -346,6 +348,7 @@ function labReading(
     // A value without a unit is stored as "1"; the model is shown none,
     // so it never writes "3.6 1".
     unit: sanitizeForPrompt(labUnitDisplay(resolved.unit), MAX_UNIT_CHARS),
+    ...(resolved.unitMissing ? { unitMissing: true as const } : {}),
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     // A qualitative row has nothing to compare against the bounds →
