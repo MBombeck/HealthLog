@@ -192,18 +192,19 @@ export function buildMedicationDayBands(input: {
  * Whether the next dose of a plan counted from the last one is due already and
  * the matched band is that last take's own. The late tail of a take reaches
  * five days, over the whole interval of a plan of two to five: the dose due was
- * answered with the one before it and stored nowhere.
+ * answered with the one before it and stored nowhere. Of two such plans the
+ * take does not say whose dose it was: there the window alone decides.
  */
 function isNextRollingDoseDue(
   input: Pick<AttributeTakenInput, "medication" | "takenAt" | "intakeInstants">,
   slot: Date,
 ): boolean {
-  const intervals = input.medication.schedules.flatMap((s) =>
-    (s.rollingIntervalDays ?? 0) >= 2 ? [s.rollingIntervalDays as number] : [],
-  );
-  if (intervals.length === 0) return false;
-  const dueAfterDays =
-    Math.min(...intervals) - DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays;
+  const intervals = input.medication.schedules
+    .filter((s) => s.scheduleType !== "PRN")
+    .flatMap((s) => s.rollingIntervalDays || []);
+  const [interval] = intervals;
+  if (intervals.length !== 1 || !interval || interval < 2) return false;
+  const dueAfterDays = interval - DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays;
   return (
     (input.intakeInstants ?? []).some(
       (take) => take.getTime() === slot.getTime(),

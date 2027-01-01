@@ -198,6 +198,36 @@ describe("attributeTakenToSlot — weekly day-scale late tail", () => {
   });
 });
 
+describe("attributeTakenToSlot — the next dose of a plan counted from the last one", () => {
+  const everyThree = schedule({
+    rollingIntervalDays: 3,
+    timesOfDay: ["08:00"],
+  });
+  const lastTake = at(DAY, 8, 2);
+  const due = new Date(lastTake.getTime() + 3 * 24 * 60 * 60 * 1000);
+  const slotOf = (schedules: WorkerScheduleRow[]) =>
+    attributeTakenToSlot({
+      medication: med(schedules),
+      userTz: TZ,
+      takenAt: due,
+      lastIntakeAt: lastTake,
+      intakeInstants: [lastTake],
+    }).slotInstant;
+
+  it("does not answer the dose due with the one before it", () => {
+    expect(slotOf([everyThree])).toBeNull();
+  });
+
+  it("leaves two such plans to the window alone", () => {
+    const weekly = schedule({
+      id: "sched-2",
+      rollingIntervalDays: 7,
+      timesOfDay: ["09:00"],
+    });
+    expect(slotOf([everyThree, weekly])).toEqual(lastTake);
+  });
+});
+
 describe("attributeTakenToSlot — DST correctness", () => {
   it("snaps a winter (CET) on-time take to its slot", () => {
     const winterDay = new Date("2026-01-15T12:00:00Z"); // CET
