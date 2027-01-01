@@ -377,6 +377,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
       run.input.userId,
       nights,
     );
+    // A night kept out changes nothing, so what is shown of it stays too.
+    const written = nights.filter((n) => !gone.has(n.uuid));
     const keptOut = new Set<number>();
     for (const { index, uuid } of nights) {
       if (!gone.has(uuid)) continue;
@@ -386,8 +388,8 @@ async function writeRecords(run: BatchRun): Promise<void> {
     await retireDroppedStages(
       run.prisma,
       run.input.userId,
-      nights.map((n) => n.uuid),
-      nights.flatMap((n) => n.rows),
+      written.map((n) => n.uuid),
+      written.flatMap((n) => n.rows),
       run.touched,
     );
     for (const [stream, sameReadingCheck] of [

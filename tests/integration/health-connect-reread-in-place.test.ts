@@ -389,7 +389,20 @@ describe("what a person deleted stays deleted", () => {
     // The lost batch comes hours later, far from the person's audit row.
     await prisma.$executeRaw`UPDATE measurements SET created_at = created_at - interval '3 hours', deleted_at = deleted_at - interval '3 hours'`;
     await prisma.$executeRaw`UPDATE audit_logs SET created_at = created_at - interval '3 hours'`;
-    expect(await send(GAINED)).toEqual(["inserted"]);
+    // 1.50 wrote the stage that is new, this release keeps it out.
+    expect(await send(GAINED)).toEqual(["skipped"]);
+    await prisma.measurement.create({
+      data: {
+        userId,
+        type: "SLEEP_DURATION",
+        source: "HEALTH_CONNECT",
+        unit: "minutes",
+        value: 60,
+        measuredAt: at(240),
+        externalId: `hc:${uuid(1)}:${NIGHT + 180 * MIN}`,
+        sleepStage: "CORE",
+      },
+    });
     await oldDelete(uuid(1));
     await staysDeleted(GAINED);
     expect(await send(MOVED)).toEqual(["skipped"]);
