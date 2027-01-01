@@ -31,7 +31,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet } from "@/lib/api/api-fetch";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { useUnitDisplay } from "@/hooks/use-unit-display";
 import { useRecordViewer } from "@/hooks/use-record-surface";
 import type { Glp1PlateauContext } from "@/lib/insights/glp1-plateau";
@@ -60,6 +60,7 @@ export function Glp1PlateauNote({
   medicationId?: string;
 } = {}) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   const unitDisplay = useUnitDisplay();
   const admitted = recordRuleAdmits(GLP1_PLATEAU_RULE, useRecordViewer());
   const { data } = useQuery({
@@ -78,9 +79,9 @@ export function Glp1PlateauNote({
     Math.round(
       unitDisplay.toDisplayDelta("WEIGHT", plateau.weightDeltaKg) * 10,
     ) / 10;
-  const delta = deltaValue > 0 ? `+${deltaValue}` : `${deltaValue}`;
+  const delta = `${deltaValue > 0 ? "+" : ""}${fmt.number(deltaValue)}`;
   const unit = unitDisplay.unitFor("WEIGHT");
-  const dose = `${plateau.drug} ${plateau.doseValue} ${plateau.doseUnit}`;
+  const dose = `${plateau.drug} ${fmt.number(plateau.doseValue)} ${plateau.doseUnit}`;
 
   return (
     <Card density="compact" data-slot="glp1-plateau-note">

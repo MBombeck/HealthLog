@@ -4065,7 +4065,6 @@
         "midpointHeadline": "Środek snu ~{clock}"
       },
       "rating": {
-        "label": "Jakość snu",
         "level5": "Bardzo dobra",
         "level4": "Dobra",
         "level3": "Przeciętna",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Ta wersja językowa jest tłumaczona maszynowo, w tym instrukcje krytyczne dla bezpieczeństwa Coacha. Automatyczna kontrola dryftu działa w CI; proszę zgłaszać wszelkie regresje Coacha na GitHubie.",
+      "notice": "Ta wersja jest tłumaczona maszynowo, także zasady bezpieczeństwa Coacha. Widzisz błąd?",
       "cta": "Zgłoś na GitHubie",
       "dismiss": "Zamknij"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Jesteś w karcie użytkownika {name}",
+      "viewing": "Jesteś w karcie użytkownika {name}.",
       "readOnly": "Możesz ją czytać, nie zmieniać.",
       "canAdd": "Możesz coś dodać, ale nie zmieniać ani usuwać tego, co już jest.",
       "leave": "Wróć do mojej karty",

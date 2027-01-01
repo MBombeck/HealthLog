@@ -35,6 +35,7 @@ import {
 } from "@/lib/medications/scheduling/band-minter";
 import {
   movedSlotsOf,
+  latestSlotBefore,
   slotsMovedBehind,
   type StoredMovedSlot,
 } from "@/lib/medications/scheduling/moved-slots";
@@ -108,6 +109,8 @@ export interface ScheduleEra {
   live: boolean;
   /** Slots before the era that the change put a dose on (`moved-slots.ts`). */
   movedIn: readonly Date[];
+  /** The latest time such a dose had before, by its slot. */
+  movedFrom: ReadonlyMap<number, Date>;
   /** By schedule, the slots whose dose has another time since the change. */
   movedAway: ReadonlyMap<string, ReadonlySet<number>>;
 }
@@ -218,10 +221,18 @@ export function segmentRangeIntoEras(
   const sorted = revisions
     .filter((r) => r.supersededByRevisionId == null)
     .sort((a, b) => a.validFrom.getTime() - b.validFrom.getTime());
-  const movedInto = (revision: ScheduleRevisionLike | undefined) =>
-    slotsMovedBehind(revision).filter(
+  const movedInto = (index: number) => {
+    const movedIn = slotsMovedBehind(sorted[index - 1]).filter(
       (slot) => slot >= range.from && slot <= range.to,
     );
+    const changes = sorted.slice(0, index);
+    return {
+      movedIn,
+      movedFrom: new Map(
+        movedIn.map((slot) => [+slot, latestSlotBefore(changes, slot)]),
+      ),
+    };
+  };
   for (const [index, revision] of sorted.entries()) {
     // The earliest era also covers the time before its `validFrom` (the
     // medication's creation): with no revision that stretch mints against
@@ -240,8 +251,8 @@ export function segmentRangeIntoEras(
     // that begins there, never to the one ending there.
     const planEnd = new Date(revision.validUntil.getTime() - 1);
     const to = new Date(Math.min(planEnd.getTime(), range.to.getTime()));
-    const movedIn = movedInto(sorted[index - 1]);
-    if (from.getTime() > to.getTime() && movedIn.length === 0) continue;
+    const into = movedInto(index);
+    if (from.getTime() > to.getTime() && into.movedIn.length === 0) continue;
     const moved = movedSlotsOf(revision.payload);
     const schedules = canonicalSchedulesFromRevision(revision, options);
     eras.push({
@@ -250,7 +261,7 @@ export function segmentRangeIntoEras(
       schedules,
       planEnd,
       live: false,
-      movedIn,
+      ...into,
       movedAway: new Map(
         schedules.map(({ id }, i) => [
           id,
@@ -268,14 +279,14 @@ export function segmentRangeIntoEras(
           ),
         )
       : range.from;
-  const movedIn = movedInto(sorted.at(-1));
-  if (liveFrom.getTime() <= range.to.getTime() || movedIn.length > 0) {
+  const into = movedInto(sorted.length);
+  if (liveFrom.getTime() <= range.to.getTime() || into.movedIn.length > 0) {
     eras.push({
       from: liveFrom,
       to: range.to,
       schedules: liveSchedules,
       live: true,
-      movedIn,
+      ...into,
       movedAway: new Map(),
     });
   }
@@ -337,7 +348,20 @@ function bandsOfEra(
   );
   return groups.map((group) => ({
     ...group,
-    bands: group.bands.filter((band) => own.has(band)),
+    bands: group.bands
+      .filter((band) => own.has(band))
+      .map((band, i, bands) => {
+        const before = era.movedFrom.get(+band.at) ?? band.at;
+        if (before <= band.at) return band;
+        // As long as before, up to the window of the next dose.
+        const until = Math.min(
+          +band.overdueEnd + (+before - +band.at),
+          +(bands[i + 1]?.onTimeStart ?? Infinity),
+        );
+        return until > +band.overdueEnd
+          ? { ...band, overdueEnd: new Date(until) }
+          : band;
+      }),
   }));
 }
 

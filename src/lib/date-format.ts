@@ -47,6 +47,22 @@ export const DATE_FORMAT_OPTIONS: ReadonlyArray<{
   { value: "YMD", labelKey: "settings.dateFormat.ymd" },
 ];
 
+/**
+ * The letters a date's parts are written with in the reader's language
+ * ("TT", "MM", "JJJJ"), read off the same names the date format setting
+ * offers, so an empty field and the setting never spell a date two ways.
+ */
+export function dateLetters(t: (key: string) => string): {
+  year: string;
+  month: string;
+  day: string;
+} {
+  const [year = "", month = "", day = ""] = t("settings.dateFormat.ymd").split(
+    "-",
+  );
+  return { year, month, day };
+}
+
 export function isDateFormatPreference(
   value: unknown,
 ): value is DateFormatPreference {

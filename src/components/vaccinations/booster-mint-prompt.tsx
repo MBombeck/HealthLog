@@ -35,6 +35,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useTranslations } from "@/lib/i18n/context";
+import { onEnterKey } from "@/lib/keyboard/text-entry";
 import { boosterOfferFor } from "./booster-offer";
 import { useBoosterMint, type Vaccination } from "./use-vaccinations";
 
@@ -128,6 +129,9 @@ export function BoosterMintPrompt({
               id="booster-label"
               value={label}
               onChange={(event) => setLabel(event.target.value)}
+              onKeyDown={onEnterKey(() => {
+                if (!mint.isPending) void confirm();
+              })}
             />
           </FieldGroup>
         </div>

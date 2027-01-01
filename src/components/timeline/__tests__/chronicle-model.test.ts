@@ -76,7 +76,24 @@ describe("chronicleEntries", () => {
     expect(entries.find((e) => e.kind === "notable")).toMatchObject({
       date: "2026-01-04",
       notable: "extremeHigh",
+      measures: ["WEIGHT"],
     });
+  });
+
+  it("names every measure of a day's notable once, blood pressure as one", () => {
+    const tl = fullTimeline();
+    const on = { date: "2026-01-04", kind: "extremeHigh" } as const;
+    tl.notable = [
+      { ...on, type: "BLOOD_PRESSURE_SYS" },
+      { ...on, type: "BLOOD_PRESSURE_DIA" },
+      { ...on, type: "WEIGHT" },
+      { ...on, type: null },
+    ];
+    const rows = chronicleEntries(tl, TODAY).filter(
+      (e) => e.kind === "notable",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ measures: ["BLOOD_PRESSURE", "WEIGHT"] });
   });
 });
 

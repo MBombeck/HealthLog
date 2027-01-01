@@ -15,6 +15,8 @@ const txClient = {
     // when the body carries a source-stable id, so the tx client must
     // expose `upsert` too.
     upsert: vi.fn(),
+    // No deleted entry holds the instant (`yieldDeletedMood`).
+    findFirst: vi.fn(async () => null),
   },
   moodEntryTagLink: {
     findMany: vi.fn().mockResolvedValue([]),

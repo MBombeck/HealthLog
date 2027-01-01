@@ -235,7 +235,7 @@ export const EXTERNAL_ID_TOMBSTONE_FAMILIES = {
   },
   "cycle/day-logs/by-external-ids": {
     rule: "revive-empty",
-    delete: "lib/cycle/delete-by-external-ids.ts",
+    delete: "lib/cycle/apple-health-day.ts",
     ingest: [
       "lib/cycle/day-log-write.ts",
       "app/api/cycle/day-logs/bulk/route.ts",

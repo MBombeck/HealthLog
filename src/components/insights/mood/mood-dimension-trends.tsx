@@ -205,7 +205,7 @@ export function MoodDimensionTrends({
                   .filter((item) => typeof item.value === "number")
                   .map((item) => ({
                     name: labelFor(String(item.dataKey)),
-                    value: String(item.value),
+                    value: fmt.number(Number(item.value)),
                     color: item.color ?? "var(--chart-1)",
                   }));
                 return (
@@ -255,7 +255,7 @@ export function MoodDimensionTrends({
             key: summary.key,
             label: labelFor(summary.key),
           }))}
-          formatValue={(value) => String(value)}
+          formatValue={(value) => fmt.number(value)}
           formatDate={(date) => fmt.dateShortSmartCalendar(date)}
           bucket="day"
           metricLabel={t("insights.mood.dimensions.title")}

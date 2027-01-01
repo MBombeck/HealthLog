@@ -74,16 +74,17 @@ export async function nextFreeMoodInstant(
 }
 
 /**
- * An edit that moves an entry calls this first. A deleted entry gives up its instant to the live one moved onto it. The key
- * holds for deleted rows too, so the move was refused by an entry nobody can
- * see. It stays deleted, one free millisecond on.
+ * A deleted entry gives up its instant to a live one moved onto it or logged
+ * on it: an edit and a create call this first. The key holds for deleted rows
+ * too, so the write was refused by an entry nobody can see. It stays deleted,
+ * one free millisecond on.
  */
 export async function yieldDeletedMood(
   tx: Prisma.TransactionClient,
   userId: string,
-  edit: { date?: unknown; moodLoggedAt?: unknown },
+  entry: { date?: unknown; moodLoggedAt?: unknown },
 ): Promise<void> {
-  const { date, moodLoggedAt: at } = edit;
+  const { date, moodLoggedAt: at } = entry;
   if (typeof date !== "string" || !(at instanceof Date)) return;
   const deleted = await tx.moodEntry.findFirst({
     where: { userId, date, moodLoggedAt: at, deletedAt: { not: null } },

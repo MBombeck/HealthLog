@@ -155,19 +155,21 @@ function wireMedicationFindFirst(
   scheduleRevisions: unknown[] = [],
   medication: Record<string, unknown> = MEDICATION,
 ) {
+  const planned = {
+    id: "med-1",
+    startsOn: null,
+    endsOn: null,
+    oneShot: false,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    schedules,
+    scheduleRevisions,
+    pauseEras: [],
+  };
   vi.mocked(prisma.medication.findFirst).mockImplementation(((args: {
     select?: Record<string, unknown>;
   }) => {
     if (args?.select && "schedules" in args.select) {
-      return Promise.resolve({
-        id: "med-1",
-        startsOn: null,
-        endsOn: null,
-        oneShot: false,
-        createdAt: new Date("2026-01-01T00:00:00.000Z"),
-        schedules,
-        scheduleRevisions,
-      });
+      return Promise.resolve(planned);
     }
     return Promise.resolve(medication);
   }) as never);
@@ -177,7 +179,7 @@ function wireMedicationFindFirst(
     Promise.resolve(
       // Read with `active: true`: every row returned has its switch on.
       args?.where && ("id" in args.where || "name" in args.where)
-        ? [{ active: true, ...medication }]
+        ? [{ active: true, ...planned, ...medication }]
         : [],
     )) as never);
 }

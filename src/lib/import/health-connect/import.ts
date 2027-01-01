@@ -86,10 +86,8 @@ import {
   type RowOutcome,
 } from "./sink";
 import { keepNonOverlapping } from "./overlap";
-import {
-  isKnownSleepStage,
-  mapHealthConnectSleepStage,
-} from "./sleep-stage-map";
+import { liftNightDeletions, stagedSessions } from "./sleep-nights";
+import { mapHealthConnectSleepStage } from "./sleep-stage-map";
 import { leavesOut, type DirectIntegration } from "./skip-packages";
 import { HcDeviceLookup } from "./devices";
 import { HcCycleWriter } from "./cycle-days";
@@ -707,29 +705,15 @@ class ImportRun {
     }
     const byRow = new Map(kept.map((s) => [s.rowId, s]));
 
-    // Which kept sessions have stages, and whether any is a classified one.
-    const stageInfo = new Map<number, boolean>();
-    const stagesUsable = this.hc.usable("sleep_stages_table", [
-      "parent_key",
-      "stage_start_time",
-      "stage_end_time",
-      "stage_type",
-    ]);
-    if (stagesUsable) {
-      for (const row of await this.hc.all(
-        "SELECT parent_key AS k, group_concat(DISTINCT stage_type) AS types FROM sleep_stages_table GROUP BY parent_key",
-      )) {
-        const key = hcInt(row.k);
-        if (key === null || !byRow.has(key)) continue;
-        const types = String(row.types ?? "")
-          .split(",")
-          .map((t) => Number(t));
-        stageInfo.set(
-          key,
-          types.some((t) => isKnownSleepStage(t)),
-        );
-      }
-    }
+    const stageInfo = await stagedSessions(this.hc, byRow);
+    await liftNightDeletions(
+      this.prisma,
+      this.userId,
+      this.options.origin,
+      this.hc,
+      byRow,
+      stageInfo,
+    );
 
     const sink = new MeasurementSink(this, false);
     // A session with no stages is one stretch of sleep.
@@ -752,7 +736,7 @@ class ImportRun {
     }
     await bare.end();
 
-    if (stagesUsable) {
+    if (stageInfo.size > 0) {
       const staged = new NaturalKeyCollapse(sink, this, HC_CATEGORY.SLEEP);
       for await (const batch of this.hc.batches(
         "SELECT parent_key AS k, stage_start_time AS s, stage_end_time AS e, stage_type AS t FROM sleep_stages_table ORDER BY stage_end_time, parent_key",

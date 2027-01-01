@@ -22,7 +22,8 @@ import { parseJsonBody } from "@/lib/api/body";
 import { requireCycleEnabled } from "@/lib/cycle/gate";
 import {
   ensureCycleForBleedingDay,
-  removeCycleStartedOn,
+  removeCycleOfDay,
+  stillBleeds,
 } from "@/lib/cycle/cycle-boundaries";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { encrypt, decrypt } from "@/lib/crypto";
@@ -177,11 +178,7 @@ export const PATCH = apiHandler(
         let removedCycleId: string | null = null;
         let restored: Array<{ cycleId: string; startDate: string }> = [];
         if (!openedCycleId && !stillBleeds(row)) {
-          const removed = await removeCycleStartedOn(
-            tx,
-            user.id,
-            existing.date,
-          );
+          const removed = await removeCycleOfDay(tx, user.id, existing.date);
           removedCycleId = removed?.cycleId ?? null;
           restored = removed?.restored ?? [];
         }
@@ -270,7 +267,7 @@ export const DELETE = apiHandler(
         where: { id },
         data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
       });
-      return removeCycleStartedOn(db, user.id, existing.date);
+      return removeCycleOfDay(db, user.id, existing.date);
     });
 
     await auditLog("cycle.day-log.delete", {
@@ -368,16 +365,4 @@ function readStoredSensitive(row: {
     progesteroneTest: row.progesteroneTest,
     contraceptive: row.contraceptive,
   };
-}
-
-/**
- * Whether the edited day still records a period. A cleared or downgraded flow,
- * or one re-flagged as bleeding between periods, no longer anchors a cycle.
- */
-function stillBleeds(row: {
-  flow: string | null;
-  intermenstrualBleeding: boolean;
-}): boolean {
-  if (row.intermenstrualBleeding) return false;
-  return row.flow !== null && row.flow !== "NONE" && row.flow !== "SPOTTING";
 }

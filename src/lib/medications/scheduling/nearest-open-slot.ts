@@ -99,6 +99,8 @@ async function findSlotsForTake(input: {
   isRolling: IsRollingSlot;
   /** The doses answered within the reach, on a slot or not. */
   answered: Date[];
+  /** Slots that are takes stored on the time they were planned for. */
+  takes: ReadonlySet<number>;
 }> {
   const { userId, medicationId, userTz, takenAt } = input;
   // An as-needed, record-only or schedule-less medication has no slot.
@@ -127,7 +129,9 @@ async function findSlotsForTake(input: {
         p.rollingIntervalDays !== null &&
         (p.timesOfDay[0] ?? p.windowStart) === clockAt(slot, userTz),
     );
-  if (plans.length === 0) return { slots: [], isRolling, answered: [] };
+  if (plans.length === 0) {
+    return { slots: [], isRolling, answered: [], takes: new Set() };
+  }
   const day = getUserTodayBounds(takenAt, userTz);
   const until = new Date(takenAt.getTime() + TAKE_AHEAD_REACH_MS);
   const today = getUserTodayBounds(new Date(), userTz);
@@ -146,15 +150,25 @@ async function findSlotsForTake(input: {
       userId,
       medicationId,
       deletedAt: null,
-      scheduledFor: {
-        gte: new Date(
-          Math.min(
-            day.start.getTime(),
-            takenAt.getTime() - TAKE_AHEAD_REACH_MS,
-          ),
-        ),
-        lte: until,
-      },
+      OR: [
+        {
+          scheduledFor: {
+            gte: new Date(
+              Math.min(
+                day.start.getTime(),
+                takenAt.getTime() - TAKE_AHEAD_REACH_MS,
+              ),
+            ),
+            lte: until,
+          },
+        },
+        {
+          takenAt: {
+            gte: new Date(takenAt.getTime() - REPEAT_WINDOW_MS),
+            lte: new Date(takenAt.getTime() + REPEAT_WINDOW_MS),
+          },
+        },
+      ],
     },
     orderBy: [{ scheduledFor: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
@@ -180,16 +194,34 @@ async function findSlotsForTake(input: {
     const answered = byInstant.get(instant)?.find(holdsAnswer) ?? null;
     slots.push({ slot: real, answered });
   }
-  const answered = rows
+  const planned = rows
     .filter(holdsAnswer)
     // An extra dose is no planned one.
     .filter(
       (row) =>
         row.attributionSource !== "USER_PIN" ||
         row.takenAt?.getTime() !== row.scheduledFor.getTime(),
-    )
-    .map((row) => row.scheduledFor);
-  return { slots, isRolling, answered };
+    );
+  // A dose of days ago taken a moment ago, or one of a plan counted from the
+  // last take, which has no slot at its planned time any more: the next take
+  // can repeat it.
+  for (const row of planned) {
+    if (slots.some(({ slot }) => +slot === +row.scheduledFor)) continue;
+    if (+row.scheduledFor === +(row.takenAt ?? NaN)) continue;
+    const late = { slot: row.scheduledFor, answered: row };
+    if (repeats(late, takenAt)) slots.push(late);
+  }
+  const answered = planned.map((row) => row.scheduledFor);
+  // A plan counted from the last take has a slot at each, and that is no open
+  // dose: a tap ten minutes later went there as a second one.
+  const takes = new Set(
+    plans.length === 1 && plans[0]!.rollingIntervalDays !== null
+      ? planned.flatMap(({ takenAt: at, scheduledFor }) =>
+          at && +at !== +scheduledFor ? [+at] : [],
+        )
+      : [],
+  );
+  return { slots, isRolling, answered, takes };
 }
 
 export type TakeResolution =
@@ -276,8 +308,8 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
  */
 async function slotsWithBand(
   input: NewTake,
-): ReturnType<typeof findSlotsForTake> {
-  const { slots, ...rest } = await findSlotsForTake(input);
+): Promise<Omit<Awaited<ReturnType<typeof findSlotsForTake>>, "takes">> {
+  const { slots, takes, ...rest } = await findSlotsForTake(input);
   const { bandSlot } = input;
   if (bandSlot !== null) {
     const rows = await prisma.medicationIntakeEvent.findMany({
@@ -294,7 +326,7 @@ async function slotsWithBand(
     else slots[at] = band;
   }
   slots.sort((a, b) => a.slot.getTime() - b.slot.getTime());
-  return { slots, ...rest };
+  return { slots: slots.filter(({ slot }) => !takes.has(+slot)), ...rest };
 }
 
 /** Whether the slot holds a take this one repeats. */

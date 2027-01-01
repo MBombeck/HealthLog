@@ -2,10 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   fetchCardiovascularAge,
+  fetchDailyActivity,
   fetchDailyCyclePhases,
+  fetchDailySleep,
+  fetchDailySpo2,
   fetchReadiness,
   fetchResilience,
+  fetchSleep,
   fetchVo2Max,
+  fetchWorkouts,
 } from "../client";
 import {
   RESILIENCE_LEVELS,
@@ -309,6 +314,38 @@ describe("fetchReadiness pagination", () => {
     });
     expect(r).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the last day of a window", () => {
+  const window = { startDate: "2026-12-25", endDate: "2026-12-31" };
+
+  async function askedEndDate(
+    read: (token: string, query: typeof window) => Promise<unknown>,
+  ): Promise<string | null> {
+    const fetchMock = installFetchMock([{ status: 200, body: { data: [] } }]);
+    await read("tok", window);
+    return new URL(fetchMock.mock.calls[0]![0]).searchParams.get("end_date");
+  }
+
+  it.each([
+    ["sleep", fetchSleep],
+    ["daily_activity", fetchDailyActivity],
+    ["workout", fetchWorkouts],
+  ])("asks %s for one day more, which Oura leaves out", async (_, read) => {
+    expect(await askedEndDate(read)).toBe("2027-01-01");
+  });
+
+  it.each([
+    ["daily_readiness", fetchReadiness],
+    ["daily_sleep", fetchDailySleep],
+    ["daily_spo2", fetchDailySpo2],
+    ["vO2_max", fetchVo2Max],
+    ["daily_cardiovascular_age", fetchCardiovascularAge],
+    ["daily_resilience", fetchResilience],
+    ["daily_cycle_phases", fetchDailyCyclePhases],
+  ])("asks %s for the day itself", async (_, read) => {
+    expect(await askedEndDate(read)).toBe("2026-12-31");
   });
 });
 

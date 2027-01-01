@@ -104,6 +104,41 @@ describe("another time on the same day", () => {
     await expectNext(j, "8 10:41", "9 09:30");
   });
 
+  it.each([
+    ["8 11:00", "8 11:55"],
+    ["8 11:45", "8 11:55"],
+  ])(
+    "put on an earlier time late in its window, it stays open, %s",
+    async (now, late) => {
+      const j = await start([daily("08:00")], mornings);
+      expect((await j.asked(now)).list).toBe("8 08:00");
+      await j.change(now, [daily("07:00")]);
+      await expectOpen(j, late, "8 07:00");
+      await j.change(late, [daily("06:30")]);
+      await expectOpen(j, "8 11:57", "8 06:30");
+      expect((await j.take("page", "8 11:58", "8 08:00")).stored).toBe(
+        "8 06:30",
+      );
+      await neverAskedAgain(j, "8 06:30", "8 11:58");
+      await expectNext(j, "8 11:59", "9 06:30");
+    },
+  );
+
+  it("put on an earlier time, it ends where it would have", async () => {
+    const j = await start([daily("08:00")], mornings);
+    await j.change("8 11:00", [daily("07:00")]);
+    await expectNext(j, "8 12:30", "9 07:00");
+    expect((await j.take("page", "8 14:00", "8 07:00")).stored).toBe("8 07:00");
+  });
+
+  it("an evening dose put on a morning long past is due at once", async () => {
+    const j = await start([daily("20:00")], run("20:00", 1, 7));
+    await j.change("8 14:00", [daily("07:00")]);
+    await expectOpen(j, "8 14:31", "8 07:00");
+    await j.take("page", "8 14:40", "8 07:00");
+    await neverAskedAgain(j, "8 07:00", "8 14:40");
+  });
+
   it("and so is one that was still to come", async () => {
     const j = await start([daily("20:00")], run("20:00", 1, 7));
     await j.change("8 12:00", [daily("11:30")]);
@@ -226,6 +261,17 @@ describe("another weekday", () => {
     await neverAskedAgain(j, "15 08:00", "15 06:00");
     await expectNext(j, "15 10:01", "29 08:00");
   });
+
+  it.each(["8 07:58", "8 08:02"])(
+    "asks for the date half a rhythm away, taken at %s",
+    async (taken) => {
+      const j = await start([onDays("WE", "08:00")], ["1 08:00"]);
+      await j.take("page", taken, "8 08:00");
+      await j.change("8 12:00", [fortnight("WE")]);
+      await expectNext(j, "8 12:01", "15 08:00");
+      await expectOpen(j, "15 08:05", "15 08:00");
+    },
+  );
 
   it("asks on the first date for an open dose, and only then", async () => {
     const j = await start([monday], []);

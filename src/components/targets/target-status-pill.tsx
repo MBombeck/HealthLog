@@ -5,7 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { ScorePill } from "@/components/ui/score-pill";
 import { STATUS_CATEGORY_KEY } from "@/lib/targets/status-category-keys";
 
@@ -148,6 +148,7 @@ export function TargetStatusPill({
   source,
 }: TargetStatusPillProps) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
 
   const statusGroup = statusGroupForCategory(classification.category);
   if (statusGroup === "in") return null;
@@ -169,8 +170,8 @@ export function TargetStatusPill({
         {range && (
           <p className="text-xs">
             {t("targets.targetRangeValue", {
-              min: String(range.min),
-              max: String(range.max),
+              min: fmt.number(range.min),
+              max: fmt.number(range.max),
               unit,
             })}
           </p>

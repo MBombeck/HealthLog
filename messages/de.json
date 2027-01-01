@@ -4065,7 +4065,6 @@
         "midpointHeadline": "Schlafmitte ~{clock}"
       },
       "rating": {
-        "label": "Schlafqualität",
         "level5": "Sehr gut",
         "level4": "Gut",
         "level3": "Mittelmäßig",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Diese Sprachversion ist maschinell übersetzt, inklusive der sicherheitskritischen Coach-Anweisungen. Eine automatische Drift-Prüfung läuft in CI; Coach-Regressionen bitte auf GitHub melden.",
+      "notice": "Maschinell übersetzt, auch die Sicherheitshinweise des Coachs. Fehler gefunden?",
       "cta": "Auf GitHub melden",
       "dismiss": "Schließen"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Du bist in der Akte von {name}",
+      "viewing": "Du bist in der Akte von {name}.",
       "readOnly": "Du kannst sie lesen, nicht ändern.",
       "canAdd": "Du kannst etwas hinzufügen, aber nichts ändern oder löschen.",
       "leave": "Zurück zu meiner Akte",

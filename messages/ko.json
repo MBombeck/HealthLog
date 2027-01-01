@@ -4065,7 +4065,6 @@
         "midpointHeadline": "수면 중간 시각 ~{clock}"
       },
       "rating": {
-        "label": "수면의 질",
         "level5": "매우 좋음",
         "level4": "좋음",
         "level3": "보통",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "이 언어는 코치의 안전 관련 지시문까지 기계 번역이에요. CI에서 자동 드리프트 검사를 돌리고 있어요. 코치 동작에 문제가 보이면 GitHub에 알려 주세요.",
+      "notice": "코치의 안전 안내까지 기계 번역이에요. 잘못된 표현이 있나요?",
       "cta": "GitHub에 신고",
       "dismiss": "닫기"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "{name} 님의 기록을 보고 있어요",
+      "viewing": "{name} 님의 기록을 보고 있어요.",
       "readOnly": "열람만 할 수 있고 수정은 할 수 없어요.",
       "canAdd": "기록을 추가할 수 있지만, 이미 있는 내용은 수정하거나 삭제할 수 없어요.",
       "leave": "내 기록으로 돌아가기",

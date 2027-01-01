@@ -232,7 +232,7 @@ export function reconstructDoseHistory(
     // its slot was minted.
     if (recordsNothing(i)) continue;
     const band = nearestAnchorBand(i.scheduledFor, bands);
-    if (band && isOnSecondPass(i.scheduledFor, band)) {
+    if (band && goesAfterTakes(i, band)) {
       onSecondPass.push({ band, intake: i });
       continue;
     }
@@ -427,6 +427,14 @@ function claimSlotsOfTakes(
   }
   return placed;
 }
+
+/**
+ * Whether a take of the slot goes before a row without one. A placeholder
+ * records nothing: an imported dose answered its slot only until the list was
+ * opened, which mints one, and again after the night, which removes it.
+ */
+const goesAfterTakes = (i: HistoryIntake, band: SlotBand): boolean =>
+  (!i.skipped && !i.autoMissed) || isOnSecondPass(i.scheduledFor, band);
 
 /**
  * Rows an earlier version filed on the second pass of a repeated clock time,

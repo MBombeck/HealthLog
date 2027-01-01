@@ -2,7 +2,10 @@
  * An injection counted from the last one and a tablet on a fixed weekday, due
  * around the same hour and taken minutes apart. Each take is one dose, on the
  * plan it names; one that names none is the dose whose time has come. None of
- * them is a repeat of the neighbour.
+ * them is a repeat of the neighbour. Planned for the same minute they are one
+ * dose: a minute holds one row.
+ *
+ * `DOSE_GRID=full` plays every distance; the run without it a part.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -120,22 +123,28 @@ const PAIRS: Array<[How, How]> = [
   ["batch", "batch unnamed"],
 ];
 
-describe.each(["13:00", "13:40", "14:00", "14:20", "15:30"])(
+const FULL = process.env.DOSE_GRID === "full";
+const TABLETS = FULL
+  ? ["13:00", "13:40", "14:20", "15:30"]
+  : ["13:00", "13:40", "14:20"];
+const APART = FULL ? [1, 6, 60] : [1, 60];
+
+describe.each(TABLETS)(
   "a tablet at %s beside an injection at 14:00",
   (time) => {
     const tablet = `8 ${time}`;
     const firstAt = (due: string) => [
-      plus(due, -50),
-      due,
       plus(due, 7),
-      ...(due === tablet ? [INJECTION] : [tablet]),
+      ...(FULL
+        ? [plus(due, -50), due, due === tablet ? INJECTION : tablet]
+        : []),
     ];
 
     it("the injection first", { timeout: 300_000 }, async () => {
       await expectNoFault(
         firstAt(INJECTION).flatMap((when) =>
           PAIRS.flatMap(([a, b]) =>
-            [1, 6, 60].map((apart) => ({
+            APART.map((apart) => ({
               tablet: time,
               first: { how: a, at: when, dose: INJECTION },
               second: { how: b, at: plus(when, apart), dose: tablet },
@@ -149,7 +158,7 @@ describe.each(["13:00", "13:40", "14:00", "14:20", "15:30"])(
       await expectNoFault(
         firstAt(tablet).flatMap((when) =>
           PAIRS.flatMap(([a, b]) =>
-            [1, 6, 60].map((apart) => ({
+            APART.map((apart) => ({
               tablet: time,
               first: { how: a, at: when, dose: tablet },
               second: { how: b, at: plus(when, apart), dose: INJECTION },
