@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: последнее {latest} {arrow}",
     "summaryAdherence": "Приверженность лечению: {rate} % (взвешенное среднее).",
     "chartsTitle": "Графики динамики",
-    "packageReadme": "Отчёт для врача из HealthLog\n\nЭтот пакет содержит:\n- report.pdf: отчёт для врача в формате PDF.\n- bundle.json: те же данные в виде документа Bundle HL7 FHIR R4, совместимого с ePA.\n\nСоздано с помощью HealthLog.",
+    "packageReadme": "Отчёт для врача из HealthLog\n\nЭтот пакет содержит:\n- report.pdf: отчёт для врача в формате PDF.\n- bundle.json: отчёт в виде документа Bundle HL7 FHIR R4, совместимого с ePA. В нём больше, чем в PDF: например, ваша формулировка, место укола и клиника для прививки.\n\nСоздано с помощью HealthLog.",
     "wellnessTitle": "Сводка самочувствия",
     "wellnessDisclaimer": "Это описательные баллы самочувствия, рассчитанные по вашим отслеживаемым сигналам (0–100). Они не являются клинической оценкой или диагнозом.",
     "wellnessRecovery": "Восстановление",
@@ -16251,6 +16251,7 @@
     "qrAlt": "QR-код для Apple Здоровье",
     "error": "Не удалось создать карту.",
     "nameMissing": "Сначала укажите имя в профиле.",
+    "uncoded": "Нельзя добавить на карту: {names}",
     "unavailable": "У этого сервера нет публичного адреса https",
     "docsLink": "Импорт в Apple Здоровье",
     "footLink": "SMART Health Card для Apple Здоровье"

@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: zuletzt {latest} {arrow}",
     "summaryAdherence": "Medikamenten-Therapietreue: {rate} % (gewichteter Mittelwert).",
     "chartsTitle": "Trend-Diagramme",
-    "packageReadme": "HealthLog Arztbericht\n\nDieses Paket enthält:\n- report.pdf: den Arztbericht als PDF.\n- bundle.json: dieselben Daten als HL7-FHIR-R4-Dokument (Bundle), ePA-kompatibel.\n\nErstellt mit HealthLog.",
+    "packageReadme": "HealthLog Arztbericht\n\nDieses Paket enthält:\n- report.pdf: den Arztbericht als PDF.\n- bundle.json: der Bericht als HL7-FHIR-R4-Dokument (Bundle), ePA-kompatibel. Die Datei enthält mehr als das PDF, zum Beispiel deinen eigenen Wortlaut, die Impfstelle und die Praxis einer Impfung.\n\nErstellt mit HealthLog.",
     "wellnessTitle": "Wellness-Zusammenfassung",
     "wellnessDisclaimer": "Dies sind beschreibende Wellness-Werte, die aus den erfassten Signalen berechnet werden (0–100). Sie sind keine klinischen Beurteilungen oder Diagnosen.",
     "wellnessRecovery": "Erholung",
@@ -16251,6 +16251,7 @@
     "qrAlt": "QR-Code für Apple Health",
     "error": "Die Karte konnte nicht erstellt werden.",
     "nameMissing": "Trag zuerst deinen Namen im Profil ein.",
+    "uncoded": "Auf einer Karte nicht möglich: {names}",
     "unavailable": "Dieser Server hat keine öffentliche https-Adresse",
     "docsLink": "In Apple Health importieren",
     "footLink": "SMART Health Card für Apple Health"

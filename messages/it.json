@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: ultimo {latest} {arrow}",
     "summaryAdherence": "Aderenza ai farmaci: {rate}% (media ponderata).",
     "chartsTitle": "Grafici di tendenza",
-    "packageReadme": "Referto medico HealthLog\n\nQuesto pacchetto contiene:\n- report.pdf: il referto medico in PDF.\n- bundle.json: gli stessi dati come Bundle documento HL7 FHIR R4, compatibile ePA.\n\nGenerato con HealthLog.",
+    "packageReadme": "Referto medico HealthLog\n\nQuesto pacchetto contiene:\n- report.pdf: il referto medico in PDF.\n- bundle.json: il referto come Bundle documento HL7 FHIR R4, compatibile ePA. Contiene più del PDF, per esempio le tue parole, la sede di iniezione e lo studio di una vaccinazione.\n\nGenerato con HealthLog.",
     "wellnessTitle": "Riepilogo del benessere",
     "wellnessDisclaimer": "Sono punteggi di benessere descrittivi calcolati dai tuoi segnali registrati (0–100). Non sono valutazioni cliniche né diagnosi.",
     "wellnessRecovery": "Recupero",
@@ -16251,6 +16251,7 @@
     "qrAlt": "Codice QR per Apple Salute",
     "error": "Non è stato possibile creare la card.",
     "nameMissing": "Aggiungi prima il tuo nome nel profilo.",
+    "uncoded": "Non possibile su una tessera: {names}",
     "unavailable": "Questo server non ha un indirizzo https pubblico",
     "docsLink": "Importare in Apple Salute",
     "footLink": "SMART Health Card per Apple Salute"

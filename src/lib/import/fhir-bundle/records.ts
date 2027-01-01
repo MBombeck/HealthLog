@@ -6,8 +6,10 @@
  *   Condition           → IllnessEpisode (label, onset, resolution). A
  *                         refuted or entered-in-error Condition is skipped.
  *   Immunization        → VaccinationRecord, on the free-text arm (the
- *                         vaccine as the portal names it, the lot, the dose
- *                         number). Only `completed` doses.
+ *                         vaccine as the portal names it, the batch, the dose
+ *                         number, where it was given), or on the catalogue
+ *                         entry when HealthLog wrote the file. Only
+ *                         `completed` doses.
  *   MedicationStatement → Medication without a schedule and with reminders
  *                         off: an import states what was taken, it does not
  *                         start reminding anybody. Active or ended per status
@@ -27,15 +29,24 @@ import type {
 } from "@/generated/prisma/client";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
+import {
+  immunizationResourceId,
+  isImmunizationResourceId,
+  VACCINE_SLUG_SYSTEM,
+  vaccinationSiteOf,
+  vaccineOf,
+} from "@/lib/fhir/immunization-mapping";
 import { setMedicationCategory } from "@/lib/medication-category";
 import {
   SNOMED_CUTANEOUS_ROUTE,
   storedDeliveryForm,
 } from "@/lib/medications/delivery-form";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 import {
   arr,
+  codingOf,
   conceptCode,
   conceptText,
   fhirDateKey,
@@ -99,6 +110,11 @@ interface Built {
    * in the list, where `fallback` alone would take two records for one.
    */
   content?: string;
+  /**
+   * A dose id HealthLog itself gave out, unique whichever address the file
+   * came from. It may name a row this person already has.
+   */
+  ownDoseId?: string;
   create(tx: Tx, userId: string): Promise<string>;
   /** The rows, deleted ones included, that say what this resource says. */
   same(userId: string): Promise<string[]>;
@@ -174,11 +190,20 @@ function buildImmunization(
   if (!name) return { skip: "no_label" };
   const dated = firstDated(tz, r.occurrenceDateTime, r.recorded);
   if (!dated) return { skip: "no_date" };
-  if (dated.at > now) return { skip: "future_date" };
+  // By the day, not the instant: a date alone reads as noon UTC, which for a
+  // dose given this morning is still ahead.
+  if (dated.dateKey > userDayKey(now, tz)) return { skip: "future_date" };
   // The day the record states, at UTC midnight, as the vaccination model
   // stores it.
   const occurredAt = dayKeyAsUtcMidnight(dated.dateKey);
-  const dose = obj(arr(r.protocolApplied)[0])?.doseNumberPositiveInt;
+  const protocol = obj(arr(r.protocolApplied)[0]);
+  const dose = protocol?.doseNumberPositiveInt;
+  const series = protocol?.seriesDosesPositiveInt;
+  const vaccine = vaccineOf(
+    codingOf(r.vaccineCode, VACCINE_SLUG_SYSTEM),
+    conceptText(r.vaccineCode, 200) ?? name,
+  );
+  const ownId = str(r.id, 128);
   // A full day only: a month alone would be stored as its first day, a month
   // earlier than the batch actually expires.
   const lotExpiresOn =
@@ -187,6 +212,7 @@ function buildImmunization(
       : null;
   return {
     fallback: `${name}|${occurredAt.toISOString()}`,
+    ownDoseId: isImmunizationResourceId(ownId) ? ownId : undefined,
     same: async (userId) =>
       ids(
         await prisma.vaccinationRecord.findMany({
@@ -200,7 +226,7 @@ function buildImmunization(
           data: {
             userId,
             occurredAt,
-            vaccineName: name,
+            ...vaccine,
             lotNumber: str(r.lotNumber, 64),
             lotExpiresOn: lotExpiresOn
               ? dayKeyAsUtcMidnight(lotExpiresOn)
@@ -209,6 +235,17 @@ function buildImmunization(
               typeof dose === "number" && Number.isInteger(dose) && dose > 0
                 ? Math.min(dose, 20)
                 : null,
+            seriesDoses:
+              typeof series === "number" &&
+              Number.isInteger(series) &&
+              series >= 1 &&
+              series <= 10
+                ? series
+                : null,
+            site: vaccinationSiteOf(
+              (element, system) => conceptCode(r[element], system),
+              conceptText(r.site),
+            ),
           },
           select: { id: true },
         })
@@ -454,6 +491,18 @@ async function importedWithSameContent(
 }
 
 /**
+ * The ids HealthLog gives a person's doses, read on the first call only. A
+ * deleted dose counts: an import does not bring it back.
+ */
+export function ownDoseIds(userId: string): () => Promise<ReadonlySet<string>> {
+  let read: Promise<ReadonlySet<string>> | undefined;
+  return () =>
+    (read ??= prisma.vaccinationRecord
+      .findMany({ where: { userId }, select: { id: true } })
+      .then((rows) => new Set(rows.map((r) => immunizationResourceId(r.id)))));
+}
+
+/**
  * Write one record resource unless the ledger already holds it. A resource
  * whose issuer changed (`legacyIssuer`, the key an earlier version derived)
  * and that an earlier import already wrote is re-keyed onto that record: a
@@ -465,6 +514,8 @@ export async function importRecordResource(input: {
   legacyIssuer?: string;
   /** The id is a place in a list (`isListPosition`); the content counts. */
   byContent?: boolean;
+  /** `ownDoseIds` of the person, shared by every entry of a file. */
+  ownDoseIds?: () => Promise<ReadonlySet<string>>;
   type: RecordResourceType;
   resource: Json;
   now: Date;
@@ -475,9 +526,18 @@ export async function importRecordResource(input: {
   if ("skip" in built) return { status: "skipped", reason: built.skip };
   const key = input.byContent
     ? resourceKey(OWN_EXPORT, input.type, {}, built.content ?? built.fallback)
-    : resourceKey(input.issuer, input.type, input.resource, built.fallback);
+    : resourceKey(
+        built.ownDoseId ? "urn" : input.issuer,
+        input.type,
+        input.resource,
+        built.fallback,
+      );
   if (await heldUnder(input.userId, input.type, key)) {
     return { status: "duplicate" };
+  }
+  if (built.ownDoseId) {
+    const own = await (input.ownDoseIds ?? ownDoseIds(input.userId))();
+    if (own.has(built.ownDoseId)) return { status: "duplicate" };
   }
   if (built.secondPassFallback && !input.byContent) {
     const old = resourceKey(

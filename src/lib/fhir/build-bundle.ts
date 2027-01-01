@@ -242,14 +242,11 @@ export function buildFhirDocumentBundle(
     });
   }
 
-  // Three sections of the PDF are absent here by decision, not by oversight.
+  // Two sections of the PDF are absent here by decision, not by oversight.
   // Visits: FHIR splits the future from the past across `Appointment` and
   // `Encounter`, a serialisation question written up at the `Encounter` model
-  // in `prisma/schema.prisma`. Vaccinations (`Immunization`) and the surgical
-  // history (`Procedure`) would map cleanly, but a resource type in the Bundle
-  // without its REST route module and its entry in `FHIR_REST_RESOURCE_TYPES`
-  // is a half-shipped state: the capability statement would lie. The PDF and
-  // the clinician view carry all three.
+  // in `prisma/schema.prisma`. The surgical history (`Procedure`) is visits
+  // and rides that decision. The PDF and the clinician view carry both.
   //
   // --- Condition + Encounter per illness/condition episode (opt-in) ------
   // v1.18.1 — present only when the illness module is enabled AND the window
@@ -278,8 +275,8 @@ export function buildFhirDocumentBundle(
     imagingRefs.push({ reference: `DiagnosticReport/${report.id}` });
   }
 
-  // --- What the person noted themselves: side effects, symptoms ----------
-  const selfRecorded = selfRecordedFhir(data);
+  // --- Side effects, symptoms, ECGs, own metrics, vaccinations ----------
+  const selfRecorded = selfRecordedFhir(data, now);
   selfRecorded.resources.forEach(push);
 
   // --- AllergyIntolerance per recorded allergy (v1.25) -------------------

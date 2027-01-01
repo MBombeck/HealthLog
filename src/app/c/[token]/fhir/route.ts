@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import { apiHandler } from "@/lib/api-handler";
 import { resolveShareReportDownload } from "@/lib/clinician-share/report-download";
 import { buildFhirDocumentBundle } from "@/lib/fhir/build-bundle";
+import { immunizationsAsShared } from "@/lib/fhir/resources";
 
 type RouteParams = { params: Promise<{ token: string }> };
 
@@ -28,9 +29,11 @@ export const GET = apiHandler(
 
     // The bundle is built from the payload the page renders, so it carries the
     // same records the link's frozen selection released and nothing beside it.
-    const bundle = buildFhirDocumentBundle(resolved.report, {
-      insuranceNumber: null,
-    });
+    const { report } = resolved;
+    const bundle = buildFhirDocumentBundle(
+      { ...report, immunizations: immunizationsAsShared(report.immunizations) },
+      { insuranceNumber: null },
+    );
     // eslint-disable-next-line healthlog/no-utc-day-key -- UTC by design: file name stamp, not a day shown or compared
     const stamp = new Date().toISOString().slice(0, 10);
     return new NextResponse(JSON.stringify(bundle), {

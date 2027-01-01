@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: latest {latest} {arrow}",
     "summaryAdherence": "Medication adherence: {rate}% (weighted mean).",
     "chartsTitle": "Trend charts",
-    "packageReadme": "HealthLog doctor report\n\nThis package contains:\n- report.pdf: the doctor report as a PDF.\n- bundle.json: the same data as an HL7 FHIR R4 document Bundle, ePA-compatible.\n\nGenerated with HealthLog.",
+    "packageReadme": "HealthLog doctor report\n\nThis package contains:\n- report.pdf: the doctor report as a PDF.\n- bundle.json: the report as an HL7 FHIR R4 document Bundle, ePA-compatible. It holds more than the PDF, for example your own wording, the injection site and the practice of a vaccination.\n\nGenerated with HealthLog.",
     "wellnessTitle": "Wellness summary",
     "wellnessDisclaimer": "These are descriptive wellness scores computed from your tracked signals (0–100). They are not clinical assessments or diagnoses.",
     "wellnessRecovery": "Recovery",
@@ -16251,6 +16251,7 @@
     "qrAlt": "QR code for Apple Health",
     "error": "The card could not be created.",
     "nameMissing": "Add your name to your profile first.",
+    "uncoded": "Not possible on a card: {names}",
     "unavailable": "This server has no public https address",
     "docsLink": "Import into Apple Health",
     "footLink": "SMART Health Card for Apple Health"

@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: 최근 {latest} {arrow}",
     "summaryAdherence": "복약 순응도: {rate}% (가중 평균).",
     "chartsTitle": "추이 차트",
-    "packageReadme": "HealthLog 진료용 리포트\n\n이 패키지에 들어 있는 파일:\n- report.pdf: PDF로 된 진료용 리포트.\n- bundle.json: 같은 데이터를 HL7 FHIR R4 document Bundle로 담은 파일, ePA 호환.\n\nHealthLog로 생성했어요.",
+    "packageReadme": "HealthLog 진료용 리포트\n\n이 패키지에 들어 있는 파일:\n- report.pdf: PDF로 된 진료용 리포트.\n- bundle.json: 리포트를 HL7 FHIR R4 document Bundle로 담은 파일, ePA 호환. 예방접종에 직접 적은 표현, 접종 부위, 의료기관처럼 PDF에 없는 내용도 들어 있어요.\n\nHealthLog로 생성했어요.",
     "wellnessTitle": "웰니스 요약",
     "wellnessDisclaimer": "기록된 지표로 계산한 서술적 웰니스 점수예요 (0–100). 임상적 평가나 진단이 아니에요.",
     "wellnessRecovery": "회복",
@@ -16251,6 +16251,7 @@
     "qrAlt": "Apple 건강용 QR 코드",
     "error": "카드를 만들 수 없습니다.",
     "nameMissing": "먼저 프로필에 이름을 입력하세요.",
+    "uncoded": "카드에 넣을 수 없음: {names}",
     "unavailable": "이 서버에는 공개 https 주소가 없습니다",
     "docsLink": "Apple 건강으로 가져오기",
     "footLink": "Apple 건강용 SMART Health Card"

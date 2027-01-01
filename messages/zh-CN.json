@@ -501,7 +501,7 @@
     "summaryTrend": "{label}：最新 {latest} {arrow}",
     "summaryAdherence": "服药依从性：{rate}%（加权平均）。",
     "chartsTitle": "趋势图",
-    "packageReadme": "HealthLog 医生报告\n\n此压缩包包含：\n- report.pdf：医生报告的 PDF 版本。\n- bundle.json：同一份数据的 HL7 FHIR R4 文档 Bundle，兼容 ePA。\n\n由 HealthLog 生成。",
+    "packageReadme": "HealthLog 医生报告\n\n此压缩包包含：\n- report.pdf：医生报告的 PDF 版本。\n- bundle.json：报告的 HL7 FHIR R4 文档 Bundle，兼容 ePA。内容比 PDF 更多，例如疫苗接种中你自己的描述、接种部位和接种机构。\n\n由 HealthLog 生成。",
     "wellnessTitle": "健康状态摘要",
     "wellnessDisclaimer": "这些是由你追踪的信号计算出的描述性健康评分（0–100），不是临床评估或诊断。",
     "wellnessRecovery": "恢复",
@@ -16251,6 +16251,7 @@
     "qrAlt": "用于 Apple 健康的二维码",
     "error": "无法创建卡片。",
     "nameMissing": "请先在个人资料中填写姓名。",
+    "uncoded": "无法放入卡片：{names}",
     "unavailable": "此服务器没有公开的 https 地址",
     "docsLink": "导入 Apple 健康",
     "footLink": "用于 Apple 健康的 SMART Health Card"
