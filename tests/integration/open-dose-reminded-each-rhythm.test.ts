@@ -76,7 +76,8 @@ describe("a dose nobody recorded", () => {
       "15 09:00 ORANGE for 8 09:00",
       "22 09:00 ORANGE for 8 09:00",
     ]);
-  });
+    // Sixteen days in quarter hours: about 30 s on its own.
+  }, 180_000);
 
   it("of a daily plan is reminded of every day", async () => {
     await start([fromLast(1, "08:00")], ["1 08:00"]);
