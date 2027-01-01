@@ -128,7 +128,10 @@ describe("<DashboardLayoutSection> — tile + chart split", () => {
   it("names the pulse and HRV switches after the tile they control", () => {
     const named = (tiles: object) => {
       queryState.layout = { ...DEFAULT_DASHBOARD_LAYOUT, tiles };
-      return render(<DashboardLayoutSection />).replace(/<[^>]+>/g, "|");
+      return render(<DashboardLayoutSection id="dashboard-layout" />).replace(
+        /<[^>]+>/g,
+        "|",
+      );
     };
     const resting = named({
       summaries: { RESTING_HEART_RATE: { count: 3 } },
