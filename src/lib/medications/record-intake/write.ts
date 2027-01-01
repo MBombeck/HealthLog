@@ -102,8 +102,8 @@ export async function findReplayedIntake(
         deletedAt: null,
         skipped: true,
         scheduledFor: {
-          gte: new Date(at - REPEAT_TAP_MS),
-          lte: new Date(at + REPEAT_TAP_MS),
+          gt: new Date(at - REPEAT_TAP_MS),
+          lt: new Date(at + REPEAT_TAP_MS),
         },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -121,8 +121,8 @@ export async function findReplayedIntake(
       deletedAt: null,
       skipped: false,
       takenAt: {
-        gte: new Date(takenAt.getTime() - REPEAT_TAP_MS),
-        lte: new Date(takenAt.getTime() + REPEAT_TAP_MS),
+        gt: new Date(takenAt.getTime() - REPEAT_TAP_MS),
+        lt: new Date(takenAt.getTime() + REPEAT_TAP_MS),
       },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

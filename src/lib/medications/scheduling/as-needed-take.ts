@@ -5,7 +5,11 @@
 import { prisma } from "@/lib/db";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 
-/** How close to a recorded dose a second one is the same tap: a minute. */
+/**
+ * A second dose less than this after a recorded one is the same tap. From a
+ * full minute on it is its own: the form enters whole minutes, and 14:00 and
+ * 14:01 typed by hand are two.
+ */
 export const REPEAT_TAP_MS = 60_000;
 
 interface Medication {
@@ -50,7 +54,7 @@ export async function isAsNeededBeside(
     isKeyless &&
     taken.some(
       (row) =>
-        Math.abs(row.takenAt!.getTime() - takenAt.getTime()) <= REPEAT_TAP_MS,
+        Math.abs(row.takenAt!.getTime() - takenAt.getTime()) < REPEAT_TAP_MS,
     );
   return taken.length > 0 && !isSameTap;
 }
