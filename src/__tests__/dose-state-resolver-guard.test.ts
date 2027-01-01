@@ -42,6 +42,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/medications/scheduling/band-minter.ts": "mints the bands",
   "lib/medications/scheduling/schedule-eras.ts":
     "keeps a dose a plan change moved open for as long as before",
+  "lib/medications/scheduling/reminder-slots.ts":
+    "reminds of a moved dose for as long as the ledger has it open",
   "lib/medications/scheduling/attribute-intake.ts":
     "binds a take to a band (write side)",
   "lib/medications/scheduling/dose-history.ts":
