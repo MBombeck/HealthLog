@@ -39,6 +39,8 @@ describe("defaultDoseBand is a fallback, not a source", () => {
         "src/lib/analytics/compliance/current-dose.ts",
         // The next dose past the two days the ledger looks ahead.
         "src/lib/medications/dose-state/next-dose.ts",
+        // Until when one of several plans waits for its own dose.
+        "src/lib/medications/scheduling/rolling-anchor.ts",
       ].sort(),
     );
   });

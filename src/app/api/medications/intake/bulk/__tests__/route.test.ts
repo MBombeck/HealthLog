@@ -803,7 +803,7 @@ describe("POST /api/medications/intake/bulk — v1.15.20 band attribution", () =
     // take must converge onto the slot's pending REMINDER row even though
     // the client named no scheduledFor (the legacy snap refused to bind a
     // defaulted anchor to a slot; the band engine binds by the take itself).
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    const openRows = [
       {
         id: "row-evening",
         takenAt: null,
@@ -813,7 +813,11 @@ describe("POST /api/medications/intake/bulk — v1.15.20 band attribution", () =
         source: "REMINDER",
         createdAt: new Date("2026-06-15T00:00:00Z"),
       },
-    ] as never);
+    ] as never;
+    // Read for a dose taken when needed, then by the slot write.
+    vi.mocked(prisma.medicationIntakeEvent.findMany)
+      .mockResolvedValueOnce(openRows)
+      .mockResolvedValueOnce(openRows);
     vi.mocked(prisma.medicationIntakeEvent.update).mockResolvedValueOnce({
       id: "row-evening",
     } as never);

@@ -50,11 +50,19 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the default delay of the missed reminder, the daily tail itself",
   "lib/analytics/compliance/dose-status.ts":
     "the default band of a dose the ledger has not minted, resolved by the resolver",
+  "lib/medications/scheduling/slots-of-takes.ts":
+    "the ledger: which slot a recorded take was filed on",
+  "lib/medications/scheduling/expected-ledger.ts":
+    "keeps a forgotten rolling dose's cutoff ahead; the resolver states it",
+  "lib/analytics/compliance/display.ts":
+    "hands that dose to the card with the on-time end of its band",
   // Write and job paths: they decide what to record, not what to show.
   "lib/medications/scheduling/rolling-anchor.ts":
     "how early a skip answers a rolling dose",
   "lib/medications/scheduling/named-slot.ts":
     "from when a take is the next rolling dose, not the last one again",
+  "lib/medications/scheduling/take-among-plans.ts":
+    "which open dose of several plans a take answers",
   "lib/medications/auto-take.ts": "which slots the auto-take records",
   "lib/medications/intake-slot-dedup.ts": "which open rows a take serves",
   "lib/jobs/intake-auto-skip.ts": "when the auto-miss pass closes a slot",

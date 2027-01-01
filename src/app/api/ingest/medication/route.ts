@@ -479,8 +479,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     const adHoc = await createAdHocIngest({
       userId: apiToken.userId,
       medicationId: medication.id,
-      takenAt: effectiveTakenAt,
-      idempotencyKey,
+      ...call,
       extra: resolution.extra,
     });
     if (adHoc.kind === "existing") {

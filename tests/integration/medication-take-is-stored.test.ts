@@ -161,23 +161,20 @@ describe("a take is stored unless it is on record", () => {
   });
 
   it.each(WAYS)(
-    "daily beside an as-needed plan: as one plan, %s",
+    "daily beside an as-needed plan: every further dose is one taken when needed, %s",
     async (way) => {
-      const answers = [];
-      for (const plans of [
-        [daily("08:00")],
+      const alone = await start([daily("08:00")], ["1 08:00"]);
+      expect(await alone.take(way, "1 08:20")).toEqual(repeat);
+      expect(await alone.take(way, "1 10:30")).toEqual(repeat);
+
+      await truncateAllTables(getPrismaClient());
+      const beside = await start(
         [daily("08:00"), { times: ["08:00"], asNeeded: true as const }],
-      ]) {
-        await truncateAllTables(getPrismaClient());
-        const j = await start(plans, ["1 08:00"]);
-        answers.push([
-          await j.take(way, "1 08:20"),
-          await j.take(way, "1 10:30"),
-          await j.take(way, "1 14:00"),
-        ]);
+        ["1 08:00"],
+      );
+      for (const at of ["1 08:20", "1 10:30", "1 14:00"]) {
+        expect(await beside.take(way, at)).toEqual(stored(at));
       }
-      expect(answers[1]).toEqual(answers[0]);
-      expect(answers[0]).toEqual([repeat, repeat, stored("1 14:00")]);
     },
   );
 

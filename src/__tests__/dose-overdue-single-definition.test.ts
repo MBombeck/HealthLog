@@ -35,7 +35,10 @@ const SRC = join(process.cwd(), "src");
 const HOME = "lib/medications/dose-state/resolve.ts";
 
 /** Files that grade a recorded take against the on-time end, not a dose. */
-const TAKE_GRADERS = new Set(["lib/medications/scheduling/dose-history.ts"]);
+const TAKE_GRADERS = new Set([
+  "lib/medications/scheduling/dose-history.ts",
+  "lib/medications/scheduling/slots-of-takes.ts",
+]);
 
 /** Where a dose's overdue flag is computed or published. */
 const DOSE_SURFACES = [

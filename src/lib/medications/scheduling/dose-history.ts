@@ -214,15 +214,7 @@ export function reconstructDoseHistory(
   // skip/miss owns its slot before a stray take could, then pins (a
   // deliberate decision beats band proximity), then band-attributed takes.
   const anchored = intakes.filter((i) => i.takenAt === null);
-  const ownSlot = new Set(placed.values());
-  for (const [band, intake] of placed) {
-    const at = (intake.takenAt as Date).getTime();
-    claim.set(band, {
-      intake,
-      status: isOnTimeFor(band, at) ? "taken_on_time" : "taken_late",
-      ...(intake.pinned && band.at.getTime() !== at && { pinned: true }),
-    });
-  }
+  const ownSlot = claimPlaced(placed, claim);
   const open = intakes.filter((i) => i.takenAt !== null && !ownSlot.has(i));
   const pinnedTaken = open.filter((i) => i.pinned);
   const taken = open.filter((i) => !i.pinned);
@@ -391,6 +383,22 @@ function takesByFit(taken: readonly HistoryIntake[], bands: SlotBand[]) {
     (a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2],
   );
   return ranked;
+}
+
+/** Hands each placed take its slot and returns those takes. */
+function claimPlaced(
+  placed: ReadonlyMap<SlotBand, HistoryIntake>,
+  claim: SlotClaims,
+): Set<HistoryIntake> {
+  for (const [band, intake] of placed) {
+    const at = (intake.takenAt as Date).getTime();
+    claim.set(band, {
+      intake,
+      status: isOnTimeFor(band, at) ? "taken_on_time" : "taken_late",
+      ...(intake.pinned && band.at.getTime() !== at && { pinned: true }),
+    });
+  }
+  return new Set(placed.values());
 }
 
 /** Whether a take at `at` is on time for the slot, its early grace included. */
