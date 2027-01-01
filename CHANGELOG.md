@@ -162,6 +162,12 @@
 
 ### Fixed
 
+- Correcting a mood entry no longer makes its note disappear until the next reload. The answer to the edit carried an empty note and the encrypted one beside it; the stored note was never touched.
+- A mood entry you deleted can be entered again for the same minute. The server refused the new one because of an entry nobody could see.
+- A blood pressure reading keeps its halves together when you correct the time of one of them: systolic, diastolic and the pulse measured with them move as one, in the browser, in the apps and for a token. Until now the other half stayed behind, the chart lost its diastolic value and a deletion left a row over.
+- Deleting a first bleeding day that was a slip, or clearing its flow, hands the start of the cycle to the next bleeding day. Until now the whole cycle went, although the days after it were still logged.
+- Two period starts tapped within nine days of each other are one cycle, which begins on the earlier day, whichever you tapped first. Tapping the later one second used to leave a cycle a day or two long. If the earlier day was the mistake, delete it and the later one becomes the start.
+- The Telegram bot takes a second answer to its question for a reading. After a typo or a value out of range it asked again, and then ignored the right number. Reply to the question or to the hint, the value is stored once. The unit may follow the number when it is the one the question names, such as `82.4 kg`.
 - The active tab of the Insights pages and of Admin stays in view in the row of tabs on a phone, on every page.
 - An empty date field shows its format in the letters of your language: "TT.MM.JJJJ" in German, not "DD.MM.YYYY".
 - Under Settings, Dashboard, the switches for the pulse and HRV tiles carry the name of the tile they switch: "Resting heart rate" and "HRV (RMSSD)" where the tile shows those.
@@ -236,7 +242,7 @@
 - A result below or above what a lab can measure, such as "<0.5", is saved on its marker again when it arrives without a unit, from the app, the API or a CSV file. It stays text. The rule that keeps "Negative" out of a marker with numbers no longer catches it.
 - The insights overview no longer calls a blood pressure average "slightly elevated" when at least 80 % of the readings are on the target for that person's age.
 - A server that receives readings from Health Connect holds less memory. The check for a reading that another source already stated, and the deletions of a sync, no longer keep a prepared query for every page length. (#2174)
-- Sleep, heart rate, HRV and other readings no longer vanish when an app on the Android phone revises them. Such an app deletes the record in Health Connect and writes it again under the same id, and HealthLog stored the new version and then carried out the deletion. The revised version now stands, and a revised night no longer keeps old stages beside the new ones. After the update HealthLog asks the phone for the readings lost this way; that needs the next HealthLog Sync (#2358).
+- Sleep, heart rate, HRV and other readings no longer vanish when an app on the Android phone revises them. Such an app deletes the record in Health Connect and writes it again under the same id, and HealthLog stored the new version and then carried out the deletion. The revised version now stands, and a revised night no longer keeps old stages beside the new ones. What you deleted in HealthLog stays deleted, also a night the app revises later. After the update HealthLog asks the phone for the readings lost this way; that needs the next HealthLog Sync (#2358).
 - The script that rotates the encryption key covers the titles and notes of workouts. It skipped them, said so and never reported a finished rotation. "Rotate now" in the admin area already covered them.
 - The connection test of an AI provider counts its first request towards the daily budget even when the second one fails.
 - Reading documents from a folder on the server refuses a file that was swapped for a link between listing and opening, and stops at the size limit while reading.

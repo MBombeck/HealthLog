@@ -22,7 +22,7 @@
  * `ListCapNotice`; `src/__tests__/list-cap-reader-guard.test.ts` binds every
  * capped route to such a reader.
  */
-import { apiSuccessWithMeta } from "@/lib/api-response";
+import { apiSuccessWithMeta, type Unsealed } from "@/lib/api-response";
 
 import type { ListCap } from "./list-cap-shape";
 
@@ -46,8 +46,12 @@ export function capRows<T>(
 }
 
 /** The success envelope for a capped list: `data` as-is, the cap in `meta`. */
-export function apiListSuccess<T>(data: T, cap: ListCap, status = 200) {
-  return apiSuccessWithMeta(
+export function apiListSuccess<T>(
+  data: T & Unsealed<T>,
+  cap: ListCap,
+  status = 200,
+) {
+  return apiSuccessWithMeta<T>(
     data,
     { truncated: cap.truncated, limit: cap.limit },
     status,

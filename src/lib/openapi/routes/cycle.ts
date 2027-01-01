@@ -404,7 +404,7 @@ const cyclePeriodResponse = z.object({
     .nullable()
     .optional()
     .describe(
-      'v1.43 — a later start within the period length that this start folded in (it stops being a start of its own), or null. Present on every `action: "start"` answer; null on `end`.',
+      'v1.43 — the later of two starts within one period, which is no start of its own, or null: a later start that this start folded in, or, since v1.51, this start itself when a cycle that began up to nine days before it stands (`startDate` is then the date sent, `cycleId` the cycle that stands). `cycle.startDate` is the start that stands. Present on every `action: "start"` answer; null on `end`.',
     ),
 });
 
