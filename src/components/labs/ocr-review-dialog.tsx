@@ -194,6 +194,85 @@ export function extractErrorMessage(
   return t("labs.ocr.extractFailed");
 }
 
+/** The first step: one control to pick the report, and the wait for the read. */
+function OcrPickStep({
+  mode,
+  allowPdf,
+  reading,
+  runPhase,
+  onFilePicked,
+}: {
+  mode: OcrMode;
+  allowPdf: boolean;
+  reading: boolean;
+  runPhase: ReturnType<typeof useOcrExtract>["runPhase"];
+  onFilePicked: (file: File) => void;
+}) {
+  const { t } = useTranslations();
+  const pickerId = useId();
+  return (
+    <div className="relative py-2">
+      <FileInput
+        id={pickerId}
+        accept={allowPdf ? ACCEPT : ACCEPT_IMAGE_ONLY}
+        disabled={reading}
+        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer rounded-lg opacity-0 disabled:cursor-not-allowed"
+        onChange={(event) =>
+          handleFilePickerChange(event.currentTarget, onFilePicked)
+        }
+      />
+      <label
+        htmlFor={pickerId}
+        className="border-muted-foreground/25 hover:bg-muted/50 peer-focus-visible:ring-ring flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center whitespace-normal peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+      >
+        {reading ? (
+          <>
+            <Loader2 className="text-primary h-8 w-8 animate-spin motion-reduce:animate-none" />
+            <span className="text-muted-foreground text-sm">
+              {/* Text mode runs OCR on-device first, then structures it —
+                  the first run also downloads the OCR engine, so the copy
+                  sets the "this is reading on your device" expectation. */}
+              {mode === "text"
+                ? t("labs.ocr.readingOnDevice")
+                : t("labs.ocr.extracting")}
+            </span>
+            {runPhase !== "idle" ? (
+              <span
+                role="status"
+                data-slot="ocr-run-phase"
+                className="text-muted-foreground text-xs"
+              >
+                {runPhase === "waitingForWorker"
+                  ? t("aiRuns.waitingForWorker")
+                  : t("aiRuns.backgroundScan")}
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <ScanLine className="text-muted-foreground h-8 w-8" aria-hidden />
+            <span className="text-sm font-medium">
+              {t("labs.ocr.scanButton")}
+            </span>
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <Upload className="h-3.5 w-3.5" aria-hidden />
+              {allowPdf
+                ? t("labs.ocr.acceptWithPdf")
+                : t("labs.ocr.acceptImageOnly")}
+            </span>
+            {/* Honest accuracy caveat for the local-OCR fallback. */}
+            {mode === "text" ? (
+              <span className="text-muted-foreground max-w-xs text-xs">
+                {t("labs.ocr.localModeHint")}
+              </span>
+            ) : null}
+          </>
+        )}
+      </label>
+    </div>
+  );
+}
+
 export function OcrReviewDialog({
   open,
   onOpenChange,
@@ -214,7 +293,6 @@ export function OcrReviewDialog({
   consentRequired?: boolean;
 }) {
   const { t, locale } = useTranslations();
-  const pickerId = useId();
   const [stage, setStage] = useState<Stage>("pick");
   const [rows, setRows] = useState<OcrReviewRow[]>([]);
   // In vision mode the picked file is retained so, on commit, it can be
@@ -402,68 +480,13 @@ export function OcrReviewDialog({
       {stage === "pick" && consentRequired ? (
         <DocumentReadingConsentPrompt />
       ) : stage === "pick" ? (
-        <div className="relative py-2">
-          <FileInput
-            id={pickerId}
-            accept={allowPdf ? ACCEPT : ACCEPT_IMAGE_ONLY}
-            disabled={extract.isPending}
-            className="peer absolute inset-0 z-10 h-full w-full cursor-pointer rounded-lg opacity-0 disabled:cursor-not-allowed"
-            onChange={(event) =>
-              handleFilePickerChange(event.currentTarget, onFilePicked)
-            }
-          />
-          <label
-            htmlFor={pickerId}
-            className="border-muted-foreground/25 hover:bg-muted/50 peer-focus-visible:ring-ring flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center whitespace-normal peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
-          >
-            {extract.isPending ? (
-              <>
-                <Loader2 className="text-primary h-8 w-8 animate-spin motion-reduce:animate-none" />
-                <span className="text-muted-foreground text-sm">
-                  {/* Text mode runs OCR on-device first, then structures it —
-                      the first run also downloads the OCR engine, so the copy
-                      sets the "this is reading on your device" expectation. */}
-                  {mode === "text"
-                    ? t("labs.ocr.readingOnDevice")
-                    : t("labs.ocr.extracting")}
-                </span>
-                {extract.runPhase !== "idle" ? (
-                  <span
-                    role="status"
-                    data-slot="ocr-run-phase"
-                    className="text-muted-foreground text-xs"
-                  >
-                    {extract.runPhase === "waitingForWorker"
-                      ? t("aiRuns.waitingForWorker")
-                      : t("aiRuns.backgroundScan")}
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <ScanLine
-                  className="text-muted-foreground h-8 w-8"
-                  aria-hidden
-                />
-                <span className="text-sm font-medium">
-                  {t("labs.ocr.scanButton")}
-                </span>
-                <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                  <Upload className="h-3.5 w-3.5" aria-hidden />
-                  {allowPdf
-                    ? t("labs.ocr.acceptWithPdf")
-                    : t("labs.ocr.acceptImageOnly")}
-                </span>
-                {/* Honest accuracy caveat for the local-OCR fallback. */}
-                {mode === "text" ? (
-                  <span className="text-muted-foreground max-w-xs text-xs">
-                    {t("labs.ocr.localModeHint")}
-                  </span>
-                ) : null}
-              </>
-            )}
-          </label>
-        </div>
+        <OcrPickStep
+          mode={mode}
+          allowPdf={allowPdf}
+          reading={extract.isPending}
+          runPhase={extract.runPhase}
+          onFilePicked={onFilePicked}
+        />
       ) : (
         <div ref={reviewListRef} className="space-y-3 py-2">
           <p className="text-muted-foreground text-sm">
