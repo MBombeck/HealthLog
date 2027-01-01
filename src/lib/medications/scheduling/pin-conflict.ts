@@ -4,6 +4,7 @@
  * answer: the slot and the take that holds it.
  */
 import { prisma as defaultPrisma } from "@/lib/db";
+import { plansDueAt } from "@/lib/medications/ad-hoc-intake";
 import { holdsTake } from "./holds-take";
 import { takeBeforeMove } from "./take-before-move";
 import { findSlotRows, type SlotIntakeRow } from "./slot-upsert";
@@ -27,6 +28,24 @@ interface PinConflict {
   slotInstant: Date;
   takenAt: Date;
   takenVia: SlotIntakeRow["takenVia"];
+}
+
+/**
+ * {@link findPinConflictRow} for a new take. Two plans due at one minute are
+ * one dose: pinned to the second plan's, the take is that dose again, answered
+ * `alreadyTaken` by the slot write. Nobody could act on a refusal there.
+ */
+export async function findPinConflictOfNewTake(
+  input: Omit<PinConflictInput, "excludeEventId" | "client">,
+): Promise<PinConflict | null> {
+  const held = await findPinConflictRow(input);
+  if (!held) return null;
+  const { due } = await plansDueAt(
+    defaultPrisma,
+    input.medicationId,
+    input.canonicalSlot,
+  );
+  return due.length > 1 ? null : held;
 }
 
 /**

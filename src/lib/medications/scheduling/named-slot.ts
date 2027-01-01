@@ -46,7 +46,10 @@ import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
-import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  loadRollingAnchors,
+  openDoseOfEachPlan,
+} from "@/lib/medications/scheduling/rolling-anchor";
 import {
   REPEAT_WINDOW_MS,
   doseSource,
@@ -336,6 +339,13 @@ async function bindOpenRollingDose(
           slotInstant: named,
           includeOpenRollingOccurrence: true,
         });
+  if (!open && input.pinned) {
+    // Found open by {@link pinnedOpenRollingDose}, due before the plan changed.
+    return {
+      canonicalSlot: named,
+      attributionSource: pinSource(named, takenAt),
+    };
+  }
   if (!open) {
     const bound = await bindByClock(input, byBand);
     if (!(await isRemovedDose(input, named))) return bound;
@@ -481,8 +491,15 @@ export async function pinnedOpenRollingDose(input: {
     slotInstant: pin,
     includeOpenRollingOccurrence: true,
   });
-  if (!band) return null;
   const doses = await openRollingDosesOf(input);
+  // Due before the plan's time was changed, it is no slot of the plan now.
+  if (!band) {
+    const due = [...doses, ...(await openDoseOfOnlyPlan(input))];
+    return (
+      due.filter(isAt(pin)).find(({ since }) => !since || takenAt > since)
+        ?.at ?? null
+    );
+  }
   if (doses.length === 0 && !isWithinReach(pin, takenAt)) return null;
   const open = doses.find(isAt(band.at));
   return open?.since && takenAt <= open.since ? null : band.at;
@@ -509,6 +526,34 @@ export async function namesOpenRollingDose(input: {
   return (await openRollingDosesOf(input))
     .filter(isAt(named))
     .some(({ since }) => !since || takenAt > since);
+}
+
+/** The open dose of a medication's one plan, counted from its last dose. */
+async function openDoseOfOnlyPlan({
+  userId,
+  medicationId,
+  userTz,
+}: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+}) {
+  const loaded = await loadAttributeMedication({
+    userId,
+    medicationId,
+    userTz,
+    client: prisma,
+  });
+  if (!loaded || loaded.medication.schedules.length !== 1) return [];
+  const anchorOf = await loadRollingAnchors(prisma, {
+    userId,
+    userTz,
+    medications: [loaded.medication],
+    lastIntakeAt: () => loaded.lastIntakeAt,
+  });
+  return openDoseOfEachPlan(loaded.medication, userTz, () =>
+    anchorOf(medicationId),
+  );
 }
 
 /** The open doses of such plans, none for a medication with one plan. */

@@ -10,7 +10,9 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
 }));
 
 import {
+  at,
   daily,
+  fromLast,
   naming,
   neverAskedAgain,
   onDays,
@@ -334,4 +336,27 @@ describe("another weekday", () => {
     await neverAskedAgain(j, "6 08:00", "6 10:06");
     await expectNext(j, "6 10:06", "13 08:00");
   });
+});
+
+describe("the open dose of a plan counted from the last one", () => {
+  it.each([
+    [["5 00:45"], "8 15:00", "8 01:45", "11 01:45"],
+    [["5 00:45"], "9 14:40", "8 01:45", "12 01:45"],
+    [["5 00:45"], "16 14:40", "8 01:45", "19 01:45"],
+    // Never taken, it is open since the first day.
+    [[], "9 14:40", "1 01:45", "12 01:45"],
+  ])(
+    "can be pinned after its time was changed: %j, taken at %s",
+    async (takes, when, due, next) => {
+      const j = await start([fromLast(3, "00:45")], takes);
+      await j.change("8 14:40", [fromLast(3, "01:45")]);
+      expect((await j.asked(when)).list).toBe(due);
+      expect(await j.pin(when, due)).toEqual({
+        stored: due,
+        alreadyTaken: false,
+      });
+      const { list, reminders } = await j.asked(new Date(+at(when) + 60_000));
+      expect([list, reminders]).toEqual([next, []]);
+    },
+  );
 });

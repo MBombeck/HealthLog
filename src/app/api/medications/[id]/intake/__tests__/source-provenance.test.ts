@@ -78,7 +78,7 @@ vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   applyCanonicalSlotWrite: vi.fn(),
 }));
 vi.mock("@/lib/medications/scheduling/pin-conflict", () => ({
-  findPinConflictRow: vi.fn(async () => null),
+  findPinConflictOfNewTake: vi.fn(async () => null),
   pinConflictWire: vi.fn(),
 }));
 

@@ -26,6 +26,7 @@ vi.mock("@/lib/db", () => ({
     // No plan counted from the last take; those run against Postgres.
     medicationSchedule: {
       findFirst: async () => null,
+      findMany: async () => [],
       count: async (q: { where: { scheduleType: unknown } }) =>
         q.where.scheduleType === "PRN" ? 0 : 1,
     },

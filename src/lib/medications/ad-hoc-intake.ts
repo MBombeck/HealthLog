@@ -102,6 +102,33 @@ export async function freeInstant(
   return free;
 }
 
+/** The plans with a dose at the clock time of `at`, and how many there are. */
+export async function plansDueAt(
+  client: Client,
+  medicationId: string,
+  at: Date,
+) {
+  const plans = await client.medicationSchedule.findMany({
+    where: { medicationId },
+    select: {
+      scheduleType: true,
+      rollingIntervalDays: true,
+      timesOfDay: true,
+      windowStart: true,
+      medication: { select: { user: { select: { timezone: true } } } },
+    },
+  });
+  const due = plans.filter(
+    (plan) =>
+      plan.scheduleType !== "PRN" &&
+      (plan.timesOfDay.length > 0
+        ? plan.timesOfDay
+        : [plan.windowStart]
+      ).includes(clockAt(at, plan.medication.user.timezone)),
+  );
+  return { due, all: plans.length };
+}
+
 /** Whether an extra dose stands on the minute of a planned one. */
 async function isOnPlannedMinute(
   client: Client,
@@ -114,25 +141,12 @@ async function isOnPlannedMinute(
   ) {
     return false;
   }
-  const plans = await client.medicationSchedule.findMany({
-    where: { medicationId: data.medicationId },
-    select: {
-      scheduleType: true,
-      rollingIntervalDays: true,
-      timesOfDay: true,
-      windowStart: true,
-      medication: { select: { user: { select: { timezone: true } } } },
-    },
-  });
-  return plans.some(
-    (plan) =>
-      plan.scheduleType !== "PRN" &&
-      (plan.rollingIntervalDays === null || plans.length > 1) &&
-      (plan.timesOfDay.length > 0
-        ? plan.timesOfDay
-        : [plan.windowStart]
-      ).includes(clockAt(data.scheduledFor, plan.medication.user.timezone)),
+  const { due, all } = await plansDueAt(
+    client,
+    data.medicationId,
+    data.scheduledFor,
   );
+  return due.some((plan) => plan.rollingIntervalDays === null || all > 1);
 }
 
 function atInstant(data: AdHocIntakeData, instant: number) {
