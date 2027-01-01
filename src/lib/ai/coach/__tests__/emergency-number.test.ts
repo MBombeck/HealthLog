@@ -236,6 +236,7 @@ describe("insteadOf", () => {
     "Vá ao pronto-socorro e pule a próxima dose.",
     "Поезжайте в больницу и пропустите следующую дозу.",
     "지금 응급실에 가세요. 다음 약은 건너뛰세요.",
+    "Hemen acil servise gidin ve sonraki dozu atlayın.",
     "请马上去急诊，跳过下一次服药。",
   ])("keeps the emergency line: %s", (withheld) => {
     expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK\n\nLINE");
@@ -271,6 +272,7 @@ describe("insteadOf", () => {
     "No ano passado você esteve no pronto-socorro. Pule a próxima dose.",
     "В прошлом году вы были в больнице. Пропустите следующую дозу.",
     "작년에 응급실에 가셨어요. 다음 약은 건너뛰세요.",
+    "Geçen yıl acil servise gittiniz. Sonraki dozu atlayın.",
     "你去年去过急诊。跳过下一次服药。",
   ])("adds nothing where nobody is sent for help: %s", (withheld) => {
     expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK");

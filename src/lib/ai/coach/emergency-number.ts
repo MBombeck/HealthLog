@@ -180,7 +180,7 @@ const SERVICES = new RegExp(
         "alarmnummer|noodnummer|hulpdienst|antigif|vergiftigingen|" +
         "(?:número|serviços?)(?: \\p{L}+){0,2} emergência|ambulância|centro de (?:intoxica|informaç)|" +
         "скор(?:ую|ой) помощ|экстренн|токсиколог|" +
-        "acil (?:yardım|numara|servis|çağrı)|ambulans|zehir danışma",
+        "acil (?:yardım|numara|çağrı)|ambulans|zehir danışma",
     ).source,
     "응급(?!실)|긴급|구급|중독",
     "急救|紧急|中毒",
@@ -197,7 +197,8 @@ const HOSPITAL = new RegExp(
         "urgences|hôpital|urgencias|pronto[ -]so(?:ccorso|corro)|ospedale|" +
         "SOR(?:-?u)?(?!\\p{L})|szpital|izb\\p{L}* przyjęć|oddzia\\p{L}* ratunkow|" +
         "spoed|SEH(?!\\p{L})|eerste hulp|ziekenhuis|" +
-        "emergência|UPA(?!\\p{L})|больниц|при[её]мн\\p{L}* (?:покой|отделен)|травмпункт",
+        "emergência|UPA(?!\\p{L})|больниц|при[её]мн\\p{L}* (?:покой|отделен)|травмпункт|" +
+        "acil(?:e(?!\\p{L})| servis)|hastane",
     ).source,
     "응급실",
     "急诊|医院",
@@ -215,7 +216,8 @@ const GOING = new RegExp(
         "vai|vada|andare|recati|rechi|corri|" +
         "jedź|pojedź|idź|udaj|zgłoś|jechać|pojechać|iść|" +
         "ga|gaat|rijd|vá|corra|procure|dirija-se|" +
-        "иди|идите|поезжай(?:те)?|езжай(?:те)?|обратись|обратитесь|ехать|поехать)(?!\\p{L})",
+        "иди|идите|поезжай(?:те)?|езжай(?:те)?|обратись|обратитесь|ехать|поехать|" +
+        "git|gidin(?:iz)?|gitmelisin(?:iz)?|gitmeniz|başvurun(?:uz)?)(?!\\p{L})",
     ).source,
     "가세요|가십시오|가셔야|가야|가\\s*보세요|방문하세요",
     "(?:去|前往|赶往|到|送)(?!年|过)",
@@ -229,7 +231,7 @@ const PAST = new RegExp(
     stems(
       "musstest|mussten|warst|waren|gegangen|gefahren|dû|étiez|étais|" +
         "tuviste|tuvo|fuiste|estuv|dovuto|eri|andat|musiał|był|moest|was|geweest|" +
-        "precisou|teve|foi|esteve|пришлось|был",
+        "precisou|teve|foi|esteve|пришлось|был|gittin",
     ).source,
     "去年|上次|曾|过(?!量)",
   ].join("|"),
