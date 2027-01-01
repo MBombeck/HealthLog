@@ -91,11 +91,14 @@ async function seedHistory(userId: string): Promise<void> {
   // Just inside the window, and inside the YEAR bucket its edge snaps to.
   days.push(new Date(floor.getTime() + 2 * DAY_MS));
   days.push(new Date(floor.getTime() - 20 * DAY_MS));
-  // Early in January the last days lie in the New Year week as well.
+  // Early in January the last days lie in the New Year week as well, and the
+  // rest of that week is still to come.
   const bases = new Set(
-    days.map((day) =>
-      Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()),
-    ),
+    days
+      .map((day) =>
+        Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()),
+      )
+      .filter((base) => base + DAY_MS <= now.getTime()),
   );
   [...bases].forEach((base, i) => {
     add("WEIGHT", "MANUAL", new Date(base + 7 * HOUR_MS), 80 + (i % 5) / 3);
