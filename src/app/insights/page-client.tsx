@@ -235,6 +235,11 @@ const CycleInsightSummaryCard = dynamic(
  */
 const EAGER_OVERVIEW_SECTIONS = 3;
 
+const CUSTOMIZE_HREF = withSettingsOrigin(
+  "/settings/layout/insights",
+  INSIGHTS_OVERVIEW_PATH,
+);
+
 /**
  * v1.4.25 — Insights mother page.
  *
@@ -544,14 +549,7 @@ export default function InsightsPageClient() {
           title={t("insights.editMode.emptyTitle")}
           action={
             <Button size="sm" asChild>
-              <Link
-                href={withSettingsOrigin(
-                  "/settings/layout/insights",
-                  INSIGHTS_OVERVIEW_PATH,
-                )}
-              >
-                {t("insights.customize")}
-              </Link>
+              <Link href={CUSTOMIZE_HREF}>{t("insights.customize")}</Link>
             </Button>
           }
         />
