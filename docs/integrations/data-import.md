@@ -372,6 +372,7 @@ matching is case-insensitive.
 | `glucoseContext` | no       | Only for `BLOOD_GLUCOSE`; blank means no context. See [Glucose context](#glucose-context).                                                                                                       |
 | `notes`          | no       | Free text, up to 200 characters.                                                                                                                                                                 |
 | `externalId`     | no       | A source-stable id. With it, a re-upload updates the same row even when the value changed; without it, an identical re-upload is skipped via the natural key `(user, type, measuredAt, source)`. |
+| `source`         | no       | Written by HealthLog's own measurement export. A row without an `externalId` whose type, time, value, unit and source all equal a reading you have is skipped; the source itself is not stored.  |
 
 A sensor export therefore needs no glucose column at all:
 
