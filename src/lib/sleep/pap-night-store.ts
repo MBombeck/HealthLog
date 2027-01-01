@@ -1,6 +1,7 @@
 /**
  * Which stored night a sleep apnea figure belongs to. The one rule behind the
- * hand entry, the edit, the CSV and the JSON import.
+ * hand entry, the edit, the CSV and the JSON import; the comparison itself is
+ * `pap-night-resolve.ts`.
  *
  * A row keeps the night it was filed under. It carries the zone its day was
  * read in (`Measurement.timeZone`), so a later change of the account's zone
@@ -26,11 +27,13 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
-  isPapType,
-  PAP_TYPES,
-  papNightExternalId,
-} from "@/lib/sleep/pap-nights";
-import { readingDayKey } from "@/lib/tz/reading-zone";
+  isSameNight,
+  NIGHT_REACH_MS,
+  resolvePapNight,
+  type NightReading,
+  type NightRow,
+} from "@/lib/sleep/pap-night-resolve";
+import { isPapType, PAP_TYPES } from "@/lib/sleep/pap-nights";
 
 type NightClient = Pick<typeof prisma, "measurement">;
 
@@ -43,20 +46,8 @@ export const GAVE_UP_ITS_NIGHT = {
   externalId: null,
 } satisfies Prisma.MeasurementWhereInput;
 
-/** A figure looking for its night. */
-export interface NightReading {
-  type: string;
-  source: string;
-  measuredAt: Date;
-  /** The reading's own zone, when its sender named one. */
-  timeZone?: string | null;
-}
-
-export interface StoredNight extends NightReading {
+export interface StoredNight extends NightRow {
   id: string;
-  externalId: string | null;
-  timeZone: string | null;
-  deletedAt: Date | null;
   recordingMethod: RecordingMethod | null;
 }
 
@@ -66,16 +57,6 @@ export interface ResolvedNight {
   externalId: string;
   timeZone: string;
 }
-
-/**
- * How far apart two instants can lie and still meet in one key: a local day
- * is up to 25 hours long, and the same date is up to 26 hours apart in two
- * zones.
- */
-const REACH_MS = 51 * 60 * 60 * 1000;
-
-/** Two ends of one night, by the clock, are closer than this. */
-const ONE_NIGHT_MS = 12 * 60 * 60 * 1000;
 
 const NIGHT_SELECT = {
   id: true,
@@ -120,8 +101,8 @@ export class PapNights {
         userId,
         type: { in: [...new Set(pap.map((r) => r.type as MeasurementType))] },
         measuredAt: {
-          gte: new Date(from - REACH_MS),
-          lte: new Date(to + REACH_MS),
+          gte: new Date(from - NIGHT_REACH_MS),
+          lte: new Date(to + NIGHT_REACH_MS),
         },
         ...(exceptId ? { id: { not: exceptId } } : {}),
       },
@@ -136,69 +117,13 @@ export class PapNights {
     );
   }
 
-  private zoneOf(row: { timeZone?: string | null }): string {
-    return row.timeZone ?? this.tz;
-  }
-
   /** Whether `at` lies on the night of `row`, read in the row's zone. */
   isSameNight(row: NightReading, at: Date): boolean {
-    const zone = this.zoneOf(row);
-    return (
-      readingDayKey(row.measuredAt, zone, zone) ===
-      readingDayKey(at, zone, zone)
-    );
-  }
-
-  /** Whether `reading` reports the night `row` holds. */
-  private reportsNightOf(row: StoredNight, reading: NightReading): boolean {
-    const { measuredAt } = reading;
-    if (!this.isSameNight(row, measuredAt)) return false;
-    const here = this.zoneOf(reading);
-    return (
-      here === this.zoneOf(row) ||
-      Math.abs(row.measuredAt.getTime() - measuredAt.getTime()) <
-        ONE_NIGHT_MS ||
-      readingDayKey(row.measuredAt, here, here) ===
-        readingDayKey(measuredAt, here, here)
-    );
+    return isSameNight(row, at, this.tz);
   }
 
   resolve(reading: NightReading): ResolvedNight {
-    const at = reading.measuredAt.getTime();
-    const distance = (row: StoredNight) =>
-      Math.abs(row.measuredAt.getTime() - at);
-    const near = this.rows.filter(
-      (row) => row.type === reading.type && distance(row) <= REACH_MS,
-    );
-    const best = near
-      .filter((row) => this.reportsNightOf(row, reading))
-      .sort(
-        (a, b) =>
-          Number(distance(b) === 0) - Number(distance(a) === 0) ||
-          Number(a.deletedAt !== null) - Number(b.deletedAt !== null) ||
-          distance(a) - distance(b),
-      );
-    const day = papNightExternalId(reading, this.tz)!;
-    const stored = best.find((row) => row.source === reading.source) ?? null;
-    if (stored) {
-      return {
-        stored,
-        externalId: stored.externalId ?? day,
-        timeZone: this.zoneOf(stored),
-      };
-    }
-    const other = best.find((row) => row.externalId !== null);
-    const externalId = other?.externalId ?? day;
-    const taken = near.some(
-      (row) => row.source === reading.source && row.externalId === externalId,
-    );
-    return {
-      stored: null,
-      externalId: taken
-        ? `${externalId}:${reading.measuredAt.toISOString()}`
-        : externalId,
-      timeZone: this.zoneOf(other ?? reading),
-    };
+    return resolvePapNight(this.rows, reading, this.tz);
   }
 
   /** Count a night in that this import is about to write. */

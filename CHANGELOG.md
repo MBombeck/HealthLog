@@ -94,6 +94,7 @@
 - Each value line in the timeline carries two small numbers, at its highest and its lowest point. The newest value has none there, it already stands beside the name. A phone shows the timeline as a list without lines, so it has neither these numbers nor the band below.
 - A small arrow beside a value in the timeline says that it really rose or fell over the time shown. It has no colour that judges, and small everyday ups and downs show nothing. The direction on the start page's cards in the apps follows the same rule now, so a tiny change no longer gets an arrow (`trend` in `GET /api/dashboard/summary` and `GET /api/analytics/range`).
 - Tap a point in the timeline, or reach it with the keyboard, and your own usual range at that time appears as a pale band behind the line, across the thirty days it is made of, with its numbers on the card, "then" beside them for a week or month that is over. It is the range the day view shows for that day (`GET /api/timeline/usual-range`).
+- A night with a sleep apnea device is entered in one form: the day you woke up, then usage, AHI, leak and pressure, each of which may stay empty. It opens from the add form when you pick one of the four, and from the plus beside the section on the sleep page. A night that already has values shows them, and only what you change is saved. Suggested by @twcau. (discussion #2235)
 
 ### Changed
 
