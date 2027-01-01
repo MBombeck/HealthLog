@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-        # Once straight, once over a wrong weekday put right at once.
-        detour: ["no", "yes"]
+        # Once straight, then over another weekday or another time of today, put right at once.
+        detour: ["no", "yes", "today"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +76,7 @@ jobs:
           RESULT: ${{ needs.grid.result }}
         run: |
           bad=0
-          for way in no yes; do
+          for way in no yes today; do
             echo "== over a wrong weekday: $way"
             cat grid-out/grid-$way-*/*.jsonl > all.jsonl
             jq -rs '.[].wrong[]' all.jsonl

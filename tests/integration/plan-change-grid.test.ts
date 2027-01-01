@@ -56,6 +56,8 @@ const FULL = process.env.DOSE_GRID === "full";
  * at its old time until it is taken, and one skipped is asked for once more.
  */
 const DETOUR = process.env.GRID_DETOUR === "yes";
+/** Another time of the same day first: what was taken stays taken. */
+const TODAY_FIRST = process.env.GRID_DETOUR === "today";
 
 /** 8 July 2026 is a Wednesday; the last dose of every old plan is due then. */
 const DUE = 8;
@@ -300,6 +302,10 @@ async function journey(world: World): Promise<string[]> {
     const wrong = onDays(weekdayOf(changedOn + 4), "08:00");
     await j.change(pad(changedOn, "11:30"), [wrong, ...second]);
   }
+  if (TODAY_FIRST) {
+    const wrong = onDays(weekdayOf(changedOn), "20:00");
+    await j.change(pad(changedOn, "11:30"), [wrong, ...second]);
+  }
   await j.change(pad(changedOn, "11:40"), [plan, ...second]);
   if (isEntered) {
     const named = state.endsWith("without a name") ? undefined : "8 08:00";
@@ -345,7 +351,11 @@ function worldsOf(before: string): World[] {
     ...(rhythm >= 2 ? [1] : []),
     ...(rhythm >= 5 ? [Math.ceil(rhythm / 2)] : []),
   ];
-  const states = before === "as needed" ? (["on time"] as const) : STATES;
+  const states = STATES.filter(
+    (state) =>
+      (before !== "as needed" || state === "on time") &&
+      (!TODAY_FIRST || /^(on time|early|late)$/.test(state)),
+  );
   return Object.keys(PLANS).flatMap((after) =>
     [
       "18:00",

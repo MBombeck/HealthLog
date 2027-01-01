@@ -394,9 +394,14 @@ function originOfSlot(
   const isMoved = isMovedTo(eras[index + 1], slot);
   if (at <= index && !isMoved) return undefined;
   const clock = clockOf(slot);
-  let dose = doses[isMoved ? index + 1 : at]?.find((d) => d.clock === clock);
-  for (let i = isMoved ? index + 1 : at; i > index; i--) dose = dose?.previous;
-  return dose?.rolling ? dose.scheduleId : undefined;
+  // By the plan in force at the slot, or one before it that put the dose there
+  // and was changed again before the time came.
+  for (let to = isMoved ? index + 1 : at; to > index; to--) {
+    let dose = doses[to]?.find((d) => d.clock === clock);
+    for (let i = to; i > index; i--) dose = dose?.previous;
+    if (dose?.rolling) return dose.scheduleId;
+  }
+  return undefined;
 }
 
 /**

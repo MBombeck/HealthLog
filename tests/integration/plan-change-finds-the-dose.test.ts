@@ -433,6 +433,25 @@ describe("two changes in a row", () => {
     expect((await open(j, "9 18:10")).list).toBe("9 18:00");
   });
 
+  it.each([fromLast(7, "18:00"), fromLast(3, "12:00"), onDays("TH", "18:00")])(
+    "nor is one put ahead by the first change, beside another plan (%j)",
+    async (plan) => {
+      const rest = daily("06:00");
+      const j = await start(
+        [rest, fromLast(7, "08:00")],
+        ["1 08:00", ...run("06:00", 1, 8)],
+      );
+      await j.take("page", "8 08:10", "8 08:00");
+      await j.change("8 11:40", [rest, onDays("WE", "20:00")]);
+      await j.change("8 12:30", [rest, plan]);
+      expect((await open(j, "8 18:10")).list).toBe("9 06:00");
+      const asked = await j.asked("9 18:10");
+      for (const dose of ["8 20:00", "9 12:00", "9 18:00"]) {
+        expect(naming(asked, dose)).toEqual([]);
+      }
+    },
+  );
+
   it("nor is one taken as needed before", async () => {
     const rest = daily("22:15");
     const j = await start(
