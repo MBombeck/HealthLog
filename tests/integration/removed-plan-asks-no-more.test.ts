@@ -103,13 +103,13 @@ describe("a dose open when its plan is removed", () => {
     },
   );
 
-  it("is still asked for when its plan only moved", async () => {
+  it("is still asked for, at the new time, when its plan only moved", async () => {
     const j = await start(
       [daily("08:00", "12:00")],
       [...times("08:00", "12:00"), "8 08:00"],
     );
     await j.change("8 12:20", [daily("08:00", "14:00")]);
-    expect((await j.asked("8 12:30")).list).toBe("8 12:00");
+    expect((await j.asked("8 12:30")).list).toBe("8 14:00");
   });
 
   it("keeps a dose missed before as missed", async () => {

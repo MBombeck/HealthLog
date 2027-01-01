@@ -1443,7 +1443,7 @@ describe("POST /api/medications/intake/bulk — v1.28 Apple Health dose events",
     // the 19:00 slot.
     vi.mocked(prisma.medicationIntakeEvent.findMany)
       .mockResolvedValueOnce([] as never)
-      .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([
         {

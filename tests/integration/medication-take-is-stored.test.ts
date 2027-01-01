@@ -48,10 +48,9 @@ describe("a take is stored unless it is on record", () => {
       ["1 13:00", ...days],
     );
     expect(await j.take(way, "9 09:35")).toEqual(stored("9 08:00"));
-    // An hour later no other dose is open: the same one again.
-    expect(await j.take(way, "9 10:30")).toEqual(repeat);
-    // Three hours later it is the one dose still owed, yesterday's weekly one.
-    expect(await j.take(way, "9 12:40")).toEqual(stored("8 13:00"));
+    // The next one is the one dose still owed, yesterday's weekly one.
+    expect(await j.take(way, "9 10:30")).toEqual(stored("8 13:00"));
+    expect(await j.take(way, "9 10:40")).toEqual(repeat);
     // With nothing owed it is an extra dose.
     expect(await j.take(way, "9 16:00")).toEqual(stored("9 16:00"));
   });
@@ -148,15 +147,19 @@ describe("a take is stored unless it is on record", () => {
     expect((await j.asked("1 20:10")).list).toBe("1 20:00");
   });
 
-  it.each(WAYS)("one plan, no name: as before, %s", async (way) => {
-    const j = await start([daily("08:00", "20:00")], ["1 08:00"]);
-    expect(await j.take(way, "1 10:30")).toEqual(repeat);
-  });
+  it.each(WAYS)(
+    "one plan, no name: the same for two hours, %s",
+    async (way) => {
+      const j = await start([daily("08:00", "20:00")], ["1 08:00"]);
+      expect(await j.take(way, "1 09:55")).toEqual(repeat);
+      expect(await j.take(way, "1 10:30")).toEqual(stored("1 10:30"));
+    },
+  );
 
   it.each(WAYS)("daily beside an as-needed plan, %s", async (way) => {
     const whenNeeded = { times: ["08:00"], asNeeded: true as const };
     for (const [plans, answers] of [
-      [[daily("08:00")], [repeat, repeat, stored("1 14:00")]],
+      [[daily("08:00")], [repeat, stored("1 10:30"), stored("1 14:00")]],
       // The dose is taken: only the other plan explains one more.
       [
         [daily("08:00"), whenNeeded],
