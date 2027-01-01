@@ -21,8 +21,16 @@
  * overlap went to whichever anchor sat nearer, not to the one the person
  * tapped.
  */
+import { prisma } from "@/lib/db";
+import { NEAR_SLOT_CEILING_MINUTES } from "@/lib/medications/dose-state/take-rule";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
+import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
+  buildCanonicalSchedule,
+  buildRecurrenceContext,
+} from "@/lib/medications/scheduling/worker-helpers";
+import {
+  loadAttributeMedication,
   resolveForcedSlotBandForWrite,
   TAKEN_SLOT_FORWARD_GRACE_MS,
 } from "@/lib/medications/scheduling/slot-upsert";
@@ -94,4 +102,42 @@ export async function bindNamedTake(input: {
   }
   if (band.at.getTime() === input.bandSlot?.getTime()) return byBand;
   return { canonicalSlot: band.at, attributionSource: "USER_PIN" };
+}
+
+/**
+ * Whether a pin names the open dose of a plan counted from the last take. That
+ * dose is no slot yet (the take will be), so no band holds the pin, and a tap
+ * one to six hours early was refused. It counts like a tap within the hour: the
+ * take is recorded at its own time, and the plan goes on from there.
+ */
+export async function isPinOnOpenRollingDose(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  takenAt: Date;
+  pin: Date;
+}): Promise<boolean> {
+  const { userId, medicationId, userTz, takenAt, pin } = input;
+  const reachMs = NEAR_SLOT_CEILING_MINUTES * 60_000;
+  if (Math.abs(pin.getTime() - takenAt.getTime()) > reachMs) return false;
+  const loaded = await loadAttributeMedication({
+    userId,
+    medicationId,
+    client: prisma,
+  });
+  if (!loaded) return false;
+  const { medication, lastIntakeAt } = loaded;
+  const ctx = buildRecurrenceContext({ medication, userTz, lastIntakeAt });
+  return medication.schedules
+    .map(buildCanonicalSchedule)
+    .some(
+      (plan) =>
+        plan.rollingIntervalDays !== null &&
+        occurrencesBetween(
+          plan,
+          new Date(pin.getTime() - SAME_SLOT_MS),
+          new Date(pin.getTime() + SAME_SLOT_MS),
+          ctx,
+        ).length > 0,
+    );
 }

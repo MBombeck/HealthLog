@@ -20,7 +20,10 @@ import { withBackgroundEvent } from "@/lib/logging/background";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { medicationDoseTag } from "@/lib/notifications/dose-tag";
 import { buildBandsForMedication } from "@/lib/medications/scheduling/band-minter";
-import { attributeIntakeToSlot } from "@/lib/medications/scheduling/attribution";
+import {
+  attributeIntakeToSlot,
+  type SlotBand,
+} from "@/lib/medications/scheduling/attribution";
 import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
 import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
 import {
@@ -154,6 +157,32 @@ export function slotClock(
 export { nextSlotHeldBySnooze, snoozeHoldsSlot };
 
 /**
+ * The slot a take answers for the reminders. Beside a plan counted from the
+ * last dose, a take stored on its own time is that plan's dose: one that
+ * answers a fixed time is stored on that time. The injection for 21:00 taken
+ * at 18:20 must not silence the tablet due at 18:30.
+ */
+function slotAnsweredBy(
+  dose: { takenAt: Date; scheduledFor: Date },
+  scheduleIdByBand: ReadonlyMap<SlotBand, string>,
+  schedules: readonly { id: string; rollingIntervalDays: number | null }[],
+): { scheduleId: string; slotInstant: number } | null {
+  const takenMs = dose.takenAt.getTime();
+  const band = attributeIntakeToSlot(dose.takenAt, [
+    ...scheduleIdByBand.keys(),
+  ])?.band;
+  const scheduleId = band && scheduleIdByBand.get(band);
+  if (!band || !scheduleId) return null;
+  const slotInstant = band.at.getTime();
+  const isRollingDose =
+    dose.scheduledFor.getTime() === takenMs &&
+    slotInstant !== takenMs &&
+    schedules.some((s) => s.rollingIntervalDays !== null) &&
+    schedules.some((s) => s.id === scheduleId && !s.rollingIntervalDays);
+  return isRollingDose ? null : { scheduleId, slotInstant };
+}
+
+/**
  * Check all active medications for each user and determine reminder phases.
  * Uses phase-based logic (GREEN/YELLOW/ORANGE/RED) to send one notification
  * per phase transition rather than every 15 minutes.
@@ -258,12 +287,11 @@ export async function handleReminderCheck(
           }
           return [];
         });
-        const takenDoseInstants = liveEraEvents.flatMap((event) =>
-          event.takenAt !== null &&
-          !event.skipped &&
-          event.attributionSource !== "USER_PIN"
-            ? [event.takenAt]
-            : [],
+        const takenDoses = liveEraEvents.flatMap(
+          ({ takenAt, scheduledFor, skipped, attributionSource }) =>
+            takenAt !== null && !skipped && attributionSource !== "USER_PIN"
+              ? [{ takenAt, scheduledFor }]
+              : [],
         );
 
         const phaseConfig = med.phaseConfig ?? DEFAULT_PHASE_CONFIG;
@@ -374,13 +402,9 @@ export async function handleReminderCheck(
               : null;
           },
         );
-        const attributedTakenDoseSlots = takenDoseInstants.map((instant) => {
-          const band = attributeIntakeToSlot(instant, pooledSlotBands)?.band;
-          const scheduleId = band ? scheduleIdByBand.get(band) : undefined;
-          return band && scheduleId
-            ? { scheduleId, slotInstant: band.at.getTime() }
-            : null;
-        });
+        const attributedTakenDoseSlots = takenDoses.map((dose) =>
+          slotAnsweredBy(dose, scheduleIdByBand, med.schedules),
+        );
 
         // The slot a running snooze was set ahead of, if any (see
         // `nextSlotHeldBySnooze`), read over every slot of the medication.
@@ -540,7 +564,7 @@ export async function handleReminderCheck(
             // they use medication-wide pooled band attribution.
             let matchedIdx = -1;
             let matchedDist = Infinity;
-            for (let li = 0; li < takenDoseInstants.length; li++) {
+            for (let li = 0; li < takenDoses.length; li++) {
               if (claimedTakenDoseIndexes.has(li)) continue;
               const attributed = attributedTakenDoseSlots[li];
               if (
@@ -550,7 +574,7 @@ export async function handleReminderCheck(
                 continue;
               }
               const distance = Math.abs(
-                takenDoseInstants[li].getTime() - slotInstant,
+                takenDoses[li].takenAt.getTime() - slotInstant,
               );
               if (distance < matchedDist) {
                 matchedDist = distance;

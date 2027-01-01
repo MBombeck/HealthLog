@@ -20,7 +20,10 @@ import {
   resolveSlotInstantForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { slotHeldByAnotherDose } from "@/lib/medications/scheduling/extra-dose";
-import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
+import {
+  bindNamedTake,
+  isPinOnOpenRollingDose,
+} from "@/lib/medications/scheduling/named-slot";
 import type { BulkIntakeEntry } from "./batch-state";
 
 export interface EntryAttribution {
@@ -65,6 +68,20 @@ async function attributePin(
     slotInstant: forceSlotInstant,
   });
   if (canonicalSlot === null) {
+    const isOpenDose = await isPinOnOpenRollingDose({
+      userId: user.id,
+      medicationId: entry.medicationId,
+      userTz: user.timezone,
+      takenAt: entry.takenAt as Date,
+      pin: forceSlotInstant,
+    });
+    if (isOpenDose) {
+      return {
+        canonicalSlot: null,
+        attributionSource: "AUTO",
+        heldByAnotherDose: false,
+      };
+    }
     // Mirrors the single route's 422 (`medications.intake.force_slot
     // .invalid`) as a per-entry skip so one bad pin never fails the
     // batch.

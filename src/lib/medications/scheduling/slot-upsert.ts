@@ -604,7 +604,7 @@ export async function resolveSlotInstantForWrite(
  * but returns the full medication so the caller can run band attribution AND
  * the force-attribute guard from one load.
  */
-async function loadAttributeMedication(input: {
+export async function loadAttributeMedication(input: {
   userId: string;
   medicationId: string;
   client: PrismaLike;
