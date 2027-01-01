@@ -59,9 +59,12 @@ const DE: CrisisResourceSet = {
   ],
 };
 
-/** Austria (at) — Telefonseelsorge Österreich + acute emergency. */
+/**
+ * Austria (at) — Telefonseelsorge Österreich + acute emergency. 144 is the
+ * ambulance (gesundheit.gv.at, "Notruf"); 112 is the general European number.
+ */
 const AT: CrisisResourceSet = {
-  emergencyNumber: "112",
+  emergencyNumber: "144",
   resources: [
     { id: "telefonSeelsorgeAt", contacts: ["142", "telefonseelsorge.at"] },
     { id: "findahelpline", contacts: ["findahelpline.com"] },
