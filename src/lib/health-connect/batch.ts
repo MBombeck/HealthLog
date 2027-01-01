@@ -233,9 +233,11 @@ async function writeParts(run: BatchRun): Promise<void> {
   // Deletions first: an app revises a record by deleting it and writing it
   // again under the same id, and the phone sends both in one batch (#2358).
   // Health Connect hands over only records it still holds, so of the two the
-  // record stands.
-  await run.timer.time("deletes", () => writeDeletes(run, prisma));
-  await writeRecords(run);
+  // record stands. A night the person deleted is kept out, and then the delete
+  // that came with it says nothing either: what is shown of it stays.
+  await writeRecords(run, (keptOut) =>
+    run.timer.time("deletes", () => writeDeletes(run, prisma, keptOut)),
+  );
   await run.timer.time("aggregates", () =>
     input.aggregates.length === 0
       ? Promise.resolve()
@@ -245,7 +247,10 @@ async function writeParts(run: BatchRun): Promise<void> {
   );
 }
 
-async function writeRecords(run: BatchRun): Promise<void> {
+async function writeRecords(
+  run: BatchRun,
+  deletesFirst: (keptOut: ReadonlySet<string>) => Promise<void>,
+): Promise<void> {
   // ── Records ───────────────────────────────────────────────────────────
   // Rows of every record, written in two streams (spot readings take the
   // cross-source check, dense rows do not), each remembered by its record.
@@ -371,12 +376,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
     }
     if (outcome.status !== "skipped") run.delivered = true;
   };
+  const gone = await run.timer.time("records", () =>
+    nightsDeletedByPerson(run.prisma, run.input.userId, nights),
+  );
+  await deletesFirst(gone);
   await run.timer.time("records", async () => {
-    const gone = await nightsDeletedByPerson(
-      run.prisma,
-      run.input.userId,
-      nights,
-    );
     // A night kept out changes nothing, so what is shown of it stays too.
     const written = nights.filter((n) => !gone.has(n.uuid));
     const keptOut = new Set<number>();
@@ -712,6 +716,7 @@ async function writeAggregates(run: BatchRun): Promise<void> {
 async function writeDeletes(
   run: BatchRun,
   prisma: PrismaClient,
+  keptOut: ReadonlySet<string>,
 ): Promise<void> {
   const ids: Array<{ index: number; id: string }> = [];
   run.input.deletes.forEach((raw, index) => {
@@ -729,7 +734,7 @@ async function writeDeletes(
     const deleted = await deleteRecords(
       prisma,
       run.input.userId,
-      ids.map((d) => d.id),
+      ids.map((d) => d.id).filter((id) => !keptOut.has(id)),
       run.touched,
       run.input.timezone,
     );
