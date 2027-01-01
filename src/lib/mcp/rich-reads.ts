@@ -690,7 +690,7 @@ export interface CorrelationResult {
 }
 
 function norm(label: string): string {
-  return label.trim().toLowerCase();
+  return foldLabel(label.trim());
 }
 
 /** True when `a`/`b` (either order) match the driver's behaviour/outcome. */
@@ -1239,11 +1239,11 @@ export interface LabHistoryReading {
   /** Qualitative result text ("negativ" / …); null for a numeric row. */
   valueText: string | null;
   unit: string;
+  unitMissing: boolean;
   referenceLow: number | null;
   referenceHigh: number | null;
   /** in-range / below / above / unknown — computed from the resolved bounds. */
   rangeStatus: "in-range" | "below" | "above" | "unknown";
-  /** Measured date (ISO). */
   takenAt: string;
   /** The lab result's id; `get_labs` turns it into the reading's links. */
   id: string;
@@ -1322,7 +1322,6 @@ export async function getLabHistory(
           select: {
             ...LAB_READING_SELECT,
             id: true,
-            valueText: true,
             takenAt: true,
           },
         });
@@ -1342,8 +1341,9 @@ export async function getLabHistory(
     const resolved = resolveLabReading(row, row.biomarker);
     return {
       value: resolved.value,
-      valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
+      valueText: resolved.valueText && sanitizeValueText(resolved.valueText),
       unit: resolved.unit,
+      unitMissing: resolved.unitMissing,
       referenceLow: resolved.referenceLow,
       referenceHigh: resolved.referenceHigh,
       rangeStatus: resolved.rangeStatus,

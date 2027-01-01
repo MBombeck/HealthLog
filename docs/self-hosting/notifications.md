@@ -170,6 +170,11 @@ choice at the top of the chat and removes the reminder.
 The webhook is registered when the Telegram card is saved, at every start and
 every hour, so a changed `APP_URL` or secret takes effect with the restart.
 
+While `API_TOKEN_HMAC_KEY` still holds the text of the example file, messages
+go out without buttons: anybody could work out the webhook's secret. Generate a
+key with `openssl rand -hex 32`. Changing it ends every sign-in, token, share
+link and calendar feed.
+
 A bot has one webhook, so give every server its own bot. If a copy of your
 instance runs with the same bot, the server that started or saved the card last
 receives the taps, and a dose you tap is recorded there. The other one sends

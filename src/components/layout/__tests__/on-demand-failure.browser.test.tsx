@@ -202,7 +202,7 @@ describe("the docked day", () => {
   it("asks again when it is opened while it still slides shut", async () => {
     await page.viewport(1440, 900);
     stubFetch();
-    // Twice: closing puts focus on the strip, which asks ahead on its own.
+    // The first opening and the strip's load ahead; the next one is let through.
     await commands.loseFile("day-view.tsx", 2);
     await renderWithApp(
       <div className="flex h-screen">
@@ -223,21 +223,33 @@ describe("the docked day", () => {
         else if (opened) resolve();
       }).observe(dock()!, { attributeFilter: ["data-state"] });
     });
+    const atStrip = new Promise<void>((resolve) => {
+      const onFocus = (event: FocusEvent) => {
+        if (
+          !(event.target as Element).matches('[data-slot="day-strip-toggle"]')
+        )
+          return;
+        document.removeEventListener("focusin", onFocus);
+        resolve();
+      };
+      document.addEventListener("focusin", onFocus);
+    });
     openDay("2026-01-05");
     await failed;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Closing puts focus on the strip, whose load ahead is refused as well. It
+    // is under way now, so the second opening joins a request that will fail.
+    await atStrip;
     // The column still holds its day, so nothing has been unmounted.
     expect(
       dock()?.querySelector('[data-slot="day-view-loading"]'),
     ).toBeTruthy();
 
     toggleDay();
-    await expect.poll(() => dock()?.dataset.state).toBe("open");
-    await expect
-      .poll(() => dock()?.querySelector('[data-slot="day-view-loading"]'))
-      .toBeNull();
-    // The day arrives a moment after the loading line has gone.
+    // The real module, with all it imports: until it is here, however long the
+    // machine takes. That the dock shows it is the app's own doing.
+    while (!(await import("@/components/day/day-view").catch(() => null)));
     await expect.poll(() => dock()?.querySelector("h2")).toBeTruthy();
+    expect(dock()?.dataset.state).toBe("open");
     expect(await commands.findFile("day-view.tsx")).toBe(2);
   });
 });

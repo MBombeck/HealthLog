@@ -52,8 +52,10 @@ describe("patientName", () => {
 
 describe("nameInitials", () => {
   it("takes the first letter of the first two words", () => {
-    expect(nameInitials("Jane Doe")).toBe("JD");
-    expect(nameInitials("max.mustermann")).toBe("MM");
-    expect(nameInitials("Robin")).toBe("R");
+    expect(nameInitials("Jane Doe", "en")).toBe("JD");
+    expect(nameInitials("max.mustermann", "en")).toBe("MM");
+    expect(nameInitials("Robin", "en")).toBe("R");
+    expect(nameInitials("ilker ışık", "tr")).toBe("İI");
+    expect(nameInitials("ilker", "en")).toBe("I");
   });
 });

@@ -127,17 +127,19 @@ export interface AppleHealthMapping {
  * own severity verdict. Apple grades the falls-risk mobility flag as
  * initial/repeat × low/very-low; HealthLog collapses the initial/repeat
  * distinction (it is a re-notification of the same severity) into the two
- * severity bands the awareness timeline surfaces.
+ * severity bands the awareness timeline surfaces. Apple counts through the
+ * severities first, then through the repeats, so the bands alternate.
  *
- * Source: Apple's `HKCategoryValueAppleWalkingSteadinessEvent` enum.
+ * Source: Apple's `HKCategoryValueAppleWalkingSteadinessEvent` enum
+ * (`HealthKit/HKCategoryValues.h`).
  */
 export const APPLE_HEALTH_WALKING_STEADINESS_EVENT_MAP: Record<
   number,
   RhythmClassification
 > = {
   1: "LOW", // initialLow
-  2: "LOW", // repeatLow
-  3: "VERY_LOW", // initialVeryLow
+  2: "VERY_LOW", // initialVeryLow
+  3: "LOW", // repeatLow
   4: "VERY_LOW", // repeatVeryLow
 };
 
@@ -1703,6 +1705,26 @@ export interface AppleHealthEntryOutput {
 }
 
 /**
+ * The verdict an event sample names by its codepoint, null when it names none
+ * the mapping knows. Unlike the fallback a new row is stored with, this may
+ * replace the verdict of the row a sample already has.
+ */
+export function statedEventVerdict(
+  input: Pick<
+    AppleHealthEntryInput,
+    "hkIdentifier" | "categoryValue" | "sleepStage"
+  >,
+): RhythmClassification | null {
+  const codepoint = input.categoryValue ?? input.sleepStage;
+  if (codepoint === undefined) return null;
+  const verdicts = ownValue(
+    APPLE_HEALTH_TYPE_MAP,
+    input.hkIdentifier,
+  )?.eventClassificationMap;
+  return verdicts?.[codepoint] ?? null;
+}
+
+/**
  * Map a single inbound HealthKit sample into the row shape the
  * `Measurement` model expects. Returns `null` if the identifier is
  * unknown — the caller should treat that as a "skipped" entry rather
@@ -1782,12 +1804,8 @@ export function mapAppleHealthEntry(
   // codepoint degrades to the mapping's `fallbackClassification` rather
   // than dropping the event — the device fired it, so it happened.
   if (mapping.fallbackClassification) {
-    const codepoint = input.categoryValue ?? input.sleepStage;
-    const fromMap =
-      codepoint !== undefined && mapping.eventClassificationMap
-        ? mapping.eventClassificationMap[codepoint]
-        : undefined;
-    out.rhythmClassification = fromMap ?? mapping.fallbackClassification;
+    out.rhythmClassification =
+      statedEventVerdict(input) ?? mapping.fallbackClassification;
   }
 
   return out;

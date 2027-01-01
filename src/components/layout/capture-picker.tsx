@@ -31,6 +31,8 @@ import {
 import { useRecentEntryTypes } from "@/components/measurements/entry/use-entry-recall";
 import { useTranslations } from "@/lib/i18n/context";
 import { useAuth } from "@/hooks/use-auth";
+import { PAP_NIGHT_LABEL_KEY } from "@/lib/sleep/pap-night-entry";
+import { isPapType } from "@/lib/sleep/pap-nights";
 import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import {
   admittedCaptureKind,
@@ -152,7 +154,7 @@ function captureOptions(
         ? [
             {
               kind: "measurement" as const,
-              label: t(row.labelKey),
+              label: t(isPapType(type) ? PAP_NIGHT_LABEL_KEY : row.labelKey),
               icon: Activity,
               measurementType: type,
             },

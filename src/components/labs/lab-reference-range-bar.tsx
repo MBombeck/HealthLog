@@ -3,6 +3,8 @@
 import { RangeBar } from "@/components/targets/range-bar";
 import { cn } from "@/lib/utils";
 
+import { readableBound } from "@/lib/labs/reference-range";
+
 import { useLabNumber } from "./use-lab-format";
 import { labUnitDisplay, withLabUnit } from "@/lib/labs/dimensionless";
 
@@ -44,12 +46,13 @@ export function LabReferenceRangeBar({
   const scale = Math.max(Math.abs(referenceLow ?? referenceHigh!), 1);
   const min = referenceLow ?? referenceHigh! - scale;
   const max = referenceHigh ?? referenceLow! + scale;
+  const boundText = (bound: number) => labNumber(readableBound(bound));
   const rangeLabel = withLabUnit(
     !hasLow
-      ? `≤${labNumber(referenceHigh!)}`
+      ? `≤${boundText(referenceHigh!)}`
       : !hasHigh
-        ? `≥${labNumber(referenceLow!)}`
-        : `${labNumber(referenceLow!)}–${labNumber(referenceHigh!)}`,
+        ? `≥${boundText(referenceLow!)}`
+        : `${boundText(referenceLow!)}–${boundText(referenceHigh!)}`,
     unit,
   );
 
@@ -66,7 +69,7 @@ export function LabReferenceRangeBar({
         unit={labUnitDisplay(unit)}
         compact
         tone="lab"
-        formatValue={labNumber}
+        formatValue={boundText}
         minLabel={referenceLow === null ? null : undefined}
         maxLabel={referenceHigh === null ? null : undefined}
       />

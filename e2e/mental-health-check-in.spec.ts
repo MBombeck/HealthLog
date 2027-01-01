@@ -253,6 +253,7 @@ const UNVALIDATED: Record<string, readonly Case["id"][]> = {
   nl: ["SCI"],
   ko: ["SCI"],
   "pt-BR": ["WHO5", "SCI"],
+  tr: ["SCI"],
 };
 
 function caseOf(id: Case["id"]): Case {

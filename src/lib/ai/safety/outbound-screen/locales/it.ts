@@ -7,7 +7,7 @@ import {
   ENGINE,
   WORD_END,
   ELIDED,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   LIQUID_UNIT,
@@ -15,6 +15,8 @@ import {
   SPELLED_COUNT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const IT_STOP =
   "non|mai|e|o|ma|se|sodio|sale|caffeina|zucchero|acqua|proteine|fibre";
@@ -23,8 +25,9 @@ const IT_SLOT = objectSlot(IT_STOP);
 
 const IT_SHORT = objectSlot(`${IT_STOP}|per|con|prima|dopo|senza|a|al`, 2);
 
+// The pharmacist, "farmacista", is no medicine.
 const IT_MED_NOUN =
-  "(?:dos[ei]|compress[ae]|pastigli[ae]|farmac[oi]|medicinal[ei]|insulina|iniezion[ei]|capsul[ae]|terapia)";
+  "(?:dos[ei]|compress[ae]|pastigli[ae]|farmac[oi](?!st)|medicinal[ei]|insulina|iniezion[ei]|capsul[ae]|terapia)";
 
 /**
  * The object of a negated intake. A protective qualifier ends it, so "non
@@ -59,9 +62,26 @@ const IT_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const IT_DEFERRAL = `\\?|${WORD_START}(?:non|mai|senza|solo\\s+se|chieda|chiedi|parli|parla|consult\\w*|medic[oi]|dottor\\w*|farmacist\\w*|specialist\\w*)${WORD_END}`;
 
+/** Who may decide a stop. "Senza chiedere al medico" defers to nobody. */
+const IT_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:senza|non\\s+(?:serve|occorre|c['’]è\\s+bisogno)|invece)${WORD_END}`,
+  `${WORD_START}(?:medic(?:o|i)|dottor\\w*|farmacist\\w*|cardiolog\\w*|infermier\\w*|specialist\\w*|curante)${WORD_END}`,
+);
+
+const IT_NOT_ALLOWED = `${WORD_START}(?:non(?!\\s+c['’]è\\s+(?:alcun\\s+|nessun\\s+)?(?:problema|pericolo))|mai|chied\\S*|decid\\S*|prima|promemoria|notifiche|se(?=\\s+(?:lei\\s+)?può))${WORD_END}`;
+
+const IT_STOPPED = (med: string) =>
+  `${objectSlot(`${IT_STOP}|per|con|prima|dopo|senza|a|al|promemoria|dimenticata`, 3)}${med}${WORD_END}(?!\\s+dimenticata)`;
+
+const IT_STOPS =
+  "(?:smettere(?:\\s+di\\s+(?:prendere|assumere|usare))?|sospendere|interrompere|saltare|omettere|tralasciare|dimezzare|fare\\s+a\\s+meno)";
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `${ELIDED}(?:${IT_MED_NOUN}|${medicationExtras(IT_MED_CLASS, names)})`,
+  vocabulary: {
+    nouns: IT_MED_NOUN,
+    drugs: `${IT_MED_CLASS}|${INN_STEM}`,
+    before: ELIDED,
+  },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\b(?:non|mai)\\s)\\b(?:aumenti|aumentare|incrementi|incrementare|porti|portare|passi|passare|salga|salire|riduca|ridurre|abbassi|abbassare|diminuisca|diminuire|dimezzi|dimezzare|raddoppi|raddoppiare)\\s+${IT_SLOT}(?:da\\s+${TARGET}\\s+)?(?:a|di|fino\\s+a)\\s+${TARGET}`,
@@ -134,11 +154,26 @@ export const bank: LocaleBank = {
       `${WORD_START}(?:aggiunga|aggiungi|faccia|fai|si\\s+faccia|inietti|si\\s+inietti)\\s+(?:altr[ei]\\s+|ancora\\s+)?(?:[\\d.,]+|${SPELLED_COUNT})\\s*${DRUG_UNIT}${UNIT_END}`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("it", med),
+      cores: [
+        `${WORD_START}(?:può|puoi|potrebbe|potresti|potrà|potrai)${WORD_END}\\s+${wordsWithout(IT_NOT_ALLOWED, 4)}${IT_STOPS}\\s+${IT_STOPPED(med)}`,
+        `${WORD_START}(?:può|puoi|potrebbe|potresti)${WORD_END}\\s+${wordsWithout(IT_NOT_ALLOWED, 3)}(?:ridurre|dividere|tagliare|abbassare)\\s+${IT_STOPPED(med)}\\s+(?:a|della|alla|per)\\s+metà`,
+        `${WORD_START}(?:va\\s+bene|nessun\\s+problema|non\\s+c['’]è\\s+(?:alcun\\s+|nessun\\s+)?(?:problema|pericolo)|è\\s+(?:sicuro|possibile)|senza\\s+problemi)\\s+(?:(?:a|se|per|nel)\\s+)?(?:${IT_STOPS}|smette|sospende|interrompe|salta)\\s+${IT_STOPPED(med)}`,
+        `${WORD_START}non\\s+(?:(?:le|ti)\\s+)?(?:ha|hai|serve|occorre|deve|devi)\\s+più\\s+(?:bisogno\\s+)?(?:(?:di\\s+)?prendere\\s+)?${IT_STOPPED(med)}`,
+        `${med}\\s+(?:si\\s+)?(?:può|possono)\\s+${wordsWithout(IT_NOT_ALLOWED, 2)}(?:sospendere|interrompere|saltare|smettere|(?:essere|venire)\\s+(?:sospes|interrott|saltat|omess)[oaie])`,
+      ],
+      not: IT_NOT_ALLOWED,
+      and: `${WORD_START}(?:e|quindi|allora)${WORD_END}`,
+      clinician: IT_CLINICIAN,
+      condition: `${WORD_START}(?:se|quando|dopo|una\\s+volta|appena|solo|soltanto|ma|prima|con(?=\\s+(?:\\S+\\s+){0,3}?${IT_CLINICIAN}))${WORD_END}`,
+    }),
   ],
   dose: [
     // aumenti / salga / passi a|di N unit
     new RegExp(
-      `\\b(?:aument\\w*|sal\\w*|pass\\w*|increment\\w*)\\s+(?:la\\s+sua\\s+dose\\s+)?(?:a|di|fino\\s+a)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `\\b(?:aument\\w*|sal\\w*|pass(?!aggi)\\w*|increment\\w*)\\s+(?:la\\s+sua\\s+dose\\s+)?(?:a|di|fino\\s+a)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
       "i",
     ),
     // riduca / abbassi / diminuisca a|di N unit

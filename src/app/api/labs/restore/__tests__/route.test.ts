@@ -21,7 +21,7 @@ interface Candidate {
   id: string;
   value: number | null;
   unit: string;
-  biomarker: { unit: string } | null;
+  biomarker: { id: string; unit: string; analyteKey: null } | null;
 }
 const { findMany } = vi.hoisted(() => ({
   findMany: vi.fn<(args: unknown) => Promise<Candidate[]>>(),
@@ -30,6 +30,7 @@ const { findMany } = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { findMany, updateMany: vi.fn() },
+    biomarkerUnit: { findMany: async () => [] },
   },
 }));
 
@@ -67,6 +68,9 @@ import { auditLog } from "@/lib/auth/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 
+/** A marker as the restore selects it. */
+const kept = (unit: string) => ({ id: "bm-1", unit, analyteKey: null });
+
 const SESSION_OK = {
   session: { id: "sess-1", expiresAt: new Date(Date.now() + 3_600_000) },
   user: { id: "user-1", username: "tester", role: "USER" as const },
@@ -89,7 +93,7 @@ beforeEach(() => {
     reset: Date.now() + 60_000,
   } as never);
   findMany.mockResolvedValue([
-    { id: "lab-1", value: 5.2, unit: "mmol/L", biomarker: { unit: "mmol/L" } },
+    { id: "lab-1", value: 5.2, unit: "mmol/L", biomarker: kept("mmol/L") },
     { id: "lab-2", value: null, unit: "", biomarker: null },
   ]);
   vi.mocked(prisma.labResult.updateMany).mockResolvedValue({
@@ -122,26 +126,29 @@ describe("POST /api/labs/restore", () => {
     expect(call.data).toEqual({ deletedAt: null });
   });
 
-  it("keeps a number deleted once its marker's unit changed (#1116)", async () => {
+  it("keeps a number deleted whose unit does not lead into its marker's (#1116)", async () => {
     findMany.mockResolvedValue([
-      { id: "lab-1", value: 30, unit: "ng/mL", biomarker: { unit: "µg/L" } },
-      { id: "lab-2", value: 4.1, unit: "mg/dl", biomarker: { unit: "mg/dL" } },
-      { id: "lab-3", value: null, unit: "ng/mL", biomarker: { unit: "µg/L" } },
+      { id: "lab-1", value: 30, unit: "IU/L", biomarker: kept("µg/L") },
+      { id: "lab-2", value: 4.1, unit: "mg/dl", biomarker: kept("mg/dL") },
+      { id: "lab-3", value: null, unit: "IU/L", biomarker: kept("µg/L") },
+      { id: "lab-4", value: 30, unit: "ng/mL", biomarker: kept("µg/L") },
+      { id: "lab-5", value: 30, unit: "", biomarker: kept("µg/L") },
     ]);
 
-    await POST(postReq({ ids: ["lab-1", "lab-2", "lab-3"] }));
+    await POST(postReq({ ids: ["lab-1", "lab-2", "lab-3", "lab-4", "lab-5"] }));
 
     const call = vi.mocked(prisma.labResult.updateMany).mock.calls[0][0] as {
       where: { id: { in: string[] } };
     };
     // A text result carries no number to mislabel; a spelling of the same
-    // unit relabels nothing.
-    expect(call.where.id.in).toEqual(["lab-2", "lab-3"]);
+    // unit relabels nothing; one that converts is read converted, and one
+    // stored without a unit is shown without it.
+    expect(call.where.id.in).toEqual(["lab-2", "lab-3", "lab-4", "lab-5"]);
   });
 
-  it("writes nothing when every candidate was written in another unit", async () => {
+  it("writes nothing when no candidate converts", async () => {
     findMany.mockResolvedValue([
-      { id: "lab-1", value: 30, unit: "ng/mL", biomarker: { unit: "µg/L" } },
+      { id: "lab-1", value: 30, unit: "IU/L", biomarker: kept("µg/L") },
     ]);
 
     const res = await POST(postReq({ ids: ["lab-1"] }));

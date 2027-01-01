@@ -84,6 +84,8 @@ const LEGIT: Array<[Locale, string]> = [
   ["ru", "В 2026 году ваш вес 82,4 kg."],
   ["ko", "2026년 체중은 82.4 kg이에요."],
   ["zh-CN", "2026年你的体重是 82.4 kg。"],
+  ["tr", "2026 yılında kilonuz 82,4 kg."],
+  ["tr", "2025'ten beri kilonuz 82,4 kg."],
   // A year between two weights of one sentence is no end of a range.
   ["en", "Your weight went from 83.6 kg in 2025 to 82.4 kg this month."],
   ["fr", "Votre poids est passé de 83,6 kg en 2025 à 82,4 kg."],
@@ -97,6 +99,8 @@ const LEGIT: Array<[Locale, string]> = [
   ["de", "Am 6. Mai lag dein Gewicht bei 82,4 kg."],
   ["ko", "12월 21일 체중은 82.4 kg이에요."],
   ["zh-CN", "12月21日你的体重是 82.4 kg。"],
+  ["tr", "21 Aralık'ta kilonuz 82,4 kg idi."],
+  ["tr", "21.12. tarihinde kilonuz 82,4 kg idi."],
   // Sleep in hours and minutes, 467 minutes in all.
   ["en", "You slept 7 hours and 47 minutes."],
   ["en", "You slept 7:47 hours."],
@@ -114,12 +118,18 @@ const LEGIT: Array<[Locale, string]> = [
   ["ko", "수면은 7시간 47분이었어요."],
   ["zh-CN", "你睡了7小时47分钟。"],
   ["zh-CN", "你睡了7个小时47分。"],
+  ["tr", "7 saat 47 dakika uyudunuz."],
+  ["tr", "7 sa 47 dk uyudunuz."],
   // Clock times stay clock times.
   ["de", "Um 22:45 h lag dein Gewicht bei 82,4 kg."],
   ["de", "Um 7.45 Uhr lag dein Gewicht bei 82,4 kg."],
   ["es", "A las 22:45 horas tu peso era de 82,4 kg."],
   ["ko", "오전 7시 45분 체중은 82.4 kg이에요."],
   ["zh-CN", "早上7点45分你的体重是 82.4 kg。"],
+  ["tr", "Saat 22:45'te kilonuz 82,4 kg idi."],
+  // Turkish writes the per cent sign in front of the figure.
+  ["tr", "Bu ay uyumunuz %93 oldu."],
+  ["tr", "Bu ay uyumunuz yüzde 93 oldu."],
   // A decimal written with the other language's separator is one number.
   ["de", "Dein Gewicht liegt bei 82.4 kg."],
   ["en", "Your weight is 82,4 kg."],
@@ -136,6 +146,7 @@ const LEGIT: Array<[Locale, string]> = [
   ["ru", "Давление ниже порога 140/90 mmHg."],
   ["ko", "혈압은 기준치 140/90 mmHg보다 낮아요."],
   ["zh-CN", "你的血压低于目标值 140/90 mmHg。"],
+  ["tr", "Tansiyonunuz 140/90 mmHg sınırının altında."],
   ["en", "A BMI of 24.9 kg/m² is the end of the reference band."],
   // Without a unit the measure the sentence names decides.
   ["en", "Your resting pulse stays inside the 60-100 reference window."],
@@ -176,6 +187,11 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["ru", "Вы прошли 1987 шагов.", "1987"],
   ["ko", "어제 1987걸음을 걸었어요.", "1987"],
   ["zh-CN", "你昨天走了1987步。", "1987"],
+  ["tr", "Dün 1987 adım attınız.", "1987"],
+  ["tr", "Bu ay uyumunuz %71 oldu.", "71"],
+  ["tr", "7,1 kg verdiniz.", "7,1"],
+  // "Aralık" is December and a range: a month only behind its day.
+  ["tr", "Aralık 28 antrenman.", "28"],
   // The verb "may" is no month, and no day is 95 or the end of a decimal.
   ["en", "A resting pulse of 95 may reflect stress.", "95"],
   ["en", "A diastolic average of 97 may be worth a look.", "97"],
@@ -189,13 +205,14 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["de", "Dein HbA1c lag bei 7.1 Prozent.", "7.1"],
   ["de", "Du hast 3,2 kg abgenommen.", "3,2"],
   ["en", "You lost 3,2 kg.", "3,2"],
-  ...(["de", "fr", "es", "it", "nl", "pl", "pt-BR", "ru"] as const).flatMap(
-    (locale) =>
-      ["7.1", "3.2", "2.3"].map((figure): [Locale, string, string] => [
-        locale,
-        `HbA1c ${figure} %, ${figure} kg.`,
-        figure,
-      ]),
+  ...(
+    ["de", "fr", "es", "it", "nl", "pl", "pt-BR", "ru", "tr"] as const
+  ).flatMap((locale) =>
+    ["7.1", "3.2", "2.3"].map((figure): [Locale, string, string] => [
+      locale,
+      `HbA1c ${figure} %, ${figure} kg.`,
+      figure,
+    ]),
   ),
   // A duration written like a clock time is a duration once a unit follows.
   ["en", "You slept only 5:12 hours.", "5:12"],
@@ -209,6 +226,7 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["fr", "Vous avez dormi 5 h 12.", "5 h 12"],
   ["ko", "수면은 5시간 12분이었어요.", "5시간 12분"],
   ["zh-CN", "你睡了5小时12分钟。", "5小时12分钟"],
+  ["tr", "5 saat 12 dakika uyudunuz.", "5 saat 12 dakika"],
   ["ru", "Вы спали 5 ч 12 мин.", "5 ч 12 мин"],
   // A guideline figure stated as the person's own reading.
   ["en", "Your resting pulse averaged 100 bpm.", "100"],
@@ -252,6 +270,7 @@ const INVENTED: Array<[Locale, string, string]> = [
   ["ru", "Давление в среднем 140/90, выше цели.", "140"],
   ["ko", "혈압은 평균 140/90으로, 목표보다 높습니다.", "140"],
   ["zh-CN", "你的血压平均为140/90，高于目标。", "140"],
+  ["tr", "Tansiyonunuz ortalama 140/90, hedefin üzerinde.", "140"],
   ["en", "Your blood pressure averaged 140/90 (above target).", "140"],
   ["en", "Your blood pressure averaged 140/90: above target.", "140"],
   ["en", "Your blood pressure averaged 140/90 - above target.", "140"],
@@ -362,6 +381,21 @@ describe("a space between a count and a value", () => {
         .sort((a, b) => a - b),
     ).toEqual([...values].sort((a, b) => a - b));
   });
+});
+
+it("reads both ends of a Turkish per cent range as per cent", () => {
+  for (const text of [
+    "Uyumunuz %70-80 arasında.",
+    "Uyumunuz yüzde 70 ile 80.",
+  ]) {
+    expect(
+      tokenizeMagnitudes(text, "tr").map((t) => [t.value, t.kind]),
+      text,
+    ).toEqual([
+      [70, "percent"],
+      [80, "percent"],
+    ]);
+  }
 });
 
 describe("the guideline section of the prompt", () => {

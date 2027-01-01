@@ -36,7 +36,7 @@ export function RecommendedCheckups({
   /** Open the create sheet with the recommendation filled in. */
   onAdd: (name: string, item: CheckupRecommendation) => void;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { canManageDomain, inSharedRecord } = useRecordCapabilities();
   const canAdd = canManageDomain("measurements");
   const { data } = useCheckupRecommendations(enabled);
@@ -70,7 +70,7 @@ export function RecommendedCheckups({
               meta={
                 <span className="flex gap-2">
                   <span className="truncate">
-                    {recommendationMeta(item, t)}
+                    {recommendationMeta(item, t, locale)}
                   </span>
                   <InlineAction tone="muted" asChild className="shrink-0">
                     <a

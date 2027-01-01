@@ -128,14 +128,30 @@ export async function unitsOf(
  * same set then run one after the other: without it, both remove what the
  * other does not list before either adds its own, and the stored set is the
  * union of the two, which neither edit sent. Call it first in the edit's
- * transaction, before the set is read or replaced.
+ * transaction, before the set is read or replaced. Returns the unit the marker
+ * has now: an edit planned against another one must not be written.
  */
 export async function lockMarker(
   tx: Prisma.TransactionClient,
   userId: string,
   biomarkerId: string,
+): Promise<string | undefined> {
+  const rows = await tx.$queryRaw<
+    { unit: string }[]
+  >`SELECT unit FROM biomarkers WHERE id = ${biomarkerId} AND user_id = ${userId} FOR UPDATE`;
+  return rows[0]?.unit;
+}
+
+/**
+ * Hold several markers' rows, in one order whoever asks, so two transactions
+ * that need the same markers wait for each other instead of deadlocking.
+ */
+export async function lockMarkers(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  biomarkerIds: readonly string[],
 ): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM biomarkers WHERE id = ${biomarkerId} AND user_id = ${userId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM biomarkers WHERE id = ANY(${[...biomarkerIds]}) AND user_id = ${userId} ORDER BY id FOR UPDATE`;
 }
 
 /**

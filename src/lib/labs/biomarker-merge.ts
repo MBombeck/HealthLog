@@ -36,6 +36,7 @@ import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { matchAnalyteKey } from "./analyte-match";
 import {
   BIOMARKER_ALIAS_MAX_LENGTH,
+  aliasKey,
   aliasNamesByMarker,
 } from "./biomarker-aliases";
 import { serialiseBiomarker, type BiomarkerDto } from "./biomarker-dto";
@@ -44,7 +45,9 @@ import {
   convertLabValue,
   type ConversionRefusal,
 } from "./unit-conversion/convert";
-import { unitsByMarker, unitsOf } from "./biomarker-units";
+import { lockMarkers, unitsByMarker, unitsOf } from "./biomarker-units";
+import { markerHasNoUnit, unitNotStated } from "./dimensionless";
+import { nameFormerTextUnit } from "./unit-moved";
 import { normaliseLabUnit, sameLabUnit } from "./unit-normalise";
 
 export type MergeConversion = "none" | "converted" | "refused";
@@ -110,7 +113,15 @@ export async function mergeBiomarkers(input: {
 }): Promise<BiomarkerMergeOutcome> {
   try {
     return await prisma.$transaction(
-      (tx) => runMerge(tx, input),
+      async (tx) => {
+        // Held before anything is read: a unit change that commits in between
+        // would leave factors and readings of the old unit under the new one.
+        if (!input.dryRun) {
+          const ids = [input.targetId, ...input.sourceIds];
+          await lockMarkers(tx, input.userId, ids);
+        }
+        return runMerge(tx, input);
+      },
       // A source with a long history updates row by row where it converts.
       { timeout: 60_000, maxWait: 10_000 },
     );
@@ -156,6 +167,68 @@ async function carrySourceUnits(
         },
       });
     }
+  }
+}
+
+/**
+ * A number already in the target's unit, or one that names no unit, has nothing
+ * to convert.
+ */
+function movesAsItIs(
+  reading: { unit: string },
+  source: { unit: string },
+  target: { unit: string },
+): boolean {
+  return (
+    sameLabUnit(reading.unit, target.unit) ||
+    unitNotStated(reading.unit, source)
+  );
+}
+
+/**
+ * Since when a number that names no unit may be in another than the target's:
+ * the latest change any of the markers had, and the merge itself when it
+ * converts or joins two units: an app may still send under the source's name.
+ */
+function unitChangedByMerge(
+  target: { unit: string; unitChangedAt: Date | null },
+  sources: ReadonlyArray<{ unit: string; unitChangedAt: Date | null }>,
+  converted: number,
+): Date | null {
+  const latest = [target, ...sources].reduce<Date | null>(
+    (held, { unitChangedAt: at }) => (at && (!held || at > held) ? at : held),
+    null,
+  );
+  const differs = sources.some(
+    (s) =>
+      !markerHasNoUnit(s.unit) &&
+      !markerHasNoUnit(target.unit) &&
+      !sameLabUnit(s.unit, target.unit),
+  );
+  return converted > 0 || differs ? new Date() : latest;
+}
+
+/** Each converted reading, moved to the target. */
+async function writeConverted(
+  tx: Prisma.TransactionClient,
+  targetId: string,
+  updates: readonly ReadingUpdate[],
+): Promise<void> {
+  for (const update of updates) {
+    await tx.labResult.update({
+      where: { id: update.id },
+      data: {
+        biomarkerId: targetId,
+        value: update.value,
+        unit: update.unit,
+        referenceLow: update.referenceLow,
+        referenceHigh: update.referenceHigh,
+        sourceReferenceLow: update.sourceReferenceLow,
+        sourceReferenceHigh: update.sourceReferenceHigh,
+        sourceValue: update.sourceValue,
+        sourceUnit: update.sourceUnit,
+      },
+    });
   }
 }
 
@@ -212,11 +285,9 @@ async function runMerge(
     let converted = 0;
     let refusal: ConversionRefusal | null = null;
     for (const reading of own) {
-      // A qualitative reading, or one already in the target's unit, moves as
-      // it is.
-      if (reading.value === null || sameLabUnit(reading.unit, target.unit)) {
+      // A text result has no number to convert.
+      if (reading.value === null || movesAsItIs(reading, source, target))
         continue;
-      }
       const way = {
         analyteKey,
         from: reading.unit,
@@ -300,22 +371,11 @@ async function runMerge(
 
   let mergeId: string | null = null;
   if (!dryRun) {
-    for (const update of updates) {
-      await tx.labResult.update({
-        where: { id: update.id },
-        data: {
-          biomarkerId: targetId,
-          value: update.value,
-          unit: update.unit,
-          referenceLow: update.referenceLow,
-          referenceHigh: update.referenceHigh,
-          sourceReferenceLow: update.sourceReferenceLow,
-          sourceReferenceHigh: update.sourceReferenceHigh,
-          sourceValue: update.sourceValue,
-          sourceUnit: update.sourceUnit,
-        },
-      });
+    const unitChangedAt = unitChangedByMerge(target, sources, updates.length);
+    for (const marker of unitChangedAt ? markers : []) {
+      await nameFormerTextUnit(tx, userId, marker);
     }
+    await writeConverted(tx, targetId, updates);
     await tx.labResult.updateMany({
       where: { userId, biomarkerId: { in: [...sourceIds] } },
       data: { biomarkerId: targetId },
@@ -360,12 +420,13 @@ async function runMerge(
       });
       mergeId ??= row.id;
     }
-    if (adoptedPanel !== null) {
-      await tx.biomarker.update({
-        where: { id: targetId },
-        data: { panel: adoptedPanel },
-      });
-    }
+    await tx.biomarker.update({
+      where: { id: targetId },
+      data: {
+        unitChangedAt,
+        ...(adoptedPanel !== null ? { panel: adoptedPanel } : {}),
+      },
+    });
     await tx.biomarker.deleteMany({
       where: { userId, id: { in: [...sourceIds] } },
     });
@@ -417,17 +478,17 @@ async function planMergeAliases(
   });
   const otherAliases = await tx.biomarkerAlias.findMany({
     where: { userId, biomarkerId: { notIn: [...sourceIds] } },
-    select: { biomarkerId: true, nameFolded: true },
+    select: { biomarkerId: true, name: true },
   });
   const blocked = new Set(
     otherAliases
       .filter((a) => a.biomarkerId !== targetId)
-      .map((a) => a.nameFolded),
+      .map((a) => aliasKey(a.name)),
   );
   const targetAliasFolds = new Set(
     otherAliases
       .filter((a) => a.biomarkerId === targetId)
-      .map((a) => a.nameFolded),
+      .map((a) => aliasKey(a.name)),
   );
   const otherMarkerFolds = new Set(
     (
@@ -440,7 +501,7 @@ async function planMergeAliases(
   const targetFold = foldForMatch(target.name);
   const added = new Map<string, string>();
   const consider = (name: string) => {
-    const folded = foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
+    const folded = aliasKey(name);
     if (!folded || folded === targetFold) return;
     if (targetAliasFolds.has(folded) || added.has(folded)) return;
     if (blocked.has(folded) || otherMarkerFolds.has(folded)) return;

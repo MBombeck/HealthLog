@@ -331,6 +331,8 @@ export interface DoctorReportData extends SelfRecordedReport {
      */
     valueText: string | null;
     unit: string;
+    /** The marker has a unit, but this number was stored without one. */
+    unitMissing?: boolean;
     /**
      * The figure the source report printed when `value` was converted into
      * the marker's unit; null for a reading stored as stated. It sets the

@@ -64,12 +64,17 @@ describe("lab value formatting", () => {
 
   it("formats a numeric reading with its unit and leaves a qualitative one verbatim", () => {
     expect(
-      formatLabReading({ value: 61.3, valueText: null, unit: "kg" }, labNumber),
+      formatLabReading(
+        { value: 61.3, valueText: null, unit: "kg" },
+        labNumber,
+        (key) => key,
+      ),
     ).toBe("61,3 kg");
     expect(
       formatLabReading(
         { value: null, valueText: "negativ", unit: "" },
         labNumber,
+        (key) => key,
       ),
     ).toBe("negativ");
     expect(
@@ -81,6 +86,7 @@ describe("lab value formatting", () => {
           sourceValue: 5.2,
         },
         labNumber,
+        (key) => key,
       ),
     ).toBe("201 mg/dL");
   });

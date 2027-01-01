@@ -14,7 +14,9 @@
  */
 import {
   evaluateOriginGrant,
+  HTTPS_REQUIRED,
   INVALID_ORIGIN,
+  needsHttps,
   originOfUrl,
   parsePrivateOrigins,
   type OriginReason,
@@ -51,20 +53,23 @@ export interface SparkyFitnessTarget {
   /** The canonical origin of `baseUrl`; the value the private grant matches. */
   origin: string | null;
   privateOriginApproved: boolean;
-  reasonCode: OriginReason | null;
+  reasonCode: OriginReason | typeof HTTPS_REQUIRED | null;
 }
 
 /**
  * Resolve a user-supplied SparkyFitness base URL against the operator's grants.
  * Credentials, a query string, or a fragment make the URL unusable
  * (`invalid_origin`): the read-only API key travels in `X-API-Key`, never in
- * the URL.
+ * the URL. That key is also why a public address has to be `https:`
+ * (`https_required`); every request is checked here, not only the connect.
  */
 export function evaluateSparkyFitnessUrl(
   value: string,
   privateOrigins: ReadonlySet<string>,
 ): SparkyFitnessTarget {
-  const refused = (reasonCode: OriginReason): SparkyFitnessTarget => ({
+  const refused = (
+    reasonCode: OriginReason | typeof HTTPS_REQUIRED,
+  ): SparkyFitnessTarget => ({
     allowed: false,
     baseUrl: null,
     origin: null,
@@ -83,6 +88,9 @@ export function evaluateSparkyFitnessUrl(
   const origin = originOfUrl(value);
   if (!origin) return refused(INVALID_ORIGIN);
   const verdict = evaluateOriginGrant(origin, privateOrigins, value);
+  if (verdict.allowed && needsHttps(value, verdict.privateOriginApproved)) {
+    return refused(HTTPS_REQUIRED);
+  }
   const path = url.pathname.replace(/\/+$/, "");
   return {
     allowed: verdict.allowed,

@@ -39,6 +39,7 @@ describe("the dimensionless lab unit", () => {
     const text = formatLabReading(
       { value: 3.6, valueText: null, unit: "1" },
       (v) => String(v),
+      (key) => key,
     );
     expect(text).toBe("3.6");
   });
@@ -54,7 +55,7 @@ describe("the dimensionless lab unit", () => {
 describe("a dimensionless reading against a marker", () => {
   const client = {
     biomarker: { update: async () => ({}) },
-    biomarkerUnit: { findMany: async () => [] },
+    $queryRaw: async () => [],
   } as unknown as Parameters<typeof readingInMarkerUnit>[0];
 
   it("is stored as it is under a dimensionless marker", async () => {

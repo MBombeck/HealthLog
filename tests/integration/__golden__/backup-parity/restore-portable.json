@@ -1187,6 +1187,7 @@
         "panel": "rt-Biomarker-panel",
         "hidden": true,
         "analyteKey": "rt-Biomarker-analyteKey",
+        "unitChangedAt": "2026-06-30T12:34:56.789Z",
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
@@ -3928,6 +3929,7 @@
         "hidden": true,
         "context": "fasted, morning draw",
         "analyteKey": "rt-Biomarker-analyteKey",
+        "unitChangedAt": "2026-06-30T12:34:56.789Z",
         "aliases": [
           {
             "name": "Ferr.",

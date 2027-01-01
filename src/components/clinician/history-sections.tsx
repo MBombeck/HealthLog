@@ -34,7 +34,7 @@ import {
 import { formatMetricValue } from "@/lib/custom-metrics/format-value";
 import { imagingRegionLabel } from "@/lib/imaging/labels";
 import { ecgResultLabel } from "@/lib/insights/ecg-classification";
-import { withLabUnit } from "@/lib/labs/dimensionless";
+import { LabReadingValue } from "@/components/labs/lab-reading-value";
 import { labReadingDay } from "@/lib/labs/reading-day";
 import { roundTo } from "@/lib/stats/central";
 
@@ -84,9 +84,6 @@ export function LabResultsSection({
         // A qualitative reading ("negative") carries its result text and no
         // numeric range — the same split the PDF table makes.
         const qualitative = lab.value === null;
-        const reading = qualitative
-          ? lab.valueText
-          : withLabUnit(fmtLab(lab.value as number, lab.sourceValue), lab.unit);
         const range = (
           low: number | null,
           high: number | null,
@@ -119,16 +116,21 @@ export function LabResultsSection({
           <StatRow
             key={`${lab.panel ?? ""}-${lab.analyte}`}
             label={lab.panel ? `${lab.analyte} (${lab.panel})` : lab.analyte}
-            value={compose([
-              reading,
-              reference
-                ? `${t("doctorReport.labsColReference")} ${reference}` +
-                  (catalog
-                    ? ` (${t("doctorReport.labsCatalogRangeLabel")} ${catalog})`
-                    : "")
-                : null,
-              fmtDate(labReadingDay(lab.takenAt, timeZone)),
-            ])}
+            value={
+              <>
+                <LabReadingValue reading={lab} formatNumber={fmtLab} t={t} />
+                {", "}
+                {compose([
+                  reference
+                    ? `${t("doctorReport.labsColReference")} ${reference}` +
+                      (catalog
+                        ? ` (${t("doctorReport.labsCatalogRangeLabel")} ${catalog})`
+                        : "")
+                    : null,
+                  fmtDate(labReadingDay(lab.takenAt, timeZone)),
+                ])}
+              </>
+            }
           />
         );
       })}

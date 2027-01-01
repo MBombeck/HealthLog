@@ -60,6 +60,7 @@ export const GET = apiHandler(async () => {
         analyte: labMarkerName(r),
         biomarkerId: r.biomarkerId,
         unit: reading.unit,
+        unitMissing: reading.unitMissing,
         value: reading.value as number,
         sourceValue: reading.sourceValue,
         referenceLow: reading.catalogReferenceLow,

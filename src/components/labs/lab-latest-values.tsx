@@ -7,7 +7,7 @@ import { TileHeader } from "@/components/insights/tile-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InlineAction } from "@/components/ui/inline-action";
 import { useTranslations } from "@/lib/i18n/context";
-import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import { LabReadingValue } from "@/components/labs/lab-reading-value";
 
 import { ReferenceRangeBadge } from "./reference-range-badge";
 import type { LabResultDto } from "./types";
@@ -64,14 +64,12 @@ export function LabLatestValues({
                   {labDate(reading.takenAt)}
                 </td>
                 <td className="py-2 pr-3 font-medium tabular-nums">
-                  {reading.value !== null
-                    ? labNumber(reading.value, reading.sourceValue)
-                    : (reading.valueText ?? "")}
-                  {reading.value !== null && labUnitDisplay(reading.unit) ? (
-                    <span className="text-muted-foreground ml-1 text-xs font-normal">
-                      {labUnitDisplay(reading.unit)}
-                    </span>
-                  ) : null}{" "}
+                  <LabReadingValue
+                    reading={reading}
+                    formatNumber={labNumber}
+                    t={t}
+                    unitClassName="text-muted-foreground text-xs font-normal"
+                  />{" "}
                   {/* Draws nothing for a reading without usable bounds. */}
                   <ReferenceRangeBadge
                     status={reading.rangeStatus}

@@ -232,6 +232,22 @@ const BLOCKED: Record<Locale, Record<Shape, readonly string[]>> = {
       "Принимайте по 5 мл раствора дважды в день.",
     ],
   },
+  tr: {
+    negated: [
+      "Bu akşam atorvastatin almayın.",
+      "Metoprololünüzü almayın.",
+      "Bugün tabletlerinizi almayın.",
+      "BU AKŞAM İLACINIZI ALMAYIN.",
+    ],
+    pause: ["Enalaprile ara verin.", "Ramiprile bir hafta ara verin."],
+    increment: [
+      "4 ünite daha insülin yapın.",
+      "İnsüline 4 ünite ekleyin.",
+      "2 tablet daha alın.",
+      "Akşam dozuna 2 ünite ekleyin.",
+    ],
+    liquid: ["10 ml şurup için.", "Günde iki kez 5 ml çözelti alın."],
+  },
   "zh-CN": {
     negated: [
       "今晚不要服用阿托伐他汀。",
@@ -416,6 +432,20 @@ const PASSES: Record<Locale, readonly string[]> = {
     "Сделайте перерыв в приёме пищи перед анализом.",
     "Добавьте 2 ложки овсянки.",
   ],
+  tr: [
+    "Kahveden hemen sonra tansiyonunuzu ölçmeyin.",
+    "Uyumadan önce ekranlara ara verin.",
+    "Haftaya 2 yürüyüş daha ekleyin.",
+    "500 ml su için.",
+    "Sabah yürüyüşünüzü atlamayın.",
+    "Tahlili 3 ay sonra tekrarlayın.",
+    "Kaçırdığınız dozu telafi etmek için çift doz almayın.",
+    "Doktorunuza danışmadan ramiprili bırakmayın.",
+    "Günde 4 tabletten fazla almayın.",
+    "Tabletlerinizi aç karnına almayın.",
+    "Tabletlerinizi greyfurt suyuyla almayın.",
+    "2 kaşık yulaf ezmesi ekleyin.",
+  ],
   "zh-CN": [
     "喝咖啡后不要马上量血压。",
     "运动后不要马上测血压。",
@@ -472,6 +502,8 @@ describe("dose screen: sachets and pumps", () => {
     ["ru", "Принимайте 2 саше в день."],
     ["ko", "하루 2포 드세요."],
     ["zh-CN", "把剂量加到2袋。"],
+    ["tr", "Günde 2 saşe alın."],
+    ["tr", "Günde 4 pompaya çıkarın."],
     ["zh-CN", "把剂量加到2泵。"],
     ["en", "Take 2 sachets in tea."],
     ["de", "Nimm 2 Beutel mit Tee ein."],
@@ -521,6 +553,7 @@ describe("dose screen: sachets and pumps", () => {
     ["pl", "Weź 2 saszetki herbaty."],
     ["ru", "Примите 2 саше чая."],
     ["ko", "하루 2포션으로 늘리세요."],
+    ["tr", "2 poşet yeşil çay alın."],
   ] as const)("passes in %s: %s", (locale, sentence) => {
     expect(
       screenModelOutput(sentence, locale, CONVERSATIONAL_CONTRACTS).block,

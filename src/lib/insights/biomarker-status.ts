@@ -34,6 +34,7 @@ import type {
   EffectiveReferenceRange,
   ReferenceRangeStatus,
 } from "@/lib/labs/reference-range";
+import { comparableReadings } from "@/lib/labs/comparable";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { resolveLabReading } from "@/lib/labs/serialise";
 import { getNoKeyBiomarkerStatusText } from "@/lib/insights/no-key-fallbacks";
@@ -103,6 +104,7 @@ interface BiomarkerMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  unitChangedAt: Date | null;
 }
 
 /**
@@ -132,6 +134,7 @@ export async function generateBiomarkerStatus(args: {
       upperBound: true,
       panel: true,
       analyteKey: true,
+      unitChangedAt: true,
     },
   });
   if (!marker) {
@@ -188,6 +191,7 @@ async function prepareBiomarkerStatus(
       analyte: true,
       panel: true,
       value: true,
+      valueText: true,
       unit: true,
       referenceLow: true,
       referenceHigh: true,
@@ -208,8 +212,11 @@ async function prepareBiomarkerStatus(
   const linked = rows.map((r) => ({ ...r, biomarker: marker }));
   const loaded = await withMarkerUnits(prisma, ctx.userId, linked);
   const onScale = loaded.flatMap((r) => {
-    const reading = resolveLabReading(r, r.biomarker);
-    return reading.onMarkerScale && reading.value !== null
+    const [reading] = comparableReadings(
+      [resolveLabReading(r, r.biomarker)],
+      marker.unit,
+    );
+    return reading
       ? [{ id: r.id, takenAt: r.takenAt, reading, value: reading.value }]
       : [];
   });

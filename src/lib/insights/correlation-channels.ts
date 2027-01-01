@@ -142,7 +142,9 @@ export function nutrientChannelName(
   return t("insights.correlation.channelNutrient", {
     nutrient: lower
       ? name
-          .replace(/^(?:IJ|\p{Lu})(?=\p{Ll})/u, (c) => c.toLowerCase())
+          .replace(/^(?:IJ|\p{Lu})(?=\p{Ll})/u, (c) =>
+            c.toLocaleLowerCase(locale),
+          )
           // "维生素 A 摄入量": Chinese sets a space after a Latin letter.
           .replace(/[A-Za-z0-9]$/, locale === "zh-CN" ? "$& " : "$&")
       : name,

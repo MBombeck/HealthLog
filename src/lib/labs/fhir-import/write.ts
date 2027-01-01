@@ -47,6 +47,7 @@ import {
   labReadingDaySearchRange,
 } from "@/lib/labs/reading-day";
 import { READING_KEY_SELECT, readingKeys } from "@/lib/labs/reading-keys";
+import { unitToStore } from "@/lib/labs/unit-moved";
 import { encryptNoteToBytes } from "@/lib/labs/store";
 import { isContentRefusal, UNWRITABLE_REASON } from "@/lib/prisma-errors";
 
@@ -68,6 +69,7 @@ type LabWriteClient = Pick<
   | "biomarkerAlias"
   | "biomarkerUnit"
   | "labResultImportKey"
+  | "$queryRaw"
 >;
 
 export interface FhirLabWriteResult {
@@ -414,7 +416,7 @@ async function buildRow(
       analyte: marker.name,
       value: storedValue,
       valueText: reading.valueText,
-      unit: marker.unit,
+      unit: await unitToStore(client, reading, marker),
       sourceValue: convertedFrom?.sourceValue ?? null,
       sourceUnit: convertedFrom?.sourceUnit ?? null,
       referenceLow: marker.lowerBound,

@@ -57,6 +57,7 @@ import {
   isScreenerInstrument,
 } from "@/lib/validations/mental-health";
 import { SLEEP_STAGE_ROW_SELECT } from "@/lib/sleep/stage-row-select";
+import { comparableReadings } from "@/lib/labs/comparable";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import {
   LAB_READING_SELECT,
@@ -438,12 +439,12 @@ function scoreInputsFor(args: {
     tz,
     input.profile.sourcePriorityJson,
   );
-  // Each reading with its number, unit and window in one unit
-  // (`resolveLabReading`), never a stored figure beside the marker's unit.
-  const labReadings = args.labs.value.flatMap((row) => {
-    if (row.value == null) return [];
-    return [{ row, reading: resolveLabReading(row, row.biomarker) }];
-  });
+  // Number, unit and window of each reading in one known unit.
+  const labReadings = args.labs.value.flatMap((row) =>
+    comparableReadings([resolveLabReading(row, row.biomarker)]).map(
+      (reading) => ({ row, reading }),
+    ),
+  );
   const hba1c = labReadings.filter(({ row }) => {
     const name = normaliseAnalyte(row.biomarker?.name ?? row.analyte);
     return HBA1C_NAMES[name] === true;
@@ -485,7 +486,7 @@ function scoreInputsFor(args: {
       fastingReadFailed: input.modules.glucose && !args.glucose.ok,
       hba1c: input.modules.labs
         ? hba1c.map(({ row, reading }) => ({
-            value: reading.value!,
+            value: reading.value,
             unit: reading.unit,
             at: row.takenAt,
             source: row.source,
@@ -569,7 +570,7 @@ function scoreInputsFor(args: {
       asOf,
       rows: lipids.map(({ row, reading }) => ({
         marker: reading.analyte,
-        value: reading.value!,
+        value: reading.value,
         unit: reading.unit,
         referenceLow: reading.referenceLow,
         referenceHigh: reading.referenceHigh,
@@ -685,7 +686,6 @@ export async function computeUserHealthScore(
                 value: { not: null },
               },
               orderBy: { takenAt: "asc" },
-              // `resolveLabReading`'s columns: number, unit and window.
               select: { ...LAB_READING_SELECT, takenAt: true, source: true },
             })
             .then((rows) => withMarkerUnits(db, input.userId, rows)),

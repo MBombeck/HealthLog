@@ -48,6 +48,12 @@
  * here must be visible there.
  */
 import {
+  markerHasNoUnit,
+  unitNotStated,
+  withLabUnit,
+} from "@/lib/labs/dimensionless";
+import { censoredBound } from "@/lib/labs/reading-keys";
+import {
   classifyAgainstEffectiveRange,
   resolveEffectiveReferenceRange,
   type EffectiveReferenceRange,
@@ -71,6 +77,8 @@ export interface ResolvedBiomarker {
   panel: string | null;
   /** Which analyte the marker is (catalog slug or registry-only key), if known. */
   analyteKey: string | null;
+  /** When the marker last got another unit; null when it never did. */
+  unitChangedAt: Date | null;
   /**
    * The further units the person gave the marker, each with its factor
    * (`withMarkerUnits`).
@@ -209,7 +217,8 @@ function resolveLabFields(
 }
 
 /** The columns `resolveLabReading` needs off a lab row. */
-export type LabReadingRow = LabFieldRow & Pick<LabRow, "value" | "sourceValue">;
+export type LabReadingRow = LabFieldRow &
+  Pick<LabRow, "value" | "valueText" | "sourceValue">;
 
 /**
  * The columns `resolveLabReading` reads off a row and its marker, as a Prisma
@@ -222,6 +231,7 @@ export const LAB_READING_SELECT = {
   analyte: true,
   panel: true,
   value: true,
+  valueText: true,
   unit: true,
   referenceLow: true,
   referenceHigh: true,
@@ -240,14 +250,82 @@ export const LAB_READING_SELECT = {
       upperBound: true,
       panel: true,
       analyteKey: true,
+      unitChangedAt: true,
     },
   },
 } as const;
+
+/**
+ * A text result as every surface shows it. A bound ("<0.5") is a number in a
+ * unit, and the one it was printed in stays on the row when the marker takes
+ * another: the text then names it, since nothing beside it would. Everything
+ * else is the stored text.
+ */
+export function shownResultText(
+  row: Pick<LabRow, "valueText" | "unit">,
+  marker: { unit: string } | null | undefined,
+): string | null {
+  if (row.valueText === null || !marker || !keepsOwnUnit(row.unit, marker)) {
+    return row.valueText;
+  }
+  const bound = censoredBound(row.valueText);
+  return bound && bound.unit === null
+    ? withLabUnit(row.valueText.trim(), row.unit)
+    : row.valueText;
+}
+
+/**
+ * The unit a new reading is stored under: its marker's, except for a bound
+ * ("<0.5") the report stated in another. That one is not converted, so it
+ * keeps the unit it is a number in and is shown with it.
+ */
+export function unitForStorage(
+  valueText: string | null | undefined,
+  stated: string | null | undefined,
+  marker: { unit: string },
+): string {
+  const own = stated?.trim() ?? "";
+  return valueText && censoredBound(valueText) && keepsOwnUnit(own, marker)
+    ? own
+    : marker.unit;
+}
+
+/** Whether a text result states a unit of its own beside its marker's. */
+function keepsOwnUnit(unit: string, marker: { unit: string }): boolean {
+  return !markerHasNoUnit(unit) && !sameLabUnit(unit, marker.unit);
+}
+
+/**
+ * Whether nobody knows which unit a row's number is in: sent without one
+ * shortly after its marker's changed (`unit-moved.ts`). A bound ("<0.5")
+ * stored without a unit under a marker that never changed its own was read in
+ * the marker's all along, and still is.
+ */
+export function unitIsMissing(
+  row: Pick<LabRow, "value" | "valueText" | "unit">,
+  marker: Pick<ResolvedBiomarker, "unit" | "unitChangedAt"> | null | undefined,
+): boolean {
+  if (!marker || !unitNotStated(row.unit, marker)) return false;
+  if (row.value !== null) return true;
+  const bound = row.valueText === null ? null : censoredBound(row.valueText);
+  return marker.unitChangedAt !== null && bound?.unit === null;
+}
+
+/** Whether a row is a text result whose number is not in its marker's unit. */
+function textKeepsOwnUnit(
+  row: Pick<LabRow, "value" | "valueText" | "unit">,
+  marker: Pick<ResolvedBiomarker, "unit" | "unitChangedAt">,
+): boolean {
+  if (row.value !== null) return false;
+  return keepsOwnUnit(row.unit, marker) || unitIsMissing(row, marker);
+}
 
 /** One reading as every lab surface shows it: the number with its unit. */
 export interface ResolvedLabReading extends ResolvedLabFields {
   /** The number in `unit`; null for a qualitative reading. */
   value: number | null;
+  /** The text result as shown (`shownResultText`); null for a number. */
+  valueText: string | null;
   /** The verdict of `value` against `effectiveRange`. */
   rangeStatus: ReferenceRangeStatus;
   /** True when `value` is a conversion of what the report printed. */
@@ -257,10 +335,13 @@ export interface ResolvedLabReading extends ResolvedLabFields {
   sourceUnit: string | null;
   /**
    * False for a linked numeric reading stored in a unit that does not convert
-   * into its marker's: `value` and `unit` are then the row's own and the
-   * marker's band is not applied. A series in the marker's unit leaves it out.
+   * into its marker's or without one (`unitNotStated`), and for a text result
+   * kept in a unit of its own: `value` and `unit` are then the row's own and
+   * the marker's band is not applied. A series in the marker's unit leaves it out.
    */
   onMarkerScale: boolean;
+  /** `unitIsMissing`: shown as such, and compared with nothing. */
+  unitMissing: boolean;
 }
 
 /**
@@ -275,6 +356,7 @@ export function labValueOnMarkerScale(
   marker: Pick<ResolvedBiomarker, "unit" | "analyteKey" | "units">,
 ): number | null {
   if (sameLabUnit(unit, marker.unit)) return value;
+  if (unitNotStated(unit, marker)) return null;
   const converted = convertLabValue({
     analyteKey: marker.analyteKey,
     value,
@@ -304,14 +386,24 @@ export function resolveLabReading(
   row: LabReadingRow,
   biomarker: ResolvedBiomarker | null | undefined,
 ): ResolvedLabReading {
+  const shown = {
+    valueText: shownResultText(row, biomarker),
+    unitMissing: unitIsMissing(row, biomarker),
+  };
   if (
     !biomarker ||
-    row.value === null ||
+    (row.value === null && !textKeepsOwnUnit(row, biomarker)) ||
     sameLabUnit(row.unit, biomarker.unit)
   ) {
-    return asReading(resolveLabFields(row, biomarker), row.value, row, true);
+    return {
+      ...asReading(resolveLabFields(row, biomarker), row.value, row, true),
+      ...shown,
+    };
   }
-  const value = labValueOnMarkerScale(row.value, row.unit, biomarker);
+  const value =
+    row.value === null
+      ? null
+      : labValueOnMarkerScale(row.value, row.unit, biomarker);
   if (value === null) {
     const ownScale = {
       ...biomarker,
@@ -319,7 +411,10 @@ export function resolveLabReading(
       lowerBound: null,
       upperBound: null,
     };
-    return asReading(resolveLabFields(row, ownScale), row.value, row, false);
+    return {
+      ...asReading(resolveLabFields(row, ownScale), row.value, row, false),
+      ...shown,
+    };
   }
   // The printed window is in the row's unit; it moves with the value or is
   // dropped (the marker's own band then judges the reading). Its text stays in
@@ -345,7 +440,7 @@ export function resolveLabReading(
     },
     biomarker,
   );
-  return asReading(fields, value, source, true);
+  return { ...asReading(fields, value, source, true), ...shown };
 }
 
 function asReading(
@@ -353,7 +448,7 @@ function asReading(
   value: number | null,
   source: Pick<LabRow, "sourceValue" | "sourceUnit">,
   onMarkerScale: boolean,
-): ResolvedLabReading {
+): Omit<ResolvedLabReading, "valueText" | "unitMissing"> {
   const conversion = conversionFields({ ...source, unit: fields.unit });
   return {
     ...fields,
@@ -381,8 +476,9 @@ export function serialiseLabResult(
     panel: resolved.panel,
     analyte: resolved.analyte,
     value: resolved.value,
-    valueText: row.valueText,
+    valueText: resolved.valueText,
     unit: resolved.unit,
+    unitMissing: resolved.unitMissing,
     converted: resolved.converted,
     sourceValue: resolved.sourceValue,
     sourceUnit: resolved.sourceUnit,
@@ -440,8 +536,9 @@ export function serialiseLabResultDetail(
     panel: resolved.panel,
     analyte: resolved.analyte,
     value: resolved.value,
-    valueText: row.valueText,
+    valueText: resolved.valueText,
     unit: resolved.unit,
+    unitMissing: resolved.unitMissing,
     converted: resolved.converted,
     sourceValue: resolved.sourceValue,
     sourceUnit: resolved.sourceUnit,

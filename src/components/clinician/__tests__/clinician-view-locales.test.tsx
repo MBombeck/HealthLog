@@ -293,9 +293,9 @@ const FULL_RECORD = {
 const DOTTED_KEY = /\b[a-z][A-Za-z0-9]*(\.[A-Za-z0-9_]+){2,}\b/g;
 
 describe("<ClinicianView> resolves every label in every locale", () => {
-  it("covers all eleven shipped locales", () => {
+  it("covers all twelve shipped locales", () => {
     // A floor: an empty locale list would make the loop below assert nothing.
-    expect(locales.length).toBe(11);
+    expect(locales.length).toBe(12);
   });
 
   for (const locale of locales) {
@@ -340,6 +340,7 @@ const TALLY_SOURCE: Record<(typeof locales)[number], string> = {
   "pt-BR": "registros de humor",
   ru: "записях настроения",
   ko: "기분 기록",
+  tr: "Ruh hâli kayıtlarında",
   "zh-CN": "心情记录",
 };
 

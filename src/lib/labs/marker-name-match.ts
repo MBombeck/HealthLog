@@ -15,6 +15,7 @@ import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { leavesSpecimenOut } from "./specimen";
 
 import type { MarkerUnitFactor } from "./unit-conversion/convert";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 export type BiomarkerMatchKind = "name" | "alias" | "catalog";
 
@@ -59,6 +60,7 @@ export interface IndexedMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  unitChangedAt: Date | null;
   hidden: boolean;
   createdAt: Date;
   /** The units the person added to the marker. */
@@ -109,9 +111,9 @@ export function resolveByOwnNames(
   );
   const exact = candidates.find((m) => m.name === name);
   if (exact) return { marker: exact, matchKind: "name" };
-  const lower = name.toLowerCase();
+  const lower = lowerForMatch(name);
   const caseless = preferred(
-    candidates.filter((m) => m.name.trim().toLowerCase() === lower),
+    candidates.filter((m) => lowerForMatch(m.name.trim()) === lower),
   );
   if (caseless) return { marker: caseless, matchKind: "name" };
   const folded = foldForMatch(name);

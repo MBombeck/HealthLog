@@ -23,6 +23,8 @@ export interface DoctorReportPdfRenderContext {
   t: DoctorReportTranslator;
   locale: Locale;
   num: DoctorReportNumberFormatter;
+  /** A value out of 100 with its sign, where the language sets it. */
+  percent: DoctorReportNumberFormatter;
   fmtDate: (iso: string) => string;
   /**
    * A date-only value (a date of birth, a dose date): its calendar date, the

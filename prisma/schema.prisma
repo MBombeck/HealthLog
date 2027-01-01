@@ -7579,33 +7579,37 @@ model LabResultImportKey {
 /// recomputes). Unique per user + name so there is never two "LDL"
 /// definitions.
 model Biomarker {
-  id               String   @id @default(cuid())
-  userId           String   @map("user_id")
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
   /// Canonical display name, e.g. "LDL Cholesterol".
   name             String
   /// Canonical unit for every reading against this marker, e.g. "mg/dL".
   unit             String
   /// Optional reference-range bounds. The lab/sex/age-dependent "normal"
   /// window; the server's range verdict is computed against these.
-  lowerBound       Float?   @map("lower_bound")
-  upperBound       Float?   @map("upper_bound")
+  lowerBound       Float?    @map("lower_bound")
+  upperBound       Float?    @map("upper_bound")
   /// Optional per-marker context ("what this means"), AES-256-GCM encrypted
   /// at rest via `src/lib/crypto.ts` (Bytes column, `*Encrypted` suffix per
   /// convention).
-  contextEncrypted Bytes?   @map("context_encrypted")
+  contextEncrypted Bytes?    @map("context_encrypted")
   /// Optional panel grouping moved off the per-entry row, e.g.
   /// "Großes Blutbild". NULL = standalone marker.
   panel            String?
   /// A marker the user no longer needs: dropped from the active catalog list
   /// and from the lab-entry pickers, but never deleted — its readings and
   /// canonical unit/range definition survive.
-  hidden           Boolean  @default(false) @map("hidden")
+  hidden           Boolean   @default(false) @map("hidden")
   /// v1.42 — the catalogue analyte this marker
   /// resolves to (alias list in `src/lib/labs/biomarker-catalog.ts`), which
   /// selects the unit-conversion table. NULL = not resolved; no conversion.
-  analyteKey       String?  @map("analyte_key")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  analyteKey       String?   @map("analyte_key")
+  /// When the marker was last given another unit. For a month after it a
+  /// number that names no unit is not taken as the new one
+  /// (`src/lib/labs/unit-moved.ts`).
+  unitChangedAt    DateTime? @map("unit_changed_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   user            User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   results         LabResult[]

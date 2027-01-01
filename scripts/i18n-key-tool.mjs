@@ -4,10 +4,12 @@
  *   node scripts/i18n-key-tool.mjs drop  <dotted.key> [...]
  *   node scripts/i18n-key-tool.mjs set   <locale> <dotted.key> <value>
  *   node scripts/i18n-key-tool.mjs show  <dotted.key>
+ *   node scripts/i18n-key-tool.mjs missing <locale>
  *
  * Keys are dotted paths into the bundle; a segment containing a literal dot
  * is not supported (no such key exists). `drop` removes the key from every
- * locale and prunes an object left empty behind it.
+ * locale and prunes an object left empty behind it. `missing` lists what the
+ * locale lacks against the English bundle, as `key<TAB>English`.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -80,7 +82,19 @@ if (cmd === "drop") {
   for (const loc of LOCALES) {
     console.log(`${loc}\t${JSON.stringify(get(read(loc), rest[0]))}`);
   }
+} else if (cmd === "missing") {
+  const bundle = read(rest[0]);
+  const walk = (node, path) => {
+    for (const [name, value] of Object.entries(node)) {
+      const key = path ? `${path}.${name}` : name;
+      if (typeof value === "object") walk(value, key);
+      else if (typeof get(bundle, key) !== "string") {
+        console.log(`${key}\t${JSON.stringify(value)}`);
+      }
+    }
+  };
+  walk(read("en"), "");
 } else {
-  console.error("usage: drop|set|show");
+  console.error("usage: drop|set|show|missing");
   process.exit(1);
 }

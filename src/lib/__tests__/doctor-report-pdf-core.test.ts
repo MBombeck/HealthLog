@@ -1479,3 +1479,37 @@ describe("doctor-report script coverage", () => {
     expect(text).toContain("kg/m² ≤ 25 × 2");
   });
 });
+
+describe("a per cent in the report", () => {
+  const glucoseClinical = computeGlucoseClinicalMetrics(
+    Array.from({ length: 30 }, (_, i) => ({
+      measuredAt: new Date(FIXED_NOW.getTime() - i * 12 * 60 * 60 * 1000),
+      mgdl: 90 + (i % 5) * 30,
+    })),
+    { now: FIXED_NOW },
+  );
+  const textIn = async (locale: "de" | "en" | "tr") =>
+    extractText(
+      renderDoctorReportPdfBytes(makeData({ glucoseClinical }), {
+        timeFormat: "AUTO",
+        dateFormat: "AUTO",
+        t: getServerTranslator(locale).t,
+        locale,
+        now: FIXED_NOW,
+      }),
+    );
+
+  it("carries the sign in front in Turkish, in the tables too", async () => {
+    const text = await textIn("tr");
+    // Adherence 85 of 90, a mood score never chosen, the glucose panel.
+    expect(text).toContain("%94");
+    expect(text).toContain("%0,0");
+    expect(text.match(/%\d/g)!.length).toBeGreaterThan(8);
+    expect(text).not.toMatch(/\d\s?%(?!\d)/);
+  });
+
+  it("carries it behind the figure in German and English", async () => {
+    expect(await textIn("de")).toMatch(/94\s%/);
+    expect(await textIn("en")).toContain("94%");
+  });
+});

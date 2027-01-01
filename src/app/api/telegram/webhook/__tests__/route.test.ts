@@ -293,8 +293,29 @@ describe("Telegram webhook — secret verification", () => {
         }),
       );
     expect((await send("undefined")).status).toBe(401);
-    expect((await send(telegramWebhookSecret())).status).toBe(200);
+    expect((await send(telegramWebhookSecret()!)).status).toBe(200);
     expect(answerTelegramCallbackQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses every update while the instance key is the example file's text", async () => {
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    const { createHmac } = await import("node:crypto");
+    const example = "<generate with: openssl rand -hex 32>";
+    vi.stubEnv("API_TOKEN_HMAC_KEY", example);
+    for (const token of [
+      "null",
+      createHmac("sha256", example)
+        .update("healthlog:telegram-webhook:v1")
+        .digest("hex"),
+    ]) {
+      const res = await POST(
+        tgRequest(callbackUpdate("taken:med-1"), {
+          "x-telegram-bot-api-secret-token": token,
+        }),
+      );
+      expect(res.status).toBe(401);
+    }
+    expect(answerTelegramCallbackQuery).not.toHaveBeenCalled();
   });
 
   it("answers a tap from a chat no account is linked to in the response itself", async () => {

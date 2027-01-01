@@ -14,6 +14,7 @@ import type { ModuleSortDir } from "@/lib/settings/module-list-layout";
 import { isCalendarDateKey } from "@/lib/tz/date-only";
 import type { MarkerRow } from "./lab-list-rows";
 import type { LabOverviewCategoryDto } from "./types";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 export const LAB_STATUS_FILTERS = [
   "ALL",
@@ -163,7 +164,7 @@ export function labListHref(list: string | null): string {
  * "Hämoglobin" and "proteine" finds "Protéine".
  */
 function searchFold(value: string): string {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return lowerForMatch(value.normalize("NFD").replace(/\p{M}/gu, ""));
 }
 
 /**

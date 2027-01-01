@@ -33,6 +33,7 @@ import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { EncounterSuggestionField } from "@/components/encounters/encounter-suggestion-field";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
+import { numberTypedIn, textTypedIn } from "@/lib/labs/value-update";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -257,8 +258,8 @@ export function LabForm({
       const created = await post<LabResultDto>("/api/labs", {
         biomarkerId,
         ...(isQualitative
-          ? { valueText: qualitativeValue }
-          : { value: numericValue }),
+          ? textTypedIn(qualitativeValue, selected?.unit)
+          : numberTypedIn(numericValue, selected?.unit)),
         ...(printed
           ? {
               ...(printed.low !== null

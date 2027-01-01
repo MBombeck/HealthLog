@@ -17,7 +17,7 @@ function client(
       updateMany: biomarkerUpdate,
       findUnique: vi.fn(async () => ({ analyteKey: current })),
     },
-    biomarkerUnit: { findMany: vi.fn(async () => units) },
+    $queryRaw: vi.fn(async () => units),
     labResult,
   } as never;
 }

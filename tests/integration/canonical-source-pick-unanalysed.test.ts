@@ -267,10 +267,11 @@ async function expectBoundedPlan(sql: string, params: unknown[]) {
 }
 
 beforeAll(async () => {
-  await truncateAllTables(prisma);
+  // Off first: a vacuum of the emptied table would count its rows as 0.
   await prisma.$executeRawUnsafe(
     "ALTER TABLE measurements SET (autovacuum_enabled = false)",
   );
+  await truncateAllTables(prisma);
   // Statistics another file in this worker gathered survive its TRUNCATE.
   await prisma.$executeRawUnsafe(
     "DELETE FROM pg_statistic WHERE starelid = 'measurements'::regclass",

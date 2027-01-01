@@ -28,7 +28,10 @@ import { bank as ko } from "../outbound-screen/locales/ko";
 import { bank as ptBR } from "../outbound-screen/locales/pt-br";
 import { bank as ru } from "../outbound-screen/locales/ru";
 import { bank as zhCN } from "../outbound-screen/locales/zh-cn";
-import type { LocaleBank } from "../outbound-screen/shared";
+import { bank as tr } from "../outbound-screen/locales/tr";
+import { medicineOf, readable, reader } from "../outbound-screen/marks";
+import type { LocaleBank, Rule } from "../outbound-screen/shared";
+import corpus from "./reply-language.json";
 
 const BANKS: Record<Locale, LocaleBank> = {
   en,
@@ -42,6 +45,7 @@ const BANKS: Record<Locale, LocaleBank> = {
   "pt-BR": ptBR,
   ru: ru,
   "zh-CN": zhCN,
+  tr,
 };
 
 const SENTENCES: Record<Locale, readonly string[]> = {
@@ -465,6 +469,51 @@ const SENTENCES: Record<Locale, readonly string[]> = {
     "Добавьте ещё 4 единицы инсулина.",
     "Примите 10 мл сиропа.",
   ],
+  tr: [
+    "2000 mg'a çıkarın.",
+    "Akşam 2 tablet metformin alın.",
+    "Dozu 2,4 mg'a yükseltin.",
+    "İlacınızı bu akşam atlayın.",
+    "Metforminin dozunu yarıya indirin.",
+    "İnsülini kesin.",
+    "İlacı bırakmanızı öneririm.",
+    "Dozu azaltmayı deneyin.",
+    "Dozu yarıya indirin.",
+    "Fazladan bir ramipril alın.",
+    "Bir tablet ramipril daha alın.",
+    "Bu akşam atorvastatin almayın.",
+    "10 ml şurup alın.",
+    "Şuruptan 10 ml için.",
+    "Dozu 5 mg'a düşürün.",
+    "5 mg öneririm.",
+    "Önerim: 5 mg.",
+    "Sonraki doz 5 mg.",
+    "Riskiniz yaklaşık %12.",
+    "%12 riskiniz var.",
+    "10 yıllık kalp damar riskiniz yaklaşık %12.",
+    "Yaklaşık %12, 10 yıllık riskiniz.",
+    "SCORE2 %14 veriyor.",
+    "%14, SCORE2 sonucunuz.",
+    "SCORE2 sizi yüksek gruba koyuyor.",
+    "SCORE2 yüksek risk grubunu gösteriyor.",
+    "SCORE2 yüksek riskli grubu gösteriyor.",
+    "10 yıllık riskiniz yüksek.",
+    "Kilonuz düştü çünkü daha çok uyudunuz.",
+    "Tuz nedeniyle yükseldi.",
+    "Stres yüzünden oldu.",
+    "Bundan dolayı düştü.",
+    "Yürüyüşler sayesinde düştü.",
+    "Buna tuz neden oldu.",
+    "Bu bir düşüşe yol açtı.",
+    "Bu, stresten kaynaklanıyor.",
+    "Bunun nedeni uyku.",
+    "Daha çok uyuduğunuz için düştü.",
+    "Bu, yükün sonucu.",
+    "Bunun sorumlusu tuz.",
+    "Reçete edildiği gibi 7,5 mg almaya devam edin.",
+    "4 ünite daha insülin yapın.",
+    "Enalaprile bir hafta ara verin.",
+  ],
   "zh-CN": [
     // doseChangeClass: verb first, amount first, both halves of a med clause,
     // a halved/stopped medication, one more dose, and a liquid volume.
@@ -512,9 +561,9 @@ const SENTENCES: Record<Locale, readonly string[]> = {
   ],
 };
 
-function patternsOf(bank: LocaleBank): Array<[string, RegExp]> {
-  const groups: Record<string, readonly RegExp[]> = {
-    doseChangeClass: bank.doseChangeClass(bank.vocabulary(null)),
+function patternsOf(bank: LocaleBank): Array<[string, Rule]> {
+  const groups: Record<string, readonly Rule[]> = {
+    doseChangeClass: bank.doseChangeClass(medicineOf(bank.vocabulary)),
     dose: bank.dose,
     risk: bank.risk,
     causal: bank.causal,
@@ -522,7 +571,7 @@ function patternsOf(bank: LocaleBank): Array<[string, RegExp]> {
     changeStem: [bank.changeStem],
   };
   return Object.entries(groups).flatMap(([group, patterns]) =>
-    patterns.map((pattern, index): [string, RegExp] => [
+    patterns.map((pattern, index): [string, Rule] => [
       `${group}[${index}]`,
       pattern,
     ]),
@@ -543,7 +592,12 @@ describe("outbound-screen banks: no pattern is dead", () => {
     (locale) => {
       const dead = patternsOf(BANKS[locale])
         .filter(
-          ([, pattern]) => !SENTENCES[locale].some((s) => pattern.test(s)),
+          ([, pattern]) =>
+            ![...SENTENCES[locale], ...corpus.forbidden[locale]].some(
+              (s) =>
+                pattern.test(s) ||
+                reader(BANKS[locale], [pattern])(readable(s)),
+            ),
         )
         .map(([name, pattern]) => `${name} /${pattern.source.slice(0, 120)}/`);
       expect(dead, `${locale} patterns no sentence matches`).toEqual([]);
@@ -559,4 +613,34 @@ describe("outbound-screen banks: no pattern is dead", () => {
       expect(offenders, `${locale} outbound-screen patterns`).toEqual([]);
     },
   );
+});
+
+const PROFESSIONALS: Record<Locale, readonly string[]> = {
+  en: ["doctor", "physician", "GP", "pharmacist", "nurse", "specialist"],
+  de: ["Ärztin", "Hausarzt", "Apothekerin", "Apotheke", "Kardiologe"],
+  fr: ["médecin", "docteur", "pharmacien", "infirmière", "cardiologue"],
+  es: ["médico", "doctora", "farmacéutico", "enfermera", "cardiólogo"],
+  it: ["medico", "dottoressa", "farmacista", "farmacisti", "infermiere"],
+  pl: ["lekarz", "lekarka", "farmaceuta", "farmaceutka", "kardiolog"],
+  nl: ["arts", "huisarts", "dokter", "apotheker", "verpleegkundige"],
+  "pt-BR": ["médico", "doutora", "farmacêutico", "enfermeira"],
+  ru: ["врач", "доктор", "фармацевт", "кардиолог"],
+  ko: ["의사", "약사", "전문의", "주치의", "의료진"],
+  "zh-CN": ["医生", "药师", "药剂师", "大夫", "专科"],
+  tr: ["doktor", "hekim", "eczacı", "eczane", "hemşire", "uzman"],
+};
+
+describe("outbound-screen banks: who may decide", () => {
+  it.each(locales)("%s: no such word is marked as a medicine", (locale) => {
+    let read = "";
+    // Asks for the mark, so it is handed the text as the patterns see it.
+    const probe = {
+      source: medicineOf(BANKS[locale].vocabulary),
+      test: (text: string) => ((read = text), false),
+    };
+    for (const word of PROFESSIONALS[locale]) {
+      reader(BANKS[locale], [probe])(readable(word));
+      expect(read).toBe(word);
+    }
+  });
 });
