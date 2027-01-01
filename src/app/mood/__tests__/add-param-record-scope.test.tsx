@@ -40,6 +40,7 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: () => {} }),
 }));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/mood",
   useRouter: () => ({ replace: () => {}, push: () => {} }),
   useSearchParams: () => params.current,
 }));
