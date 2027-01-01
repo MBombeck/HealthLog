@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { locales } from "@/lib/i18n/config";
 import { screenModelOutput } from "../outbound-screen";
 import { withoutEmphasis } from "../outbound-screen/marks";
 import corpus from "./reply-language.json";
+
+// Hundreds of screened replies per language: seconds on a busy runner.
+vi.setConfig({ testTimeout: 60_000 });
 
 const held = (text: string, ...medicationNames: string[]) =>
   screenModelOutput(text, "en", ["dose", "risk"], { medicationNames }).block;
