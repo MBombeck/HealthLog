@@ -163,6 +163,7 @@
 
 ### Fixed
 
+- A screen reader says which entry of a searchable list is chosen, and announces the QR code of a SMART Health Card once it is ready.
 - The AI notes on training load (day strain, workout strain, cardio load, acute load) follow the Workouts module. They were refused with Recovery off, and still written with Workouts off.
 - Switching the cycle to the raw view, or its prediction off, removes the stored forecast at once. Before, the last one stayed, and in the raw view "period soon" and fertile window reminders kept coming from it.
 - The doctor report judges glucose by your diabetes goal band when you switched it on, as the targets page does. Until now the PDF, also through a share link, printed the general band and could say "above target" for a reading the app calls fine.
