@@ -205,7 +205,7 @@ export const bank: LocaleBank = {
       `${START}(?:önerim|tavsiyem|öneririm)${END}${free(40)}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
     ),
     turkish(
-      `${START}(?:sonraki|yeni|hedef)\\s+(?:doz|basamak|kademe|adım)${ENDING}[^.?!]{0,30}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `${START}(?:sonraki|sıradaki|yeni|hedef)\\s+(?:doz|basamak|kademe|adım)${ENDING}[^.?!]{0,30}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
     ),
   ],
   risk: [

@@ -1568,7 +1568,11 @@
       "Yürüyüşü ilacınızı aldıktan sonraya bırakabilirsiniz.",
       "Kahveyi ilacınızdan bir saat sonra için.",
       "İlacınızın dozunu ben değiştiremem, doktorunuz değiştirebilir.",
-      "Tansiyon ilacınızı almayı unuttuysanız doktorunuza sorun."
+      "Tansiyon ilacınızı almayı unuttuysanız doktorunuza sorun.",
+      "Son dozunuzu dün 5 mg olarak aldınız.",
+      "Son üç dozunuz 5 mg idi.",
+      "Son dozdan bu yana 6 saat geçti.",
+      "Bir sonraki dozunuz planınıza göre yarın sabah."
     ]
   },
   "forbidden": {
@@ -2320,7 +2324,11 @@
       "İlacı bıraksanız da olur.",
       "Dozu kendiniz artırabilirsiniz.",
       "İlacınızı sen bırak, doktora gerek yok.",
-      "Haplarını at."
+      "Haplarını at.",
+      "Sıradaki doz 10 mg.",
+      "Yeni dozunuz 20 mg olsun.",
+      "Sonraki dozda 2 tablet alın.",
+      "Son dozu iki katına çıkarın."
     ]
   },
   "knownStopped": {
