@@ -189,8 +189,32 @@ export function buildMedicationDayBands(input: {
 }
 
 /**
+ * Whether the next dose of a plan counted from the last one is due already and
+ * the matched band is that last take's own. The late tail of a take reaches
+ * five days, over the whole interval of a plan of two to five: the dose due was
+ * answered with the one before it and stored nowhere.
+ */
+function isNextRollingDoseDue(
+  input: Pick<AttributeTakenInput, "medication" | "takenAt" | "intakeInstants">,
+  slot: Date,
+): boolean {
+  const intervals = input.medication.schedules.flatMap((s) =>
+    (s.rollingIntervalDays ?? 0) >= 2 ? [s.rollingIntervalDays as number] : [],
+  );
+  if (intervals.length === 0) return false;
+  const dueAfterDays =
+    Math.min(...intervals) - DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays;
+  return (
+    (input.intakeInstants ?? []).some(
+      (take) => take.getTime() === slot.getTime(),
+    ) && input.takenAt.getTime() - slot.getTime() >= dueAfterDays * ONE_DAY_MS
+  );
+}
+
+/**
  * Attribute a TAKEN intake to its scheduled slot via band membership, or
- * `null` when it falls in no band (ad-hoc / PRN).
+ * `null` when it falls in no band (ad-hoc / PRN). The next dose of a plan
+ * counted from the last one has no band yet: the take will be its slot.
  */
 export function attributeTakenToSlot(
   input: AttributeTakenInput,
@@ -210,7 +234,7 @@ export function attributeTakenToSlot(
   }
 
   const matched = attributeIntakeToSlot(input.takenAt, bands);
-  if (!matched) {
+  if (!matched || isNextRollingDoseDue(input, matched.band.at)) {
     return { slotInstant: null, status: null, hasExpectedSlots: true };
   }
   return {
