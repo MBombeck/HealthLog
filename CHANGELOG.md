@@ -4,8 +4,6 @@
 
 Nutrition is now read over weeks and months instead of single days, your sleep apnea device and your own rating of the night sit next to your sleep, and the timeline compares the weeks before and after a change. Lab results and vaccinations can go into Apple Health. SparkyFitness, Daylio, openScale and Google Drive join the sources, and Turkish joins the languages. Settings and Modules are sorted anew, with far less text.
 
-One fix is a reason to update soon: on 1.50, a dose of a medication due every two to five days, counted from the last dose, could be lost without being stored. It is the first entry under "Fixed".
-
 Three figures can look different after the update, and that is intended: readiness moves more from day to day, the activity score counts exercise as well as steps, and a normal resting pulse is 60 to 100 bpm everywhere. Please read "Updating" before you pull the image.
 
 ### Added
@@ -154,12 +152,13 @@ Three figures can look different after the update, and that is intended: readine
 
 #### Medications
 
-- **A lost dose on 1.50.** If a medication was due every two to five days, counted from the last dose, the next dose could be lost: the server took it for the dose before, answered "already taken" and stored nothing. This could happen on the web and in the apps. With five days between doses it took a dose ticked before its time. 1.50 could also store such a dose twice when you ticked it on two devices. Medications taken daily or every seven days did not lose a dose this way. Please update soon, then look through the history of such a medication once: HealthLog cannot know which doses are missing there.
 - Which dose a tap counts for, and what you are asked for:
+  - With a medication due every two to five days, counted from the last dose, 1.50 could take the next dose for the one before, answer "already taken" and store nothing. This could happen on the web and in the apps; with five days between doses, only when the dose was ticked before its time. Ticked on two devices, such a dose could also be stored twice. Medications taken daily or every seven days did not lose a dose this way. If you have such a medication, it is worth looking through its history once, because HealthLog cannot tell which doses are missing.
   - The same dose ticked on two devices or in Telegram counts once, whatever time each of them sends.
   - Ticked up to six hours early, a dose counts for the coming dose, also after one you skipped. Further ahead it is an extra dose. Until now, the 20:00 dose ticked at 17:00 was stored as an extra one and asked for again at 20:00.
   - A dose you have taken is not asked for again after you change its plan, and correcting its time afterwards does not move it to another dose. That holds too when you took it before the change and enter it after.
   - When you change a plan, a dose still open is asked for once: at its new time if the change moves it, otherwise at its old time until the new plan's next dose is due. A dose of the new plan on another day is a dose of its own, except when both plans are once a week or rarer. A plan you removed asks for nothing any more.
+  - After you change the day or time of a dose taken once a week or less often, the next one is no longer shown as due too early.
   - A dose you take after moving it to a later time or day counts as that dose. Before, it was stored as an extra one and you were asked again.
   - A daily dose due shortly after midnight that you take the evening before is not asked for again.
   - An open dose counted from the last one stays on the list as overdue until you take or skip it, and you are reminded once in each rhythm. Before, it went quiet after a few days. Beside another plan, you are reminded of the dose that is due.
