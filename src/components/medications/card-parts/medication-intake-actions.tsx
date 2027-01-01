@@ -50,7 +50,7 @@ interface MedicationIntakeActionsProps {
  * The one action row of a medication card, in every state: two buttons, two
  * halves of the card's width, the last thing on the card. Left, grey, the
  * way to put the dose off ("Later" with snooze and skip while a reminder can
- * be pushed back, else "Skip"); right, filled, the take ("Take extra" while
+ * be pushed back, else "Skip"); right, filled, the take ("Extra dose" while
  * no dose is due). A line that belongs to the row (the held reminder)
  * stands above it, so the rows of a grid line up and nothing sits
  * under the buttons.
@@ -112,8 +112,11 @@ export function MedicationIntakeActions({
           time is already on the card's next-dose line, so the take keeps
           its one word, early or not, and every card in a row looks alike;
           only a dose the card does not show brings its time along.
-          The toast after the tap names the dose the take counted for. */}
-      <ActionPair pairClassName="w-full">
+          The toast after the tap names the dose the take counted for.
+          `*:px-2`: the halves are wider than their labels, so the smaller
+          padding shows only where a named time needs the room, which would
+          otherwise stack this one card. */}
+      <ActionPair pairClassName="w-full *:px-2">
         {snooze?.canSnooze ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

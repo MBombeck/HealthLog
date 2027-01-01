@@ -1670,7 +1670,7 @@
     "topical": {
       "take": "Aanbrengen",
       "takeFor": "{name} aanbrengen",
-      "takeExtra": "Extra dosis aanbrengen",
+      "takeExtra": "Extra dosis",
       "takeExtraFor": "Extra dosis {name} aanbrengen",
       "taken": "Aangebracht",
       "takenLate": "Te laat aangebracht",
@@ -2864,7 +2864,7 @@
         "undo": "Ongedaan maken",
         "takeFor": "{name} innemen",
         "skipFor": "{name} overslaan",
-        "takeExtra": "Extra dosis innemen",
+        "takeExtra": "Extra dosis",
         "takeExtraFor": "Extra dosis {name} innemen"
       },
       "state": {

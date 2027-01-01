@@ -1670,7 +1670,7 @@
     "topical": {
       "take": "Aplicar",
       "takeFor": "Aplicar {name}",
-      "takeExtra": "Aplicar uma dose extra",
+      "takeExtra": "Dose extra",
       "takeExtraFor": "Aplicar uma dose extra de {name}",
       "taken": "Aplicada",
       "takenLate": "Aplicada com atraso",
@@ -2864,7 +2864,7 @@
         "undo": "Desfazer",
         "takeFor": "Tomar {name}",
         "skipFor": "Pular {name}",
-        "takeExtra": "Tomar uma dose extra",
+        "takeExtra": "Dose extra",
         "takeExtraFor": "Tomar uma dose extra de {name}"
       },
       "state": {
