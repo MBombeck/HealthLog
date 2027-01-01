@@ -52,7 +52,8 @@ export async function resolveRows(
     medications: rows.map((r) => r.medicationId),
     takenViaByRow: new Map(),
     from: new Date(Math.min(...times)),
-    to: new Date(Math.max(...times) + 1),
+    // Up to now: a take recorded since the dose was due answers it as well.
+    to: new Date(Math.max(...times, now.getTime()) + 1),
     now,
   });
   return rows.flatMap((row) => {
@@ -127,7 +128,7 @@ export async function answeredOffSlot(
     userId,
     userTz: await resolveUserTimezone(userId),
     from: window.gte,
-    to: window.lte,
+    to: window.lte > now ? window.lte : now,
     now,
   });
   const open = [
@@ -162,7 +163,7 @@ export async function slotStillScheduled(
     userId,
     userTz: await resolveUserTimezone(userId),
     from: window.gte,
-    to: window.lte,
+    to: window.lte > now ? window.lte : now,
     now,
   });
   return ledger.rows.some(

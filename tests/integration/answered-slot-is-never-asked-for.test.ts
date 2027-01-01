@@ -1,0 +1,226 @@
+/**
+ * A slot that holds a take or a skip is asked for by nothing: the list, the
+ * card, Today, the dashboard, the lock screen, the slots of the apps, the
+ * reminders and the history, however close the dose before it was and whatever
+ * plan follows. Both ends: the next dose is asked for, on its own slot.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { POST as pagePOST } from "@/app/api/medications/[id]/intake/route";
+import { POST as rowPOST } from "@/app/api/medications/intake/route";
+
+import { callRoute } from "../kit/call-route";
+import {
+  at,
+  clockOf,
+  daily,
+  fromLast,
+  onDays,
+  start,
+  type Journey,
+  type Plan,
+} from "../kit/dose-journey";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+vi.mock("@/lib/notifications/medication-intake-sync", () => ({
+  queueMedicationIntakeSync: () => {},
+}));
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  await truncateAllTables(getPrismaClient());
+});
+
+/** Every dose any surface asks for at `when`. */
+async function askedAnywhere(j: Journey, when: string): Promise<Set<string>> {
+  const { today, slots, lockScreen, reminders, ...one } = await j.asked(when);
+  return new Set([
+    ...today,
+    ...slots,
+    ...lockScreen,
+    ...reminders,
+    ...Object.values(one),
+  ]);
+}
+
+/** What the history makes of the dose of `slot`. */
+async function stateOf(j: Journey, when: string, slot: string) {
+  const { rows } = await j.history(when);
+  const row = rows.find(
+    ({ intake, at: shown }) =>
+      clockOf(intake ? intake.scheduledFor : shown) === slot,
+  );
+  return row?.status;
+}
+
+describe("every day from the last dose, due after midnight", () => {
+  it.each([
+    ["8 22:32", "alone", false],
+    ["8 23:47", "alone", false],
+    ["8 22:32", "beside a daily one", true],
+    ["8 23:47", "beside a daily one", true],
+  ])("taken early at %s, %s", async (taken, _, beside) => {
+    const j = await start(
+      [fromLast(1, "00:45"), ...(beside ? [daily("01:15")] : [])],
+      ["6 00:45", ...(beside ? ["6 01:15", "7 01:15", "8 01:15"] : [])],
+    );
+    await j.take("page", "7 00:48", "7 00:45");
+    await j.take("page", "8 21:30", "8 00:45");
+    expect((await j.take("page", taken, "9 00:45")).stored).toBe("9 00:45");
+    for (const when of ["8 23:49", "9 00:17", "9 00:50", "9 12:00"]) {
+      const asked = await askedAnywhere(j, when);
+      expect([when, asked.has("9 00:45")]).toEqual([when, false]);
+    }
+    const next = await j.asked("10 00:50");
+    expect(next).toMatchObject({ list: "10 00:45", card: "10 00:45" });
+    expect(next.today).toContain("10 00:45");
+    expect(next.reminders).toContain("10 00:45");
+  });
+
+  it("taken early and then changed to another time", async () => {
+    const j = await start([fromLast(1, "00:45")], ["6 00:45", "7 00:45"]);
+    await j.take("page", "8 21:30", "8 00:45");
+    await j.take("page", "8 22:32", "9 00:45");
+    await j.change("9 09:00", [fromLast(1, "01:30")]);
+    for (const when of ["9 09:01", "9 20:00"]) {
+      const asked = await askedAnywhere(j, when);
+      expect([...asked].filter((dose) => dose.startsWith("9 "))).toEqual([]);
+    }
+    expect((await j.asked("10 01:35")).reminders).toEqual(["10 01:30"]);
+  });
+});
+
+describe("a daily dose, then the plan is changed", () => {
+  const worlds: Array<[string, Plan, string[]]> = [
+    [
+      "to three days a week in the morning",
+      onDays("MO,WE,FR", "06:00"),
+      ["13 06:00"],
+    ],
+    ["to two days a week", onDays("MO,TH", "09:00"), ["13 09:00"]],
+    [
+      "to working days",
+      onDays("MO,TU,WE,TH,FR", "07:00"),
+      ["13 07:00", "14 07:00"],
+    ],
+    ["to every second day", fromLast(2, "06:00"), ["14 06:00"]],
+  ];
+  const answers: Array<[string, (j: Journey) => Promise<unknown>]> = [
+    ["on time", (j) => j.take("page", "12 18:05", "12 18:00")],
+    ["late", (j) => j.take("page", "12 20:14", "12 18:00")],
+    ["late by the phone", (j) => j.take("batch", "12 20:14", "12 18:00")],
+    ["late without a name", (j) => j.take("page", "12 20:14")],
+    ["early", (j) => j.take("page", "12 16:10", "12 18:00")],
+  ];
+  const before: Array<[string, string[]]> = [
+    ["once a day", ["18:00"]],
+    ["twice a day", ["12:00", "18:00"]],
+    ["four times a day", ["06:00", "12:00", "18:00", "23:00"]],
+  ];
+  for (const [to, plan, due] of worlds) {
+    for (const [how, answer] of answers) {
+      it.each(before)(`${to}, taken ${how}, %s`, async (_, times) => {
+        const earlier = [10, 11, 12].flatMap((day) =>
+          times.map((time) => `${day} ${time}`),
+        );
+        const j = await start(
+          [daily(...times)],
+          earlier.filter((slot) => at(slot) < at("12 18:00")),
+        );
+        await answer(j);
+        await j.change("12 20:29", [plan]);
+        for (const when of ["12 20:31", "13 00:10", "13 05:50", "13 09:30"]) {
+          const asked = await askedAnywhere(j, when);
+          expect([when, asked.has("12 18:00")]).toEqual([when, false]);
+          expect(await stateOf(j, when, "12 18:00")).toMatch(/^taken/);
+        }
+        for (const slot of due) {
+          const day = slot.split(" ")[0]!;
+          const soon = `${day} 05:50`;
+          const then = clockOf(new Date(+at(slot) + 5 * 60_000));
+          expect((await j.asked(soon)).today).toEqual([slot]);
+          const asked = await j.asked(then);
+          expect(asked).toMatchObject({
+            list: slot,
+            card: slot,
+            today: [slot],
+            lockScreen: [slot],
+            reminders: [slot],
+          });
+          expect((await j.take("page", then, slot)).stored).toBe(slot);
+        }
+      });
+    }
+  }
+});
+
+it("a dose named far ahead is none that was skipped just before", async () => {
+  const j = await start(
+    [daily("08:00", "20:00")],
+    ["9 08:00", "9 20:00", "10 08:00"],
+  );
+  await j.skip("10 22:55", "10 20:00");
+  const early = await j.take("page", "10 23:00", "11 08:00");
+  expect(early).toEqual({ stored: "10 23:00", alreadyTaken: false });
+  expect(await stateOf(j, "10 23:05", "10 20:00")).toBe("skipped");
+  expect((await j.asked("11 08:05")).today).toContain("11 08:00");
+});
+
+it("a dose ticked on its row is the one named seven hours later", async () => {
+  const j = await start([fromLast(2, "11:45")], ["6 11:45"]);
+  await j.asked("8 11:46");
+  const row = await getPrismaClient().medicationIntakeEvent.findFirstOrThrow({
+    where: { medicationId: j.medicationId, scheduledFor: at("8 11:45") },
+  });
+  vi.setSystemTime(at("8 11:50"));
+  const ticked = await callRoute(rowPOST, {
+    method: "POST",
+    route: "/api/medications/intake",
+    auth: j.auth,
+    body: { intakeId: row.id, status: "taken" },
+  });
+  expect(ticked.status).toBeLessThan(300);
+  vi.setSystemTime(at("8 18:50"));
+  const again = await callRoute(pagePOST, {
+    method: "POST",
+    route: "/api/medications/{id}/intake",
+    params: { id: j.medicationId },
+    auth: j.auth,
+    body: { skipped: false, scheduledFor: at("8 11:45").toISOString() },
+  });
+  expect(again.data).toMatchObject({ alreadyTaken: true });
+  const takes = await getPrismaClient().medicationIntakeEvent.count({
+    where: { medicationId: j.medicationId, takenAt: { gt: at("8 00:00") } },
+  });
+  expect(takes).toBe(1);
+});
+
+it("a dose imported after its minute leaves the lock screen", async () => {
+  const j = await start(
+    [daily("10:30"), daily("12:30")],
+    ["6 10:30", "6 12:30", "7 10:30", "7 12:30"],
+  );
+  expect((await j.asked("8 10:31")).lockScreen).toContain("8 10:30");
+  await getPrismaClient().medicationIntakeEvent.create({
+    data: {
+      userId: j.user.id,
+      medicationId: j.medicationId,
+      scheduledFor: at("8 11:30"),
+      takenAt: at("8 11:30"),
+      source: "IMPORT",
+    },
+  });
+  expect((await j.asked("8 12:01")).lockScreen).toEqual(["8 12:30"]);
+});
+
+it("an open dose of every day from the last one is reminded all day", async () => {
+  const j = await start([fromLast(1, "08:00")], ["7 08:00"]);
+  for (const when of ["8 08:05", "8 19:30", "8 20:30", "8 23:30", "9 08:05"]) {
+    const { reminders, today } = await j.asked(when);
+    expect({ when, reminders, today }).toEqual({
+      when,
+      reminders: ["8 08:00"],
+      today: ["8 08:00"],
+    });
+  }
+});
