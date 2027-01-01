@@ -174,6 +174,8 @@ const SLOW = 240_000;
 // ── Normalisation ────────────────────────────────────────────────────────────
 
 const CUID = /\bc[a-z0-9]{24}\b/g;
+/** The line a portable restore gave a plan: a fresh UUID every time. */
+const FRESH_LINE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const ISO = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z\b/g;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -301,6 +303,9 @@ class Normaliser {
   /** A JSON value, key order kept. */
   json(value: unknown, key = ""): unknown {
     if (typeof value === "string") {
+      if (/^(?:lineId|planLineId)$/.test(key) && FRESH_LINE.test(value)) {
+        return this.alias(value);
+      }
       if (SEALED_KEY.test(key) || VERSIONED.test(value)) {
         const opened = openString(value);
         if (opened !== null || SEALED_KEY.test(key)) return this.sealed(value);

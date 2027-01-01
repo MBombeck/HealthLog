@@ -4170,7 +4170,8 @@
             "windowStart": "08:00",
             "windowEnd": "09:00",
             "label": "Morning",
-            "dose": "rt-MedicationSchedule-dose"
+            "dose": "rt-MedicationSchedule-dose",
+            "lineId": "rt-MedicationSchedule-lineId"
           },
           {
             "id": "<id:10>",
@@ -4187,7 +4188,8 @@
             "windowStart": "20:00",
             "windowEnd": "21:00",
             "label": "Every third evening",
-            "dose": null
+            "dose": null,
+            "lineId": "<id:10>"
           }
         ],
         "sideEffects": [
@@ -4462,7 +4464,11 @@
         "injectionSite": null,
         "doseTaken": null,
         "attributionSource": "AUTO",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": null,
+        "plannedAt": null,
+        "plannedZone": null,
+        "outsidePlan": null
       },
       {
         "id": "<id:28>",
@@ -4487,7 +4493,11 @@
         "injectionSite": "ABDOMEN_LEFT",
         "doseTaken": "rt-MedicationIntakeEvent-doseTaken",
         "attributionSource": "USER_PIN",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": "rt-MedicationIntakeEvent-planLineId",
+        "plannedAt": "2026-06-30T12:34:56.789Z",
+        "plannedZone": "rt-MedicationIntakeEvent-plannedZone",
+        "outsidePlan": true
       },
       {
         "id": "<id:29>",
@@ -4509,7 +4519,11 @@
         "injectionSite": null,
         "doseTaken": null,
         "attributionSource": "AUTO",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": null,
+        "plannedAt": null,
+        "plannedZone": null,
+        "outsidePlan": null
       }
     ],
     "moodEntries": [
