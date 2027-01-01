@@ -235,6 +235,7 @@ Three figures can look different after the update, and that is intended: readine
 - The targets card grades blood pressure by the 30-day average, like the other pages. One or two readings no longer raise an alert about your share in range; a dangerous value is still named at once.
 - Reference ranges by age are the ones for that age. Neighbouring groups were blended.
 - The mood page names a best and a hardest weekday only with enough entries, and its figures agree with the other pages. The legend under the mood calendar uses the words you log with; it named every mood one step too good.
+- The mood list shows the tags you picked for an entry, and its rated factors by name. It used to show a dash unless the entry also had free-text tags.
 - Miles, feet, pounds and degrees Fahrenheit are used everywhere you chose them, in charts, descriptions, sentences and the value you send to the Telegram bot. If you use pounds and answered the bot before, check your weights from Telegram.
 - A number typed the way your language writes it is read that way. "10.000" steps in German were stored as 10.
 - Workouts from two sources count once for more sports, and two Android apps that recorded the same session give one workout. Every source files a sport the same way.
