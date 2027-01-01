@@ -3,6 +3,7 @@
  * idempotency replay, the convergence probe onto a row already on the named
  * instant, or the standalone insert, with the inventory hook each one owes.
  */
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
 import { prisma } from "@/lib/db";
 import {
   createAdHocIntake,
@@ -187,6 +188,11 @@ async function insertStandalone(
       takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
     }),
     idempotencyKey: entry.idempotencyKey ?? null,
+    // Taken when needed beside a planned dose: no reader binds it to that one.
+    ...(write.attribution.heldByAnotherDose &&
+      entry.externalId === undefined && {
+        attributionSource: "USER_PIN" as const,
+      }),
     // External dose-event UUID for the idempotent
     // re-sync dedup.
     ...(entry.externalId !== undefined && {
@@ -270,9 +276,17 @@ export async function writeEntry(
   // the take forward onto that slot's pending REMINDER row (a
   // late-morning dose consuming the evening slot). It records
   // standalone (ad-hoc) instead.
-  const existingSlotRow =
-    !heldByAnotherDose &&
+  const namesDose =
     entry.scheduledFor !== undefined &&
+    !heldByAnotherDose &&
+    (entry.externalId !== undefined ||
+      entry.scheduledFor.getTime() !== entry.takenAt?.getTime() ||
+      !(await isTakenAsNeeded({
+        userId: user.id,
+        medicationId: entry.medicationId,
+      })));
+  const existingSlotRow =
+    namesDose &&
     mayConvergeOntoSuppliedSlot({
       skipped: entry.skipped,
       takenAt: entry.takenAt ?? null,

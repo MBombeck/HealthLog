@@ -3,6 +3,7 @@
  * replay and dedup answers, the canonical slot write, the convergence probe
  * onto a row already on the named instant, or the standalone insert.
  */
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
@@ -123,6 +124,7 @@ export async function findReplayedIntake(
   }
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;
+  if (await isTakenAsNeeded({ userId, medicationId: id })) return null;
   const extra = write.attributionSource === "USER_PIN";
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {
@@ -297,8 +299,12 @@ export async function writeIntake(
   // probe must not re-bind it forward onto the evening pending row (a
   // late-morning dose silently consuming the 21:00 slot). It records
   // standalone (ad-hoc) instead.
-  const existingSlotRow =
+  const namesDose =
     scheduledFor !== undefined &&
+    (scheduledFor.getTime() !== write.resolvedTakenAt?.getTime() ||
+      !(await isTakenAsNeeded({ userId, medicationId: id })));
+  const existingSlotRow =
+    namesDose &&
     mayConvergeOntoSuppliedSlot({
       skipped,
       takenAt: write.resolvedTakenAt,

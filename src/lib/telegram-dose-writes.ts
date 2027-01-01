@@ -5,6 +5,7 @@
  * here ends like a web write does (caches, the rollup of the day, the
  * cross-device intake sync).
  */
+import { isAsNeededBeside } from "@/lib/medications/scheduling/as-needed-take";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
@@ -161,6 +162,16 @@ export async function markMedicationTaken(
       });
       canonicalSlot = attribution.slotInstant;
     }
+    // A tap on no reminder names no dose (`as-needed-take.ts`).
+    const isAsNeeded =
+      reminderSlot === null &&
+      canonicalSlot !== null &&
+      (await isAsNeededBeside({
+        userId,
+        medicationId: medication.id,
+        slot: canonicalSlot,
+      }));
+    if (isAsNeeded) canonicalSlot = null;
 
     // The intake write and the snooze reset commit atomically — a
     // recorded dose must never leave the medication snoozed-out of its
@@ -210,6 +221,7 @@ export async function markMedicationTaken(
           source: "REMINDER",
           takenVia: "TELEGRAM",
           idempotencyKey,
+          ...(isAsNeeded && { attributionSource: "USER_PIN" as const }),
         });
         slotScheduledFor = created.scheduledFor;
         eventId = created.id;

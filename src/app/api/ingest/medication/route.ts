@@ -1,4 +1,8 @@
 import { prisma } from "@/lib/db";
+import {
+  isAsNeededBeside,
+  isTakenAsNeeded,
+} from "@/lib/medications/scheduling/as-needed-take";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -210,19 +214,23 @@ async function createAdHocIngest(input: {
   medicationId: string;
   takenAt: Date;
   idempotencyKey: string;
+  /** Taken when needed beside a planned dose. */
+  extra: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
-  const recent = await prisma.medicationIntakeEvent.findFirst({
-    where: {
-      userId: input.userId,
-      medicationId: input.medicationId,
-      deletedAt: null,
-      skipped: false,
-      takenAt: {
-        gte: new Date(input.takenAt.getTime() - 60_000),
-        lte: new Date(input.takenAt.getTime() + 60_000),
-      },
-    },
-  });
+  const recent = (await isTakenAsNeeded(input))
+    ? null
+    : await prisma.medicationIntakeEvent.findFirst({
+        where: {
+          userId: input.userId,
+          medicationId: input.medicationId,
+          deletedAt: null,
+          skipped: false,
+          takenAt: {
+            gte: new Date(input.takenAt.getTime() - 60_000),
+            lte: new Date(input.takenAt.getTime() + 60_000),
+          },
+        },
+      });
   if (recent) return { kind: "existing", row: recent };
   try {
     const row = await createAdHocIntake(prisma, {
@@ -234,6 +242,7 @@ async function createAdHocIngest(input: {
       source: "API",
       takenVia: "INTEGRATION",
       idempotencyKey: input.idempotencyKey,
+      ...(input.extra && { attributionSource: "USER_PIN" as const }),
     });
     return { kind: "created", row };
   } catch (err) {
@@ -244,6 +253,35 @@ async function createAdHocIngest(input: {
     if (!raced) throw err;
     return { kind: "existing", row: raced };
   }
+}
+
+/**
+ * Which dose the take answers, by window-band membership: the SAME engine the
+ * per-medication intake route and the read ledger consume. A bare create at
+ * `scheduledFor = takenAt` left the slot's pending REMINDER row open.
+ */
+async function resolveIngestTake(take: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  takenAt: Date;
+}) {
+  const attribution = await resolveSlotForWriteByBand(take);
+  // Outside every band the nearest open slot still answers the take, and a
+  // repeat writes nothing (`nearest-open-slot.ts`).
+  const resolution = await resolveNewTake({
+    ...take,
+    bandSlot: attribution.slotInstant,
+  });
+  const slot =
+    resolution.kind === "alreadyTaken"
+      ? resolution.row.scheduledFor
+      : resolution.kind === "slot"
+        ? resolution.slot
+        : null;
+  /** Taken when needed beside a dose that holds a take. */
+  const extra = slot !== null && (await isAsNeededBeside({ ...take, slot }));
+  return { resolution, extra };
 }
 
 export const POST = apiHandler(async (request: NextRequest) => {
@@ -385,29 +423,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // gate so a token without this medication's scope learns nothing about it.
   if (isRecordOnly(medication)) return refuseUntrackedIntake();
 
-  // v1.16.9 — attribute the take to its scheduled slot by window-band
-  // membership, the SAME engine the per-medication intake route and the
-  // read ledger consume. The bare create this replaces anchored every
-  // ingest at `scheduledFor = takenAt`, leaving the slot's pending
-  // REMINDER row open: the reminder kept firing, the ledger showed an
-  // ad-hoc take PLUS a missed slot, and the today feed still said "due".
-  const attribution = await resolveSlotForWriteByBand({
+  const { resolution, extra } = await resolveIngestTake({
     userId: apiToken.userId,
     medicationId: medication.id,
     userTz,
     takenAt: effectiveTakenAt,
   });
-
-  // Outside every band the nearest open slot still answers the take, and a
-  // repeat writes nothing (`nearest-open-slot.ts`).
-  const resolution = await resolveNewTake({
-    userId: apiToken.userId,
-    medicationId: medication.id,
-    userTz,
-    takenAt: effectiveTakenAt,
-    bandSlot: attribution.slotInstant,
-  });
-  if (resolution.kind === "alreadyTaken") {
+  if (resolution.kind === "alreadyTaken" && !extra) {
     return alreadyTakenAnswer(resolution.row);
   }
 
@@ -418,7 +440,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
   // pre-v1.16.10 row that predates the consumption stamp — must not
   // decrement stock again. A fresh ad-hoc create is always a take.
   let consumed = true;
-  if (resolution.kind === "slot") {
+  if (resolution.kind === "slot" && !extra) {
     // Scheduled dose — converge onto the one canonical slot row (the
     // pending REMINDER row when one exists) through the shared upsert:
     // H1 deterministic selection, C2 no-downgrade, P2002-safe create.
@@ -447,6 +469,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
       medicationId: medication.id,
       takenAt: effectiveTakenAt,
       idempotencyKey,
+      extra,
     });
     if (adHoc.kind === "existing") return alreadyTakenAnswer(adHoc.row);
     event = adHoc.row;

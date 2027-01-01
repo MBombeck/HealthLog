@@ -7,6 +7,7 @@
  * attribution, the replay and dedup answers, the write and every tail after
  * it run here, in the order they always ran.
  */
+import { isAsNeededBeside } from "@/lib/medications/scheduling/as-needed-take";
 import type { z } from "zod/v4";
 
 import { prisma } from "@/lib/db";
@@ -261,7 +262,7 @@ function startTails(
  * none, and a repeat of a recorded take answers with that row
  * (`nearest-open-slot.ts`). Everything else keeps the attribution.
  */
-async function bindUnnamedTake(
+async function bindToDose(
   ctx: RecordIntakeContext,
   data: IntakeInput,
   attribution: Extract<
@@ -310,6 +311,39 @@ async function bindUnnamedTake(
   return kept;
 }
 
+/**
+ * {@link bindToDose}, except for a take that names no dose, lands on one taken
+ * already and is one taken when needed (`as-needed-take.ts`): an extra dose.
+ */
+async function bindTake(
+  ctx: RecordIntakeContext,
+  data: IntakeInput,
+  attribution: Parameters<typeof bindToDose>[2],
+): ReturnType<typeof bindToDose> {
+  const bound = await bindToDose(ctx, data, attribution);
+  const slot = bound.canonicalSlot;
+  const namesDose =
+    data.forceSlotInstant !== undefined ||
+    (data.scheduledFor !== undefined &&
+      data.scheduledFor.getTime() !== data.takenAt?.getTime());
+  const isAsNeeded =
+    slot !== null &&
+    !data.skipped &&
+    !namesDose &&
+    (await isAsNeededBeside({
+      userId: ctx.user.id,
+      medicationId: ctx.medicationId,
+      slot,
+    }));
+  return isAsNeeded
+    ? {
+        canonicalSlot: null,
+        attributionSource: "USER_PIN",
+        alreadyTaken: null,
+      }
+    : bound;
+}
+
 /** Record the dose the route parsed. */
 export async function recordIntake(
   ctx: RecordIntakeContext,
@@ -340,7 +374,7 @@ export async function recordIntake(
     incomingScheduledFor,
   });
   if (attribution.kind === "refused") return attribution;
-  const bound = await bindUnnamedTake(ctx, data, attribution);
+  const bound = await bindTake(ctx, data, attribution);
 
   const write = {
     userId: user.id,

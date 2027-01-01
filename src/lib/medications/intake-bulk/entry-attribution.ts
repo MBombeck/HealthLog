@@ -8,6 +8,7 @@
  * echoes and skips carry no take to attribute by, so they keep the canonical
  * anchor snap that binds them to the projector/worker-minted slot row.
  */
+import { isAsNeededBeside } from "@/lib/medications/scheduling/as-needed-take";
 import type { SessionUser } from "@/lib/auth/session-user";
 import {
   findPinConflictRow,
@@ -126,6 +127,22 @@ async function attributeTake(ctx: EntryContext): Promise<EntryAttribution> {
       externalId: entry.externalId,
       scheduledFor: entry.scheduledFor ?? null,
       userTz: user.timezone,
+    }))
+  ) {
+    canonicalSlot = null;
+    heldByAnotherDose = true;
+  }
+  const namesDose =
+    entry.scheduledFor !== undefined &&
+    entry.scheduledFor.getTime() !== takenAt.getTime();
+  if (
+    canonicalSlot !== null &&
+    entry.externalId === undefined &&
+    !namesDose &&
+    (await isAsNeededBeside({
+      userId: user.id,
+      medicationId: entry.medicationId,
+      slot: canonicalSlot,
     }))
   ) {
     canonicalSlot = null;

@@ -15,7 +15,7 @@
     "app/api/encounters/[id]/route.ts :: apiHandler(arg) #2": 256,
     "app/api/environment/route.ts :: apiHandler(arg)": 201,
     "app/api/export/health-record/route.ts :: apiHandler(arg)": 230,
-    "app/api/ingest/medication/route.ts :: apiHandler(arg)": 249,
+    "app/api/ingest/medication/route.ts :: apiHandler(arg)": 234,
     "app/api/insights/cards/route.ts :: apiHandler(arg)": 203,
     "app/api/integrations/status/route.ts :: apiHandler(arg)": 420,
     "app/api/labs/[id]/route.ts :: apiHandler(arg) #2": 243,
