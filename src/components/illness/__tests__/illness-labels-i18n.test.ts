@@ -38,6 +38,7 @@ describe("illness labels", () => {
     "pl",
     "nl",
     "pt-BR",
+    "tr",
     "ko",
     "ru",
   ]) {

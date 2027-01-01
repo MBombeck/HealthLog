@@ -23,6 +23,7 @@ const NAMES: Readonly<Record<Locale, Readonly<Record<SourceCountry, string>>>> =
     "pt-BR": { DE: "Alemanha", KR: "Coreia do Sul", US: "Estados Unidos" },
     ru: { DE: "Германия", KR: "Южная Корея", US: "США" },
     "zh-CN": { DE: "德国", KR: "韩国", US: "美国" },
+    tr: { DE: "Almanya", KR: "Güney Kore", US: "ABD" },
   };
 
 export function countryLabel(

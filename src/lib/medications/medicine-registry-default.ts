@@ -37,6 +37,8 @@ const LOCALE_REGISTRIES: Readonly<Record<Locale, readonly MedicineRegistry[]>> =
     // None of the registries in this table covers mainland China, so there is
     // nothing to default to; the reader picks a registry explicitly.
     "zh-CN": [],
+    // No Turkish registry is in the table either.
+    tr: [],
   };
 
 /** Languages that name one registry without help from the time zone. */

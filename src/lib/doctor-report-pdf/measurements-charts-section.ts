@@ -427,7 +427,7 @@ export function buildMeasurementsChartsSection(
   const clinical = data.glucoseClinical;
   if (clinical && clinical.readingCount > 0 && clinical.distribution) {
     heading();
-    const pct = (fraction: number) => `${num(fraction * 100)} %`;
+    const pct = (fraction: number) => context.percent(fraction * 100);
     // The band edges follow the reader's glucose unit, like every value in
     // the table beside them.
     const bands = glucoseBandParams(glucoseUnit, num);
@@ -462,19 +462,19 @@ export function buildMeasurementsChartsSection(
     if (clinical.gmi !== null) {
       clinicalRows.push([
         t("doctorReport.glucoseClinical.gmi"),
-        `${num(clinical.gmi)} %`,
+        context.percent(clinical.gmi),
       ]);
     }
     if (clinical.estimatedA1c !== null) {
       clinicalRows.push([
         t("doctorReport.glucoseClinical.eA1c"),
-        `${num(clinical.estimatedA1c)} %`,
+        context.percent(clinical.estimatedA1c),
       ]);
     }
     if (clinical.variability !== null) {
       clinicalRows.push([
         t("doctorReport.glucoseClinical.cv"),
-        `${num(clinical.variability.cv)} %`,
+        context.percent(clinical.variability.cv),
       ]);
     }
 

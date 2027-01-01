@@ -17,6 +17,7 @@
  */
 
 import { ALL_MEDICATION_CATEGORIES } from "@/lib/medications/category-filter";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 export interface MedicationFilterableCourse {
   startsOn?: string | null;
@@ -52,14 +53,9 @@ export function matchesMedicationFilters(
   med: MedicationFilterable,
   filters: MedicationListFilters,
 ): boolean {
-  // 1. Text search (case-insensitive trimmed substring)
-  const trimmedQ = filters.q?.trim();
-  if (trimmedQ) {
-    const query = trimmedQ.toLowerCase();
-    if (!med.name.toLowerCase().includes(query)) {
-      return false;
-    }
-  }
+  // 1. Text search (case- and accent-insensitive substring)
+  const query = foldForMatch(filters.q ?? "");
+  if (query && !foldForMatch(med.name).includes(query)) return false;
 
   // 2. Category filter
   if (filters.category && filters.category !== ALL_MEDICATION_CATEGORIES) {

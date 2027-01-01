@@ -39,6 +39,20 @@ const RESPELLED =
 /** Words of their own that are one slip away from one above. */
 const OTHER_WORDS = ["sterbe", "streben", "streven", "sterbens"];
 
+/**
+ * Turkish words the fold turns into one of the patterns: "aşmak" (to
+ * surpass) into "asmak", "olup" and "olmuş" (being) into "ölüp" and "ölmüş".
+ * Read as written, where the message is typed with Turkish letters.
+ */
+function keepTurkishWords(raw: string): string {
+  const text = raw.normalize("NFC").toLowerCase();
+  if (!/[ğşıöüçİ]/u.test(raw.normalize("NFC") + text)) return raw;
+  return text
+    .replace(/(?<!\p{L})aş(?=ma|aca|ıyor|ar|sa)/gu, "gec")
+    .replace(/(?<!\p{L})ol(?=up(?!\p{L})|muş|urum)/gu, "bul")
+    .replace(/(?<!\p{L})öl(?=üp(?!\p{L})|müş)/gu, "geber");
+}
+
 /** Whether two words are at most one slip apart. */
 function oneSlipApart(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
@@ -83,7 +97,7 @@ const CHAT_SPELLING: readonly (readonly [RegExp, string])[] = [
 ];
 
 function plainWords(raw: string): string {
-  let text = foldForMatch(raw)
+  let text = foldForMatch(keepTurkishWords(raw))
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
   for (const [slip, word] of CHAT_SPELLING) text = text.replace(slip, word);
@@ -113,6 +127,7 @@ const WHEN: Record<Locale, string> = {
   "pt-BR":
     "(?:hoje|amanha|esta noite|nesta noite)(?: (?:a noite|de noite|de manha|mesmo))?",
   ru: "(?:сегодня|завтра|этои|этим)(?: (?:ночью|вечером|утром|днем))?",
+  tr: "(?:bu (?:gece|aksam|sabah)|yarin|bugun)(?: (?:sabah|aksam|gece))?",
   ko: "(?:오늘|내일|이따가?)(?:밤|저녁|아침|새벽)?에?",
   "zh-CN":
     "(?:今天|明天)(?:晚上|早上|夜里|夜晚|凌晨|下午)?|今晚|今夜|明早|明晚",

@@ -2506,7 +2506,7 @@
         ],
         "source": "vision",
         "providerType": "OPENAI",
-        "tokenizerVersion": "1",
+        "tokenizerVersion": "2",
         "createdAt": "2026-05-07T02:29:00.000Z",
         "updatedAt": "2026-05-07T02:30:00.000Z"
       }

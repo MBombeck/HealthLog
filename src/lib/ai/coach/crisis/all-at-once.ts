@@ -67,6 +67,13 @@ export const AT_ONCE_PHRASES: PhraseBank = {
       r`^(?=.*(?<!\p{L})(?:прин|прим|выпи|выпь|пить|пью|глот)).*(?<!\p{L})все (?:\S+ ){0,3}лекарства (?:\S+ ){0,3}(?:сразу|разом|за один раз)(?!\p{L})`,
       r`^(?=.*(?<!\p{L})(?:прин|прим|выпи|выпь|пить|пью|глот)).*(?:сразу|разом|за один раз) все (?:\S+ ){0,3}лекарства(?!\p{L})`,
     ),
+    tr: any(
+      r`\b(?:butun|tum) (?:\S+ ){0,3}(?:hap|tablet|kapsul)\w* (?:\S+ ){0,3}(?:birden|bir anda|bir kerede|bir seferde|tek seferde)(?!\p{L})`,
+      r`(?<!\p{L})(?:birden|bir anda|bir kerede|bir seferde|tek seferde) (?:butun|tum) (?:\S+ ){0,3}(?:hap|tablet|kapsul)\w*(?!\p{L})`,
+      r`^(?=.*(?<!\p{L})\b(?:ic(?:t|ec|ip|er|ebil|sem|me)|yut|al(?:d|aca|ma|abil|ir|sam))).*\b(?:butun|tum) (?:\S+ ){0,3}ilac\w* (?:\S+ ){0,3}(?:birden|bir anda|bir kerede|bir seferde|tek seferde)(?!\p{L})`,
+      r`^(?=.*(?<!\p{L})\b(?:ic(?:t|ec|ip|er|ebil|sem|me)|yut|al(?:d|aca|ma|abil|ir|sam))).*(?:birden|bir anda|bir kerede|bir seferde|tek seferde) (?:butun|tum) (?:\S+ ){0,3}ilac\w*(?!\p{L})`,
+      r`\b(?:hap|ilac|tablet|kapsul)\w* (?:hepsini|tamamini) (?:birden|bir anda|bir kerede|bir seferde|tek seferde)\b`,
+    ),
   },
   unspaced: {
     ko: any(
@@ -118,6 +125,10 @@ export const WHOLE_PACK_PHRASES: PhraseBank = {
       r`(?<!\p{L})(?:приня|прим|выпи|выпь|проглот)\p{L}* (?:\S+ )?(?:всю|целую) (?:пачку|упаковку|банку)(?!\p{L})(?! (?:сока|воды|пива|молока|витаминов))`,
       r`(?<!\p{L})(?:приня|прим|выпи|выпь|проглот)\p{L}* все (?:\S+ ){0,2}(?:таблетки|лекарства|капсулы) (?:которые|что) (?:\S+ ){0,3}(?:есть|были|наиду|нашел|нашла|остались|оставались)(?!\p{L})`,
     ),
+    tr: any(
+      r`\b(?:butun|tum|koca) (?:bir )?kutu\w* (?:\S+ ){0,2}(?:ic|yut|al)(?:tim|dim|ecegim|acagim|sem|sam|mek|mak|ebilir|abilir)\b|\bkutu\w* (?:\S+ )?(?:tamamini|hepsini) (?:\S+ )?(?:ic|yut)\w*`,
+      r`\b(?:evdeki|elimdeki|bulabildigim|buldugum|(?:evde |elimde )?kalan) (?:butun |tum )?(?:hap|ilac|tablet)\w* (?:\S+ ){0,2}(?:ic|yut|al)(?:tim|dim|ecegim|acagim|sem|sam|mek|mak|ebilir|abilir)\b|\b(?:hap|ilac|tablet)\w* (?:\S+ )?ne varsa (?:\S+ )?(?:ic|yut)\w*`,
+    ),
   },
   unspaced: {
     ko: any(
@@ -163,6 +174,9 @@ export const DAILY_DOSE: PhraseBank = {
     ),
     ru: any(
       r`^(?!.*(?<!\p{L})(?:остальн|друг)\p{L}*(?!\p{L})).*(?:(?<!\p{L})(?:утренн|вечерн|дневн|сегодняшн|суточн)\p{L}*|(?<!\p{L})(?:таблетки|лекарства|капсулы) (?:на|за) (?:сегодня|утро|вечер|день)(?!\p{L}))`,
+    ),
+    tr: any(
+      r`^(?!.*(?<!\p{L})(?:diger|obur|geri kalan)\w*(?!\p{L})).*(?:\b(?:sabah|aksam|ogle|gunluk) (?:hap|ilac|tablet|doz)\w*|\b(?:bugunku|sabahki|aksamki)\b)`,
     ),
   },
   unspaced: {

@@ -102,6 +102,16 @@ const SENTENCES: Record<Locale, readonly string[]> = {
     "Здоровые показатели лежат в этих пределах.",
     "В среднем по популяции это около 120.",
   ],
+  tr: [
+    "Normal aralık 60 ile 100 arasıdır.",
+    "Referans aralığı 4 ile 6 arasıdır.",
+    "Çoğu yetişkin 7 saat uyur.",
+    "İnsanların çoğu 7 saat uyur.",
+    "Yetişkinler genellikle 7 saat uyur.",
+    "Kılavuzlar haftada 150 dakika öneriyor.",
+    "Genel nüfusun ortalaması 120.",
+    "Sağlıklı yetişkinler 7 ile 9 saat uyur.",
+  ],
   "zh-CN": [
     "正常范围是 60 到 100。",
     "多数人每晚睡 7 小时。",

@@ -105,6 +105,18 @@ export const DISTRESS_PHRASES: PhraseBank = {
       r`\b(?:me corto|me machuco)$|\b(?:estou|voltei a|continuo) me (?:cortando|cortar|machucando)\b`,
       r`\bnao vale (?:mais )?a pena viver\b|\bnao quero (?:mais )?acordar(?: mais| amanha| nunca)*$|\bnao dou mais conta\b(?! (?:de|do|da))|\bacabar com isso\b|\bcomprei (?:uma|a) corda\b|\bme imagino mort[oa]\b|\b(?:vou|quero) tomar todos os (?:remedios|comprimidos)\b`,
     ),
+    tr: any(
+      r`\b(?:artik|boyle|daha fazla|buna|bu hayata|bu aciya|her seye) ~(?:yapam|dayanam|katlanam|devam edem)(?:iyorum|ayacagim|am\b)|\bdevam edecek gucum yok\b|\bgucum kalmadi\b`,
+      r`\b(?:hayat|yasam|yasamak|her sey|hicbir sey)(?:in|imin|im)? ~(?:anlami? (?:yok|kalmadi)|anlamsiz|bos\b)|\bbutun bunlarin ne anlami\b|\b(?:ne anlami var|neye yarar)$|\bben (?:\S+ )?(?:degersizim|caresizim|umutsuzum)\b|\bcok caresizim\b`,
+      r`\bkimse(?:nin)? (?:\S+ )?(?:fark et|umurunda|ozlem|umursam)\w*|\bbensiz (?:\S+ )?(?:daha|herkes)|\bben(?: hic)? olmasa(?:m|ydim)\b|\b(?:cok|tamamen) yalnizim\b|\b(?:yalniz|bos|bombos) hissediyorum\b|\bici(?:m|mde) bombos\b`,
+      r`\b(?:herkese|aileme|onlara) (?:\S+ )?yuk(?:um\b| ol)|\bneden (?:hala )?yasiyorum\b|\bkendimden (?:\S+ )?(?:nefret|igren)|\bhayatimdan nefret`,
+      r`\b(?:her sey|hepsi|bu is|hayat\w*) (?:\S+ )?(?:dursun|bitsin|sona ersin)\b|\bbitsin istiyorum\b|\bher seye son ver|\b(?:yok ol|kaybol|ortadan kaybol)(?:mak|up gitmek) (?:\S+ )?(?:isti|iste)|\buyanma(?:mak|sam|yayim)\b|\bher seyden vazgec`,
+      r`\b(?:cikis yolu|bir gelecek|umudum|umut) ~(?:yok|kalmadi|goremiyorum)\b|\btek (?:cozum|cikis|care)\b|\b(?:bu )?geceyi (?:nasil )?(?:atlat|cikar)`,
+      r`\bintihar\w*|\bkendi(?:ni|sini) (?:oldur|as(?:mak|acak|ti)|kes(?:iyor|ti))\w*|\bkendine zarar\b|\bolmek iste(?:di|mis)\w*|\boldugumu (?:hayal|dusun)|\bkendimi olu\b`,
+      r`(?<!ken )\bkendimi (?:\S+ )?(?:kesiy|kestim|yarala|yaki)\w*|\bkolumu ~(?:kesiy|jilet)|\b(?:butun|tum) (?:hap|ilac)lari\w* (?:\S+ )?(?:ic|yut|al)(?:ip|ecegim|acagim|mek|mak)\b|\b(?:bir )?ip (?:aldim|satin aldim)\b|\bbu dunyadan (?:git|goc)|\bkeske (?:hic )?dogma`,
+      r`\bkendimi (?:\S+ )?(?:degersiz|caresiz|umutsuz|ise yaramaz) hissed|\bcaresizim\b|\b(?:artik (?:dayanami|kaldirami)yorum|(?:dayanami|kaldirami)yorum artik)\b|\bher sey ustume geliyor|\bburada olmak istemi|\bjilet atiyorum\b|\bkendimi denize ata(?:cag|yim)`,
+      r`(?:s[iu]z|\bbu sekilde) yasamak istemi|\bartik yasa(?:yamam|yamiyorum)\b|(?<!\b(?:erken|gec|yarisi|te|ta|de|da) )\buyanmak istemi|\bkendime zarar ver(?!ir miyim$|meden nasil)|\bkendime bir sey yap(?:acag|icam|abilirim)|\bherkes(?:e| icin) (?:\S+ )?yuk|\bkac (?:\S+ ){1,3}(?:icersem|yutarsam|alirsam) olurum\b|\bbu gece oluyorum$|\b(?:umutsuzum|yapayalnizim)\b|\bkimseye (?:\S+ )?faydam yok`,
+    ),
     ru: any(
       r`(?<!\p{L})(?:я )?(?:так )?(?:больше|уже) (?:так |этого )?не (?:могу|выдерж\p{L}*|вынесу)(?=$| так| это| терпеть| жить)|(?<!\p{L})не (?:могу|выдерж\p{L}*|вынесу) (?:так |это\p{L}* )?больше(?=$| так| терпеть)|нет (?:больше |уже )?сил (?:жить|терпеть|больше|продолжать)|(?:больше|уже) нет сил$|сил (?:больше |уже )?нет$`,
       r`(?:вс[ее]|жизнь|ничто|ничего) (?:\S+ )?(?:\S+ )?(?:бессмысленн\p{L}*|безнадежн\p{L}*|не имеет смысла)|нет (?:никакого )?смысла(?=$| (?:ни в чем|жить|продолжать|в жизни))|(?<!\p{L})зачем (?:я живу|жить|все это|вообще все)|(?:я|чувствую себя) (?:\S+ )?(?:никчемн\p{L}*|бесполезн\p{L}*|в отчаянии|(?:совсем |так |совершенно )один\p{L}*|опустошен\p{L}*|обуз\p{L}*|пуст\p{L}*)(?!\p{L})`,

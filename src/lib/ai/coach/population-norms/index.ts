@@ -16,6 +16,7 @@ import { patterns as nl } from "./nl";
 import { patterns as ptBR } from "./pt-br";
 import { patterns as ko } from "./ko";
 import { patterns as ru } from "./ru";
+import { patterns as tr } from "./tr";
 import { patterns as zhCN } from "./zh-cn";
 
 export const POPULATION_NORM_PATTERNS: Readonly<
@@ -31,5 +32,6 @@ export const POPULATION_NORM_PATTERNS: Readonly<
   "pt-BR": ptBR,
   ko,
   ru,
+  tr,
   "zh-CN": zhCN,
 };

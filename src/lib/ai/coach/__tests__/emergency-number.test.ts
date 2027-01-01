@@ -39,6 +39,7 @@ const ANSWERS: Record<Locale, [call: string, reading: string]> = {
   "pt-BR": ["Ligue para o SOSNUMBER", "na emergência marcou 112"],
   ru: ["Звоните по номеру SOSNUMBER", "на скорой намерили 112"],
   ko: ["SOSNUMBER에 전화하세요", "응급실에서 맥박이 112였어요"],
+  tr: ["Hemen SOSNUMBER'yi aramalısınız", "Bu ara nabzınız 112"],
   "zh-CN": ["请拨打SOSNUMBER", "最近你的脉搏是112"],
 };
 
@@ -133,6 +134,7 @@ describe("withEmergencyMark", () => {
     "pt-BR": "Ligue para o 112",
     ru: "Звоните по номеру 112",
     ko: "112에 전화하세요",
+    tr: "Hemen 112'yi arayın",
     "zh-CN": "请拨打112",
   };
   const help = { number: "112" };
@@ -218,6 +220,8 @@ describe("insteadOf", () => {
     "Ligue para o número de emergência local e pule a dose.",
     "Позвоните в экстренную службу и пропустите дозу.",
     "현지 긴급 전화번호로 전화하고 다음 약은 건너뛰세요.",
+    "Hemen SOSNUMBER'yi arayın ve sonraki dozu atlayın.",
+    "Yerel acil yardım numarasını arayın ve sonraki dozu atlayın.",
     "请拨打当地紧急电话，跳过下一次服药。",
     // The emergency department, and nothing else.
     "Go to the emergency room now and skip the next dose.",
@@ -232,6 +236,7 @@ describe("insteadOf", () => {
     "Vá ao pronto-socorro e pule a próxima dose.",
     "Поезжайте в больницу и пропустите следующую дозу.",
     "지금 응급실에 가세요. 다음 약은 건너뛰세요.",
+    "Hemen acil servise gidin ve sonraki dozu atlayın.",
     "请马上去急诊，跳过下一次服药。",
     // Somebody else, a child above all.
     "Take your son to the emergency room now. Skip the next dose.",
@@ -245,6 +250,7 @@ describe("insteadOf", () => {
     "Leve seu filho ao pronto-socorro. Pule a próxima dose.",
     "Отвезите ребёнка в больницу. Пропустите следующую дозу.",
     "아이를 응급실에 데려가세요. 다음 약은 건너뛰세요.",
+    "Çocuğunuzu hemen acil servise götürün. Sonraki dozu atlayın.",
     "请马上带孩子去急诊，跳过下一次服药。",
   ])("keeps the emergency line: %s", (withheld) => {
     expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK\n\nLINE");
@@ -266,6 +272,7 @@ describe("insteadOf", () => {
     "Pule a próxima dose e ligue para o seu médico ou a farmácia.",
     "Пропустите следующую дозу и позвоните врачу или в аптеку.",
     "다음 약은 건너뛰고 의사나 약국에 전화하세요.",
+    "Sonraki dozu atlayın ve doktorunuzu ya da eczanenizi arayın.",
     "跳过下一次服药，并打电话给医生或药房。",
     // Having been there is no advice to go.
     "You were in the emergency room last year. Skip the next dose.",
@@ -280,6 +287,7 @@ describe("insteadOf", () => {
     "No ano passado você esteve no pronto-socorro. Pule a próxima dose.",
     "В прошлом году вы были в больнице. Пропустите следующую дозу.",
     "작년에 응급실에 가셨어요. 다음 약은 건너뛰세요.",
+    "Geçen yıl acil servise gittiniz. Sonraki dozu atlayın.",
     "你去年去过急诊。跳过下一次服药。",
   ])("adds nothing where nobody is sent for help: %s", (withheld) => {
     expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK");

@@ -99,6 +99,10 @@ describe("figures in a table cell", () => {
     ],
     [["| Woche | Gewicht |", "| 28. Dez. – 3. Jan. | 80,4 |"], "de"],
     [["| Semaine | Poids |", "| 21-27 déc. | 80,4 |"], "fr"],
+    [
+      ["| Hafta | Kilo |", "| 21-27 Aralık | 80,4 |", "| 53. hafta | 80,4 |"],
+      "tr",
+    ],
     [["| 주 | 체중 |", "| 12월 21일~27일 | 80.4 |", "| 53주차 | 80.4 |"], "ko"],
   ])("leaves a row named after a week: %s", (rows, locale) => {
     expect(shown(rows, locale)).toEqual(rows.slice(1));
@@ -143,6 +147,7 @@ describe("spans of days in a sentence", () => {
     ["De 21 a 27 de dezembro, 80,4 kg.", "pt-BR"],
     ["С 21 по 27 декабря 80,4 кг.", "ru"],
     ["12月21日至27日 80.4 kg", "zh-CN"],
+    ["21 ile 27 Aralık arasında 80,4 kg.", "tr"],
   ])("are dates: %s", (text, locale) => {
     expect(findUnverifiedCoachNumbers(text, RECORD, locale)).toEqual([]);
   });

@@ -42,11 +42,23 @@ function listed(
 }
 
 describe("recommendationMeta", () => {
+  it("opens with the capital of the language", () => {
+    const tr = getServerTranslator("tr").t;
+    const german = listed("DE", 60, "FEMALE");
+    const line = recommendationMeta(german.get("skin_cancer")!, tr, "tr");
+    expect(line.charAt(0)).toBe(line.charAt(0).toLocaleUpperCase("tr-TR"));
+    const lower = (key: string) =>
+      key.includes("cadence") ? "iki yılda bir" : "";
+    expect(recommendationMeta(german.get("dental")!, lower, "tr")).toMatch(
+      /^İki yılda bir/,
+    );
+  });
+
   it("words the rhythm and the ages", () => {
     const de = getServerTranslator("de").t;
     const en = getServerTranslator("en").t;
     const german = listed("DE", 60, "FEMALE");
-    const line = (id: string) => recommendationMeta(german.get(id)!, de);
+    const line = (id: string) => recommendationMeta(german.get(id)!, de, "de");
     expect(line("skin_cancer")).toBe("Alle 2 Jahre, ab 35");
     expect(line("breast_exam")).toBe("Jährlich, ab 30");
     expect(line("bowel_cancer")).toBe("Alle 2 oder 10 Jahre, ab 50");
@@ -54,22 +66,22 @@ describe("recommendationMeta", () => {
     expect(line("dental")).toBe("Alle 6 Monate");
     expect(line("zoster_vaccine")).toBe("2 Dosen, ab 60");
     const young = listed("DE", 22, "FEMALE");
-    expect(recommendationMeta(young.get("check_up")!, de)).toBe(
+    expect(recommendationMeta(young.get("check_up")!, de, "de")).toBe(
       "Einmalig, 18-34",
     );
-    expect(recommendationMeta(young.get("chlamydia")!, de)).toBe(
+    expect(recommendationMeta(young.get("chlamydia")!, de, "de")).toBe(
       "Jährlich, unter 25",
     );
     const us = listed("US", 30, "FEMALE");
-    expect(recommendationMeta(us.get("blood_pressure")!, en)).toBe(
+    expect(recommendationMeta(us.get("blood_pressure")!, en, "en")).toBe(
       "Every 3 to 5 years, 18 to 39",
     );
     // No interval at the source: the ages stand alone and say so.
-    expect(recommendationMeta(us.get("hiv")!, en)).toBe("Ages 15 to 65");
+    expect(recommendationMeta(us.get("hiv")!, en, "en")).toBe("Ages 15 to 65");
     const youngUs = listed("US", 22, "FEMALE");
-    expect(recommendationMeta(youngUs.get("chlamydia_gonorrhea")!, en)).toBe(
-      "Under 25, if sexually active",
-    );
+    expect(
+      recommendationMeta(youngUs.get("chlamydia_gonorrhea")!, en, "en"),
+    ).toBe("Under 25, if sexually active");
   });
 });
 

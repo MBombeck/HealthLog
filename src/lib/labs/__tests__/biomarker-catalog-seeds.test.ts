@@ -27,6 +27,7 @@ const FASTING: Record<(typeof locales)[number], string> = {
   nl: "nuchter",
   "pt-BR": "em jejum",
   ru: "натощак",
+  tr: "açlık",
   "zh-CN": "空腹",
 };
 
