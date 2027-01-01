@@ -44,9 +44,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it.each(["08:02", "08:04", "08:12", "08:27"])(
+it.each([
+  // Within minutes it is the dose recorded here, later one of its own.
+  ["08:02", "updated"],
+  ["08:04", "updated"],
+  ["08:12", "inserted"],
+  ["08:27", "inserted"],
+])(
   "leaves the 09:00 dose open after a copy taken at %s",
-  async (copied) => {
+  async (copied, answer) => {
     vi.setSystemTime(at(1, "00:00"));
     const user = await makeUser({ timezone: TZ });
     const auth = await makeSession(user);
@@ -102,7 +108,7 @@ it.each(["08:02", "08:04", "08:12", "08:27"])(
         },
       },
     );
-    expect(data?.entries[0]?.status).toBe("inserted");
+    expect(data?.entries[0]?.status).toBe(answer);
 
     vi.setSystemTime(at(8, "09:10"));
     const [listed] = await buildMedicationsList(user.id, TZ);
