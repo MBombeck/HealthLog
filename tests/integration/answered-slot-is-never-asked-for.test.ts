@@ -297,3 +297,120 @@ describe("two evening doses close to midnight", () => {
     },
   );
 });
+
+describe("an open dose the change put hours or a day ahead", () => {
+  const worlds: Array<[string, Plan, Plan, string[], string]> = [
+    [
+      "later today, every day",
+      daily("08:00"),
+      daily("18:00"),
+      ["6 08:00", "7 08:00"],
+      "8 18:00",
+    ],
+    [
+      "later today, from weekdays to every day",
+      onDays("MO,WE,FR", "08:00"),
+      daily("18:00"),
+      ["3 08:00", "6 08:00"],
+      "8 18:00",
+    ],
+    [
+      "later today, from the last dose to every day",
+      fromLast(3, "08:00"),
+      daily("18:00"),
+      ["5 08:00"],
+      "8 18:00",
+    ],
+    [
+      "tomorrow, once a week",
+      onDays("WE", "08:00"),
+      onDays("TH", "18:00"),
+      ["1 08:00"],
+      "9 18:00",
+    ],
+  ];
+  const ways = [
+    ["page", "8 08:00"],
+    ["page", undefined],
+    ["batch", "8 08:00"],
+    ["batch", undefined],
+    ["pin", "8 08:00"],
+  ] as const;
+  it.each(
+    worlds.flatMap((world) => ways.map((way) => [...world, ...way] as const)),
+  )("%s: %s to %s", async (_, before, after, earlier, due, way, named) => {
+    const j = await start([before], [...earlier]);
+    await j.asked("8 08:05");
+    await j.change("8 11:40", [after]);
+    const open = await askedAnywhere(j, "8 11:41");
+    expect([...open].filter((d) => /^\d/.test(d) && at(d) <= at(due))).toEqual([
+      due,
+    ]);
+    const { stored } =
+      way === "pin"
+        ? await j.pin("8 11:45", "8 08:00")
+        : await j.take(way, "8 11:45", named);
+    expect(stored).toBe(due);
+    for (const when of ["8 11:50", "8 18:05", "9 08:05", "9 17:55"]) {
+      const asked = await askedAnywhere(j, when);
+      expect([when, asked.has(due)]).toEqual([when, false]);
+    }
+  });
+});
+
+describe("a moved dose is answered by one take only", () => {
+  const moved = async (earlier: string[], taken?: string) => {
+    const j = await start([daily("08:00")], earlier);
+    if (taken) await j.take("page", taken, "8 08:00");
+    await j.change("8 11:40", [daily("18:00")]);
+    return j;
+  };
+  const before = ["6 08:00", "7 08:00"];
+
+  it.each(["page", "batch"] as const)(
+    "the second take is stored beside it, %s",
+    async (way) => {
+      const j = await moved(before);
+      expect(await j.take(way, "8 11:45")).toEqual({
+        stored: "8 18:00",
+        alreadyTaken: false,
+      });
+      for (const when of ["8 16:30", "8 21:30"]) {
+        expect(await j.take(way, when)).toEqual({
+          stored: when,
+          alreadyTaken: false,
+        });
+      }
+      const asked = await askedAnywhere(j, "8 21:35");
+      expect(asked.has("8 18:00")).toBe(false);
+      expect((await j.asked("9 18:05")).reminders).toEqual(["9 18:00"]);
+    },
+  );
+
+  it.each(["page", "batch"] as const)(
+    "the days after are as without a change, %s",
+    async (way) => {
+      const never = await start([daily("18:00")], ["7 18:00", "8 18:00"]);
+      const plain = await never.take(way, "9 11:45");
+      await truncateAllTables(getPrismaClient());
+      for (const first of ["8 11:45", undefined]) {
+        const j = await moved(before);
+        if (first) await j.take(way, first);
+        expect(await j.take(way, "9 11:45")).toEqual(plain);
+        expect((await j.asked("9 18:05")).reminders).toEqual(["9 18:00"]);
+        await truncateAllTables(getPrismaClient());
+      }
+      expect(plain).toEqual({ stored: "9 11:45", alreadyTaken: false });
+    },
+  );
+
+  it("taken before the change it is not asked for at the new time", async () => {
+    const j = await moved(before, "8 08:05");
+    for (const when of ["8 11:45", "8 18:05", "8 20:05"]) {
+      const asked = await askedAnywhere(j, when);
+      expect([when, asked.has("8 18:00")]).toEqual([when, false]);
+    }
+    expect((await j.take("page", "8 16:00")).stored).toBe("8 16:00");
+    expect((await j.asked("9 18:05")).reminders).toEqual(["9 18:00"]);
+  });
+});

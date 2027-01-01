@@ -11,6 +11,9 @@
  * same day, and of a plan once a week or more rarely the one within half its
  * rhythm. And it is the dose whose window held the take under the plan of that
  * time: Sunday's tablet of a plan on Mondays was Monday's.
+ *
+ * Taken after the change but before the new time, it is the same dose too
+ * ({@link doseMovedAhead}).
  */
 import { prisma } from "@/lib/db";
 import { attributeIntakeToSlot } from "@/lib/medications/scheduling/attribution";
@@ -21,7 +24,10 @@ import {
 import { canonicalSchedulesFromRevision } from "@/lib/medications/scheduling/schedule-eras";
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
 import { RESOLVE_RADIUS_MS } from "@/lib/medications/scheduling/slot-resolution";
-import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import {
+  holdsAnswer,
+  holdsTake,
+} from "@/lib/medications/scheduling/holds-take";
 import {
   movedSlotsOf,
   slotSinceMoved,
@@ -134,4 +140,44 @@ export async function slotOfTakeBeforeChange(input: {
     where: { userId, medicationId, scheduledFor: slot, deletedAt: null },
   });
   return rows.some(holdsTake) ? null : slot;
+}
+
+/**
+ * The dose a plan change put ahead of the take, however far: open since eight
+ * and moved at noon to six in the evening, or from Wednesday to Thursday. By the
+ * clock the new time was too far off to count, the tablet taken at one was an
+ * extra one, and the evening asked for another. A take that names a dose is this
+ * one only under its old or its new time.
+ */
+export async function doseMovedAhead(input: {
+  userId: string;
+  medicationId: string;
+  takenAt: Date;
+  named?: Date;
+}): Promise<Date | null> {
+  const { userId, medicationId, takenAt, named } = input;
+  const changes = await prisma.medicationScheduleRevision.findMany({
+    where: {
+      medicationId,
+      medication: { userId },
+      supersededByRevisionId: null,
+      validUntil: { gt: new Date(+takenAt - WEEK_DAYS * DAY_MS) },
+    },
+    orderBy: [{ validUntil: "asc" }, { id: "asc" }],
+    select: { validUntil: true, payload: true },
+  });
+  const ahead = changes
+    .filter(({ validUntil }) => validUntil <= takenAt)
+    .flatMap(({ payload }) => movedSlotsOf(payload).flat())
+    .filter(({ from }) => from <= takenAt)
+    .map(({ from }) => slotSinceMoved(changes, from))
+    .filter((slot) => slot > takenAt)
+    .sort((a, b) => +a - +b);
+  const wanted = named && slotSinceMoved(changes, named);
+  const slot = ahead.find((at) => !wanted || +at === +wanted);
+  if (!slot) return null;
+  const rows = await prisma.medicationIntakeEvent.findMany({
+    where: { userId, medicationId, scheduledFor: slot, deletedAt: null },
+  });
+  return rows.some(holdsAnswer) ? null : slot;
 }

@@ -59,7 +59,10 @@ import {
   isTakenAsNeeded,
   takeAmongPlans,
 } from "@/lib/medications/scheduling/take-among-plans";
-import { slotOfTakeBeforeChange } from "@/lib/medications/scheduling/take-before-change";
+import {
+  doseMovedAhead,
+  slotOfTakeBeforeChange,
+} from "@/lib/medications/scheduling/take-before-change";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import {
   findSlotRows,
@@ -123,7 +126,13 @@ export async function bindNamedTake(
   if (!bound.canonicalSlot) {
     const { namedSlot, takenAt } = input;
     const isUnnamed = !namedSlot || +namedSlot === +takenAt;
-    const moved = isUnnamed ? await slotOfTakeBeforeChange(input) : null;
+    const moved = bound.heldByAnotherDose
+      ? null
+      : ((isUnnamed ? await slotOfTakeBeforeChange(input) : null) ??
+        (await doseMovedAhead({
+          ...input,
+          named: isUnnamed ? undefined : namedSlot,
+        })));
     return moved
       ? { canonicalSlot: moved, attributionSource: pinSource(moved, takenAt) }
       : bound;
