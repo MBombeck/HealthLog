@@ -174,9 +174,7 @@ describe.each(WAY_NAMES)("two taps, %s", (way) => {
 });
 
 it.each(
-  WAY_NAMES.filter((way) => way !== "extra").flatMap((a) =>
-    WAY_NAMES.filter((b) => b !== "extra" && b !== a).map((b) => [a, b]),
-  ),
+  WAY_NAMES.flatMap((a) => WAY_NAMES.filter((b) => b !== a).map((b) => [a, b])),
 )("one tap by %s and again by %s is one dose", async (first, second) => {
   const j = await start([NEEDED], []);
   vi.setSystemTime(after(0));

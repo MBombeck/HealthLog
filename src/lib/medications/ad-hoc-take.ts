@@ -27,11 +27,26 @@ export interface Tap {
   medicationId: string;
   takenAt: Date;
   /**
-   * The person said whether it is an extra dose: an extra one repeats only an
-   * extra one, a plain one only a plain one. Absent: either.
+   * The person said whether it is an extra dose: beside a planned dose an extra
+   * one repeats only an extra one, a plain one only a plain one. Absent, or a
+   * medication with no planned dose at all: either.
    */
   isExtra?: boolean;
 }
+
+/** Whether any plan of the medication has a dose with a time of its own. */
+const hasPlannedDoses = async (
+  client: Client,
+  userId: string,
+  medicationId: string,
+): Promise<boolean> =>
+  (await client.medicationSchedule.count({
+    where: {
+      medicationId,
+      medication: { userId, asNeeded: false },
+      scheduleType: { not: "PRN" },
+    },
+  })) > 0;
 
 /** The take on no slot that `tap` is once more. */
 export async function takeOfSameTap(
@@ -48,14 +63,17 @@ export async function takeOfSameTap(
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
-  return (
-    rows.find(
-      (row) =>
-        row.takenAt?.getTime() === row.scheduledFor.getTime() &&
-        (isExtra === undefined ||
-          (row.attributionSource === "USER_PIN") === isExtra),
-    ) ?? null
+  const onNoSlot = rows.filter(
+    (row) => row.takenAt?.getTime() === row.scheduledFor.getTime(),
   );
+  const same = onNoSlot.find(
+    (row) =>
+      isExtra === undefined ||
+      (row.attributionSource === "USER_PIN") === isExtra,
+  );
+  if (same || !onNoSlot[0]) return same ?? null;
+  const isPlanned = await hasPlannedDoses(client, userId, medicationId);
+  return isPlanned ? null : onNoSlot[0];
 }
 
 export async function createAdHocTake(
