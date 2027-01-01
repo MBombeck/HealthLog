@@ -1,0 +1,14 @@
+{
+  "groups": {
+    "two-devices-a": "probe38s0 probe38s1",
+    "two-devices-b": "probe38s2 probe40 probe42",
+    "after-a-change-a": "probe41 probe26 probe31 probe36 probe17a probe17b",
+    "after-a-change-b": "probe33 probe34 probe35 probe37 probe17c probe17d probe17e",
+    "early-and-edited": "probe19a probe19b probe19c probe32 probe30 probe20 probe24 probe22a probe22b",
+    "from-elsewhere": "probe143a probe143b probe147a probe147b probe25 probe28 probe27 quiet asneeded copynear probe4 offline late-take external touchedskip",
+    "late-a": "probe16x3 probe16x7 probe16x7d probe16x2 probe6 probe7 probe8 everyn probe18 probe21 probe23 probe12",
+    "late-b": "probe16x14 probe16x2d probe16x3d probe16x14d probe9a probe9b probe9c probe9d tablet-after probe11 probe11x2 probe11x7 probe13I3a probe13I7b",
+    "known-chains": "known0 known1 known2 known0f known1f known2f"
+  },
+  "known": 578
+}
