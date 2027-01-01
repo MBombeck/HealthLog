@@ -25,7 +25,8 @@ const WEB_RENDERABLE_ROW_COUNT =
 // carries iOS-only ids) into the mocked `useQuery` without re-mocking
 // the module. Defaults to the 16-tile web default layout.
 const queryState: {
-  layout: DashboardLayout;
+  /** One mock answers the layout and the snapshot, whose `tiles` this is. */
+  layout: DashboardLayout & { tiles?: object };
   morning: { heroRings?: Record<string, string[]> } | undefined;
 } = {
   layout: DEFAULT_DASHBOARD_LAYOUT,
@@ -122,6 +123,26 @@ describe("<DashboardLayoutSection> — tile + chart split", () => {
     expect(html).toContain(">Kachel</label>");
     expect(html).toContain(">Diagramm</label>");
     expect(html).not.toContain(">Fest<");
+  });
+
+  it("names the pulse and HRV switches after the tile they control", () => {
+    const named = (tiles: object) => {
+      queryState.layout = { ...DEFAULT_DASHBOARD_LAYOUT, tiles };
+      return render(<DashboardLayoutSection />).replace(/<[^>]+>/g, "|");
+    };
+    const resting = named({
+      summaries: { RESTING_HEART_RATE: { count: 3 } },
+      hrvMeasure: "HRV_RMSSD",
+    });
+    expect(resting).toContain("|Resting heart rate|");
+    expect(resting).not.toContain("|Pulse|");
+    expect(resting).not.toContain("SDNN");
+    const pulse = named({
+      summaries: {},
+      hrvMeasure: "HEART_RATE_VARIABILITY",
+    });
+    expect(pulse).toContain("|Pulse|");
+    expect(pulse).toContain("SDNN");
   });
 
   it("paints both switch slots per widget", () => {
