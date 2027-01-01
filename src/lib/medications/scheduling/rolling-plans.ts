@@ -69,6 +69,8 @@ interface Line {
   plan: CanonicalSchedule;
   ids: string[];
   takes: Date[];
+  /** The row of the last take. */
+  lastTake?: PlanRow;
   /** The skips since the last take. */
   skips: RollingSkip[];
   /** Every dose skipped. */
@@ -218,6 +220,7 @@ export function rollingPlansOf(input: {
         line.rows.push(row);
         if (row.takenAt) {
           line.takes.push(row.takenAt);
+          line.lastTake = row;
           line.moved = undefined;
           line.skips = [];
         } else {
@@ -270,7 +273,12 @@ function standingOf({ moved, takes, start, skips }: Line) {
 /** The take the next dose of a plan is counted from, past the doses skipped. */
 function anchorOf(line: Line, ctx: RecurrenceContext): Date | null {
   const { lastIntakeAt, skips } = standingOf(line);
-  return anchorPastSkips([line.plan], { ...ctx, lastIntakeAt }, skips);
+  const { lastTake } = line;
+  return anchorPastSkips(
+    [line.plan],
+    { ...ctx, lastIntakeAt, lastTake },
+    skips,
+  );
 }
 
 function dueOf(line: Line, ctx: RecurrenceContext): number | null {
@@ -350,23 +358,21 @@ function openingOf(
   from: Date,
   rows: readonly PlanRow[],
   ctx: RecurrenceContext,
-): Pick<Line, "takes" | "skips" | "start"> {
+): Pick<Line, "takes" | "lastTake" | "skips" | "start"> {
   const last = rows.findLastIndex((row) => row.takenAt && !row.skipped);
-  const takes = last < 0 ? [] : [rows[last]!.takenAt!];
+  const lastTake = rows[last];
+  const takes = lastTake ? [lastTake.takenAt!] : [];
   const skips = rows
     .slice(last + 1)
     .map(({ scheduledFor, updatedAt = scheduledFor }) => ({
       scheduledFor,
       updatedAt,
     }));
+  const opened = { takes, lastTake, skips, start: null };
   const due =
-    takes.length > 0 &&
-    dueOf(
-      { plan, ids: [], takes, skips, skipped: [], rows: [], start: null },
-      ctx,
-    );
+    lastTake && dueOf({ ...opened, plan, ids: [], skipped: [], rows: [] }, ctx);
   return due && due >= from.getTime()
-    ? { takes, skips, start: null }
+    ? opened
     : {
         takes: [],
         skips: skips.filter((skip) => skip.scheduledFor >= from),
@@ -434,7 +440,9 @@ function originOfSlot(
 function linesOf(
   era: ScheduleEra,
   before: readonly Line[],
-  opening: (plan: CanonicalSchedule) => Pick<Line, "takes" | "skips" | "start">,
+  opening: (
+    plan: CanonicalSchedule,
+  ) => Pick<Line, "takes" | "lastTake" | "skips" | "start">,
   ctx: RecurrenceContext,
 ): Line[] {
   const plans = era.schedules.filter(isRolling);
@@ -463,7 +471,7 @@ function linesOf(
         line.moved = {
           anchor: anchorAtChange(
             change,
-            { ...ctx, lastIntakeAt },
+            { ...ctx, lastIntakeAt, lastTake: line.lastTake },
             skips,
             origin,
           ),
