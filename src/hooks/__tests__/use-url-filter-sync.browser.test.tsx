@@ -233,7 +233,10 @@ describe("useUrlFilterSync with FilterBar", () => {
   it("clears both date bounds in one press, two writes in a row", async () => {
     const { screen } = await mount("?from=2026-05-12&to=2026-06-10&type=PULSE");
     const range = screen.getByRole("button", { name: /^Date range: / });
-    await expect.element(range).toHaveTextContent("Date range: 05/12–06/10");
+    // The year stands there from 2027 on.
+    await expect
+      .element(range)
+      .toHaveTextContent(/Date range: 05\/12(\/2026)?–06\/10/);
     await screen
       .getByRole("button", { name: "Clear filter: Date range" })
       .click();
