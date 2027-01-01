@@ -25,7 +25,19 @@ and ECG traces included, with the database's ciphertext inside them as
 stored. An uploaded copy holds whatever its file held. The personal export is
 portable: readable values, and documents as metadata only. It is meant for
 the person to keep and read. A restore refuses it when the file lists any
-document, because it carries no document content to put back.
+document, because it carries no document content to put back. It does not hold:
+
+- completed mental-health questionnaires (WHO-5, PHQ, GAD),
+- the record of consents given,
+- the files and the extracted text of documents, and what documents are linked
+  to,
+- entries that were deleted.
+
+What a file does not hold, a restore leaves as it is in the account. That goes
+for the kinds above except the deleted entries, and for a copy from an older
+version, which has no word for what came later. The result lists them under
+"Not in the file, left unchanged" with their number. An empty part is not a
+missing one: where the file says there was nothing, nothing is what comes back.
 
 Two kinds of data are not in any account copy: workout GPS routes and sample
 series (heart rate, pace, power over the session). A restore leaves the ones of
@@ -76,7 +88,7 @@ In **Admin > Backups**, every stored copy has **Restore**. The dialog first
 shows what the copy holds, then asks you to type `RESTORE`. The restore runs
 in the background and replaces the account's data tables: every row the copy
 holds comes back under its original id, and every row the account gained
-after the copy was taken is deleted. The account's current state is stored
+after the copy was taken is deleted, in every kind of record the copy holds. The account's current state is stored
 first, as a copy of its own (shown as "Before a restore"), so a restore of the
 wrong copy can be undone the same way, except for the GPS routes and sample
 series of workouts added since: no copy holds those. The dialog

@@ -8573,6 +8573,7 @@
         "restoreSkippedToast": "恢复完成，但并非所有内容都能放回",
         "restoreSkippedTitle": "并非所有内容都已恢复",
         "restoreSkippedDescription": "此处列出的内容未能恢复。其余内容均已恢复。同样的清单也记录在审计日志中。",
+        "restoreLeftUnchanged": "文件中没有，保持不变",
         "restoreSkippedLinks": "{count, plural, other {#个关联}}",
         "restoreSkippedCycleSymptom": "周期症状",
         "restoreSkippedIllnessSymptom": "疾病症状",

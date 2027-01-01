@@ -8573,6 +8573,7 @@
         "restoreSkippedToast": "Wiederherstellung abgeschlossen, aber nicht alles konnte zurückgeschrieben werden",
         "restoreSkippedTitle": "Nicht alles wurde wiederhergestellt",
         "restoreSkippedDescription": "Was hier steht, konnte nicht zurückgeschrieben werden. Alles andere wurde wiederhergestellt. Dieselbe Liste steht im Audit-Log.",
+        "restoreLeftUnchanged": "Nicht in der Datei, unverändert geblieben",
         "restoreSkippedLinks": "{count, plural, one {# Verknüpfung} other {# Verknüpfungen}}",
         "restoreSkippedCycleSymptom": "Zyklussymptom",
         "restoreSkippedIllnessSymptom": "Krankheitssymptom",

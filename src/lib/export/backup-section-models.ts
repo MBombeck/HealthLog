@@ -1,0 +1,347 @@
+/**
+ * Which tables each part of a backup file speaks for.
+ *
+ * A restore may empty a table only on the word of the part of the file that
+ * refills it. What a file does not speak for stays as it is in the account
+ * (`restore-omitted.ts`): a personal export leaves the questionnaires, the
+ * consents and the documents out on purpose, and a file from an earlier
+ * version has no word for what came later.
+ *
+ * `restore-keeps-what-it-replaces-guard.test.ts` holds both lists to the
+ * payload schema, the database schema and the deletes in the restore.
+ */
+import type { Prisma } from "@/generated/prisma/client";
+import type { BackupPayload } from "@/lib/validations/backup";
+
+type Model = Prisma.ModelName;
+
+/**
+ * By payload key: the table the part is kept in first, then what is written
+ * with it and what is worked out from it.
+ */
+export const SECTION_MODELS = {
+  measurements: ["Measurement", "MeasurementRollup", "MeasurementFoldRepair"],
+  medications: [
+    "Medication",
+    "MedicationSchedule",
+    "MedicationScheduleRevision",
+    "MedicationDoseChange",
+    "MedicationPauseEra",
+    "MedicationSideEffect",
+    "MedicationEfficacyTarget",
+    "MedicationInventoryItem",
+    "MedicationInventoryEvent",
+    "MedicationCategoryAssignment",
+    "MedicationCourse",
+    "MedicationIngredient",
+    "ReminderPhaseConfig",
+  ],
+  customMedicationCategories: ["MedicationCategoryLabel"],
+  intakeEvents: ["MedicationIntakeEvent"],
+  moodEntries: [
+    "MoodEntry",
+    "MoodContext",
+    "MoodEntryTagLink",
+    "MoodEntryRollup",
+  ],
+  hiddenMoodTags: ["MoodTagHidden"],
+  cycleProfile: ["CycleProfile"],
+  cycles: ["MenstrualCycle"],
+  cycleDayLogs: ["CycleDayLog", "CycleSymptomLink"],
+  labResults: ["LabResult"],
+  biomarkers: ["Biomarker", "BiomarkerUnit", "BiomarkerAlias"],
+  biomarkerMerges: ["BiomarkerMerge"],
+  labResultImportKeys: ["LabResultImportKey"],
+  fhirImportedResources: ["FhirImportedResource"],
+  illnessEpisodes: ["IllnessEpisode", "IllnessDayLog", "IllnessSymptomLink"],
+  symptomDefinitions: ["SymptomDefinition", "SymptomEvent"],
+  lifeEvents: ["LifeEvent"],
+  seizureTypes: ["SeizureTypeProfile"],
+  seizureEvents: ["SeizureEvent", "SeizureRescueDose"],
+  seizureSettings: ["SeizureDiarySettings"],
+  imagingExams: ["ImagingExam"],
+  imagingExamDocumentLinks: ["ImagingExamDocumentLink"],
+  allergies: ["Allergy"],
+  familyHistory: ["FamilyHistoryEntry"],
+  workouts: ["Workout", "WorkoutRoute", "WorkoutSamples"],
+  workoutTombstones: ["WorkoutTombstone"],
+  documents: ["InboundDocument", "DocumentContentIndex"],
+  documentConditionLinks: ["DocumentConditionLink"],
+  extractedFacts: ["ExtractedFact"],
+  documentImportKeys: ["DocumentImportKey"],
+  nutrientDays: ["NutrientIntakeDay"],
+  mealEntries: ["MealEntry"],
+  mealImportKeys: ["MealImportKey"],
+  syncExclusions: ["SyncExclusion"],
+  bpHomeWeeks: ["BpHomeWeek"],
+  documentFolderSources: ["DocumentFolderSource"],
+  screenTimeDays: ["ScreenTimeDay"],
+  healthProfile: ["UserHealthProfile"],
+  healthProfileFacts: ["HealthProfileFactRevision"],
+  customMetrics: ["CustomMetric", "CustomMetricEntry"],
+  correlationPatterns: ["CorrelationPattern"],
+  intradayProfiles: ["IntradayCumulativeProfile"],
+  healthScoreRecords: ["HealthScoreRecord"],
+  onboardingRecord: ["OnboardingRecord"],
+  practitioners: ["Practitioner"],
+  treatmentSeries: ["TreatmentSeries"],
+  treatmentSeriesConditionLinks: ["TreatmentSeriesConditionLink"],
+  encounters: ["Encounter", "EncounterQuestion"],
+  encounterDocumentLinks: ["EncounterDocumentLink"],
+  encounterLabLinks: ["EncounterLabLink"],
+  encounterConditionLinks: ["EncounterConditionLink"],
+  customVaccines: ["CustomVaccine"],
+  vaccinations: ["VaccinationRecord"],
+  vaccinationDocumentLinks: ["VaccinationDocumentLink"],
+  labResultDocumentLinks: ["LabResultDocumentLink"],
+  encounterMedicationLinks: ["EncounterMedicationLink"],
+  encounterVaccinationLinks: ["EncounterVaccinationLink"],
+  medicationDocumentLinks: ["MedicationDocumentLink"],
+  medicationConditionLinks: ["MedicationConditionLink"],
+  coachConversations: [
+    "CoachConversation",
+    "CoachMessage",
+    "CoachConversationDocument",
+  ],
+  mentalHealthAssessments: ["MentalHealthAssessment"],
+  consentReceipts: ["ConsentReceipt"],
+  coachFacts: ["CoachFact"],
+  coachPlans: ["CoachPlan"],
+  coachReminders: ["CoachReminder"],
+  measurementReminders: ["MeasurementReminder"],
+  measurementReminderEvents: ["MeasurementReminderEvent"],
+  personalRecords: ["PersonalRecord"],
+  userAchievements: ["UserAchievement"],
+  environmentContexts: ["EnvironmentContext"],
+  environmentTravelLocations: ["EnvironmentTravelLocation"],
+  dawarichDays: ["DawarichDay"],
+  environmentHomes: ["EnvironmentHome"],
+  environmentHomeDays: ["EnvironmentHomeDay"],
+  ecgRecordings: ["EcgRecording"],
+} as const satisfies Partial<
+  Record<keyof BackupPayload, readonly [Model, ...Model[]]>
+>;
+
+export type SectionKey = keyof typeof SECTION_MODELS;
+export type SectionModel = (typeof SECTION_MODELS)[SectionKey][number];
+
+/** The tables of {@link SECTION_MODELS}, as the database names them. */
+export const SECTION_TABLES: Readonly<Record<SectionModel, string>> = {
+  Measurement: "measurements",
+  MeasurementRollup: "measurement_rollups",
+  MeasurementFoldRepair: "measurement_fold_repairs",
+  Medication: "medications",
+  MedicationSchedule: "medication_schedules",
+  MedicationScheduleRevision: "medication_schedule_revisions",
+  MedicationDoseChange: "medication_dose_changes",
+  MedicationPauseEra: "medication_pause_eras",
+  MedicationSideEffect: "medication_side_effects",
+  MedicationEfficacyTarget: "medication_efficacy_targets",
+  MedicationInventoryItem: "medication_inventory_items",
+  MedicationInventoryEvent: "medication_inventory_events",
+  MedicationCategoryAssignment: "medication_categories",
+  MedicationCourse: "medication_courses",
+  MedicationIngredient: "medication_ingredients",
+  ReminderPhaseConfig: "reminder_phase_configs",
+  MedicationCategoryLabel: "medication_category_labels",
+  MedicationIntakeEvent: "medication_intake_events",
+  MoodEntry: "mood_entries",
+  MoodContext: "mood_contexts",
+  MoodEntryTagLink: "mood_entry_tag_links",
+  MoodEntryRollup: "mood_entry_rollups",
+  MoodTagHidden: "mood_tag_hidden",
+  CycleProfile: "cycle_profiles",
+  MenstrualCycle: "menstrual_cycles",
+  CycleDayLog: "cycle_day_logs",
+  CycleSymptomLink: "cycle_symptom_links",
+  LabResult: "lab_results",
+  Biomarker: "biomarkers",
+  BiomarkerUnit: "biomarker_units",
+  BiomarkerAlias: "biomarker_aliases",
+  BiomarkerMerge: "biomarker_merges",
+  LabResultImportKey: "lab_result_import_keys",
+  FhirImportedResource: "fhir_imported_resources",
+  IllnessEpisode: "illness_episodes",
+  IllnessDayLog: "illness_day_logs",
+  IllnessSymptomLink: "illness_symptom_links",
+  SymptomDefinition: "symptom_definitions",
+  SymptomEvent: "symptom_events",
+  LifeEvent: "life_events",
+  SeizureTypeProfile: "seizure_type_profiles",
+  SeizureEvent: "seizure_events",
+  SeizureRescueDose: "seizure_rescue_doses",
+  SeizureDiarySettings: "seizure_diary_settings",
+  ImagingExam: "imaging_exams",
+  ImagingExamDocumentLink: "imaging_exam_document_links",
+  Allergy: "allergies",
+  FamilyHistoryEntry: "family_history_entries",
+  Workout: "workouts",
+  WorkoutRoute: "workout_routes",
+  WorkoutSamples: "workout_samples",
+  WorkoutTombstone: "workout_tombstones",
+  InboundDocument: "inbound_documents",
+  DocumentContentIndex: "document_content_index",
+  DocumentConditionLink: "document_condition_links",
+  ExtractedFact: "extracted_facts",
+  DocumentImportKey: "document_import_keys",
+  NutrientIntakeDay: "nutrient_intake_days",
+  MealEntry: "meal_entries",
+  MealImportKey: "meal_import_keys",
+  SyncExclusion: "sync_exclusions",
+  BpHomeWeek: "bp_home_weeks",
+  DocumentFolderSource: "document_folder_sources",
+  ScreenTimeDay: "screen_time_days",
+  UserHealthProfile: "user_health_profiles",
+  HealthProfileFactRevision: "health_profile_fact_revisions",
+  CustomMetric: "custom_metrics",
+  CustomMetricEntry: "custom_metric_entries",
+  CorrelationPattern: "correlation_patterns",
+  IntradayCumulativeProfile: "intraday_cumulative_profiles",
+  HealthScoreRecord: "health_score_records",
+  OnboardingRecord: "onboarding_records",
+  Practitioner: "practitioners",
+  TreatmentSeries: "treatment_series",
+  TreatmentSeriesConditionLink: "treatment_series_condition_links",
+  Encounter: "encounters",
+  EncounterQuestion: "encounter_questions",
+  EncounterDocumentLink: "encounter_document_links",
+  EncounterLabLink: "encounter_lab_links",
+  EncounterConditionLink: "encounter_condition_links",
+  CustomVaccine: "custom_vaccines",
+  VaccinationRecord: "vaccination_records",
+  VaccinationDocumentLink: "vaccination_document_links",
+  LabResultDocumentLink: "lab_result_document_links",
+  EncounterMedicationLink: "encounter_medication_links",
+  EncounterVaccinationLink: "encounter_vaccination_links",
+  MedicationDocumentLink: "medication_document_links",
+  MedicationConditionLink: "medication_condition_links",
+  CoachConversation: "coach_conversations",
+  CoachMessage: "coach_messages",
+  CoachConversationDocument: "coach_conversation_documents",
+  MentalHealthAssessment: "mental_health_assessments",
+  ConsentReceipt: "consent_receipts",
+  CoachFact: "coach_facts",
+  CoachPlan: "coach_plans",
+  CoachReminder: "coach_reminders",
+  MeasurementReminder: "measurement_reminders",
+  MeasurementReminderEvent: "measurement_reminder_events",
+  PersonalRecord: "personal_records",
+  UserAchievement: "user_achievements",
+  EnvironmentContext: "environment_contexts",
+  EnvironmentTravelLocation: "environment_travel_locations",
+  DawarichDay: "dawarich_days",
+  EnvironmentHome: "environment_homes",
+  EnvironmentHomeDay: "environment_home_days",
+  EcgRecording: "ecg_recordings",
+};
+
+/** Payload keys a restore empties no table for, each with the reason. */
+export const KEYS_WITHOUT_ROWS: Readonly<Record<string, string>> = {
+  schemaVersion: "about the file",
+  exportedAt: "about the file",
+  userId: "about the file",
+  managedProfile: "about the file",
+  manifest: "about the file",
+  decryptFailures: "about the file",
+  appSettings: "written only when the admin asks for it",
+  accountSettings: "written onto the account column by column, never emptied",
+  customSymptoms: "merged by key into the symptoms the account has",
+  customMoodTagCategories: "merged by key into the groups the account has",
+  customMoodTags: "merged by key into the tags the account has",
+};
+
+/**
+ * What a part writes inside its own entries and did not always. A file where
+ * no entry has the key was written before it existed.
+ */
+export const NESTED_SECTIONS: ReadonlyArray<{
+  section: SectionKey;
+  /** Any of them in an entry says the file speaks for the table. */
+  keys: readonly string[];
+  model: SectionModel;
+}> = [
+  {
+    section: "medications",
+    keys: ["sideEffects"],
+    model: "MedicationSideEffect",
+  },
+  { section: "medications", keys: ["pauseEras"], model: "MedicationPauseEra" },
+  {
+    section: "medications",
+    keys: ["ingredients"],
+    model: "MedicationIngredient",
+  },
+  {
+    section: "medications",
+    keys: ["doseChanges"],
+    model: "MedicationDoseChange",
+  },
+  {
+    section: "medications",
+    keys: ["inventoryItems"],
+    model: "MedicationInventoryItem",
+  },
+  {
+    section: "medications",
+    keys: ["inventoryEvents"],
+    model: "MedicationInventoryEvent",
+  },
+  {
+    section: "medications",
+    keys: ["phaseConfig"],
+    model: "ReminderPhaseConfig",
+  },
+  {
+    section: "medications",
+    keys: ["efficacyTargets"],
+    model: "MedicationEfficacyTarget",
+  },
+  {
+    section: "medications",
+    keys: ["scheduleRevisions"],
+    model: "MedicationScheduleRevision",
+  },
+  {
+    section: "medications",
+    keys: ["category"],
+    model: "MedicationCategoryAssignment",
+  },
+  {
+    section: "moodEntries",
+    keys: ["factors", "structuredTags"],
+    model: "MoodEntryTagLink",
+  },
+  { section: "moodEntries", keys: ["context"], model: "MoodContext" },
+  { section: "biomarkers", keys: ["units"], model: "BiomarkerUnit" },
+  { section: "biomarkers", keys: ["aliases"], model: "BiomarkerAlias" },
+  {
+    section: "documents",
+    keys: ["contentIndex"],
+    model: "DocumentContentIndex",
+  },
+  { section: "encounters", keys: ["questions"], model: "EncounterQuestion" },
+  {
+    section: "coachConversations",
+    keys: ["attachments"],
+    model: "CoachConversationDocument",
+  },
+];
+
+/** Written with their part since it exists, so there is no file without. */
+export const ALWAYS_NESTED: Readonly<Partial<Record<SectionModel, string>>> = {
+  MedicationSchedule: "the plan, in every file that names a medication",
+  MedicationCourse:
+    "a file without courses describes the one course in the medication's own start and end",
+  CycleSymptomLink: "in every file that names a cycle day",
+  IllnessDayLog: "in every file that names an episode",
+  IllnessSymptomLink: "in every file that names an episode",
+  SymptomEvent: "in every file that names a symptom",
+  SeizureRescueDose: "in every file that names a seizure",
+  CustomMetricEntry: "in every file that names a metric",
+  CoachMessage: "in every file that names a conversation",
+  WorkoutRoute: "in no file, kept by `restore-set-aside.ts`",
+  WorkoutSamples: "in no file, kept by `restore-set-aside.ts`",
+  MeasurementRollup: "worked out from the readings",
+  MeasurementFoldRepair: "about the readings of this database",
+  MoodEntryRollup: "worked out from the entries",
+};

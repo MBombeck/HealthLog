@@ -411,10 +411,13 @@ function withoutContent(
     }
     keys.visit(contentIndex, DOCUMENTS);
   }
+  // That the file speaks of the text stays (`restore-omitted.ts` asks).
+  const kept =
+    contentIndex === undefined ? rest : { ...rest, contentIndex: null };
   if (typeof contentEncrypted !== "string") {
     return contentEncrypted === undefined
-      ? rest
-      : { ...rest, contentEncrypted };
+      ? kept
+      : { ...kept, contentEncrypted };
   }
   if (contentEncrypted.length % 4 !== 0 || !BASE64.test(contentEncrypted)) {
     throw new StreamedBackupInvalidError(
@@ -423,5 +426,5 @@ function withoutContent(
     );
   }
   keys.add(DOCUMENTS, contentEncrypted, "contentEncrypted");
-  return { ...rest, contentEncrypted: DOCUMENT_CONTENT_LEFT_OUT };
+  return { ...kept, contentEncrypted: DOCUMENT_CONTENT_LEFT_OUT };
 }

@@ -538,6 +538,7 @@ export const RESTORE_STEPS: readonly RestoreStep[] = [
           ctx.ownerId,
           ctx.payload,
           ctx.skips,
+          ctx.spared.has("EnvironmentHome"),
         ),
       );
     },

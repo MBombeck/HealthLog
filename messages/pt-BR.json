@@ -8573,6 +8573,7 @@
         "restoreSkippedToast": "Restauração concluída, mas nem tudo pôde ser recuperado",
         "restoreSkippedTitle": "Nem tudo foi restaurado",
         "restoreSkippedDescription": "O que está listado aqui não pôde ser restaurado. Todo o resto foi restaurado. A mesma lista está no log de auditoria.",
+        "restoreLeftUnchanged": "Não está no arquivo, mantido sem alterações",
         "restoreSkippedLinks": "{count, plural, one {# link} other {# links}}",
         "restoreSkippedCycleSymptom": "Sintoma do ciclo",
         "restoreSkippedIllnessSymptom": "Sintoma de doença",

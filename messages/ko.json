@@ -8550,6 +8550,7 @@
         "restoreSkippedToast": "복원을 마쳤지만 일부는 되돌리지 못했어요",
         "restoreSkippedTitle": "일부는 복원하지 못했어요",
         "restoreSkippedDescription": "여기 나온 항목은 되돌리지 못했어요. 나머지는 모두 복원했어요. 같은 목록이 감사 로그에도 남아 있어요.",
+        "restoreLeftUnchanged": "파일에 없어서 그대로 두었어요",
         "restoreSkippedLinks": "연결 {count, plural, other {#개}}",
         "restoreSkippedCycleSymptom": "생리 주기 증상",
         "restoreSkippedIllnessSymptom": "아픈 날 증상",
