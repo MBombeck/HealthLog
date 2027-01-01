@@ -311,7 +311,18 @@ function slotsOfPlans(
         return slot;
       });
   });
-  return { perPlan, slotsOfTakes };
+  // Left open by the first plan and taken under a third, such a take is no
+  // longer on the slot it was recorded for: that one was asked for again.
+  const own = new Set(slotsOfTakes.values());
+  const taken = new Set(
+    intakes.flatMap((i) =>
+      i.takenAt && own.has(+i.takenAt) ? [+i.scheduledFor] : [],
+    ),
+  );
+  return {
+    perPlan: perPlan.filter((b) => slotsOfTakes.has(b) || !taken.has(+b.at)),
+    slotsOfTakes,
+  };
 }
 
 export function buildExpectedLedger(

@@ -30,6 +30,30 @@ export interface History {
   doses: readonly PlannedDose[][];
 }
 
+/** What was taken as needed until the stretch `index`, given up for a plan. */
+function takenAsNeededBefore(
+  index: number,
+  answers: readonly { row: PlanRow; at: number }[],
+  { eras, doses, clockOf }: History & { clockOf: (at: number) => string },
+): PlanRow[] {
+  const era = eras[index - 1];
+  if (
+    !era?.schedules.some(isAsNeeded) ||
+    eras[index]!.schedules.some(isAsNeeded)
+  ) {
+    return [];
+  }
+  const planned = doses[index - 1]!.map(({ clock }) => clock);
+  return answers.flatMap(({ row, at }) =>
+    at > era.from.getTime() &&
+    at <= era.to.getTime() &&
+    isOnOwnTime(row) &&
+    !planned.includes(clockOf(row.scheduledFor.getTime()))
+      ? [row]
+      : [],
+  );
+}
+
 /**
  * The answers of the fixed dose a plan went over from, oldest first, after
  * those of the plan counted from the last dose it was before that: changed to
@@ -48,26 +72,12 @@ export function rowsBefore(
 ): PlanRow[] {
   const clocks = new Map<ScheduleEra, string[]>();
   let d = dose?.previous;
-  if (!d) {
-    const era = eras[index - 1]!;
-    if (
-      !era.schedules.some(isAsNeeded) ||
-      eras[index]!.schedules.some(isAsNeeded)
-    ) {
-      return [];
-    }
-    const planned = doses[index - 1]!.map(({ clock }) => clock);
-    return answers.flatMap(({ row, at }) =>
-      at > era.from.getTime() &&
-      isOnOwnTime(row) &&
-      !planned.includes(clockOf(row.scheduledFor.getTime()))
-        ? [row]
-        : [],
-    );
-  }
+  // Since this stretch it is a planned dose.
+  let began = index;
   for (; d && !d.rolling; d = d.previous) {
     const { scheduleId } = d;
     const at = doses.findIndex((of) => of.includes(d!));
+    began = at;
     const ofPlan = doses[at]!.filter(
       (o) => o === d || (o.scheduleId === scheduleId && !o.next),
     );
@@ -76,7 +86,25 @@ export function rowsBefore(
       ofPlan.map(({ clock }) => clock),
     );
   }
-  if (clocks.size === 0) return [];
+  const asNeeded = d
+    ? []
+    : takenAsNeededBefore(began, answers, { eras, doses, clockOf });
+  if (clocks.size === 0) return asNeeded;
+  // Left open by the plan counted from the last dose, and taken by its name
+  // once the plan had fixed days: still on that plan's time of day.
+  const isOfOrigin = (row: PlanRow): boolean => {
+    const slot = row.scheduledFor.getTime();
+    const at = eras.findIndex((era) => slot <= era.to.getTime());
+    let origin = d;
+    let of = doses.findIndex((all) => origin && all.includes(origin));
+    for (; origin && of > at; of--) origin = origin.previous;
+    const clock = clockOf(slot);
+    return (
+      of === at &&
+      origin?.clock === clock &&
+      doses[at]!.every((o) => o === origin || o.clock !== clock)
+    );
+  };
   const origin = d && lines.find((line) => line.ids.includes(d.scheduleId));
   const since = answers.flatMap(({ row, at }) => {
     const era = eras.find((e) => at <= e.to.getTime());
@@ -85,8 +113,11 @@ export function rowsBefore(
       era !== undefined &&
       !isExtra(row) &&
       clocks.has(era) &&
-      [...clocks.values()].flat().includes(clockOf(row.scheduledFor.getTime()));
+      ([...clocks.values()]
+        .flat()
+        .includes(clockOf(row.scheduledFor.getTime())) ||
+        isOfOrigin(row));
     return isOfDose ? [row] : [];
   });
-  return [...(origin?.rows ?? []), ...since];
+  return [...asNeeded, ...(origin?.rows ?? []), ...since];
 }

@@ -32,6 +32,7 @@ import {
   clockOf,
   daily,
   fromLast,
+  naming,
   onDays,
   run,
   start,
@@ -367,6 +368,63 @@ describe("two changes in a row", () => {
       expect((await open(j, `${nextDay} 18:10`)).today).toContain(next);
     },
   );
+
+  it.each([[[]], [[daily("22:15")]]])(
+    "nor is one taken by its old name before a third change, beside %j",
+    async (rest) => {
+      const j = await start(
+        [fromLast(10, "04:30"), ...rest],
+        ["0 04:30", ...(rest.length > 0 ? run("22:15", 1, 9) : [])],
+      );
+      await j.asked("10 05:00");
+      await j.change("10 10:30", [onDays("TU", "04:30"), ...rest]);
+      await j.change("10 12:00", [fromLast(28, "08:00"), ...rest]);
+      await j.take("page", "10 12:01", "10 04:30");
+      await j.change("10 12:02", [onDays("TH", "08:00"), ...rest]);
+      const asked = await j.asked("10 12:10");
+      expect(naming(asked, "10 04:30")).toEqual([]);
+    },
+  );
+
+  it.each([
+    [onDays("TH", "18:00"), daily("06:00"), run("06:00", 1, 8)],
+    [fromLast(7, "18:00"), daily("06:00"), run("06:00", 1, 8)],
+    [fromLast(3, "12:00"), daily("06:00"), run("06:00", 1, 8)],
+    [onDays("TH", "18:00"), fromLast(7, "22:00"), ["4 22:00"]],
+    [fromLast(7, "18:00"), fromLast(7, "22:00"), ["4 22:00"]],
+    [fromLast(3, "12:00"), fromLast(7, "22:00"), ["4 22:00"]],
+  ])(
+    "nor is one taken by its old name between two changes (%j beside %j)",
+    async (plan, rest, before) => {
+      const j = await start(
+        [fromLast(7, "08:00"), rest],
+        ["1 08:00", ...before],
+      );
+      await j.asked("8 08:10");
+      await j.change("8 11:40", [onDays("SU", "12:00"), rest]);
+      await j.take("page", "8 12:05", "8 08:00");
+      await j.change("8 12:30", [plan, rest]);
+      for (const when of ["8 18:10", "9 18:10"]) {
+        const asked = await j.asked(when);
+        for (const dose of ["8 08:00", "8 18:00", "9 12:00", "9 18:00"]) {
+          expect(naming(asked, dose)).toEqual([]);
+        }
+      }
+    },
+  );
+
+  it("nor is one taken as needed before", async () => {
+    const rest = daily("22:15");
+    const j = await start(
+      [{ times: ["08:00"], asNeeded: true }, rest],
+      run("22:15", 1, 7),
+    );
+    await j.take("page", "8 08:10");
+    await j.change("8 11:30", [detour, rest]);
+    await j.change("8 11:40", [fromLast(5, "18:00"), rest]);
+    expect(naming(await j.asked("8 18:10"), "8 18:00")).toEqual([]);
+    expect((await open(j, "13 18:10")).today).toContain("13 18:00");
+  });
 
   it("nor is one of a weekday taken the day before", async () => {
     const j = await start([onDays("WE", "08:00")], ["1 08:00"]);

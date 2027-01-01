@@ -88,12 +88,14 @@ function lastTakeOfLine(
     const isOfAnother = doses
       .flat()
       .some((d) => d.clock === clock && !line.some((l) => l.dose === d));
-    return line.some(({ dose: d }) =>
-      d.rolling
-        ? medication.rollingPlans
-            ?.get(d.scheduleId)
-            ?.takes.some((take) => +take === +row.takenAt!)
-        : d.clock === clock && !isOfAnother,
+    // On a slot of the line, also of a plan counted from the last dose that was
+    // over when its open dose was taken; or counted as a take of that plan.
+    return line.some(
+      ({ dose: d }) =>
+        (d.clock === clock && !isOfAnother) ||
+        medication.rollingPlans
+          ?.get(d.scheduleId)
+          ?.takes.some((take) => +take === +row.takenAt!),
     );
   };
   const last = rows

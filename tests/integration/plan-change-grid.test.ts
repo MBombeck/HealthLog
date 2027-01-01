@@ -103,6 +103,8 @@ const STATES = [
 ] as const;
 type State = (typeof STATES)[number];
 
+const BESIDE = ["", "a daily one", "one as needed"] as const;
+
 interface World {
   before: string;
   after: string;
@@ -111,7 +113,7 @@ interface World {
   /** Days between the last dose and the change. */
   wait: number;
   /** A second line of the medication, left as it is. */
-  beside: "" | "a daily one" | "one as needed";
+  beside: (typeof BESIDE)[number];
 }
 
 /** One number for a pair of plans; 0 leaves no date out. */
@@ -163,7 +165,7 @@ function expectedDoses(world: World): string[] {
     } else if (isOver) {
       const isForTheNextDay = takenOn < DUE && takenOn + n <= DUE;
       due = (isForTheNextDay ? DUE : takenOn) + n;
-    } else if (before === "twice a day") {
+    } else if (before === "twice a day" && !DETOUR) {
       due = before8 + n;
     } else {
       // Counted before, it is due at its new time of that day; of fixed days, it
@@ -359,7 +361,10 @@ function worldsOf(before: string): World[] {
               (rhythm >= 7 && wait === 1),
           )
           .flatMap((wait) =>
-            (["", "a daily one", "one as needed"] as const).map((beside) => ({
+            BESIDE.filter(
+              // Of two taken as needed nobody knows which one a take was for.
+              (beside) => before !== beside.replace(/^one /, ""),
+            ).map((beside) => ({
               before,
               after,
               time,
