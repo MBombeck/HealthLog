@@ -61,11 +61,16 @@ import {
   autoTakeEligibleWhere,
   autoTakeFloor,
   autoTakeRollingAnchor,
+  autoTakeRollingPlans,
   autoTakeRowWindow,
   decideSlot,
   type SlotDecision,
   type SlotRow,
 } from "@/lib/medications/auto-take";
+import {
+  forgetSharedMinutes,
+  planFactOf,
+} from "@/lib/medications/scheduling/plan-line";
 import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import {
@@ -81,10 +86,15 @@ import {
   occurrencesBetween,
   type Occurrence,
 } from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
 } from "@/lib/medications/scheduling/worker-helpers";
+import {
+  loadPlanRows,
+  plansOfRows,
+} from "@/lib/medications/scheduling/rolling-plans-load";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -151,6 +161,7 @@ const SCHEDULE_SELECT = {
   cyclicOnWeeks: true,
   cyclicOffWeeks: true,
   doseWindows: true,
+  lineId: true,
 } as const;
 
 interface AutoTakeMedication {
@@ -173,6 +184,7 @@ interface AutoTakeMedication {
   }[];
   pauseEras: { pausedAt: Date; resumedAt: Date | null }[];
   user: { timezone: string | null };
+  rollingPlans?: RollingPlans;
 }
 
 /**
@@ -200,6 +212,7 @@ export function dueAutoTakeSlots(input: {
     (schedule, from, to) => occurrencesBetween(schedule, from, to, ctx),
     { oneShot: medication.oneShot },
   );
+  forgetSharedMinutes(slots.map((slot) => slot.at));
   const seen = new Set<number>();
   return slots.filter((slot) => {
     const t = slot.at.getTime();
@@ -398,7 +411,8 @@ async function autoTakeMedication(
     rolling: boolean;
   },
 ): Promise<{ recorded: { eventId: string; at: Date }[]; converted: number }> {
-  const { medication, userTz, floor, now, rolling } = input;
+  const { userTz, floor, now, rolling } = input;
+  let { medication } = input;
   const recorded: { eventId: string; at: Date }[] = [];
   let converted = 0;
   const handled = new Set<number>();
@@ -437,7 +451,25 @@ async function autoTakeMedication(
     lastIntakeAt = last?.takenAt ?? null;
   }
 
+  const answers = (
+    await loadPlanRows(prisma, medication.userId, [medication])
+  ).get(medication.id);
+
   for (let round = 0; round < MAX_EXPANSION_ROUNDS; round++) {
+    const plans = plansOfRows(medication, userTz, answers);
+    if (plans) {
+      medication = {
+        ...medication,
+        rollingPlans: autoTakeRollingPlans({
+          medication,
+          userTz,
+          floor,
+          now,
+          rows,
+          plans,
+        }),
+      };
+    }
     // A rolling cadence steps past the slots this pass will never record
     // (before the floor, paused, skipped, removed), so it cannot stall on
     // one; the card's next due reads the same anchor.
@@ -468,6 +500,18 @@ async function autoTakeMedication(
     });
 
     const expectedSlots = new Set(bands.keys());
+    // A plan counted from the last dose has no band where it was answered:
+    // beside another its dose took the place of that one's.
+    const takes = new Set(
+      [...(plans?.values() ?? [])].flatMap((plan) =>
+        plan.takes.map((take) => take.getTime()),
+      ),
+    );
+    for (const row of rows) {
+      if (row.takenAt && takes.has(row.takenAt.getTime())) {
+        expectedSlots.add(row.scheduledFor.getTime());
+      }
+    }
     let recordedRolling = false;
     for (const slot of slots) {
       handled.add(slot.at.getTime());
@@ -499,6 +543,11 @@ async function autoTakeMedication(
         skipped: false,
         autoMissed: false,
         deletedAt: null,
+      });
+      answers?.push({
+        scheduledFor: slot.at,
+        takenAt: slot.at,
+        skipped: false,
       });
       if (isRollingSlot) {
         recordedRolling = true;
@@ -571,6 +620,7 @@ async function applyDecision(
         takenVia: "AUTO",
         doseTaken: null,
         syncVersion: { increment: 1 },
+        ...planFactOf(at),
       },
     });
     return count === 1 ? { id: decision.rowId } : null;
@@ -588,6 +638,7 @@ async function applyDecision(
       source: "REMINDER",
       autoRecorded: true,
       takenVia: "AUTO",
+      ...planFactOf(at),
     },
     select: { id: true },
   });

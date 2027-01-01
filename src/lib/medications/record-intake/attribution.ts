@@ -22,7 +22,7 @@ import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot
 import { annotate } from "@/lib/logging/context";
 import type { SessionUser } from "@/lib/auth/session-user";
 import {
-  findPinConflictRow,
+  findPinConflictOfNewTake,
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
@@ -117,7 +117,7 @@ async function attributePin(
   }
   // Refuse to pin onto a slot that holds a recorded take; a skip, a missed
   // dose and an automatic record give way (`pin-conflict.ts`).
-  const held = await findPinConflictRow({
+  const held = await findPinConflictOfNewTake({
     userId: user.id,
     medicationId: id,
     canonicalSlot,
@@ -179,6 +179,8 @@ async function attributeTake(
     namedSlot:
       pin ?? (scheduledFor === undefined ? undefined : incomingScheduledFor),
     pinned: pin !== undefined,
+    // Without a name the route asks for the open doses itself.
+    ...(scheduledFor && { takenVia: "WEB" }),
   });
   return { kind: "attributed", ...bound };
 }

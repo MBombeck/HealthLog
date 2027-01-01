@@ -44,24 +44,24 @@
  * `computeNextDueAt` returns null on an empty
  * schedule list by construction, the reminder worker iterates no
  * schedules, the projector mints no slots, and compliance expands no
- * expected doses. The MEDICATION_LOW_STOCK runway is likewise null (no
- * consuming schedule) — that is correct and intended: an as-needed
- * supply is not falling on a predictable cadence, so no runway-based
- * alert can be honest. Intakes for such medications are ad-hoc rows
- * (`scheduledFor = takenAt`, the documented standalone-insert
- * contract); the schedule-level `scheduleType = "PRN"` early-returns
- * below are the per-schedule prior art for the same semantics.
+ * expected doses. Intakes for such medications stand on their own time.
  */
 
 import { RRule } from "rrule";
 
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
-import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
-import { distinctInstants } from "@/lib/medications/scheduling/distinct-instants";
+import { notePlannedDose } from "@/lib/medications/scheduling/plan-line";
+import {
+  alignedRruleStart,
+  distinctInstants,
+  endOfUtcDay,
+  formatUtcBasic,
+} from "@/lib/medications/scheduling/aligned-rrule-start";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";
 import { effectiveGraceMinutes } from "@/lib/medications/scheduling/grace";
+import type { RollingPlans } from "./rolling-plan-takes";
 
 /**
  * Where a recurrence rule that does not parse is reported.
@@ -125,6 +125,8 @@ export interface CanonicalSchedule {
    * `timeOfDay`. NULL / empty = every slot uses the default ±1h derivation.
    */
   doseWindows?: DoseWindowEntry[] | null;
+  /** The line this plan is (`plan-line.ts`); absent when it is not known. */
+  lineId?: string;
 }
 
 /**
@@ -172,7 +174,15 @@ export interface RecurrenceContext {
    * stay overdue.
    */
   rollingAnchor?: "courseStart";
+  /** The takes of each plan counted from the last dose, beside another. */
+  rollingPlans?: RollingPlans;
 }
+
+/** The take the next dose of a plan is counted from. */
+const lastTakeOfPlan = ({ id }: CanonicalSchedule, ctx: RecurrenceContext) =>
+  ctx.rollingPlans
+    ? (ctx.rollingPlans.get(id)?.anchor ?? null)
+    : ctx.lastIntakeAt;
 
 export interface Occurrence {
   /** Canonical schedule owner; part of the occurrence identity. */
@@ -450,7 +460,7 @@ function expandOneShot(
   for (const time of times) {
     const at = applyTimeOfDayToCivilDay(anchor, time, ctx.timeZone);
     if (at.getTime() < from.getTime() || at.getTime() > to.getTime()) continue;
-    slots.push(buildOccurrence(at, time, schedule));
+    slots.push(plannedOccurrence(at, time, schedule, ctx));
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -504,13 +514,10 @@ function rollingDoseAnchor(
   // N calendar days after the local day of the last intake, not N × 24 h:
   // a late-evening dose across a DST change would otherwise slide onto the
   // wrong day.
+  const lastTake = lastTakeOfPlan(schedule, ctx);
   const fromIntake =
-    ctx.lastIntakeAt !== null
-      ? addCivilDays(
-          civilDayOfInstant(ctx.lastIntakeAt, ctx.timeZone),
-          intervalDays,
-        )
-      : null;
+    lastTake &&
+    addCivilDays(civilDayOfInstant(lastTake, ctx.timeZone), intervalDays);
   // v1.40 (#1024) — an intake whose next dose would fall before the course
   // starts belongs to an earlier course (a new course after a gap): it does
   // not anchor this one, whose first dose is due on its start day. An intake
@@ -561,7 +568,7 @@ function expandRolling(
   const at = applyTimeOfDayToCivilDay(nextDue, time, ctx.timeZone);
   if (at.getTime() < from.getTime() || at.getTime() > to.getTime()) return [];
 
-  return [buildOccurrence(at, time, schedule)];
+  return [plannedOccurrence(at, time, schedule, ctx)];
 }
 
 /**
@@ -588,7 +595,7 @@ export function advanceRollingOccurrence(
   }
   const at = applyTimeOfDayToCivilDay(nextDay, time, ctx.timeZone);
   if (!beforeCourseEnded(at, ctx)) return null;
-  return buildOccurrence(at, time, schedule);
+  return plannedOccurrence(at, time, schedule, ctx);
 }
 
 /**
@@ -659,7 +666,7 @@ export function expandRollingRetrospective(
   ctx: RecurrenceContext,
   from: Date,
   to: Date,
-  intakeInstants: Date[],
+  intakeInstants: readonly Date[],
   now: Date,
 ): Occurrence[] {
   const n = schedule.rollingIntervalDays;
@@ -718,32 +725,32 @@ export function expandRollingRetrospective(
         ctx.timeZone,
       );
       if (inWindow(at)) {
-        slots.push(buildOccurrence(at, time, schedule));
+        slots.push(plannedOccurrence(at, time, schedule, ctx));
       }
     }
   }
 
   // The single forward next-due slot — emitted as a missed slot ONLY when
   // the open cycle is GENUINELY overdue, i.e. `now` is more than half a
-  // cycle past `nextDue`. A dose merely a little late (within `0.5·N`) is
-  // the current open cycle still in its window — it must NOT synthesize a
-  // phantom miss (the N-tolerance gate). A not-yet-due forward slot
-  // (`nextDue > now`) is excluded entirely (upcoming → out of the
-  // denominator). This keeps the open current cycle off the percentage rows
-  // until it is unambiguously missed; the `currentCycle` descriptor carries
-  // the softer on_track / due / missed state for the card.
+  // cycle past `nextDue`. A dose a little late is the current open cycle
+  // still in its window, and one not yet due is upcoming: neither may count
+  // as a miss. The `currentCycle` descriptor carries the softer
+  // on_track / due / missed state for the card.
   const forwardToleranceMs = cycleMs / 2;
   const lastInstant =
-    sorted.length > 0 ? sorted[sorted.length - 1] : ctx.lastIntakeAt;
-  const nextDueDay =
-    lastInstant !== null
-      ? addCivilDays(civilDayOfInstant(lastInstant, ctx.timeZone), n)
-      : anchorCivilDay(ctx);
-  const nextDue =
-    lastInstant !== null
-      ? new Date(lastInstant.getTime() + cycleMs)
-      : startOfCivilDayInstant(nextDueDay, ctx.timeZone);
-  if (now.getTime() - nextDue.getTime() > forwardToleranceMs) {
+    sorted[sorted.length - 1] ?? lastTakeOfPlan(schedule, ctx);
+  // On the course's start day when the take would place it before that: a dose
+  // from before the start is never missed.
+  const nextDueDay = rollingDoseAnchor(schedule, {
+    ...ctx,
+    rollingPlans: undefined,
+    lastIntakeAt: lastInstant,
+  });
+  const nextDue = Math.max(
+    startOfCivilDayInstant(nextDueDay, ctx.timeZone).getTime(),
+    lastInstant ? lastInstant.getTime() + cycleMs : 0,
+  );
+  if (now.getTime() - nextDue > forwardToleranceMs) {
     const at = applyTimeOfDayToCivilDay(nextDueDay, time, ctx.timeZone);
     // Dedupe: a forward slot already represented by a logged intake (the
     // intake re-anchored exactly N days out) must not double-count.
@@ -751,7 +758,7 @@ export function expandRollingRetrospective(
       (s) => Math.abs(s.at.getTime() - at.getTime()) < cycleMs / 2,
     );
     if (inWindow(at) && !alreadyPresent) {
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
 
@@ -819,7 +826,7 @@ function expandRrule(
       const at = applyTimeOfDayToCivilDay(day, time, ctx.timeZone);
       if (at.getTime() < from.getTime()) continue;
       if (at.getTime() > to.getTime()) continue;
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -895,7 +902,7 @@ function expandLegacy(
       const at = applyTimeOfDayToCivilDay(day, time, ctx.timeZone);
       if (at.getTime() < from.getTime()) continue;
       if (at.getTime() > to.getTime()) continue;
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -1007,34 +1014,18 @@ function buildOccurrence(
   };
 }
 
+/** An occurrence the plan itself minted; the line goes along with its instant. */
+function plannedOccurrence(
+  at: Date,
+  timeOfDay: string,
+  schedule: CanonicalSchedule,
+  ctx: Pick<RecurrenceContext, "timeZone">,
+): Occurrence {
+  notePlannedDose(at, schedule.lineId, ctx.timeZone);
+  return buildOccurrence(at, timeOfDay, schedule);
+}
+
 /** The occurrence's grace window: the one rule in `grace.ts`. */
 function graceWindowMs(schedule: CanonicalSchedule): number {
   return effectiveGraceMinutes(schedule) * ONE_MINUTE_MS;
-}
-
-// ────────────────────────────────────────────────────────────────────
-// UTC date helpers (RRULE day-anchor + endsOn cap arithmetic)
-// ────────────────────────────────────────────────────────────────────
-
-function endOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(
-      d.getUTCFullYear(),
-      d.getUTCMonth(),
-      d.getUTCDate(),
-      23,
-      59,
-      59,
-      999,
-    ),
-  );
-}
-
-/** RFC 5545 basic-format UTC instant: `YYYYMMDDTHHMMSSZ`. */
-function formatUtcBasic(d: Date): string {
-  const pad = (n: number, w = 2): string => String(n).padStart(w, "0");
-  return (
-    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
-    `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
-  );
 }

@@ -15,6 +15,7 @@ import {
   mayConvergeOntoSuppliedSlot,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import type { BatchState, BulkIntakeEntry } from "./batch-state";
 import type { EntryAttribution } from "./entry-attribution";
 
@@ -155,6 +156,10 @@ async function insertStandalone(
       takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
     }),
     idempotencyKey: entry.idempotencyKey ?? null,
+    // An extra dose is a released pin: no reader binds it to a band.
+    ...(write.attribution.attributionSource === "USER_PIN" && {
+      attributionSource: "USER_PIN" as const,
+    }),
     // External dose-event UUID for the idempotent
     // re-sync dedup.
     ...(entry.externalId !== undefined && {
@@ -176,6 +181,25 @@ async function insertStandalone(
     slotInstant: null,
   });
   return row.scheduledFor;
+}
+
+/**
+ * Whether the row on the entry's instant is another dose taken when needed:
+ * two in one minute are two (`isTakenAsNeeded`). An entry that has no key of
+ * its own can only be told from a repeat by its instant.
+ */
+async function isSecondDose(
+  { user, entry }: EntryWrite,
+  row: { takenAt: Date | null },
+): Promise<boolean> {
+  return (
+    row.takenAt !== null &&
+    !entry.skipped &&
+    entry.takenAt !== undefined &&
+    entry.idempotencyKey !== undefined &&
+    entry.externalId === undefined &&
+    (await isTakenAsNeeded(user.id, entry.medicationId))
+  );
 }
 
 /**
@@ -228,7 +252,7 @@ export async function writeEntry(
           externalId: entry.externalId ?? null,
         })
       : null;
-  if (existingSlotRow) {
+  if (existingSlotRow && !(await isSecondDose(write, existingSlotRow))) {
     return writeOntoSlot(write, state, incomingScheduledFor);
   }
   return insertStandalone(write, state);

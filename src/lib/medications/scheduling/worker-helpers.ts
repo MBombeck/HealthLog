@@ -16,12 +16,14 @@
  * the legacy fallback path now honours `intervalWeeks > 1`, which the
  * pre-v1.5 worker did not.
  */
+import { lineOf } from "@/lib/medications/scheduling/plan-line";
 import {
   type CanonicalSchedule,
   type DoseWindowEntry,
   type RecurrenceContext,
   type ScheduleType,
 } from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import { hhmmToMinutes } from "@/lib/medications/scheduling/hhmm";
 
 /**
@@ -56,6 +58,8 @@ export interface WorkerScheduleRow {
    * band minter never has to defend against an arbitrary JSON shape.
    */
   doseWindows?: unknown;
+  /** Selected where a dose is written (`plan-line.ts`). */
+  lineId?: string | null;
 }
 
 /** Minimal `Medication` projection used by the worker. */
@@ -67,6 +71,8 @@ export interface WorkerMedicationRow {
   endedAt: Date | null;
   oneShot: boolean;
   createdAt: Date;
+  /** Attached by `loadRollingPlans`; see {@link RecurrenceContext}. */
+  rollingPlans?: RollingPlans;
 }
 
 /**
@@ -103,6 +109,7 @@ export function buildCanonicalSchedule(
       isEmptyLegacyDaily,
       normaliseDoseWindows(schedule.doseWindows),
     ),
+    lineId: lineOf(schedule),
   };
 }
 
@@ -181,6 +188,9 @@ export function buildRecurrenceContext(input: {
     lastIntakeAt: input.lastIntakeAt,
     // v1.40 (#1024) — a medication: `startsOn` is a course start.
     rollingAnchor: "courseStart",
+    ...(input.medication.rollingPlans && {
+      rollingPlans: input.medication.rollingPlans,
+    }),
   };
 }
 

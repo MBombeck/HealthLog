@@ -7,6 +7,11 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
+
 import { findPinConflictRow } from "../pin-conflict";
 
 const SLOT = new Date("2026-06-15T05:00:00.000Z");

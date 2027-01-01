@@ -66,6 +66,22 @@ vi.mock(
     };
   },
 );
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/notifications/medication-intake-recorded")
+      >();
+    const { effectRecorder } = await import("../../../kit/parity");
+    return {
+      ...actual,
+      announceRecorded: async (...args: unknown[]) => {
+        effectRecorder.record("announceRecorded", args);
+      },
+    };
+  },
+);
 vi.mock("@/lib/notifications/delegated-intake", async (importOriginal) => {
   const actual =
     await importOriginal<
@@ -327,17 +343,16 @@ describe("medication-intake parity walk", { shuffle: false }, () => {
       await post("01-take-in-band", { takenAt: "2026-10-15T08:30:00.000Z" });
     });
 
-    it("02 an as-needed take recorded standalone, and its repeat inside the dedup window", async () => {
-      await post(
-        "02a-take-standalone",
-        { takenAt: "2026-10-15T11:00:00.000Z" },
-        { medicationId: med.asNeeded },
-      );
-      await post(
-        "02b-take-standalone-repeat",
-        { takenAt: "2026-10-15T11:00:00.000Z" },
-        { medicationId: med.asNeeded },
-      );
+    it("02 an as-needed take recorded standalone, and its repeat under one key", async () => {
+      // Without the key it is a second dose
+      // (`as-needed-dose-is-always-stored.test.ts`).
+      const headers = {
+        "idempotency-key": "0d9c6a52-7b1e-4f3a-9c84-5e2f7a6b8c90",
+      };
+      const body = { takenAt: "2026-10-15T11:00:00.000Z" };
+      const asNeeded = { medicationId: med.asNeeded, headers };
+      await post("02a-take-standalone", body, asNeeded);
+      await post("02b-take-standalone-repeat", body, asNeeded);
     });
 
     it("03 a skip on a named slot, a slot-less skip, and a skip onto a standalone dose", async () => {

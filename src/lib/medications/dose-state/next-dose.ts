@@ -3,8 +3,9 @@
  * dashboard and the MCP schedule tool give.
  *
  * It is the earliest dose still open (`due` or `overdue`) on the dose ledger,
- * else the earliest one ahead. A dose already answered, or past its miss
- * cutoff, is nobody's next dose. The list, the detail page and the tool used
+ * else one counted from the last dose that nobody answered in its window, else
+ * the earliest one ahead. A dose already answered, or past its miss cutoff, is
+ * nobody's next dose. The list, the detail page and the tool used
  * to search the stored anchors on their own and take the latest open slot, so
  * they could ask for a dose the dashboard already showed as taken.
  */
@@ -30,6 +31,7 @@ import {
   OVERDUE_LOOKBACK_MS,
   toResolvedSlotMark,
 } from "@/lib/medications/scheduling/next-due";
+import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import { slotDosesAt } from "@/lib/medications/scheduling/slot-dose";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
@@ -44,6 +46,8 @@ export interface NextDose extends ResolvedDose {
   scheduleId: string | null;
   /** The amount that dose is for. */
   slotDose: SlotDose | null;
+  /** Overdue past its own window, for a dose counted from the last one. */
+  pastWindow?: true;
 }
 
 interface NextDoseInput {
@@ -82,12 +86,13 @@ export async function loadNextDosesWithLedgers(
   });
   // A rolling cadence under auto-take stands where the job will record next
   // (see `auto-take.ts`), not on the last stored take.
-  const anchorOf = await loadAutoTakeRollingAnchors(prisma, {
+  const { anchorOf, plansOf } = await loadAutoTakeRollingAnchors(prisma, {
     userId,
     medicationIds: medications.filter((m) => m.autoMarkTaken).map((m) => m.id),
     now,
     userTz,
     lastIntakeAt: (id) => ledgers.get(id)?.rollingAnchor ?? null,
+    rollingPlans: (id) => ledgers.get(id)?.rollingPlans,
   });
   for (const medication of await withRollingTakes(
     prisma,
@@ -101,6 +106,7 @@ export async function loadNextDosesWithLedgers(
       nextBeyondLedger(medication, ledger, anchorOf(medication.id), {
         userTz,
         now,
+        rollingPlans: plansOf(medication.id),
       });
     if (!dose) continue;
     const slotDose = slotDosesAt(medication, userTz, [
@@ -137,7 +143,18 @@ function nextOnLedger(
         (a, b) =>
           a.resolved!.slotInstant.getTime() - b.resolved!.slotInstant.getTime(),
       )[0];
-  const next = earliest(["due", "overdue"]) ?? earliest(["pending"]);
+  const stillOpen = ledger.stillOpenRollingBands
+    .toSorted((a, b) => +a.at - +b.at)
+    .map((band) => ({
+      band,
+      timeOfDay: band.timeOfDay,
+      resolved: {
+        ...resolveDoseState(band, null, now),
+        pastWindow: true as const,
+      },
+    }))[0];
+  const next =
+    earliest(["due", "overdue"]) ?? stillOpen ?? earliest(["pending"]);
   if (!next?.resolved) return null;
   const { timeOfDay } = next;
   return {
@@ -157,7 +174,11 @@ function nextBeyondLedger(
   medication: DoseLedgerMedication,
   ledger: DoseLedger,
   lastIntakeAt: Date | null,
-  { userTz, now }: { userTz: string; now: Date },
+  {
+    userTz,
+    now,
+    rollingPlans,
+  }: { userTz: string; now: Date; rollingPlans?: RollingPlans },
 ): Omit<NextDose, "slotDose"> | null {
   const schedules = dueSchedules(medication).filter(
     (s) => s.scheduleType !== "PRN",
@@ -168,6 +189,7 @@ function nextBeyondLedger(
       ...medicationWindow(medication),
       oneShot: medication.oneShot,
       createdAt: medication.createdAt,
+      rollingPlans,
     },
     schedules,
     now,
@@ -175,7 +197,7 @@ function nextBeyondLedger(
     lastIntakeAt,
     // An occurrence already answered (taken, skipped or closed by the
     // auto-miss pass) is nobody's next dose: the search walks past it.
-    resolvedSlots: ledger.intakes
+    resolvedSlots: [...ledger.intakes, ...ledger.intakesAhead]
       .filter((i) => i.takenAt !== null || i.skipped || i.autoMissed)
       .map(toResolvedSlotMark),
     eraStart: liveEraStart(medication.scheduleRevisions),

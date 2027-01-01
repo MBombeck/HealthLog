@@ -5,14 +5,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const resolveBand = vi.hoisted(() => vi.fn());
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   resolveForcedSlotBandForWrite: resolveBand,
   // What stands on a named instant is stored data; the rolling-plan cases run
   // against Postgres in `rolling-named-open-dose.test.ts`.
   findSlotRows: async () => [],
+  loadAttributeMedication: async () => null,
 }));
 vi.mock("@/lib/db", () => ({
-  prisma: { medicationSchedule: { findFirst: async () => null } },
+  // One plan; several run against Postgres in `take-among-plans.test.ts`.
+  prisma: {
+    medicationSchedule: {
+      findFirst: async () => null,
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
+  },
 }));
 
 import {

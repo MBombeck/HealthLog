@@ -4,7 +4,7 @@
  * days, slots and medications the tails after the loop act on.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
-import type { IntakeRecordedEvent } from "@/lib/notifications/medication-intake-recorded";
+import type { DoseEvent } from "@/lib/notifications/medication-intake-recorded";
 import type { UnstableExternalIdShape } from "@/lib/validations/external-id";
 import type { InjectionSiteValue } from "@/lib/validations/medication";
 
@@ -95,7 +95,7 @@ export interface BatchState {
       medicationId: string;
       scheduledFor: string;
       /** The take or skip it recorded, for the visible confirmation. */
-      recorded?: IntakeRecordedEvent;
+      recorded?: DoseEvent;
     }
   >;
   /**

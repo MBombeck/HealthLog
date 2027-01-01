@@ -13,12 +13,15 @@
  *     dose windows the late tail of the previous dose can reach up to the
  *     slot itself and leave it no early grace, so the window alone would hand
  *     a dose named for 11:15 to the one at 09:30 (#2279);
- *   - the slot lies further ahead, and the take sits inside the slot's window
- *     (from its early grace on): it counts;
+ *   - the slot lies up to six hours ahead, or further with the take inside its
+ *     window (from its early grace on): it counts. The 10:15 dose taken with
+ *     the 07:00 one was answered as the 07:00 one again, and stored nowhere;
  *   - the slot lies further ahead and the take sits before its window: it
  *     does not count. A late-morning take must never consume the evening
- *     slot; a take meant for a dose that is not open yet names it as
- *     `forceSlotInstant`.
+ *     slot; it is an extra dose, never a repeat of another one.
+ *
+ * A take the name does not place goes by the clock, which with several plans
+ * is not the band alone (`take-among-plans.ts`).
  *
  * A slot that already holds a take keeps it (`slot-upsert.ts`). That is asked
  * of the stored rows too, not only of the plan: a plan counted from the last
@@ -31,6 +34,7 @@
  * overlap went to whichever anchor sat nearer, not to the one the person
  * tapped.
  */
+import type { IntakeTakenVia } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
@@ -39,10 +43,26 @@ import {
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
+import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
+import {
+  loadRollingAnchors,
+  openDoseOfEachPlan,
+} from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  REPEAT_WINDOW_MS,
+  doseSource,
+  isTakenAsNeeded,
+  takeAmongPlans,
+} from "@/lib/medications/scheduling/take-among-plans";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import {
   findSlotRows,
+  loadAttributeMedication,
   resolveForcedSlotBandForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -77,7 +97,25 @@ export interface NamedTakeBinding {
  * Bind a take: the named slot when it counts for the take, otherwise the
  * band's slot (or none).
  */
-export async function bindNamedTake(input: {
+export async function bindNamedTake(
+  input: NamedTake,
+): Promise<NamedTakeBinding> {
+  const same = await sameTakeOnItsSlot(input);
+  if (same) return { canonicalSlot: same, attributionSource: "AUTO" };
+  const bound = await bindToSlot(input);
+  if (input.external || !bound.canonicalSlot) return bound;
+  const taken = await takeBeforeMove({
+    userId: input.userId,
+    medicationId: input.medicationId,
+    slot: bound.canonicalSlot,
+  });
+  // On the slot of that take the write answers "already taken".
+  return taken
+    ? { canonicalSlot: taken.scheduledFor, attributionSource: "AUTO" }
+    : bound;
+}
+
+interface NamedTake {
   userId: string;
   medicationId: string;
   userTz: string;
@@ -88,15 +126,64 @@ export async function bindNamedTake(input: {
   namedSlot: Date | undefined;
   /** The name is a pin: a row waiting on that instant is the dose as well. */
   pinned?: boolean;
-}): Promise<NamedTakeBinding> {
+  /** A dose record of Apple Health: it keeps its own rules. */
+  external?: boolean;
+  /**
+   * Where a take comes from that goes by the open doses when it names none
+   * (`nearest-open-slot.ts`). Left out, the caller asks for them itself.
+   */
+  takenVia?: IntakeTakenVia;
+}
+
+/**
+ * The slot of the take recorded for this very instant, when a phone knows the
+ * dose only by that time. A change of plan moves the take onto a slot of the
+ * new one (`plan-handover.ts`), and the repeat still waiting was stored beside
+ * it. Two doses taken as needed in one moment are two.
+ */
+async function sameTakeOnItsSlot(input: NamedTake): Promise<Date | null> {
+  const { userId, medicationId, takenAt, namedSlot } = input;
+  if (
+    input.external ||
+    input.pinned ||
+    namedSlot?.getTime() !== takenAt.getTime()
+  ) {
+    return null;
+  }
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      takenAt,
+      scheduledFor: { not: takenAt },
+      attributionSource: "USER_PIN",
+    },
+    orderBy: { id: "asc" },
+  });
+  return row && holdsTake(row) && !(await isTakenAsNeeded(userId, medicationId))
+    ? row.scheduledFor
+    : null;
+}
+
+async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
   const byBand: NamedTakeBinding = {
     canonicalSlot: input.bandSlot,
     attributionSource: "AUTO",
   };
-  if (input.namedSlot === undefined) return byBand;
+  if (input.namedSlot === undefined) return bindByClock(input, byBand);
   // The usual case: the band already put the take on the slot it names. No
   // second read of the schedule (the bulk route runs this per entry).
   if (input.bandSlot?.getTime() === input.namedSlot.getTime()) return byBand;
+  // Its own moment names no dose. Looked up as a slot it was the injection
+  // taken a minute before, and the tablet was stored on that one.
+  if (
+    !input.pinned &&
+    !input.external &&
+    input.namedSlot.getTime() === input.takenAt.getTime()
+  ) {
+    return bindByClock(input, byBand);
+  }
   const band = await resolveForcedSlotBandForWrite({
     userId: input.userId,
     medicationId: input.medicationId,
@@ -110,10 +197,209 @@ export async function bindNamedTake(input: {
     (band && (await bindPassedRollingDose(input, band.at))) ??
     (await bindPassedRollingDose(input, input.namedSlot));
   if (passed) return passed;
-  if (band === null) return byBand;
-  if (!namedSlotCountsForTake(band, input.takenAt)) return byBand;
+  if (band === null) return bindOpenRollingDose(input, input.namedSlot, byBand);
+  // The open dose of a plan counted from the last take is answered however
+  // early: the next one is counted from this take.
+  if (
+    !namedSlotCountsForTake(band, input.takenAt) &&
+    (input.external ||
+      (!isWithinReach(band.at, input.takenAt) &&
+        !(await namesOpenRollingDose({ ...input, named: band.at }))))
+  ) {
+    return bindBesideHeld(input, byBand);
+  }
   if (band.at.getTime() === input.bandSlot?.getTime()) return byBand;
-  return { canonicalSlot: band.at, attributionSource: "USER_PIN" };
+  return {
+    canonicalSlot: band.at,
+    attributionSource: pinSource(band.at, input.takenAt),
+  };
+}
+
+/**
+ * A released pin on the take's own instant: no reader binds it to the open
+ * dose whose window reaches back to it, so that dose keeps asking.
+ */
+const EXTRA_DOSE: NamedTakeBinding = {
+  canonicalSlot: null,
+  attributionSource: "USER_PIN",
+};
+
+/** A take no name places. With one plan it is the band's. */
+async function bindByClock(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const among = input.external ? null : await takeAmongPlans(input);
+  switch (among?.kind) {
+    case undefined:
+      return bindToOpenDose(input, byBand);
+    case "repeat":
+      // On the slot of that take the write answers "already taken".
+      return {
+        canonicalSlot: among.row.scheduledFor,
+        attributionSource: "AUTO",
+      };
+    case "dose":
+      return {
+        canonicalSlot: among.at,
+        attributionSource: doseSource(among, input),
+      };
+    case "window":
+      return {
+        canonicalSlot: among.slot,
+        attributionSource: among.slot
+          ? doseSource({ at: among.slot, isSlot: true }, input)
+          : "AUTO",
+      };
+    case "extra":
+      return EXTRA_DOSE;
+  }
+}
+
+/**
+ * With one rhythm: the open dose the take is for, as on the page. By the window
+ * alone 08:00 taken at 12:30 was an extra dose in the app and in Telegram, and
+ * 08:00 was reminded on.
+ */
+async function bindToOpenDose(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const { takenVia, namedSlot, takenAt } = input;
+  const isUnnamed = !namedSlot || namedSlot.getTime() === takenAt.getTime();
+  const found =
+    takenVia && isUnnamed && !input.external
+      ? await resolveNewTake({ ...input, takenVia })
+      : null;
+  if (found?.kind === "slot") {
+    const { slot, attributionSource } = found;
+    return { canonicalSlot: slot, attributionSource };
+  }
+  if (found?.kind === "alreadyTaken") {
+    return { ...byBand, canonicalSlot: found.row.scheduledFor };
+  }
+  return found?.kind === "adHoc" && found.extra
+    ? EXTRA_DOSE
+    : (await isHeldByEarlierTake(input))
+      ? EXTRA_DOSE
+      : byBand;
+}
+
+/**
+ * Whether the band's slot holds a take this one does not repeat: a second
+ * tablet three hours after the first was answered "already taken" and stored
+ * nowhere.
+ */
+async function isHeldByEarlierTake(input: NamedTake): Promise<boolean> {
+  const { userId, medicationId, bandSlot, takenAt } = input;
+  if (input.external || bandSlot === null) return false;
+  const rows = await findSlotRows(prisma, userId, medicationId, bandSlot);
+  const held = rows.find(holdsTake)?.takenAt;
+  return held ? Math.abs(+held - +takenAt) > REPEAT_WINDOW_MS : false;
+}
+
+/** The take controls offer a dose up to six hours ahead (`take-rule.ts`). */
+function isWithinReach(slot: Date, takenAt: Date): boolean {
+  const ahead = slot.getTime() - takenAt.getTime();
+  return ahead <= NEAR_SLOT_CEILING_MINUTES * 60_000;
+}
+
+/**
+ * A take that names a dose too far ahead of it to count for. It is still not
+ * the dose the band finds taken already: it is stored, as an extra one.
+ */
+async function bindBesideHeld(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const { userId, medicationId, bandSlot } = input;
+  if (input.external || bandSlot === null) return byBand;
+  const rows = await findSlotRows(prisma, userId, medicationId, bandSlot);
+  return rows.some(holdsTake) ? EXTRA_DOSE : byBand;
+}
+
+/**
+ * A name the plan has no slot for. The open dose of a plan counted from the
+ * last one is such a name: the clock would put the take on another dose, one
+ * that is held already or the open one of a second plan.
+ */
+async function bindOpenRollingDose(
+  input: NamedTake,
+  named: Date,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const { userId, medicationId, userTz, takenAt } = input;
+  const open =
+    input.external || named.getTime() === takenAt.getTime()
+      ? null
+      : await resolveForcedSlotBandForWrite({
+          userId,
+          medicationId,
+          userTz,
+          slotInstant: named,
+          includeOpenRollingOccurrence: true,
+        });
+  if (!open && input.pinned) {
+    // Found open by {@link pinnedOpenRollingDose}, due before the plan changed.
+    return {
+      canonicalSlot: named,
+      attributionSource: pinSource(named, takenAt),
+    };
+  }
+  if (!open) {
+    const bound = await bindByClock(input, byBand);
+    if (!(await isRemovedDose(input, named))) return bound;
+    return (await isAnotherDose(input, named, bound.canonicalSlot))
+      ? EXTRA_DOSE
+      : bindBesideHeld({ ...input, bandSlot: bound.canonicalSlot }, bound);
+  }
+  return namedSlotCountsForTake(open, takenAt) ||
+    isWithinReach(open.at, takenAt)
+    ? {
+        canonicalSlot: open.at,
+        attributionSource: pinSource(open.at, takenAt),
+      }
+    : bindBesideHeld(input, byBand);
+}
+
+/**
+ * Whether a dose taken off the medication is clearly not the one the clock
+ * finds: the weekly dose of a removed plan answered the evening tablet of a day
+ * later.
+ */
+async function isAnotherDose(
+  input: NamedTake,
+  named: Date,
+  slot: Date | null,
+): Promise<boolean> {
+  if (!slot || Math.abs(slot.getTime() - named.getTime()) <= DAY_MS / 2) {
+    return false;
+  }
+  const band = await resolveForcedSlotBandForWrite({
+    ...input,
+    slotInstant: slot,
+    includeOpenRollingOccurrence: true,
+  });
+  return !band || named < band.earlyStart || named > band.overdueEnd;
+}
+
+/** A dose taken off the medication was none of those recorded already. */
+async function isRemovedDose(input: NamedTake, named: Date): Promise<boolean> {
+  if (input.external || named.getTime() === input.takenAt.getTime()) {
+    return false;
+  }
+  const loaded = await loadAttributeMedication({ ...input, client: prisma });
+  if (!loaded) return false;
+  const { schedules, scheduleRevisions, oneShot } = loaded.medication;
+  return namesRemovedDose(
+    {
+      schedules: schedules.map(buildCanonicalSchedule),
+      revisions: scheduleRevisions ?? [],
+      oneShot,
+      timeZone: input.userTz,
+    },
+    named,
+  );
 }
 
 /** The shortest rhythm of the medication's plans counted from the last take. */
@@ -188,7 +474,9 @@ async function bindPassedRollingDose(
  * The open dose of a plan counted from the last take that a pin names, or
  * null. It is no slot of the plan yet (the take will be), so the pin cannot
  * hold it to one; it means what a tap on that dose means. The take controls pin
- * a dose up to six hours ahead (`take-rule.ts`); further ahead stays refused.
+ * a dose up to six hours ahead (`take-rule.ts`), further ahead stays refused.
+ * Beside another plan it counts however early: the next one is counted from the
+ * take. A dose after the open one stays refused.
  */
 export async function pinnedOpenRollingDose(input: {
   userId: string;
@@ -198,12 +486,93 @@ export async function pinnedOpenRollingDose(input: {
   pin: Date;
 }): Promise<Date | null> {
   const { pin, takenAt, ...medication } = input;
-  const ahead = pin.getTime() - takenAt.getTime();
-  if (ahead > NEAR_SLOT_CEILING_MINUTES * 60_000) return null;
   const band = await resolveForcedSlotBandForWrite({
     ...medication,
     slotInstant: pin,
     includeOpenRollingOccurrence: true,
   });
-  return band?.at ?? null;
+  const doses = await openRollingDosesOf(input);
+  // Due before the plan's time was changed, it is no slot of the plan now.
+  if (!band) {
+    const due = [...doses, ...(await openDoseOfOnlyPlan(input))];
+    return (
+      due.filter(isAt(pin)).find(({ since }) => !since || takenAt > since)
+        ?.at ?? null
+    );
+  }
+  if (doses.length === 0 && !isWithinReach(pin, takenAt)) return null;
+  const open = doses.find(isAt(band.at));
+  return open?.since && takenAt <= open.since ? null : band.at;
+}
+
+const isAt =
+  (instant: Date) =>
+  ({ at }: { at: Date }) =>
+    Math.abs(at.getTime() - instant.getTime()) < 60_000;
+
+/**
+ * Whether the row at `named` is the open dose of a plan counted from the last
+ * take that stands beside another plan. A take from before the one that plan
+ * is counted from answers an older dose.
+ */
+export async function namesOpenRollingDose(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  takenAt: Date;
+  named: Date;
+}): Promise<boolean> {
+  const { named, takenAt } = input;
+  return (await openRollingDosesOf(input))
+    .filter(isAt(named))
+    .some(({ since }) => !since || takenAt > since);
+}
+
+/** The open dose of a medication's one plan, counted from its last dose. */
+async function openDoseOfOnlyPlan({
+  userId,
+  medicationId,
+  userTz,
+}: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+}) {
+  const loaded = await loadAttributeMedication({
+    userId,
+    medicationId,
+    userTz,
+    client: prisma,
+  });
+  if (!loaded || loaded.medication.schedules.length !== 1) return [];
+  const anchorOf = await loadRollingAnchors(prisma, {
+    userId,
+    userTz,
+    medications: [loaded.medication],
+    lastIntakeAt: () => loaded.lastIntakeAt,
+  });
+  return openDoseOfEachPlan(loaded.medication, userTz, () =>
+    anchorOf(medicationId),
+  );
+}
+
+/** The open doses of such plans, none for a medication with one plan. */
+async function openRollingDosesOf(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  takenAt: Date;
+}) {
+  const loaded = await loadAttributeMedication({
+    ...input,
+    client: prisma,
+    until: input.takenAt,
+  });
+  const plans = loaded?.medication.rollingPlans;
+  if (!loaded || !plans) return [];
+  return openDoseOfEachPlan(
+    loaded.medication,
+    input.userTz,
+    (id) => plans.get(id)?.anchor ?? null,
+  );
 }

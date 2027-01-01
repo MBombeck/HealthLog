@@ -286,6 +286,7 @@ async function auditMedicationEdit(
     tombstonedSlotCount,
     tombstonedFrom,
     tombstonedTo,
+    movedDoses,
   }: EraTrail = trail;
   await auditLog("medication.update", {
     client,
@@ -327,6 +328,14 @@ async function auditMedicationEdit(
             tombstonedSlotCount,
             tombstonedFrom: tombstonedFrom?.toISOString() ?? null,
             tombstonedTo: tombstonedTo?.toISOString() ?? null,
+            // A take whose dose now has another time, because of this change.
+            ...(movedDoses.length > 0 && {
+              dosesMovedByPlanChange: movedDoses.map((dose) => ({
+                intakeId: dose.intakeId,
+                from: dose.from.toISOString(),
+                to: dose.to.toISOString(),
+              })),
+            }),
           }
         : {}),
     },

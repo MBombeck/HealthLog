@@ -56,6 +56,8 @@ export const medicationScheduleSchema = z
     cyclicOnWeeks: z.number().int().nullable().optional(),
     cyclicOffWeeks: z.number().int().nullable().optional(),
     doseWindows: z.unknown().nullable().optional(),
+    // Absent in older files.
+    lineId: z.string().min(1).nullable().optional(),
   })
   .passthrough();
 /**
@@ -422,5 +424,11 @@ export const intakeEventSchema = z
     syncVersion: z.number().int().optional(),
     deletedAt: isoDateTime.nullable().optional(),
     appleHealthDeletedAt: isoDateTime.nullable().optional(),
+    // Which planned dose the row was for. Absent in
+    // older files, null where the writer did not know it.
+    planLineId: z.string().min(1).nullable().optional(),
+    plannedAt: isoDateTime.nullable().optional(),
+    plannedZone: z.string().min(1).nullable().optional(),
+    outsidePlan: z.boolean().nullable().optional(),
   })
   .passthrough();

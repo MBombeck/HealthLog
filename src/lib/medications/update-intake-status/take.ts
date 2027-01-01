@@ -8,11 +8,13 @@
  * named real slot (422 if it is not one).
  */
 import { annotate } from "@/lib/logging/context";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import {
   applyCanonicalSlotWrite,
   resolveForcedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { decideDose } from "@/lib/medications/scheduling/dose-rule";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import {
@@ -108,7 +110,7 @@ async function targetSlotOf(
     medicationId: existing.medicationId,
     userTz,
     rowScheduledFor: existing.scheduledFor,
-    rowWasTaken: existing.takenAt !== null && !existing.skipped,
+    rowTakenAt: existing.skipped ? null : existing.takenAt,
     takenAt: resolvedTakenAt,
   });
   return {
@@ -150,6 +152,8 @@ async function takeInPlace(
   input: TakeInput,
   take: {
     takenAt: Date;
+    /** The slot decided for, at the row's own instant. */
+    slot: Date;
     attributionSource: TargetSlot["attributionSource"];
     /** Adds the injection site to the recorded take; nothing else moves. */
     documents: boolean;
@@ -212,6 +216,7 @@ async function takeInPlace(
         ...(!take.documents && { idempotencyKey }),
         ...(take.attributionSource !== undefined && {
           attributionSource: take.attributionSource,
+          ...planFactOfDose(take),
         }),
         syncVersion: { increment: 1 },
         ...(resolvedInjectionSite !== null && {
@@ -344,9 +349,13 @@ export async function applyTakenStatus(
   const wasTaken = existing.takenAt !== null && !existing.skipped;
   const resolvedTakenAt =
     takenAt ?? (wasTaken ? existing.takenAt : null) ?? new Date();
-  const inPlace = (attributionSource: TargetSlot["attributionSource"]) =>
+  const inPlace = (
+    attributionSource: TargetSlot["attributionSource"],
+    slot = existing.scheduledFor,
+  ) =>
     takeInPlace(input, {
       takenAt: resolvedTakenAt,
+      slot,
       attributionSource,
       documents,
       pins,
@@ -360,8 +369,17 @@ export async function applyTakenStatus(
   if (!input.mayEdit && isAnswered(existing)) return inPlace(undefined);
   const target = await targetSlotOf(input, resolvedTakenAt);
   if ("kind" in target) return target;
+  if (!pins && !wasTaken) {
+    const taken = await takeBeforeMove({
+      userId: input.userId,
+      medicationId: existing.medicationId,
+      slot: target.slot,
+      exceptId: input.intakeId,
+    });
+    if (taken) return { kind: "alreadyTaken", row: taken };
+  }
   if (target.slot.getTime() === existing.scheduledFor.getTime()) {
-    return inPlace(target.attributionSource);
+    return inPlace(target.attributionSource, target.slot);
   }
   const moved = await moveTake(
     input,

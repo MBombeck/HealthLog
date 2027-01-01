@@ -47,15 +47,46 @@
       "args": [
         {
           "userId": "<id:2>",
-          "originDeviceToken": null,
-          "recorded": {
-            "medicationId": "<id:3>",
-            "intakeId": "<id:4>",
-            "slotInstant": "2026-10-14T08:00:00.000Z",
-            "outcome": "reopened",
-            "takenAt": null,
-            "takenVia": null
-          }
+          "originDeviceToken": null
+        }
+      ]
+    },
+    {
+      "effect": "announceRecorded",
+      "args": [
+        {
+          "userId": "<id:2>",
+          "events": [
+            {
+              "row": {
+                "id": "<id:4>",
+                "userId": "<id:2>",
+                "medicationId": "<id:3>",
+                "scheduledFor": "2026-10-14T08:00:00.000Z",
+                "takenAt": "2026-10-14T08:10:00.000Z",
+                "skipped": false,
+                "autoMissed": false,
+                "autoRecorded": false,
+                "attributionSource": "AUTO",
+                "takenVia": null,
+                "source": "WEB",
+                "idempotencyKey": null,
+                "createdAt": "<createdAt>",
+                "injectionSite": null,
+                "doseTaken": null,
+                "inventoryConsumption": null,
+                "externalId": null,
+                "updatedAt": "<updatedAt>",
+                "syncVersion": "<syncVersion>",
+                "deletedAt": null,
+                "appleHealthDeletedAt": null,
+                "movedTo": "<id:1>"
+              },
+              "outcome": "reopened",
+              "takenVia": null
+            }
+          ],
+          "originDeviceToken": null
         }
       ]
     }

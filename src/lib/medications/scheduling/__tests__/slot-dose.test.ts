@@ -471,17 +471,37 @@ describe("a dose on no slot", () => {
 
 describe("a plan counted from the last dose beside another", () => {
   const slot = at("2026-01-13T07:00:00Z");
-  const both = (rollingTakes?: Date[]) =>
+  const rowsOf = (takes: Date[]) =>
+    takes.map((takenAt) => ({
+      scheduledFor: takenAt,
+      takenAt,
+      skipped: false,
+    }));
+  /** Both plans, the first dose of the day they start on taken. */
+  const both = (firstTaken?: Date) =>
     medication(
       [
         plan("d", { dose: "1 tablets", unitsPerDose: 1 }),
         rolling("r", 3, { dose: "3 tablets", unitsPerDose: 3 }),
       ],
-      { rollingTakes },
+      {
+        startsOn:
+          firstTaken &&
+          at(`${firstTaken.toISOString().slice(0, 10)}T00:00:00Z`),
+        rollingRows: firstTaken && [
+          {
+            scheduledFor: at(
+              `${firstTaken.toISOString().slice(0, 10)}T07:00:00Z`,
+            ),
+            takenAt: firstTaken,
+            skipped: false,
+          },
+        ],
+      },
     );
 
   it("is ambiguous where both have a slot, asked for either plan", () => {
-    const med = both([at("2026-01-10T07:05:00Z")]);
+    const med = both(at("2026-01-10T07:05:00Z"));
     const doses = slotDosesAt(med, TZ, [slot]);
     for (const id of [undefined, "d", "r"]) {
       expect(doses.publish(slot, id)?.ambiguous).toBe(true);
@@ -492,13 +512,31 @@ describe("a plan counted from the last dose beside another", () => {
     });
   });
 
+  it.each([
+    ["skip", "2026-03-22T01:30:00Z", "2026-03-29T01:30:00Z"],
+    ["repeat", "2026-10-18T00:30:00Z", "2026-10-25T00:30:00Z"],
+  ])("is ambiguous on the night the clocks %s both times", (_, last, due) => {
+    const night = { timesOfDay: ["02:30"] };
+    const med = medication(
+      [
+        plan("d", { ...night, dose: "1 tablets", unitsPerDose: 1 }),
+        rolling("r", 7, { ...night, dose: "3 tablets", unitsPerDose: 3 }),
+      ],
+      {
+        startsOn: at(`${last.slice(0, 10)}T00:00:00Z`),
+        rollingRows: rowsOf([at(last)]),
+      },
+    );
+    expect(openDose(med, at(due))?.ambiguous).toBe(true);
+  });
+
   it("is the daily plan's on a day the other is not due", () => {
-    const med = both([at("2026-01-12T07:05:00Z")]);
+    const med = both(at("2026-01-12T07:05:00Z"));
     expect(openDose(med, slot)).toMatchObject({ dose: "1 tablets" });
   });
 
   it("is the plan of that time of day where the last take moved it on", () => {
-    // The morning dose moved the evening plan's next slot past today.
+    // Beside the morning dose the evening plan stays where its own put it.
     const evening = at("2026-01-13T19:00:00Z");
     const med = medication(
       [
@@ -510,7 +548,10 @@ describe("a plan counted from the last dose beside another", () => {
         }),
       ],
       {
-        rollingTakes: [at("2026-01-10T19:00:00Z"), at("2026-01-13T07:02:00Z")],
+        rollingRows: rowsOf([
+          at("2026-01-10T19:00:00Z"),
+          at("2026-01-13T07:02:00Z"),
+        ]),
       },
     );
     const doses = slotDosesAt(med, TZ, [evening]);

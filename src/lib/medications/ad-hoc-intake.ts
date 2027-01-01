@@ -13,6 +13,11 @@
  * both columns together, so the ad-hoc marker still holds and the slot keeps
  * its own row. A millisecond is below anything a reader shows.
  *
+ * An extra dose on the minute of a planned one moves as well, whether or not a
+ * row holds that dose: on its very instant it took the place of the open dose,
+ * and a named take used to be stored like an extra one there. Alone, a plan
+ * counted from the last dose takes every dose for its own.
+ *
  * A take draws its stock in the same transaction.
  *
  * The free instant is probed before the insert, which also works inside an
@@ -26,6 +31,8 @@
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 
@@ -61,10 +68,20 @@ const MAX_SHIFT_MS = 1_000;
 /** How often a race outside a transaction is probed again. */
 const MAX_ATTEMPTS = 3;
 
-/** The first instant at or after `at` no live row of the medication holds. */
-async function freeInstant(
+type OwnInstant = Pick<
+  AdHocIntakeData,
+  "userId" | "medicationId" | "scheduledFor" | "takenAt" | "attributionSource"
+>;
+
+/**
+ * The first instant at or after the dose's own no live row of the medication
+ * holds, past the minute of a planned dose for an extra one. `exceptId` is the
+ * row being edited.
+ */
+export async function freeInstant(
   client: Client,
-  data: AdHocIntakeData,
+  data: OwnInstant,
+  exceptId?: string,
 ): Promise<number> {
   const at = data.scheduledFor.getTime();
   const held = await client.medicationIntakeEvent.findMany({
@@ -73,16 +90,64 @@ async function freeInstant(
       medicationId: data.medicationId,
       deletedAt: null,
       scheduledFor: { gte: new Date(at), lt: new Date(at + MAX_SHIFT_MS) },
+      ...(exceptId && { id: { not: exceptId } }),
     },
     select: { scheduledFor: true },
   });
   const taken = new Set(held.map((r) => r.scheduledFor.getTime()));
-  let free = at;
+  let free = (await isOnPlannedMinute(client, data)) ? at + 1 : at;
   while (taken.has(free)) free += 1;
   if (free >= at + MAX_SHIFT_MS) {
     throw new Error("No free instant for an ad-hoc intake within a second");
   }
   return free;
+}
+
+/** The plans with a dose at the clock time of `at`, and how many there are. */
+export async function plansDueAt(
+  client: Client,
+  medicationId: string,
+  at: Date,
+) {
+  const plans = await client.medicationSchedule.findMany({
+    where: { medicationId },
+    select: {
+      scheduleType: true,
+      rollingIntervalDays: true,
+      timesOfDay: true,
+      windowStart: true,
+      medication: { select: { user: { select: { timezone: true } } } },
+    },
+  });
+  const due = plans.filter(
+    (plan) =>
+      plan.scheduleType !== "PRN" &&
+      (plan.timesOfDay.length > 0
+        ? plan.timesOfDay
+        : [plan.windowStart]
+      ).includes(clockAt(at, plan.medication.user.timezone)),
+  );
+  return { due, all: plans.length };
+}
+
+/** Whether an extra dose stands on the minute of a planned one. */
+async function isOnPlannedMinute(
+  client: Client,
+  data: OwnInstant,
+): Promise<boolean> {
+  if (
+    data.attributionSource !== "USER_PIN" ||
+    data.takenAt === null ||
+    data.scheduledFor.getTime() % 60_000 !== 0
+  ) {
+    return false;
+  }
+  const { due, all } = await plansDueAt(
+    client,
+    data.medicationId,
+    data.scheduledFor,
+  );
+  return due.some((plan) => plan.rollingIntervalDays === null || all > 1);
 }
 
 function atInstant(data: AdHocIntakeData, instant: number) {
@@ -105,7 +170,14 @@ async function insertWithStock(
   instant: number,
 ): Promise<MedicationIntakeEvent> {
   const dose = atInstant(data, instant);
-  const row = await tx.medicationIntakeEvent.create({ data: dose });
+  const row = await tx.medicationIntakeEvent.create({
+    // Read off the instant the decision was made for, before it moved.
+    data: {
+      ...dose,
+      ...(data.takenAt !== null &&
+        planFactOfDose({ ...data, slot: data.takenAt })),
+    },
+  });
   if (dose.takenAt !== null && !dose.skipped) {
     await consumeForIntake({
       client: tx,
@@ -157,7 +229,7 @@ export async function findRowForExternalDoseAt(input: {
   medicationId: string;
   instant: Date;
   externalId: string | null;
-}): Promise<{ id: string } | null> {
+}): Promise<{ id: string; takenAt: Date | null } | null> {
   const rows = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId: input.userId,
@@ -175,5 +247,5 @@ export async function findRowForExternalDoseAt(input: {
       r.externalId === null ||
       r.externalId === input.externalId,
   );
-  return row ? { id: row.id } : null;
+  return row ?? null;
 }

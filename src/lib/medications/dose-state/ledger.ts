@@ -17,13 +17,20 @@ import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { BandFamily } from "@/lib/medications/scheduling/band-minter";
-import { buildExpectedLedger } from "@/lib/medications/scheduling/expected-ledger";
+import {
+  buildExpectedLedger,
+  openRollingDoses,
+} from "@/lib/medications/scheduling/expected-ledger";
 import {
   nearestAnchorBand,
+  offerOpenDoses,
   type DoseHistoryRow,
   type HistoryIntake,
 } from "@/lib/medications/scheduling/dose-history";
 import { medicationWindow } from "@/lib/medications/course-window";
+import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
+import type { PlanRow } from "@/lib/medications/scheduling/rolling-plans";
+import { loadPlanRows } from "@/lib/medications/scheduling/rolling-plans-load";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { dueSchedules } from "@/lib/medications/intake-tracking";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -31,6 +38,8 @@ import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The longest interval a plan counted from the last dose can have, about. */
+const OFFER_AHEAD_MS = 366 * DAY_MS;
 
 /** What the ledger needs of the medication row. */
 export const DOSE_LEDGER_MEDICATION_INCLUDE = {
@@ -56,6 +65,8 @@ export interface DoseLedger {
    * which doses are open finds it here.
    */
   openRollingBands: SlotBand[];
+  /** Such a dose once its window is over: it stays the next one, overdue. */
+  stillOpenRollingBands: SlotBand[];
   family: BandFamily;
   /** The read horizon: `to`, or later for a dose recorded ahead of its slot. */
   horizon: Date;
@@ -63,8 +74,12 @@ export interface DoseLedger {
   lastIntakeAt: Date | null;
   /** `lastIntakeAt` moved past the doses skipped since: the next is counted from here. */
   rollingAnchor: Date | null;
+  /** The plans that count from their own last dose, beside another plan. */
+  rollingPlans?: RollingPlans;
   /** The window's intake rows the ledger placed (slot and ad-hoc alike). */
   intakes: HistoryIntake[];
+  /** The rows past the window: a dose recorded for a slot days ahead. */
+  intakesAhead: HistoryIntake[];
 }
 
 /**
@@ -109,12 +124,51 @@ type LedgerIntake = Pick<
 const countsFromLastDose = (medication: DoseLedgerMedication) =>
   medication.schedules.some((s) => s.rollingIntervalDays !== null);
 
+/** The columns {@link withoutAnsweredMisses} needs, for a reader that selects. */
+export const ANSWERED_MISS_SELECT = {
+  schedules: { select: { rollingIntervalDays: true } },
+  scheduleRevisions: {
+    where: { supersededByRevisionId: null },
+    select: { validUntil: true, payload: true },
+  },
+} as const;
+
+type Counted = { rollingIntervalDays?: number | null };
+
+/**
+ * The interval of the plan in force at an instant, where that plan was the
+ * only one and counted from the last dose; else null.
+ */
+function soleIntervalAt(medication: {
+  schedules: readonly Counted[];
+  scheduleRevisions?: readonly {
+    validUntil: Date;
+    payload: unknown;
+    supersededByRevisionId?: string | null;
+  }[];
+}): (at: Date) => number | null {
+  const past = (medication.scheduleRevisions ?? [])
+    .filter((r) => !r.supersededByRevisionId)
+    .sort((a, b) => a.validUntil.getTime() - b.validUntil.getTime());
+  return (at) => {
+    const plans =
+      past.find((r) => at < r.validUntil)?.payload ?? medication.schedules;
+    return Array.isArray(plans) && plans.length === 1
+      ? ((plans[0] as Counted | null)?.rollingIntervalDays ?? null)
+      : null;
+  };
+}
+
 /**
  * The rows without a miss that was none. On a plan counted from the last dose
  * the reminder's row for the planned time stays open beside the take or skip
  * that answered it, and the nightly pass stamps it missed. Only a miss close
  * to an answer is dropped: one on another day was a dose nobody took. The
  * take or skip N days before, which the dose is counted from, is no answer.
+ *
+ * Beside another plan nothing is dropped, nor from the time of a plan on
+ * fixed days: the take may have been the other plan's, and a dose nobody took
+ * must not vanish.
  */
 export function withoutAnsweredMisses<
   R extends {
@@ -124,29 +178,27 @@ export function withoutAnsweredMisses<
     autoMissed: boolean;
   },
 >(
-  schedules: readonly { rollingIntervalDays: number | null }[],
+  medication: Parameters<typeof soleIntervalAt>[0],
   rows: readonly R[],
   timeZone: string,
 ): R[] {
-  const intervals = schedules.flatMap((s) => s.rollingIntervalDays ?? []);
-  if (intervals.length === 0) return [...rows];
-  const reach = Math.min(Math.min(...intervals) / 2, 1) * DAY_MS;
+  const intervalAt = soleIntervalAt(medication);
   const day = (at: Date) =>
     dayKeyAsUtcMidnight(userDayKey(at, timeZone)).getTime() / DAY_MS;
   const answers = rows.flatMap((r) =>
     r.takenAt ? [r.takenAt] : r.skipped ? [r.scheduledFor] : [],
   );
-  return rows.filter(
-    (r) =>
-      !r.autoMissed ||
-      r.takenAt !== null ||
-      r.skipped ||
-      !answers.some(
-        (at) =>
-          Math.abs(at.getTime() - r.scheduledFor.getTime()) < reach &&
-          !intervals.includes(day(r.scheduledFor) - day(at)),
-      ),
-  );
+  return rows.filter((r) => {
+    if (!r.autoMissed || r.takenAt !== null || r.skipped) return true;
+    const interval = intervalAt(r.scheduledFor);
+    if (!interval) return true;
+    const reach = Math.min(interval / 2, 1) * DAY_MS;
+    return !answers.some(
+      (at) =>
+        Math.abs(at.getTime() - r.scheduledFor.getTime()) < reach &&
+        day(r.scheduledFor) - day(at) !== interval,
+    );
+  });
 }
 
 /** What the window read selects of each intake row. */
@@ -168,7 +220,7 @@ const WINDOW_INTAKE_SELECT = {
   autoRecorded: true,
 } satisfies Prisma.MedicationIntakeEventSelect;
 
-type WindowIntake = Prisma.MedicationIntakeEventGetPayload<{
+export type WindowIntake = Prisma.MedicationIntakeEventGetPayload<{
   select: typeof WINDOW_INTAKE_SELECT;
 }>;
 
@@ -307,10 +359,20 @@ export async function loadDoseLedgers(input: {
   now: Date;
   ledgers: readonly DoseLedgerInput[];
 }): Promise<Map<string, DoseLedger>> {
-  const reads = await readWindowIntakesBatch(
-    input.userId,
-    input.ledgers.map((l) => ({ medicationId: l.medication.id, from: l.from })),
-  );
+  const [reads, answers] = await Promise.all([
+    readWindowIntakesBatch(
+      input.userId,
+      input.ledgers.map((l) => ({
+        medicationId: l.medication.id,
+        from: l.from,
+      })),
+    ),
+    loadPlanRows(
+      prisma,
+      input.userId,
+      input.ledgers.map((l) => l.medication),
+    ),
+  ]);
   const windowOf = (id: string) =>
     reads.get(id) ?? { events: [], anchorBefore: null };
   const rollingAnchorOf = await loadRollingAnchors(prisma, {
@@ -322,6 +384,7 @@ export async function loadDoseLedgers(input: {
       oneShot: medication.oneShot,
       createdAt: medication.createdAt,
       schedules: dueSchedules(medication),
+      scheduleRevisions: medication.scheduleRevisions,
     })),
     lastIntakeAt: (id) => lastTakeIn(windowOf(id)),
   });
@@ -337,6 +400,7 @@ export async function loadDoseLedgers(input: {
         to: l.to,
         now: input.now,
         rollingAnchor: rollingAnchorOf(l.medication.id),
+        answers: answers.get(l.medication.id),
         ...read,
       }),
     );
@@ -360,8 +424,10 @@ export async function loadDoseLedger(input: {
   to: Date;
   now: Date;
   assumeTaken?: readonly Date[];
+  /** Read `row` in place of the rows `ids`, or as if they were not there. */
+  instead?: { ids: readonly string[]; row: WindowIntake | null };
 }): Promise<DoseLedger> {
-  if (!input.assumeTaken?.length) {
+  if (!input.assumeTaken?.length && !input.instead) {
     const ledgers = await loadDoseLedgers({
       userId: input.userId,
       userTz: input.userTz,
@@ -370,14 +436,20 @@ export async function loadDoseLedger(input: {
     });
     return ledgers.get(input.medication.id) as DoseLedger;
   }
-  const reads = await readWindowIntakesBatch(input.userId, [
-    { medicationId: input.medication.id, from: input.from },
+  const [reads, answers] = await Promise.all([
+    readWindowIntakesBatch(input.userId, [
+      { medicationId: input.medication.id, from: input.from },
+    ]),
+    loadPlanRows(prisma, input.userId, [input.medication], input.instead?.ids),
   ]);
+  const recorded = answers.get(input.medication.id);
   const read = reads.get(input.medication.id) ?? {
     events: [],
     anchorBefore: null,
   };
-  const assumed: WindowIntake[] = input.assumeTaken.map((at, i) => ({
+  const events = read.events.filter((e) => !input.instead?.ids.includes(e.id));
+  const taken = input.assumeTaken ?? [];
+  const assumed: WindowIntake[] = taken.map((at, i) => ({
     id: `assumed-${i}`,
     medicationId: input.medication.id,
     scheduledFor: at,
@@ -389,13 +461,35 @@ export async function loadDoseLedger(input: {
     source: "WEB",
     autoRecorded: false,
   }));
+  if (input.instead?.row) assumed.push(input.instead.row);
+  const lastTake = lastTakeIn({ ...read, events: [...events, ...assumed] });
+  const anchorOf =
+    input.instead &&
+    (await loadRollingAnchors(prisma, {
+      userId: input.userId,
+      userTz: input.userTz,
+      medications: [
+        {
+          id: input.medication.id,
+          ...medicationWindow(input.medication),
+          oneShot: input.medication.oneShot,
+          createdAt: input.medication.createdAt,
+          schedules: dueSchedules(input.medication),
+          scheduleRevisions: input.medication.scheduleRevisions,
+        },
+      ],
+      lastIntakeAt: () => lastTake,
+      without: input.instead.ids,
+    }));
   return composeDoseLedger({
     medication: input.medication,
     userTz: input.userTz,
     from: input.from,
     to: input.to,
     now: input.now,
-    events: [...read.events, ...assumed],
+    rollingAnchor: anchorOf?.(input.medication.id),
+    events: [...events, ...assumed],
+    answers: recorded && [...recorded, ...assumed],
     anchorBefore: read.anchorBefore,
   });
 }
@@ -419,13 +513,11 @@ function composeDoseLedger(input: {
   anchorBefore: Date | null;
   /** Absent for assumed takes, which open no dose. */
   rollingAnchor?: Date | null;
+  /** All answered doses, only where plans have takes of their own. */
+  answers?: readonly PlanRow[];
 }): DoseLedger {
   const { medication, userTz, from, to, now, anchorBefore } = input;
-  const events = withoutAnsweredMisses(
-    medication.schedules,
-    input.events,
-    userTz,
-  );
+  const events = withoutAnsweredMisses(medication, input.events, userTz);
 
   const mapped = events.map((e) => ({
     id: e.id,
@@ -482,29 +574,30 @@ function composeDoseLedger(input: {
       .concat(anchorBefore ? [anchorBefore] : [])
       .sort((a, b) => a.getTime() - b.getTime()),
     intakes: mapped,
+    answers: input.answers,
     rollingAnchor,
   });
 
-  // A skip on the open rolling dose, or a recorded miss, answers it.
-  const answeredAt = mapped
-    .filter((e) => e.skipped || e.autoMissed)
-    .map((e) => e.scheduledFor);
-  const openRollingBands = ledger
-    .openRollingBands()
-    .filter(
-      (b) =>
-        nearestAnchorBand(b.at, ledger.bands) === null &&
-        !answeredAt.some((at) => nearestAnchorBand(at, [b]) !== null),
-    );
+  const openRollingBands = openRollingDoses(ledger, mapped);
 
   return {
-    rows: ledger.rows,
+    // Beside another plan an early take can be an extra dose.
+    rows: ledger.rollingPlans
+      ? offerOpenDoses(
+          ledger.rows,
+          openRollingDoses(ledger, mapped, OFFER_AHEAD_MS),
+          (id) => ledger.rollingPlans?.get(id)?.anchor ?? null,
+        )
+      : ledger.rows,
     bands: ledger.bands,
     openRollingBands,
+    stillOpenRollingBands: ledger.stillOpenRollingBands(),
     family: ledger.family,
     horizon,
     lastIntakeAt,
     rollingAnchor,
+    ...(ledger.rollingPlans && { rollingPlans: ledger.rollingPlans }),
     intakes: historyIntakes,
+    intakesAhead: mapped.filter((e) => e.scheduledFor > horizon),
   };
 }

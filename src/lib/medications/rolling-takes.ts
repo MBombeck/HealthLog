@@ -4,28 +4,12 @@
  * tell on which days both have a slot.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
+import { loadPlanRows } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
   slotDosesAt,
   type SlotDoseMedication,
 } from "@/lib/medications/scheduling/slot-dose";
 import type { SlotDose } from "@/lib/medications/slot-dose-text";
-
-const isRolling = (plan: unknown) =>
-  Boolean(
-    (plan as { rollingIntervalDays?: number | null } | null)
-      ?.rollingIntervalDays,
-  );
-
-/** Whether a plan counted from the last dose stands, or stood, beside another. */
-function mixesRolling(medication: SlotDoseMedication): boolean {
-  return [
-    medication.schedules,
-    ...(medication.scheduleRevisions ?? []).map((r) => r.payload),
-  ].some(
-    (plans) =>
-      Array.isArray(plans) && plans.length > 1 && plans.some(isRolling),
-  );
-}
 
 /** The medications with their takes where they matter; else no query. */
 export async function withRollingTakes<M extends SlotDoseMedication>(
@@ -33,28 +17,11 @@ export async function withRollingTakes<M extends SlotDoseMedication>(
   userId: string,
   medications: readonly M[],
 ): Promise<M[]> {
-  const ids = medications.filter(mixesRolling).map((m) => m.id);
-  if (ids.length === 0) return [...medications];
-  const rows = await client.medicationIntakeEvent.findMany({
-    where: {
-      userId,
-      medicationId: { in: ids },
-      deletedAt: null,
-      skipped: false,
-      takenAt: { not: null },
-    },
-    select: { medicationId: true, takenAt: true },
+  const rows = await loadPlanRows(client, userId, medications);
+  return medications.map((m) => {
+    const rollingRows = rows.get(m.id);
+    return rollingRows ? { ...m, rollingRows } : m;
   });
-  return medications.map((m) =>
-    ids.includes(m.id)
-      ? {
-          ...m,
-          rollingTakes: rows.flatMap((r) =>
-            r.medicationId === m.id && r.takenAt ? [r.takenAt] : [],
-          ),
-        }
-      : m,
-  );
 }
 
 /**

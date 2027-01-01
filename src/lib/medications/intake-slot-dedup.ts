@@ -34,6 +34,7 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { plansOfRows } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
   buildMedicationDayBands,
   type AttributeIntakeMedication,
@@ -283,6 +284,9 @@ function openRowsBesideAnswers(rows: DedupIntakeRow[]): DedupIntakeRow[] {
   );
 }
 
+/** Further than any dose window reaches. */
+const OPEN_ROW_REACH_MS = 14 * 24 * 60 * 60 * 1000;
+
 /**
  * Open rows whose dose was taken and stored on its own instant.
  *
@@ -296,7 +300,9 @@ function openRowsBesideAnswers(rows: DedupIntakeRow[]): DedupIntakeRow[] {
  *   - exactly ONE minted band contains the takenAt (a zero- or
  *     ambiguous-match take is left alone);
  *   - the band's anchor carries a live row and that row is open (a cron
- *     auto-miss flag is no answer: the take proves the miss wrong).
+ *     auto-miss flag is no answer: the take proves the miss wrong);
+ *   - the take is not one of a plan counted from the last dose beside another:
+ *     that plan has no open band here, so the one found is the other plan's.
  */
 function openRowsServedByTakes(input: {
   med: DedupMedication;
@@ -307,9 +313,15 @@ function openRowsServedByTakes(input: {
   const { med, rows, userTz, lastIntakeAt } = input;
 
   const isRolling = med.schedules.some((s) => s.rollingIntervalDays !== null);
+  // Only a take near an open row can serve it, and reading the plans as they
+  // stood before a take walks the whole history.
+  const open = rows.filter(isOpen).map((r) => r.scheduledFor.getTime());
+  const nearOpen = (t: number) =>
+    open.some((at) => Math.abs(at - t) <= OPEN_ROW_REACH_MS);
   const adhocTakes = rows.filter(
     (r) =>
       r.takenAt !== null &&
+      nearOpen(r.takenAt.getTime()) &&
       !r.skipped &&
       r.scheduledFor.getTime() === r.takenAt.getTime() &&
       r.attributionSource !== "USER_PIN" &&
@@ -324,10 +336,19 @@ function openRowsServedByTakes(input: {
     scheduleRevisions: med.scheduleRevisions ?? [],
   };
 
+  const ofRollingPlan = new Set(
+    adhocTakes.length === 0
+      ? []
+      : [...(plansOfRows(medication, userTz, rows)?.values() ?? [])].flatMap(
+          (plan) => plan.takes.map((take) => take.getTime()),
+        ),
+  );
+
   const served: DedupIntakeRow[] = [];
   for (const adhoc of adhocTakes) {
     try {
       const takenAt = adhoc.takenAt as Date;
+      if (ofRollingPlan.has(takenAt.getTime())) continue;
       // Rolling cadences anchor their retrospective grid AT each intake;
       // build the instants from the rows already in memory, EXCLUDING the
       // candidate itself (its own ad-hoc anchor must not mint the band it
@@ -346,7 +367,16 @@ function openRowsServedByTakes(input: {
         : undefined;
 
       const { bands, hasExpectedSlots } = buildMedicationDayBands({
-        medication,
+        medication: {
+          ...medication,
+          // The plans as they stood before this take, like the instants.
+          rollingPlans: plansOfRows(
+            medication,
+            userTz,
+            rows.filter((r) => r.id !== adhoc.id),
+            takenAt,
+          ),
+        },
         userTz,
         around: takenAt,
         lastIntakeAt,

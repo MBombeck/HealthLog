@@ -12,15 +12,24 @@ import type {
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { isP2002 } from "@/lib/prisma-errors";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
+import {
+  noteIfOutsidePlan,
+  notePlanOfTake,
+} from "@/lib/medications/scheduling/plan-line-take";
+import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import {
   slotLockKey,
   withSlotLock,
 } from "@/lib/medications/scheduling/slot-lock";
 import {
+  ATTRIBUTE_MEDICATION_SELECT,
   attributeTakenToSlot,
   resolveForcedSlotBand,
   type AttributeIntakeMedication,
 } from "@/lib/medications/scheduling/attribute-intake";
+import { slotSinceMoved } from "@/lib/medications/scheduling/moved-slots";
+import { withPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
@@ -360,6 +369,7 @@ async function writeCanonicalSlot(
         // v1.28 — external dose-event id only when the write carries one.
         ...(externalId !== null && { externalId }),
         ...(takenAt !== null && takenVia !== undefined && { takenVia }),
+        ...planFactOfDose({ slot: canonicalSlot, takenAt, attributionSource }),
       },
     })) as SlotIntakeRow;
     return {
@@ -530,6 +540,11 @@ async function applyToExisting(
           fromAppleHealth: externalId !== null,
           takenVia,
         })),
+      ...planFactOfDose({
+        slot: input.canonicalSlot,
+        takenAt,
+        attributionSource,
+      }),
     },
   })) as SlotIntakeRow;
 
@@ -546,45 +561,6 @@ async function applyToExisting(
   };
 }
 
-const SCHEDULE_SELECT = {
-  id: true,
-  windowStart: true,
-  windowEnd: true,
-  daysOfWeek: true,
-  timesOfDay: true,
-  reminderGraceMinutes: true,
-  rrule: true,
-  rollingIntervalDays: true,
-  scheduleType: true,
-  cyclicOnWeeks: true,
-  cyclicOffWeeks: true,
-  // v1.15.18 — the persisted per-dose window the band attribution honours so
-  // the write/edit slot binding uses the SAME on-time window as the % + history.
-  doseWindows: true,
-} as const;
-
-const MEDICATION_SELECT = {
-  id: true,
-  startsOn: true,
-  endsOn: true,
-  endedAt: true,
-  oneShot: true,
-  createdAt: true,
-  schedules: { select: SCHEDULE_SELECT },
-  // v1.16.3 — archived schedule eras: a write/edit at a historical instant
-  // attributes against the era that was live at that takenAt.
-  scheduleRevisions: {
-    orderBy: { validFrom: "asc" },
-    select: {
-      id: true,
-      validFrom: true,
-      validUntil: true,
-      payload: true,
-      supersededByRevisionId: true,
-    },
-  },
-} as const;
-
 /**
  * v1.15.18 — load a medication's schedules + rolling anchors and adapt them to
  * the shared band attributor's projection, so a caller can run the band
@@ -593,21 +569,30 @@ const MEDICATION_SELECT = {
 export async function loadAttributeMedication(input: {
   userId: string;
   medicationId: string;
+  userTz: string;
   client: PrismaLike;
+  /** The grid as it stood then: later takes place no slot in it. */
+  until?: Date;
 }): Promise<{
   medication: AttributeIntakeMedication;
   lastIntakeAt: Date | null;
 } | null> {
   const medication = await input.client.medication.findFirst({
     where: { id: input.medicationId, userId: input.userId },
-    select: MEDICATION_SELECT,
+    select: ATTRIBUTE_MEDICATION_SELECT,
   });
-  if (!medication || medication.schedules.length === 0) return null;
+  if (!medication) return null;
+  if (medication.schedules.length === 0) {
+    if (input.until) {
+      noteIfOutsidePlan(input.until, medication);
+    }
+    return null;
+  }
 
   // Rolling cadence anchors off the last logged intake — fetch it only when a
   // schedule actually needs it (mirrors the projector's gate).
   let lastIntakeAt: Date | null = null;
-  if (medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
+  if (hadRollingPlan(medication)) {
     const lastIntake = await input.client.medicationIntakeEvent.findFirst({
       where: {
         userId: input.userId,
@@ -621,22 +606,20 @@ export async function loadAttributeMedication(input: {
     lastIntakeAt = lastIntake?.takenAt ?? null;
   }
 
-  return {
-    medication: {
-      id: medication.id,
-      ...medicationWindow(medication),
-      oneShot: medication.oneShot,
-      createdAt: medication.createdAt,
-      schedules: medication.schedules as WorkerScheduleRow[],
-      // v1.16.13 — thread the archived eras into the attributor projection.
-      // `MEDICATION_SELECT` fetches them, but dropping them here made the
-      // write/edit path attribute a historical intake against the LIVE
-      // schedule, not the era valid at the dose's `takenAt` — the read side
-      // (dose-history, compliance) already era-resolves. Now both match.
-      scheduleRevisions: medication.scheduleRevisions,
-    },
-    lastIntakeAt,
+  const loaded = {
+    id: medication.id,
+    ...medicationWindow(medication),
+    oneShot: medication.oneShot,
+    createdAt: medication.createdAt,
+    schedules: medication.schedules as WorkerScheduleRow[],
+    // v1.16.13 — thread the archived eras into the attributor projection.
+    // `MEDICATION_SELECT` fetches them, but dropping them here made the
+    // write/edit path attribute a historical intake against the LIVE
+    // schedule, not the era valid at the dose's `takenAt` — the read side
+    // (dose-history, compliance) already era-resolves. Now both match.
+    scheduleRevisions: medication.scheduleRevisions,
   };
+  return { medication: await withPlans(input, loaded), lastIntakeAt };
 }
 
 export interface ResolveSlotByBandInput {
@@ -675,26 +658,36 @@ export async function resolveSlotForWriteByBand(
   const loaded = await loadAttributeMedication({
     userId: input.userId,
     medicationId: input.medicationId,
+    userTz: input.userTz,
     client,
+    until: input.takenAt,
   });
   if (!loaded) {
     return { slotInstant: null, status: null, hasExpectedSlots: false };
   }
 
-  return attributeTakenToSlot({
+  const intakeInstants = await rollingIntakeInstantsIfNeeded(
+    loaded.medication,
+    input.userId,
+    input.medicationId,
+    input.takenAt,
+    client,
+  );
+  const attributed = attributeTakenToSlot({
     medication: loaded.medication,
     userTz: input.userTz,
     takenAt: input.takenAt,
     lastIntakeAt: loaded.lastIntakeAt,
-    intakeInstants: await rollingIntakeInstantsIfNeeded(
-      loaded.medication,
-      input.userId,
-      input.medicationId,
-      input.takenAt,
-      client,
-    ),
+    intakeInstants,
     now: input.now,
   });
+  await notePlanOfTake(client, {
+    ...input,
+    medication: loaded.medication,
+    intakeInstants,
+    slot: attributed.slotInstant,
+  });
+  return attributed;
 }
 
 export interface ResolveForcedSlotInput {
@@ -724,15 +717,26 @@ export async function resolveForcedSlotForWrite(
 export async function resolveForcedSlotBandForWrite(
   input: ResolveForcedSlotInput,
 ): Promise<SlotBand | null> {
+  const { band, revisions } = await bandNamed(input);
+  if (band) return band;
+  const slotInstant = slotSinceMoved(revisions, input.slotInstant);
+  return slotInstant === input.slotInstant
+    ? null
+    : (await bandNamed({ ...input, slotInstant })).band;
+}
+
+async function bandNamed(input: ResolveForcedSlotInput) {
   const client = input.client ?? defaultPrisma;
   const loaded = await loadAttributeMedication({
     userId: input.userId,
     medicationId: input.medicationId,
+    userTz: input.userTz,
     client,
+    until: input.slotInstant,
   });
-  if (!loaded) return null;
+  if (!loaded) return { band: null, revisions: undefined };
 
-  return resolveForcedSlotBand({
+  const band = resolveForcedSlotBand({
     medication: loaded.medication,
     userTz: input.userTz,
     slotInstant: input.slotInstant,
@@ -745,8 +749,12 @@ export async function resolveForcedSlotBandForWrite(
       client,
     ),
     now: input.now,
-    includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+    // Beside another plan the open dose is named like any other slot.
+    includeOpenRollingOccurrence:
+      input.includeOpenRollingOccurrence ||
+      loaded.medication.rollingPlans !== undefined,
   });
+  return { band, revisions: loaded.medication.scheduleRevisions };
 }
 
 /**
@@ -761,7 +769,7 @@ async function rollingIntakeInstantsIfNeeded(
   around: Date,
   client: PrismaLike,
 ): Promise<Date[] | undefined> {
-  if (!medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
+  if (!hadRollingPlan(medication)) {
     return undefined;
   }
   const rows = await client.medicationIntakeEvent.findMany({

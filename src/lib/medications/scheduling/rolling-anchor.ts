@@ -27,6 +27,7 @@ import {
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
+import { canonicalSchedulesFromRevision } from "@/lib/medications/scheduling/schedule-eras";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
 import { userDayKey } from "@/lib/tz/format";
 
@@ -45,6 +46,7 @@ export interface RollingSkip {
 
 export interface RollingAnchorMedication extends WorkerMedicationRow {
   schedules: readonly WorkerScheduleRow[];
+  scheduleRevisions?: ArchivedPlans | null;
 }
 
 /** The one plan counted from the last dose, or null. Two do not share a skip. */
@@ -60,6 +62,137 @@ function soleRolling<T extends { rollingIntervalDays: number | null }>(
 
 const rollingScheduleOf = (medication: RollingAnchorMedication) =>
   soleRolling(medication.schedules, medication.oneShot);
+
+/**
+ * The take that makes the first of the plan's times from `from` on the next
+ * dose. A time already past that day would lie before the plan and be no slot.
+ */
+export function startOf(
+  plan: CanonicalSchedule,
+  from: Date,
+  ctx: RecurrenceContext,
+): Date | null {
+  const { startsOn } = ctx.medication;
+  if (startsOn && startsOn > from) return null;
+  for (const at of [from, new Date(from.getTime() + DAY_MS)]) {
+    const lastIntakeAt = rollingIntakeAnchorFor(
+      plan,
+      {
+        scheduleId: plan.id,
+        at,
+        graceUntil: at,
+        timeOfDay: plan.timesOfDay[0] ?? plan.windowStart,
+      },
+      ctx,
+    );
+    const first = nextOccurrenceAfter(plan, from, { ...ctx, lastIntakeAt });
+    if (first && first.at >= from) return lastIntakeAt;
+  }
+  return null;
+}
+
+/** What a switch of the plan is read from: the archived plans, newest last. */
+type ArchivedPlans = readonly {
+  validUntil: Date;
+  payload?: unknown;
+  supersededByRevisionId?: string | null;
+}[];
+
+/**
+ * Where a plan is counted from after a change of its rhythm, on the doses
+ * decided before. The dose open at the change stays open. Else the plan counts
+ * on from the last dose, and none is due from before the change: nobody was
+ * asked for it, and the list asked for one of days ago, which no reminder
+ * named. Such a dose is due at the first of the plan's times after the change.
+ *
+ * `ctx` carries where the plan stood, `origin` what was recorded: a rhythm set
+ * wrong and put right at once counts from the last dose, not from the slip.
+ */
+export function anchorAtChange(
+  change: {
+    at: Date;
+    /** The plan it was, null when that one had fixed days. */
+    before: CanonicalSchedule | null;
+    after: CanonicalSchedule;
+  },
+  ctx: RecurrenceContext,
+  skips: readonly RollingSkip[],
+  origin: { take: Date | null; skips: readonly RollingSkip[] },
+): Date | null {
+  const { at, before, after } = change;
+  const { startsOn, createdAt } = ctx.medication;
+  const standing = (
+    plan: CanonicalSchedule,
+    take: Date | null,
+    since: readonly RollingSkip[],
+  ) => {
+    const from = { ...ctx, lastIntakeAt: take };
+    const lastIntakeAt = anchorPastSkips([plan], from, since);
+    const due = nextOccurrenceAfter(
+      plan,
+      lastIntakeAt ?? startsOn ?? createdAt,
+      { ...ctx, lastIntakeAt },
+    );
+    return { lastIntakeAt, due };
+  };
+  if (before?.rollingIntervalDays === after.rollingIntervalDays) {
+    return standing(after, ctx.lastIntakeAt, skips).lastIntakeAt;
+  }
+  const next = standing(after, origin.take, origin.skips);
+  const open = before && standing(before, ctx.lastIntakeAt, skips).due;
+  if (open && open.at < at) {
+    return rollingIntakeAnchorFor(after, open, ctx) ?? next.lastIntakeAt;
+  }
+  return !next.due || next.due.at >= at
+    ? next.lastIntakeAt
+    : (startOf(after, at, ctx) ?? next.lastIntakeAt);
+}
+
+/**
+ * Where the one plan of a medication stands: the last take, through every
+ * change of the plan since, past the doses skipped. `ctx` carries the last take.
+ */
+export function rollingPosition(
+  schedules: readonly CanonicalSchedule[],
+  archived: ArchivedPlans | null | undefined,
+  ctx: RecurrenceContext,
+  skips: readonly RollingSkip[],
+): Date | null {
+  const { oneShot } = ctx.medication;
+  let { lastIntakeAt } = ctx;
+  let left = skips;
+  if (schedules.length === 1 && soleRolling(schedules, oneShot)) {
+    const eras = (archived ?? [])
+      .filter((era) => !era.supersededByRevisionId)
+      .sort((a, b) => +a.validUntil - +b.validUntil)
+      .map((era, i) => ({
+        until: era.validUntil,
+        plans: canonicalSchedulesFromRevision({
+          id: String(i),
+          payload: era.payload,
+        }),
+      }));
+    for (const [i, { until: at, plans }] of eras.entries()) {
+      const following = eras[i + 1]?.plans ?? schedules;
+      const after = following.length === 1 && soleRolling(following, oneShot);
+      if (!after || plans.length === 0 || (ctx.lastIntakeAt ?? 0) >= at) {
+        continue;
+      }
+      const before = plans.length === 1 ? soleRolling(plans, oneShot) : null;
+      lastIntakeAt = anchorAtChange(
+        { at, before, after },
+        { ...ctx, lastIntakeAt },
+        left.filter((skip) => skip.updatedAt < at),
+        {
+          take: ctx.lastIntakeAt,
+          skips: skips.filter((skip) => skip.updatedAt < at),
+        },
+      );
+      left = left.filter((skip) => skip.updatedAt >= at);
+    }
+  }
+  return anchorPastSkips(schedules, { ...ctx, lastIntakeAt }, left);
+}
 
 /** The rule itself, on the engine's own shapes. `ctx` carries the last take. */
 export function anchorPastSkips(
@@ -84,6 +217,8 @@ export function anchorPastSkips(
       ? DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays * DAY_MS
       : 0;
   let last: Occurrence | null = null;
+  let decidedBefore: number | null = null;
+  let skippedBefore = Infinity;
   let steps = 0;
   const inOrder = [...skips].sort(
     (a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime(),
@@ -91,10 +226,27 @@ export function anchorPastSkips(
   for (const skip of inOrder) {
     if (!open || day(skip.scheduledFor) < day(open.at) - earlyMs) continue;
     const decidedOn = Math.max(day(skip.scheduledFor), day(skip.updatedAt));
+    // The same decision once more, from a second phone or a retry, on no slot
+    // of its own: it must not answer the dose after the one skipped, unless
+    // that one came due since.
+    const named =
+      Math.abs(skip.scheduledFor.getTime() - open.at.getTime()) <= SAME_SKIP_MS;
+    const dueSince = skippedBefore < +open.at && open.at <= skip.scheduledFor;
+    if (!named && !dueSince && decidedOn === decidedBefore) continue;
+    decidedBefore = decidedOn;
+    skippedBefore = +skip.scheduledFor;
+    // A plan changed since then can have a dose of its own on the one skipped.
+    // Skipped on its slot, it is the dose of that day, whatever its time now.
+    const isOnSlot =
+      Math.abs(+skip.updatedAt - +skip.scheduledFor) > SAME_SKIP_MS;
+    const isPast: (next: Occurrence) => boolean = ({ at }) =>
+      day(at) < decidedOn ||
+      (isOnSlot && day(at) === day(skip.scheduledFor)) ||
+      Math.abs(at.getTime() - skip.scheduledFor.getTime()) <= SAME_SKIP_MS;
     do {
       last = open;
       open = advanceRollingOccurrence(schedule, open, ctx);
-    } while (open && day(open.at) < decidedOn && ++steps < MAX_STEPS);
+    } while (open && isPast(open) && ++steps < MAX_STEPS);
   }
   if (!last) return lastIntakeAt;
   // The course ends before another dose: counted from the last one, the
@@ -110,8 +262,9 @@ export function rollingAnchorPastSkips(input: {
   skips: readonly RollingSkip[];
 }): Date | null {
   const { medication, userTz, lastIntakeAt, skips } = input;
-  return anchorPastSkips(
+  return rollingPosition(
     medication.schedules.map(buildCanonicalSchedule),
+    medication.scheduleRevisions,
     buildRecurrenceContext({ medication, userTz, lastIntakeAt }),
     skips,
   );
@@ -125,6 +278,8 @@ export async function loadRollingAnchors(
     userTz: string;
     medications: readonly RollingAnchorMedication[];
     lastIntakeAt: (medicationId: string) => Date | null;
+    /** An intake row to read as if it were not there. */
+    without?: readonly string[];
   },
 ): Promise<(medicationId: string) => Date | null> {
   const { userId, userTz, lastIntakeAt } = input;
@@ -134,8 +289,10 @@ export async function loadRollingAnchors(
     where: {
       userId,
       deletedAt: null,
+      ...(input.without && { id: { notIn: [...input.without] } }),
+      // Also with a time on it (an edit that sent only the time): it reads as
+      // skipped everywhere else.
       skipped: true,
-      takenAt: null,
       autoMissed: false,
       OR: rolling.map((m) => {
         const last = lastIntakeAt(m.id);
@@ -161,13 +318,38 @@ export async function loadRollingAnchors(
   return (id) => (anchors.has(id) ? anchors.get(id)! : lastIntakeAt(id));
 }
 
+/** The open dose of each plan counted from the last one. */
+export function openDoseOfEachPlan(
+  medication: RollingAnchorMedication,
+  userTz: string,
+  anchorOf: (scheduleId: string) => Date | null,
+): { at: Date; days: number; since: Date | null }[] {
+  return medication.schedules.flatMap((row) => {
+    if (!row.rollingIntervalDays) return [];
+    const lastIntakeAt = anchorOf(row.id);
+    const open = nextOccurrenceAfter(
+      buildCanonicalSchedule(row),
+      lastIntakeAt ?? medication.startsOn ?? medication.createdAt,
+      buildRecurrenceContext({
+        medication: { ...medication, rollingPlans: undefined },
+        userTz,
+        lastIntakeAt,
+      }),
+    );
+    return open
+      ? [{ at: open.at, days: row.rollingIntervalDays, since: lastIntakeAt }]
+      : [];
+  });
+}
+
 /**
  * The open dose a skip answers when it names no slot of its own: past its
  * late window the dose of a plan counted from the last one stays open until
  * it is taken or skipped, so a skip recorded a week later is still about it.
- * Null when the next dose is still ahead of `instant`.
+ * None when the next dose is still ahead of `instant`; the caller has to be
+ * able to tell which one is meant, so all of them are named.
  */
-export async function openRollingSlotForSkip(
+export async function openRollingSlotsForSkip(
   client: Pick<PrismaClient, "medicationIntakeEvent">,
   input: {
     userId: string;
@@ -177,10 +359,10 @@ export async function openRollingSlotForSkip(
     instant: Date;
     now?: Date;
   },
-): Promise<Date | null> {
+): Promise<Date[]> {
   const { userId, userTz, medication, instant } = input;
-  const row = rollingScheduleOf(medication);
-  if (!row) return null;
+  const { rollingPlans } = medication;
+  if (!rollingPlans && !rollingScheduleOf(medication)) return [];
   const now = input.now ?? new Date();
   const justNow = await client.medicationIntakeEvent.findFirst({
     where: {
@@ -194,18 +376,16 @@ export async function openRollingSlotForSkip(
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     select: { scheduledFor: true },
   });
-  if (justNow) return justNow.scheduledFor;
-  const anchorOf = await loadRollingAnchors(client, {
-    userId,
-    userTz,
-    medications: [medication],
-    lastIntakeAt: () => input.lastIntakeAt,
-  });
-  const anchor = anchorOf(medication.id);
-  const open = nextOccurrenceAfter(
-    buildCanonicalSchedule(row),
-    anchor ?? medication.startsOn ?? medication.createdAt,
-    buildRecurrenceContext({ medication, userTz, lastIntakeAt: anchor }),
-  );
-  return open && open.at.getTime() <= instant.getTime() ? open.at : null;
+  if (justNow) return [justNow.scheduledFor];
+  const anchorOf = rollingPlans
+    ? (id: string) => rollingPlans.get(id)?.anchor ?? null
+    : await loadRollingAnchors(client, {
+        userId,
+        userTz,
+        medications: [medication],
+        lastIntakeAt: () => input.lastIntakeAt,
+      }).then((of) => () => of(medication.id));
+  return openDoseOfEachPlan(medication, userTz, anchorOf)
+    .map((dose) => dose.at)
+    .filter((at) => at <= instant);
 }

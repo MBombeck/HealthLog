@@ -52,6 +52,8 @@ const WITHHELD_KEYS: readonly string[] = [
   "days",
   "delta",
   "dismiss",
+  // The times a person took a dose for.
+  "dosesMovedByPlanChange",
   "doseUnit",
   "doseValue",
   "entry",

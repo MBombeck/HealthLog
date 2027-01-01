@@ -23,6 +23,8 @@ import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
+import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
@@ -30,6 +32,7 @@ import { getUserTodayBounds, localHmAsUtc } from "@/lib/tz/local-day";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
+import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { findTelegramDoseMedication } from "@/lib/telegram-dose-medications";
 import { alreadyRecordedReply } from "@/lib/telegram-already-recorded";
 
@@ -163,13 +166,34 @@ export async function markMedicationTaken(
       userTz: tz,
       takenAt,
     });
-    const canonicalSlot = reminderSlot ?? bandSlot;
+    // A tap that names no dose may be another plan's (`take-among-plans.ts`).
+    const bound = await bindNamedTake({
+      userId,
+      medicationId: medication.id,
+      userTz: tz,
+      takenAt,
+      bandSlot,
+      namedSlot: undefined,
+      takenVia: "TELEGRAM",
+    });
+    const before =
+      reminderSlot &&
+      (await takeBeforeMove({
+        userId,
+        medicationId: medication.id,
+        slot: reminderSlot,
+      }));
+    const canonicalSlot =
+      before?.scheduledFor ?? reminderSlot ?? bound.canonicalSlot;
     // "Missed" is said after the dose's window has closed, so a tap on it
     // lies outside that window, in none or in the next dose's. Pinned, the
     // take stays on the dose the message named; unpinned, the ledger and the
     // reminders would place it by its clock time.
-    const attributionSource =
-      canonicalSlot?.getTime() === bandSlot?.getTime() ? "AUTO" : "USER_PIN";
+    const attributionSource = !reminderSlot
+      ? bound.attributionSource
+      : reminderSlot.getTime() === bandSlot?.getTime()
+        ? "AUTO"
+        : "USER_PIN";
 
     // The intake write and the snooze reset commit atomically — a
     // recorded dose must never leave the medication snoozed-out of its
@@ -211,6 +235,7 @@ export async function markMedicationTaken(
           source: "REMINDER",
           takenVia: "TELEGRAM",
           idempotencyKey,
+          attributionSource,
         });
         slotScheduledFor = created.scheduledFor;
         eventId = created.id;
@@ -234,14 +259,16 @@ export async function markMedicationTaken(
       originDeviceToken: null,
       recorded: written.alreadyTaken
         ? undefined
-        : {
-            medicationId: medication.id,
-            intakeId: written.eventId,
-            slotInstant: written.slotScheduledFor,
-            outcome: "taken",
-            takenAt,
-            takenVia: "TELEGRAM",
-          },
+        : recordedEventOf(
+            {
+              id: written.eventId,
+              medicationId: medication.id,
+              scheduledFor: written.slotScheduledFor,
+              takenAt,
+              skipped: false,
+            },
+            "TELEGRAM",
+          ),
     });
   }
 
@@ -390,14 +417,16 @@ export async function markMedicationSkipped(input: {
       scope: "intakes",
       userId,
       originDeviceToken: null,
-      recorded: {
-        medicationId,
-        intakeId: writtenSkip.eventId,
-        slotInstant: writtenSkip.slotScheduledFor,
-        outcome: "skipped",
-        takenAt: null,
-        takenVia: null,
-      },
+      recorded: recordedEventOf(
+        {
+          id: writtenSkip.eventId,
+          medicationId,
+          scheduledFor: writtenSkip.slotScheduledFor,
+          takenAt: null,
+          skipped: true,
+        },
+        "TELEGRAM",
+      ),
     });
   }
 

@@ -139,6 +139,7 @@ export type ReminderPhaseSlot = Pick<
   | "announceUntil"
   | "overdueFrom"
   | "missedFrom"
+  | "repeatAt"
 >;
 
 /** The reminder tick comes every quarter of an hour. */
@@ -158,6 +159,11 @@ const TICK_MS = 15 * 60_000;
  * settings and not a dose time still ahead. `again` says the reminder repeats
  * what was already said, or comes ahead of it, for the snooze's sake.
  *
+ * A dose counted from the last one stays open until it is answered, and the list
+ * shows it overdue. From a whole rhythm after it was due the overdue reminder
+ * comes once at each of the plan's times (`repeatAt`), for a day at most, and
+ * nothing else does: every later one asks for the same dose.
+ *
  * `followUp` is false for the reminder that announces the dose, the one a
  * phone planning its own reminders has already.
  */
@@ -175,6 +181,13 @@ export function reminderPhaseAt(
     (t >= from.getTime() &&
       minutesBetween(slot.overdueSince, now) >= minutesAfterWindow);
   const again = snoozedAt !== null;
+
+  if (slot.repeatAt) {
+    const isStale = t >= slot.repeatAt.getTime() + 24 * 60 * 60_000;
+    return !isStale || again
+      ? { phase: "ORANGE", followUp: true, again }
+      : null;
+  }
 
   const state = openDoseStateAt(slot, now);
   if (state === "missed") {

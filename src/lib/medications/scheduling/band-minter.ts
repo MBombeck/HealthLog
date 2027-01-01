@@ -105,7 +105,8 @@ export interface BuildBandsInput {
   includeOpenRollingOccurrence?: boolean;
   /**
    * The last instant the plan was in force, for an archived one. No slot
-   * past it ever existed, so none ends the late tail of the last dose.
+   * past it ever existed, so none ends the late tail of the last dose; one
+   * that was over by then stays over.
    */
   planEnd?: Date;
 }
@@ -164,7 +165,9 @@ export function buildBandsForMedication(
       ctx,
       range.from,
       range.to,
-      input.intakeInstants ?? [],
+      (input.intakeInstants && ctx.rollingPlans?.get(schedule.id)?.takes) ??
+        input.intakeInstants ??
+        [],
       now,
     );
     const open = input.includeOpenRollingOccurrence
@@ -208,20 +211,33 @@ export function buildBandsForMedication(
       ? (2 * w.weeklyOnTimeDays + w.weeklyOverdueDays) * DAY_MS
       : // An own window may run to the end of the slot's day.
         DAY_MS + (w.dailyOnTimeMinutes + w.dailyOverdueMinutes) * MINUTE_MS;
-  const mintTo = Math.min(
-    range.to.getTime() + aheadMs,
-    input.planEnd?.getTime() ?? Infinity,
-  );
   const occurrences = occurrencesBetween(
     schedule,
     range.from,
-    new Date(mintTo),
+    new Date(range.to.getTime() + aheadMs),
     ctx,
   );
-  const bands = mintBands(occurrences, family, userTz, schedule).filter(
-    (band) => band.at.getTime() <= range.to.getTime(),
+  const mint = (some: Occurrence[]) =>
+    mintBands(some, family, userTz, schedule).filter(
+      (band) => band.at.getTime() <= range.to.getTime(),
+    );
+  const bands = mint(occurrences);
+  const { planEnd } = input;
+  if (!planEnd) return { bands, hasExpectedSlots: true, family };
+  // Missed since the next one had come near, a dose was asked for again when
+  // the plan was changed before that one was due.
+  const over = new Map(
+    bands.flatMap((band) =>
+      band.overdueEnd <= planEnd ? [[band.at.getTime(), band]] : [],
+    ),
   );
-  return { bands, hasExpectedSlots: true, family };
+  return {
+    bands: mint(occurrences.filter(({ at }) => at <= planEnd)).map(
+      (band) => over.get(band.at.getTime()) ?? band,
+    ),
+    hasExpectedSlots: true,
+    family,
+  };
 }
 
 /**

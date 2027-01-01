@@ -33,8 +33,14 @@ import {
   occurrencesBetween,
   type CanonicalSchedule,
 } from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
+import {
+  rollingPlansOf,
+  type PlanRow,
+} from "@/lib/medications/scheduling/rolling-plans";
 import {
   segmentRangeIntoEras,
+  slotsOfEra,
   withStartAsTimeOfDay,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
@@ -78,11 +84,11 @@ export interface SlotDoseMedication {
   scheduleRevisions?: ScheduleRevisionLike[];
   courses?: ComplianceMedicationContext["courses"];
   /**
-   * The recorded takes, for a plan counted from the last dose
+   * The recorded doses, for a plan counted from the last dose
    * (`withRollingTakes`). Left out, such a plan may stand at its time of day
    * on any day.
    */
-  rollingTakes?: readonly Date[];
+  rollingRows?: readonly PlanRow[];
 }
 
 /** The columns of {@link SlotDoseMedication}, for a reader that selects. */
@@ -254,13 +260,22 @@ function planFinder(
     .flatMap((era) =>
       era.schedules
         .filter((s) => s.rollingIntervalDays === null)
-        .flatMap((s) => occurrencesBetween(s, era.from, era.to, ctx)),
+        .flatMap((s) =>
+          slotsOfEra(era, s, ({ from, to }) =>
+            occurrencesBetween(s, from, to, ctx),
+          ),
+        ),
     )
     .map((o) => ({ at: o.at.getTime(), scheduleId: o.scheduleId }))
     .sort((a, b) => a.at - b.at);
 
+  let plansOf: RollingPlans | undefined;
+
   const schedulesAt = (at: Date) =>
-    eras.find((e) => at >= e.from && at <= e.to)?.schedules ?? [];
+    (
+      eras.find((e) => e.movedIn.some((slot) => +slot === +at)) ??
+      eras.find((e) => at >= e.from && at <= e.to)
+    )?.schedules ?? [];
   /** The index of the first occurrence at or after `t`. */
   const firstFrom = (t: number): number => {
     let lo = 0;
@@ -314,18 +329,28 @@ function planFinder(
     row?: DoseRow,
   ) => {
     const clock = clockOf(at);
-    const timed = rolling.filter((s) => timesOf(s)[0] === clock);
-    const { rollingTakes } = medication;
-    if (timed.length === 0 || !rollingTakes) return timed;
-    let before: Date | null = null;
-    for (const take of rollingTakes) {
-      if (take.getTime() === row?.takenAt?.getTime()) continue;
-      if (take < at && (!before || take > before)) before = take;
+    if (!medication.rollingRows) {
+      return rolling.filter((s) => timesOf(s)[0] === clock);
     }
-    const after = contextAfter(before);
+    plansOf ??= rollingPlansOf({
+      schedules: live,
+      revisions: medication.scheduleRevisions,
+      ctx,
+      rows: medication.rollingRows,
+    });
     const from = new Date(at.getTime() - EPSILON_MS + 1);
     const to = new Date(at.getTime() + EPSILON_MS - 1);
-    return timed.filter((s) => occurrencesBetween(s, from, to, after).length);
+    // By the instant: on the night the clocks change a slot has another time.
+    return rolling.filter((s) => {
+      const plan = plansOf?.get(s.id);
+      const before = plan?.takes.findLast(
+        (take) => take < at && take.getTime() !== row?.takenAt?.getTime(),
+      );
+      const after = contextAfter(
+        before ?? (plan?.takes.length ? null : (plan?.anchor ?? null)),
+      );
+      return occurrencesBetween(s, from, to, after).length > 0;
+    });
   };
 
   const ids = (plans: readonly CanonicalSchedule[]) => plans.map((s) => s.id);

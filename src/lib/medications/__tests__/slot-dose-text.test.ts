@@ -61,7 +61,12 @@ async function reminded(
     {
       medicationIntakeEvent: {
         findMany: async () => [
-          { medicationId: "m", takenAt: new Date(lastTake) },
+          {
+            medicationId: "m",
+            scheduledFor: new Date(lastTake),
+            takenAt: new Date(lastTake),
+            skipped: false,
+          },
         ],
       },
     } as unknown as Parameters<typeof reminderSlotDose>[0],
@@ -70,7 +75,8 @@ async function reminded(
       id: "m",
       dose,
       unitsPerDose: 1,
-      startsOn: null,
+      // The plans start with the last take, which answers them all.
+      startsOn: new Date(`${lastTake.slice(0, 10)}T00:00:00Z`),
       endsOn: null,
       endedAt: null,
       oneShot: false,

@@ -51,6 +51,7 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
 });
 
 import { getPrismaClient, truncateAllTables } from "./setup";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import { callRoute } from "../kit/call-route";
 import { makeSession, makeToken, makeUser } from "../kit/factories";
 import { deviceBody, enableRelay, registerDevice } from "./push-relay-kit";
@@ -293,8 +294,18 @@ describe("the intake sync's budget, audience and triggers", () => {
         enabled: true,
       },
     });
+    // A dose of a plan: only a slot can be open again.
+    const time = clockAt(new Date(), user.timezone);
     const medication = await prisma.medication.create({
-      data: { userId: user.id, name: "Ramipril", dose: "5 mg" },
+      data: {
+        userId: user.id,
+        name: "Ramipril",
+        dose: "5 mg",
+        createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000),
+        schedules: {
+          create: { windowStart: time, windowEnd: time, timesOfDay: [time] },
+        },
+      },
     });
     const pillBox = await makeToken(user, {
       permissions: ["medication:ingest", `medication:${medication.id}:ingest`],

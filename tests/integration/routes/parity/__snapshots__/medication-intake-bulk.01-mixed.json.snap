@@ -221,49 +221,73 @@
       "args": [
         {
           "userId": "<id:9>",
-          "originDeviceToken": null,
-          "recorded": [
+          "originDeviceToken": null
+        }
+      ]
+    },
+    {
+      "effect": "announceRecorded",
+      "args": [
+        {
+          "userId": "<id:9>",
+          "events": [
             {
-              "medicationId": "<id:12>",
-              "intakeId": "<id:1>",
-              "slotInstant": "2026-10-15T08:00:00.000Z",
+              "row": {
+                "id": "<id:1>",
+                "medicationId": "<id:12>",
+                "scheduledFor": "2026-10-15T08:00:00.000Z",
+                "takenAt": "2026-10-15T08:30:00.000Z",
+                "skipped": false
+              },
               "outcome": "taken",
-              "takenAt": "2026-10-15T08:30:00.000Z",
               "takenVia": "APP"
             },
             {
-              "medicationId": "<id:12>",
-              "intakeId": "<id:2>",
-              "slotInstant": "2026-10-13T08:00:00.000Z",
+              "row": {
+                "id": "<id:2>",
+                "medicationId": "<id:12>",
+                "scheduledFor": "2026-10-13T08:00:00.000Z",
+                "takenAt": "2026-10-13T11:00:00.000Z",
+                "skipped": false
+              },
               "outcome": "taken",
-              "takenAt": "2026-10-13T11:00:00.000Z",
               "takenVia": "APP"
             },
             {
-              "medicationId": "<id:12>",
-              "intakeId": "<id:3>",
-              "slotInstant": "2026-10-15T20:00:00.000Z",
+              "row": {
+                "id": "<id:3>",
+                "medicationId": "<id:12>",
+                "scheduledFor": "2026-10-15T20:00:00.000Z",
+                "takenAt": null,
+                "skipped": true
+              },
               "outcome": "skipped",
-              "takenAt": null,
               "takenVia": "APP"
             },
             {
-              "medicationId": "<id:12>",
-              "intakeId": "<id:5>",
-              "slotInstant": "2026-10-16T08:00:00.000Z",
+              "row": {
+                "id": "<id:5>",
+                "medicationId": "<id:12>",
+                "scheduledFor": "2026-10-16T08:00:00.000Z",
+                "takenAt": null,
+                "skipped": false
+              },
               "outcome": "taken",
-              "takenAt": null,
               "takenVia": "APP"
             },
             {
-              "medicationId": "<id:10>",
-              "intakeId": "<id:6>",
-              "slotInstant": "2026-10-15T10:00:00.000Z",
+              "row": {
+                "id": "<id:6>",
+                "medicationId": "<id:10>",
+                "scheduledFor": "2026-10-15T10:00:00.000Z",
+                "takenAt": "2026-10-15T10:00:00.000Z",
+                "skipped": false
+              },
               "outcome": "taken",
-              "takenAt": "2026-10-15T10:00:00.000Z",
               "takenVia": "APP"
             }
-          ]
+          ],
+          "originDeviceToken": null
         }
       ]
     }

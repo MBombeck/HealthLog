@@ -10,6 +10,7 @@
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { freeInstant } from "@/lib/medications/ad-hoc-intake";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { overwriteDetails } from "@/lib/sharing/audit-details";
@@ -24,6 +25,7 @@ import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { reopenedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import { skipOrigin } from "@/lib/medications/scheduling/dose-rule";
 import {
   applyCanonicalSlotWrite,
@@ -42,7 +44,7 @@ import {
   updateLiveRow,
 } from "@/lib/medications/scheduling/slot-move";
 import { dateOnlyKey } from "@/lib/tz/date-only";
-import { resolveInjectionSiteForWrite } from "@/lib/medications/injection-site-write";
+import { resolveEditedInjectionSite } from "@/lib/medications/edited-injection-site";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import type { z } from "zod/v4";
 import { userDayKey } from "@/lib/tz/format";
@@ -131,62 +133,6 @@ async function refuseTakeBeforeStart(
 }
 
 /**
- * #169 — the injection site an edit sets, validated the way a new dose's site
- * is (`resolveInjectionSiteForWrite`), except that a site the write could not
- * keep is refused rather than dropped: an edit that names a site and gets back
- * a dose without one would be a silent failure. `null` clears and is always
- * allowed; `undefined` leaves the site alone.
- */
-async function resolveEditedInjectionSite(
-  ctx: EditContext,
-  data: IntakeEventEdit,
-  taken: boolean,
-): Promise<
-  IntakeEditRefusal | { ok: true; site: InjectionSiteKey | null | undefined }
-> {
-  const submitted = data.injectionSite;
-  if (submitted === undefined || submitted === null) {
-    return { ok: true, site: submitted };
-  }
-  const [medication, owner] = await Promise.all([
-    prisma.medication.findFirst({
-      where: { id: ctx.medicationId, userId: ctx.user.id },
-      select: {
-        deliveryForm: true,
-        trackInjectionSites: true,
-        allowedInjectionSites: true,
-      },
-    }),
-    prisma.user.findUnique({
-      where: { id: ctx.user.id },
-      select: { globalExcludedInjectionSites: true },
-    }),
-  ]);
-  const resolution = resolveInjectionSiteForWrite({
-    submitted,
-    taken,
-    deliveryForm: medication?.deliveryForm ?? "ORAL",
-    trackInjectionSites: medication?.trackInjectionSites ?? false,
-    allowedInjectionSites: (medication?.allowedInjectionSites ??
-      []) as InjectionSiteKey[],
-    globalExcludedInjectionSites: (owner?.globalExcludedInjectionSites ??
-      []) as InjectionSiteKey[],
-  });
-  if (resolution.kind === "ok" && resolution.site === submitted) {
-    return { ok: true, site: submitted };
-  }
-  annotate({
-    action: { name: "medication.intake.injection_site.disallowed" },
-    meta: { medication_id: ctx.medicationId, event_id: ctx.eventId },
-  });
-  return {
-    ok: false,
-    message: "Injection site is not allowed for this dose",
-    errorCode: "medications.intake.injection_site.disallowed",
-  };
-}
-
-/**
  * Re-run window-band attribution when the edit moves `takenAt` or `skipped`,
  * so an edited time re-binds to the correct slot instead of leaving
  * `scheduledFor` stale (audit HIGH-4). Precedence:
@@ -224,6 +170,8 @@ async function resolveEditAttribution(
       ok: true;
       resolvedScheduledFor: Date | undefined;
       attributionSource: AttributionSource | undefined;
+      /** The corrected time of an extra dose, beside the minute of a plan. */
+      takenAt?: Date;
     }
 > {
   const { user, medicationId: id, eventId } = ctx;
@@ -298,9 +246,29 @@ async function resolveEditAttribution(
           medicationId: id,
           userTz: user.timezone,
           rowScheduledFor: ctx.event.scheduledFor,
-          rowWasTaken: ctx.event.takenAt !== null && !ctx.event.skipped,
+          rowTakenAt: ctx.event.skipped ? null : ctx.event.takenAt,
+          rowAttribution: ctx.event.attributionSource,
           takenAt: nextTakenAt,
         });
+        if (
+          bound.attributionSource === "USER_PIN" &&
+          bound.slotInstant.getTime() === nextTakenAt.getTime()
+        ) {
+          const own = {
+            userId: user.id,
+            medicationId: id,
+            scheduledFor: nextTakenAt,
+            takenAt: nextTakenAt,
+            attributionSource: bound.attributionSource,
+          };
+          const takenAt = new Date(await freeInstant(prisma, own, eventId));
+          return {
+            ok: true,
+            resolvedScheduledFor: takenAt,
+            attributionSource: bound.attributionSource,
+            takenAt,
+          };
+        }
         resolvedScheduledFor = bound.slotInstant;
         attributionSource = bound.attributionSource;
       }
@@ -312,16 +280,61 @@ async function resolveEditAttribution(
       attributionSource = "AUTO";
     }
     // skip / pending edits leave `scheduledFor` on the existing anchor.
-  } else if (
-    !nextSkipped &&
-    resolvedScheduledFor.getTime() === nextTakenAt?.getTime() &&
-    ctx.event.scheduledFor.getTime() !== ctx.event.takenAt?.getTime()
-  ) {
-    // A pinned dose corrected to the minute it names is no released one
-    // (`pinSource`); one released before stays so.
-    attributionSource = "AUTO";
+  } else {
+    const taken = nextSkipped ? null : nextTakenAt;
+    const named = await resolveNamedSlot(ctx, resolvedScheduledFor, taken);
+    return { ok: true, ...named };
   }
   return { ok: true, resolvedScheduledFor, attributionSource };
+}
+
+/**
+ * The slot an edit names in `scheduledFor`, and how the take is bound to it: by
+ * the clock where that says the same, else held there. Left to the clock, 08:00
+ * put on 13:01 read as missed beside an extra dose, and 13:00 put on 08:01 was
+ * asked for again. A time the plan had before a change names the dose since
+ * moved; one that is no dose's is stored as it came.
+ */
+async function resolveNamedSlot(
+  { user, medicationId, event }: EditContext,
+  named: Date,
+  takenAt: Date | null,
+): Promise<{
+  resolvedScheduledFor: Date;
+  attributionSource: AttributionSource | undefined;
+}> {
+  const isOwnInstant = named.getTime() === takenAt?.getTime();
+  // An extra dose, or one released before, stays so.
+  if (
+    isOwnInstant &&
+    event.scheduledFor.getTime() === event.takenAt?.getTime()
+  ) {
+    return { resolvedScheduledFor: named, attributionSource: undefined };
+  }
+  const of = { userId: user.id, medicationId, userTz: user.timezone };
+  const slot = await resolveForcedSlotForWrite({ ...of, slotInstant: named });
+  const off = slot ? Math.abs(slot.getTime() - named.getTime()) : 0;
+  // Seconds beside a slot is no name of it: an extra dose stands there.
+  if (!slot || (off > 0 && off <= 60_000)) {
+    return {
+      resolvedScheduledFor: named,
+      attributionSource:
+        isOwnInstant && named.getTime() !== event.scheduledFor.getTime()
+          ? "AUTO"
+          : undefined,
+    };
+  }
+  if (!takenAt) {
+    return { resolvedScheduledFor: slot, attributionSource: undefined };
+  }
+  const byClock = await resolveSlotForWriteByBand({ ...of, takenAt });
+  const isPinned =
+    slot.getTime() !== takenAt.getTime() &&
+    slot.getTime() !== byClock.slotInstant?.getTime();
+  return {
+    resolvedScheduledFor: slot,
+    attributionSource: isPinned ? "USER_PIN" : "AUTO",
+  };
 }
 
 /**
@@ -333,6 +346,8 @@ async function editIntakeInPlace(
   ctx: EditContext,
   data: IntakeEventEdit,
   edit: {
+    /** The slot the edit was decided for, at the row's own instant. */
+    slot: Date;
     attributionSource: AttributionSource | undefined;
     injectionSite: InjectionSiteKey | null | undefined;
   },
@@ -364,7 +379,14 @@ async function editIntakeInPlace(
         // when the anchor itself did not move (e.g. a pin onto the slot the row
         // already sits on, or an unpin whose band re-attribution lands on the
         // same anchor).
-        ...(attributionSource !== undefined && { attributionSource }),
+        ...(attributionSource !== undefined && {
+          attributionSource,
+          ...planFactOfDose({
+            slot: edit.slot,
+            takenAt: next.takenAt,
+            attributionSource,
+          }),
+        }),
         // An edit of the outcome is the person's own record.
         ...((data.takenAt !== undefined ||
           data.skipped !== undefined ||
@@ -547,7 +569,8 @@ export async function updateIntakeEvent(
     originDeviceToken: string | null;
   },
 ) {
-  const { user, medicationId: id, eventId, event, takenVia, data } = input;
+  const { user, medicationId: id, eventId, event, takenVia } = input;
+  let { data } = input;
   const ctx: EditContext = {
     user,
     medicationId: id,
@@ -566,7 +589,7 @@ export async function updateIntakeEvent(
 
   // The post-edit state of the row (current values where the body omits a
   // field) — drives the re-attribution decision.
-  const nextTakenAt = data.takenAt !== undefined ? data.takenAt : event.takenAt;
+  let nextTakenAt = data.takenAt !== undefined ? data.takenAt : event.takenAt;
   const nextSkipped = data.skipped !== undefined ? data.skipped : event.skipped;
   const takenOrSkippedChanged =
     (data.takenAt !== undefined &&
@@ -580,10 +603,14 @@ export async function updateIntakeEvent(
   });
   if (!attribution.ok) return attribution;
   const { resolvedScheduledFor, attributionSource } = attribution;
+  if (attribution.takenAt) {
+    nextTakenAt = attribution.takenAt;
+    data = { ...data, takenAt: nextTakenAt };
+  }
 
   const siteEdit = await resolveEditedInjectionSite(
     ctx,
-    data,
+    data.injectionSite,
     nextTakenAt !== null && !nextSkipped,
   );
   if (!siteEdit.ok) return siteEdit;
@@ -602,6 +629,7 @@ export async function updateIntakeEvent(
 
   const updated = !slotMoved
     ? await editIntakeInPlace(ctx, data, {
+        slot: targetScheduledFor,
         attributionSource,
         injectionSite,
       })

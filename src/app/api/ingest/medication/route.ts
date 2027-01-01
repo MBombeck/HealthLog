@@ -37,6 +37,10 @@ import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { ingestAnswer, type IngestCall } from "@/lib/medications/ingest-answer";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
+import {
+  plannedDoseOfSameTap,
+  sameTapAs,
+} from "@/lib/medications/scheduling/as-needed-take";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -260,17 +264,17 @@ async function createAdHocIngest(input: {
   medicationId: string;
   takenAt: Date;
   idempotencyKey: string;
+  /** Beside an open dose it is not (`nearest-open-slot.ts`). */
+  extra?: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
+  const { userId, medicationId } = input;
   const recent = await prisma.medicationIntakeEvent.findFirst({
     where: {
-      userId: input.userId,
-      medicationId: input.medicationId,
+      userId,
+      medicationId,
       deletedAt: null,
       skipped: false,
-      takenAt: {
-        gte: new Date(input.takenAt.getTime() - 60_000),
-        lte: new Date(input.takenAt.getTime() + 60_000),
-      },
+      takenAt: sameTapAs(input.takenAt),
     },
   });
   const held = recent && (await claimTake(prisma, recent, "INTEGRATION"));
@@ -285,6 +289,7 @@ async function createAdHocIngest(input: {
       source: "API",
       takenVia: "INTEGRATION",
       idempotencyKey: input.idempotencyKey,
+      ...(input.extra && { attributionSource: "USER_PIN" as const }),
     });
     return { kind: "created", row };
   } catch (err) {
@@ -295,6 +300,18 @@ async function createAdHocIngest(input: {
     if (!raced) throw err;
     return { kind: "existing", row: raced };
   }
+}
+
+/**
+ * The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
+ * Beside a plan for as needed a second opening of the box is no second dose.
+ */
+async function resolveIngestTake(
+  take: Parameters<typeof resolveNewTake>[0],
+): ReturnType<typeof resolveNewTake> {
+  const sameTap = await plannedDoseOfSameTap(take);
+  const row = sameTap && (await claimTake(prisma, sameTap, take.takenVia));
+  return row ? { kind: "alreadyTaken", row } : resolveNewTake(take);
 }
 
 export const POST = apiHandler(async (request: NextRequest) => {
@@ -431,8 +448,7 @@ export const POST = apiHandler(async (request: NextRequest) => {
     takenAt: effectiveTakenAt,
   });
 
-  // The nearest open slot, or the dose this repeats (`nearest-open-slot.ts`).
-  const resolution = await resolveNewTake({
+  const resolution = await resolveIngestTake({
     userId: apiToken.userId,
     medicationId: medication.id,
     userTz,
@@ -469,13 +485,13 @@ export const POST = apiHandler(async (request: NextRequest) => {
     }
     event = applied.row;
   } else {
-    // Ad-hoc / PRN / off-window — standalone row under the documented
-    // contract (`scheduledFor = takenAt`).
+    // On no slot: a standalone row (`scheduledFor = takenAt`).
     const adHoc = await createAdHocIngest({
       userId: apiToken.userId,
       medicationId: medication.id,
       takenAt: effectiveTakenAt,
       idempotencyKey,
+      extra: resolution.extra,
     });
     if (adHoc.kind === "existing") {
       return alreadyTakenAnswer(adHoc.row, call, null);

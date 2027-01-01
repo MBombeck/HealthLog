@@ -1,5 +1,8 @@
 import { isWindowSufficient } from "@/lib/analytics/window-confidence";
-import { withoutAnsweredMisses } from "@/lib/medications/dose-state/ledger";
+import {
+  ANSWERED_MISS_SELECT,
+  withoutAnsweredMisses,
+} from "@/lib/medications/dose-state/ledger";
 import { prisma } from "@/lib/db";
 import { loadUserWeekStart } from "@/lib/user-format-preferences";
 import { readRecentMoodScores } from "@/lib/mood/recent-scores";
@@ -303,9 +306,7 @@ async function readAdherenceSeries(userId: string, now: Date, userTz: string) {
       scheduledFor: true,
       takenAt: true,
       skipped: true,
-      medication: {
-        select: { schedules: { select: { rollingIntervalDays: true } } },
-      },
+      medication: { select: ANSWERED_MISS_SELECT },
     },
   });
   // The open row left beside a take on another one is no dose of its own.
@@ -313,7 +314,7 @@ async function readAdherenceSeries(userId: string, now: Date, userTz: string) {
     ...Map.groupBy(intakeRows, (e) => e.medicationId).values(),
   ].flatMap((own) =>
     withoutAnsweredMisses(
-      own[0]!.medication.schedules,
+      own[0]!.medication,
       own.map((e) => ({ ...e, autoMissed: !e.takenAt && !e.skipped })),
       userTz,
     ),

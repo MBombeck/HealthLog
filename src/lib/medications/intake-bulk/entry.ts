@@ -220,11 +220,14 @@ function recordLanded(
       ...(entry.source !== "APPLE_HEALTH" &&
         landed?.id !== undefined && {
           recorded: {
-            medicationId: entry.medicationId,
-            intakeId: landed.id,
-            slotInstant: effectiveScheduledFor,
+            row: {
+              id: landed.id,
+              medicationId: entry.medicationId,
+              scheduledFor: effectiveScheduledFor,
+              takenAt: entry.skipped ? null : (entry.takenAt ?? null),
+              skipped: entry.skipped,
+            },
             outcome: entry.skipped ? ("skipped" as const) : ("taken" as const),
-            takenAt: entry.skipped ? null : (entry.takenAt ?? null),
             takenVia: "APP" as const,
           },
         }),

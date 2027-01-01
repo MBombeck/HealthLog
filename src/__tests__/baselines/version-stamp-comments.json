@@ -2362,7 +2362,7 @@
     "lib/medications/scheduling/recurrence.ts": 16,
     "lib/medications/scheduling/schedule-eras.ts": 2,
     "lib/medications/scheduling/slot-resolution.ts": 2,
-    "lib/medications/scheduling/slot-upsert.ts": 22,
+    "lib/medications/scheduling/slot-upsert.ts": 20,
     "lib/medications/scheduling/worker-helpers.ts": 7,
     "lib/medications/side-effects/__tests__/drift-guard.test.ts": 1,
     "lib/medications/side-effects/__tests__/taxonomy.test.ts": 1,

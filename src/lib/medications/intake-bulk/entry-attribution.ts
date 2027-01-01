@@ -11,7 +11,7 @@
 import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import type { SessionUser } from "@/lib/auth/session-user";
 import {
-  findPinConflictRow,
+  findPinConflictOfNewTake,
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
@@ -19,7 +19,11 @@ import {
   resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
-import { slotHeldByAnotherDose } from "@/lib/medications/scheduling/extra-dose";
+import {
+  slotHeldByAnotherDose,
+  takeRepeatedBy,
+} from "@/lib/medications/scheduling/extra-dose";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import {
   bindNamedTake,
   pinnedOpenRollingDose,
@@ -84,7 +88,7 @@ async function attributePin(
   // Refuse to pin onto a slot that holds a recorded take; a skip, a missed
   // dose and an automatic record give way (`pin-conflict.ts`). Per-entry skip,
   // mirroring the single route's 422 `medications.intake.force_slot.occupied`.
-  const held = await findPinConflictRow({
+  const held = await findPinConflictOfNewTake({
     userId: user.id,
     medicationId: entry.medicationId,
     canonicalSlot,
@@ -98,6 +102,36 @@ async function attributePin(
     attributionSource: pinSource(canonicalSlot, entry.takenAt ?? null),
     heldByAnotherDose: false,
   };
+}
+
+const isSameInstant = (a: Date, b: Date) =>
+  Math.abs(a.getTime() - b.getTime()) < 1_000;
+
+/**
+ * The take recorded here that the entry of Apple Health repeats. A copy
+ * belongs to that take, never to a dose of another plan. Where doses are taken
+ * when needed, one minutes off may be a second one: it is an extra dose.
+ */
+async function repeatedTake({
+  user,
+  entry,
+}: EntryContext): Promise<{ slot: Date; isCopy: boolean } | null> {
+  const takenAt = entry.takenAt as Date;
+  if (entry.externalId === undefined) return null;
+  const found = await takeRepeatedBy({
+    userId: user.id,
+    medicationId: entry.medicationId,
+    takenAt,
+    externalId: entry.externalId,
+    scheduledFor: entry.scheduledFor ?? null,
+  });
+  if (!found) return null;
+  const { slot, joined } = found;
+  const isCopy =
+    !joined &&
+    (isSameInstant(slot, takenAt) ||
+      !(await isTakenAsNeeded(user.id, entry.medicationId)));
+  return { slot, isCopy };
 }
 
 async function attributeTake(
@@ -128,7 +162,25 @@ async function attributeTake(
     bandSlot,
     namedSlot: pin ?? entry.scheduledFor,
     pinned: pin !== undefined,
+    external: entry.externalId !== undefined,
+    takenVia: "APP",
   });
+  const repeated = pin ? null : await repeatedTake(ctx);
+  // Exactly: an extra dose stands a millisecond beside the slot of its minute.
+  if (repeated && +repeated.slot !== +(bound.canonicalSlot ?? NaN)) {
+    return repeated.isCopy
+      ? {
+          canonicalSlot: repeated.slot,
+          // The row keeps the binding it has.
+          attributionSource: undefined,
+          heldByAnotherDose: false,
+        }
+      : {
+          canonicalSlot: null,
+          attributionSource: "USER_PIN",
+          heldByAnotherDose: true,
+        };
+  }
   let canonicalSlot = bound.canonicalSlot;
   let heldByAnotherDose = bound.heldByAnotherDose === true;
   // An external dose record (a HealthKit dose event) whose band slot

@@ -1,5 +1,7 @@
 /** The windows, the card's block and the bundle, tallied over the one ledger. */
+import { resolveLedgerSlot } from "@/lib/medications/dose-state/resolve";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import type {
   ComplianceMedicationContext,
   ComplianceResult,
@@ -16,8 +18,10 @@ import { COMPLIANCE_WINDOW_LADDER, MIN_STABLE_DOSES } from "./windows";
 import {
   COMPLIANCE_LEDGER_WINDOW_DAYS,
   forwardComplianceSlot,
+  stillOpenDose,
   trailingComplianceLedger,
   trailingComplianceTally,
+  unansweredBesidePlans,
   type LedgerComplianceTally,
 } from "./ledger";
 import { buildCurrentCycle, type CurrentCycle } from "./cycle";
@@ -25,9 +29,22 @@ import { streaksFromLedger } from "./streaks";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The family of the soonest non-PRN schedule, for an unminted dose. */
-function soonestCadenceFamily(schedules: ComplianceSchedule[]): CadenceFamily {
-  const first = schedules.find((s) => s.scheduleType !== "PRN");
+/**
+ * The family of an unminted dose: the plan counted from the last dose whose
+ * time it stands at, which is the one that has them, else the first plan. A
+ * weekly dose beside a daily one read missed after four hours.
+ */
+function cadenceFamilyAt(
+  at: Date | null,
+  schedules: ComplianceSchedule[],
+  timeZone: string,
+): CadenceFamily {
+  const clock = at && clockAt(at, timeZone);
+  const first =
+    schedules.find(
+      (s) =>
+        s.rollingIntervalDays && (s.timesOfDay?.[0] ?? s.windowStart) === clock,
+    ) ?? schedules.find((s) => s.scheduleType !== "PRN");
   return first ? fieldShapeFamily(first) : "daily";
 }
 
@@ -201,7 +218,7 @@ export function buildMedicationComplianceBundle(
     expectedLong: expectedOver(longDays),
   };
 
-  const currentCycle = buildCurrentCycle(
+  let currentCycle = buildCurrentCycle(
     schedules,
     ctx,
     now,
@@ -222,12 +239,36 @@ export function buildMedicationComplianceBundle(
   const compliance30 = resultForWindow(30);
   const short = resultForWindow(selection.shortDays);
   const long = resultForWindow(selection.longDays);
+  let rows = [
+    ...ledgerRows,
+    ...unansweredBesidePlans(events, schedules, ctx, now),
+  ];
+  const stateOf = (row: DoseHistoryRow) => resolveLedgerSlot(row, now)?.state;
+  let nextDueAt =
+    rows.slice(ledgerRows.length).find((row) => stateOf(row) !== "missed")
+      ?.at ?? currentCycle.nextDueAt;
+  // Nothing comes after a dose counted from the last one until it is taken or
+  // skipped. A dose that is due now goes first, as on the list.
+  const stillOpen = stillOpenDose(events, schedules, ctx, now);
+  if (
+    stillOpen &&
+    !rows.some((row) => ["due", "overdue"].includes(stateOf(row) ?? ""))
+  ) {
+    nextDueAt = stillOpen.at;
+    currentCycle = {
+      ...currentCycle,
+      state: "missed",
+      nextDueAt,
+      graceUntil: stillOpen.band!.onTimeEnd,
+    };
+    rows = [stillOpen, ...rows.filter((r) => +r.at !== +stillOpen.at)];
+  }
   const currentDose = currentDoseOf(
-    currentCycle.nextDueAt,
+    nextDueAt,
     now,
-    soonestCadenceFamily(schedules),
+    cadenceFamilyAt(nextDueAt, schedules, ctx.timeZone),
     ctx.timeZone,
-    ledgerRows,
+    rows,
     (at) => forwardComplianceSlot(events, schedules, ctx, at, now),
   );
 

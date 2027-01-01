@@ -10789,7 +10789,8 @@ paths:
             `medications.intake.force_slot.occupied` (the pinned slot already holds a take the person recorded; since
             v1.49.0 `meta.slotInstant`, `meta.takenAt` and `meta.takenVia` name the slot and that take, the way an
             `alreadyTaken` answer does. Since v1.51.0 a skip, a missed dose and an automatically recorded one do not
-            refuse the pin: the take replaces them, and `meta.takenAt` is always set), or (v1.42.0)
+            refuse the pin: the take replaces them, and `meta.takenAt` is always set; nor is a pin refused where two
+            plans of the medication are due at that minute, which are one dose: it answers `alreadyTaken`), or (v1.42.0)
             `medication.intake.notTracked` when the medication is kept as a record only (`trackIntake: false`). Its
             stored history stays; a new dose is refused rather than stored and counted nowhere. The check runs after
             ownership, so a foreign medication is still a 404."
@@ -58643,35 +58644,37 @@ components:
           description: "The server behaviours a client may rely on, by key; check for a key rather than compare versions. A key is
             listed only once its behaviour has fully shipped, and is never renamed. `medication.intake-recorded-push`: A
             take or skip recorded elsewhere sends MEDICATION_INTAKE_RECORDED to the owner's other iOS devices; since
-            v1.49.0 so does its undo (outcome reopened), and every one carries asOf. `medication.already-taken`: POST
-            /api/medications/{id}/intake and POST /api/ingest/medication carry data.alreadyTaken; a take of a taken slot
-            writes nothing. `medication.bulk-already-taken`: POST /api/medications/intake/bulk answers status
-            alreadyTaken per entry with intake, takenAt and takenVia. `medication.status-already-taken`: POST
-            /api/medications/intake leaves a recorded take alone and answers it with data.alreadyTaken, and keeps the
-            Idempotency-Key of a take or skip on the row, so expectedIdempotencyKey names it. A dose at a clock time the
-            autumn change repeats is due at the first of its two instants. `medication.undo-precondition`: DELETE
-            /api/medications/{id}/intake/{eventId} honours expectedSyncVersion and expectedIdempotencyKey, 409
-            medications.intake.changedSinceSeen. `medication.edit-precondition`: PUT
-            /api/medications/{id}/intake/{eventId} honours expectedSyncVersion in the body, 409
-            medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET /api/sync/state carries
-            medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices takes liveActivityTokens;
-            each Activity is ended by its own push once its dose is answered. `push.relay`: The server seals push
-            envelopes and can use the push relay; /api/auth/me push.relay and push.device carry the state, POST
-            /api/devices takes pushKey, relayConsent and relayBinding. `medication.dose-state`: Today rows carry the
-            resolved state, takenLate, dueAt, overdueSince and slotInstant; complianceDisplay.currentDose carries the
-            same state, takenLate, dueAt and overdueSince, with its slot as targetAt. `measurement.reading-timezone`:
-            POST /api/measurements/batch accepts an optional IANA timeZone per entry; the reading's own zone sets its
-            day for sleep, the day view, list day groups and daily charts. `apple-health.types-2026-11`: The batch
-            ingest accepts the Apple Health cycling distance, rowing distance and speed, and running speed, power,
-            ground contact time, vertical oscillation and stride length types. `medication.snooze-setting`: GET/PATCH
-            /api/auth/me/notification-prefs carry medication.snoozeMinutes (5–240, default 30); a snooze without
-            snoozedUntil and Telegram's Remind me later button defer by it. `apple-health.effort-scores`: The batch
-            ingest accepts HealthKit workoutEffortScore, estimatedWorkoutEffortScore and physicalEffort as
-            WORKOUT_EFFORT_SCORE, ESTIMATED_WORKOUT_EFFORT_SCORE and PHYSICAL_EFFORT. `medication.intake-sync-version`:
-            Today rows, the single take answers and every landed bulk entry carry the row's syncVersion, the value
-            expectedSyncVersion compares. `medication.current-dose-open-slot`: complianceDisplay.currentDose names the
-            earliest slot still due or overdue, so a dose whose time has passed stays current until it is recorded or
-            missed. `cycle.pregnancy-state`: CycleProfileDTO and the cycle calendar carry pregnancy (CyclePregnancyDTO):
+            v1.49.0 so does its undo (outcome reopened), and every one carries asOf. Since v1.51.0 slotInstant is the
+            slot the dose answers, never the stored time of the row, and null for an additional take, which answers
+            none. `medication.already-taken`: POST /api/medications/{id}/intake and POST /api/ingest/medication carry
+            data.alreadyTaken; a take of a taken slot writes nothing. `medication.bulk-already-taken`: POST
+            /api/medications/intake/bulk answers status alreadyTaken per entry with intake, takenAt and takenVia.
+            `medication.status-already-taken`: POST /api/medications/intake leaves a recorded take alone and answers it
+            with data.alreadyTaken, and keeps the Idempotency-Key of a take or skip on the row, so
+            expectedIdempotencyKey names it. A dose at a clock time the autumn change repeats is due at the first of its
+            two instants. `medication.undo-precondition`: DELETE /api/medications/{id}/intake/{eventId} honours
+            expectedSyncVersion and expectedIdempotencyKey, 409 medications.intake.changedSinceSeen.
+            `medication.edit-precondition`: PUT /api/medications/{id}/intake/{eventId} honours expectedSyncVersion in
+            the body, 409 medications.intake.changedSinceSeen. `sync.medications-last-updated`: GET /api/sync/state
+            carries medications.lastUpdatedAt. `medication.live-activity-tokens`: POST /api/devices takes
+            liveActivityTokens; each Activity is ended by its own push once its dose is answered. `push.relay`: The
+            server seals push envelopes and can use the push relay; /api/auth/me push.relay and push.device carry the
+            state, POST /api/devices takes pushKey, relayConsent and relayBinding. `medication.dose-state`: Today rows
+            carry the resolved state, takenLate, dueAt, overdueSince and slotInstant; complianceDisplay.currentDose
+            carries the same state, takenLate, dueAt and overdueSince, with its slot as targetAt.
+            `measurement.reading-timezone`: POST /api/measurements/batch accepts an optional IANA timeZone per entry;
+            the reading's own zone sets its day for sleep, the day view, list day groups and daily charts.
+            `apple-health.types-2026-11`: The batch ingest accepts the Apple Health cycling distance, rowing distance
+            and speed, and running speed, power, ground contact time, vertical oscillation and stride length types.
+            `medication.snooze-setting`: GET/PATCH /api/auth/me/notification-prefs carry medication.snoozeMinutes
+            (5–240, default 30); a snooze without snoozedUntil and Telegram's Remind me later button defer by it.
+            `apple-health.effort-scores`: The batch ingest accepts HealthKit workoutEffortScore,
+            estimatedWorkoutEffortScore and physicalEffort as WORKOUT_EFFORT_SCORE, ESTIMATED_WORKOUT_EFFORT_SCORE and
+            PHYSICAL_EFFORT. `medication.intake-sync-version`: Today rows, the single take answers and every landed bulk
+            entry carry the row's syncVersion, the value expectedSyncVersion compares.
+            `medication.current-dose-open-slot`: complianceDisplay.currentDose names the earliest slot still due or
+            overdue, so a dose whose time has passed stays current until it is recorded or missed.
+            `cycle.pregnancy-state`: CycleProfileDTO and the cycle calendar carry pregnancy (CyclePregnancyDTO):
             PREGNANT or POSTPARTUM with its dates, the resolved week and predictionsPaused; PATCH
             /api/auth/me/cycle-prefs takes pregnancy. While paused the forecast is empty and the verdict is
             INSUFFICIENT_DATA. `profile.emergency-card`: GET /api/emergency-card returns the emergency card;
@@ -59193,10 +59196,12 @@ components:
             /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled
             slots in the window from before the medication's createdAt that no recorded row answers, never one before a
             course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or
-            forceSlotInstant counts for it. Without the parameter the field is absent. `health-connect.pair-link`: On an
-            Android browser the web page /settings/integrations#health-connect-app offers the pairing link itself to tap
-            (Open app), beside the QR code, the server address and the one-time code. An app on the same phone can send
-            the person to that page and is opened by the link with the code from POST /api/health-connect/pairing.
+            forceSlotInstant counts for it. It also adds openDoses: [{ at, timeOfDay, missedAfter, slotDose }], the
+            unanswered doses a take in the window can still count for, from an earlier day too, and the open dose of a
+            plan counted from the last one. Without the parameter the fields are absent. `health-connect.pair-link`: On
+            an Android browser the web page /settings/integrations#health-connect-app offers the pairing link itself to
+            tap (Open app), beside the QR code, the server address and the one-time code. An app on the same phone can
+            send the person to that page and is opened by the link with the code from POST /api/health-connect/pairing.
             Without this key the page shows the code only as a picture. `mutations.create-retry`: These ten writes
             honour Idempotency-Key: POST /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types,
             POST /api/coach/reminders, POST /api/coach/suggested-actions, POST /api/environment/travel, POST
@@ -60644,6 +60649,11 @@ components:
                       anyOf:
                         - {}
                         - type: "null"
+                    lineId:
+                      anyOf:
+                        - type: string
+                          minLength: 1
+                        - type: "null"
                   required:
                     - windowStart
                     - windowEnd
@@ -61374,6 +61384,25 @@ components:
                   - type: string
                     minLength: 1
                   - type: "null"
+              planLineId:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              plannedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              plannedZone:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              outsidePlan:
+                type:
+                  - boolean
+                  - "null"
             required:
               - medication
               - scheduledFor
@@ -82011,6 +82040,49 @@ components:
           type: string
           format: date-time
           pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        openDoses:
+          description: "Since v1.51.0, only with `earlierSlots=true`: the doses a take in the window can still answer, from
+            whatever day: a scheduled one whose time has come and that is not answered, also from before `from`, and the
+            open dose of a plan counted from the last one, also when it is the only plan. A dose can stand in `rows`
+            too; match by `at`. A form that finds none in `rows` offers these before it files a take as an extra dose."
+          type: array
+          items:
+            type: object
+            properties:
+              at:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              timeOfDay:
+                type: string
+              missedAfter:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                description: The last instant a take answers the dose. Offer it only for a take up to then.
+              slotDose:
+                anyOf:
+                  - $ref: "#/components/schemas/SlotDoseOutput"
+                  - type: "null"
+                description: "Since v1.51.0. The amount of a dose still to be recorded (see `SlotDose`): one coming, due or overdue, or
+                  one missed today or in the last six hours of the day before. The day list, the dose history and the
+                  current dose give the same answer for the same slot. Where the slot belongs to an earlier version of
+                  the plan with another amount than today's, `differs` is true with `dose`, `units` and `unit` null, for
+                  an older missed dose too: name no amount and point to the plan, the supply takes the units of that
+                  time. Null means the amount is not known, and never lets a client show the medication's `dose`
+                  instead: the row is on no slot, the dose is answered (only `doseTaken` says what was taken) or too old
+                  to be caught up on, or it is an older missed one whose plan is the same today. A dose on no slot
+                  counts as the as-needed plan's when the medication has one (or several alike), else as the
+                  medication's own `dose` and `unitsPerDose`, never as a scheduled plan's; when the as-needed plans
+                  differ, name no amount. One exception: when all plans of the medication count from the last dose
+                  (`rollingIntervalDays`), every dose counts as theirs, an extra one included. Announced by the key
+                  `medication.slot-dose` in `features` on `GET /api/version`."
+            required:
+              - at
+              - timeOfDay
+              - missedAfter
+              - slotDose
+            additionalProperties: false
       required:
         - from
         - to

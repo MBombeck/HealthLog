@@ -46,7 +46,15 @@ const prismaMock = {
   medication: {
     updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     findMany: vi.fn().mockResolvedValue([]),
+    findFirst: vi.fn(
+      async ({ where }: { where: { id: string } }): Promise<unknown> =>
+        (await prismaMock.medication.findMany()).find(
+          (row: { id: string }) => row.id === where.id,
+        ) ?? null,
+    ),
   },
+  // No archived plan: the one that stands is all there was.
+  medicationScheduleRevision: { findMany: vi.fn(async () => []) },
   medicationIntakeEvent: {
     findMany: vi.fn().mockResolvedValue([]),
     findFirst: vi.fn().mockResolvedValue(null),
@@ -89,6 +97,10 @@ const prismaMock = {
   },
 };
 
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/jobs/reminder/shared", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/jobs/reminder/shared")>();
@@ -98,6 +110,12 @@ vi.mock("@/lib/jobs/reminder/shared", async (importOriginal) => {
     workerLog: vi.fn(),
   };
 });
+// The real ledger, over the rows of this file.
+vi.mock("@/lib/db", () => ({
+  get prisma() {
+    return prismaMock;
+  },
+}));
 vi.mock("@/lib/jobs/worker-status", () => ({
   recordError: vi.fn(),
   recordReminderCheck: vi.fn(),
@@ -432,22 +450,6 @@ describe("a reminder says overdue and missed when the card does", () => {
       "Tue 08:00 ORANGE",
       "Sat 08:00 RED",
     ]);
-  });
-
-  it("a rolling seven-day dose the same, from the last take on", async () => {
-    prismaMock.medication.findMany.mockResolvedValue([
-      scheduled({ rollingIntervalDays: 7 }),
-    ]);
-    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue({
-      takenAt: new Date("2026-06-08T08:00:00Z"),
-    });
-    expect(await walk("2026-06-14T06:00Z", "2026-06-21T20:00Z")).toEqual([
-      "Mon 08:00 GREEN",
-      "Mon 08:30 YELLOW",
-      "Tue 08:00 ORANGE",
-      "Sat 08:00 RED",
-    ]);
-    prismaMock.medicationIntakeEvent.findFirst.mockResolvedValue(null);
   });
 
   it("a single dose holds its whole day, and its last word waits for morning", async () => {

@@ -24,6 +24,9 @@
  * + threads `lastIntakeAt` / `intakeInstants` in (mirrors
  * `resolve-slot-instant.ts`).
  */
+import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
+import type { PlanRow } from "@/lib/medications/scheduling/rolling-plans";
+import { isTakeOfRollingPlan } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
   attributeIntakeToSlot,
   type SlotBand,
@@ -54,6 +57,8 @@ export interface AttributeIntakeMedication extends WorkerMedicationRow {
    * Optional: callers without revisions keep the live-only behaviour.
    */
   scheduleRevisions?: ScheduleRevisionLike[];
+  /** The rows `rollingPlans` were read from. */
+  planRows?: readonly PlanRow[];
 }
 
 export interface AttributeTakenInput {
@@ -180,6 +185,7 @@ export function buildMedicationDayBands(input: {
       bands.push(...g.bands);
     }
   }
+  forgetSharedMinutes(bands.map((band) => band.at));
   return { bands, hasExpectedSlots };
 }
 
@@ -190,10 +196,15 @@ export function buildMedicationDayBands(input: {
  * days, past the next dose of a plan of two to five. What was decided about
  * that dose then landed on the one before it. With the open dose minted as
  * well, the tail ends where its window opens.
+ *
+ * Beside another plan the weekly dose is on time a day ahead, when a daily one
+ * is late after an hour. The rule that gives a take to its plan decides then,
+ * or a dose of the evening recorded after midnight would answer neither.
  */
 function openDoseTakesOver(
   day: Parameters<typeof buildMedicationDayBands>[0],
   bands: readonly SlotBand[],
+  matched: Date,
 ): boolean {
   if (!day.medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
     return false;
@@ -206,7 +217,16 @@ function openDoseTakesOver(
     day.around,
     withOpen.bands,
   )?.band.at.getTime();
-  return !bands.some((band) => band.at.getTime() === at);
+  if (bands.some((band) => band.at.getTime() === at)) return false;
+  const { rollingPlans, planRows } = day.medication;
+  const isTake = [...(rollingPlans?.values() ?? [])].some((plan) =>
+    plan.takes.some((take) => take.getTime() === matched.getTime()),
+  );
+  return (
+    !planRows ||
+    isTake ||
+    isTakeOfRollingPlan(day.medication, day.userTz, planRows, day.around)
+  );
 }
 
 /**
@@ -219,14 +239,25 @@ function belongsToNextRollingDose(
   day: Parameters<typeof buildMedicationDayBands>[0],
   slot: Date,
 ): boolean {
-  const intervals = day.medication.schedules.flatMap((s) =>
+  const at = slot.getTime();
+  const past = (days: number) =>
+    day.around.getTime() - at > (days * ONE_DAY_MS) / 2;
+  const { rollingPlans, schedules } = day.medication;
+  if (rollingPlans) {
+    return schedules.some(
+      ({ id, rollingIntervalDays }) =>
+        rollingIntervalDays !== null &&
+        past(rollingIntervalDays) &&
+        rollingPlans.get(id)?.takes.some((take) => take.getTime() === at),
+    );
+  }
+  const intervals = schedules.flatMap((s) =>
     s.rollingIntervalDays ? [s.rollingIntervalDays] : [],
   );
   if (intervals.length === 0) return false;
-  const at = slot.getTime();
   return (
     (day.intakeInstants ?? []).some((take) => take.getTime() === at) &&
-    day.around.getTime() - at > (Math.min(...intervals) * ONE_DAY_MS) / 2
+    past(Math.min(...intervals))
   );
 }
 
@@ -256,7 +287,7 @@ export function attributeTakenToSlot(
   if (
     !matched ||
     belongsToNextRollingDose(day, matched.band.at) ||
-    openDoseTakesOver(day, bands)
+    openDoseTakesOver(day, bands, matched.band.at)
   ) {
     return { slotInstant: null, status: null, hasExpectedSlots: true };
   }
@@ -289,16 +320,71 @@ export interface ResolveForcedSlotBandInput {
 export function resolveForcedSlotBand(
   input: ResolveForcedSlotBandInput,
 ): SlotBand | null {
-  const { bands, hasExpectedSlots } = buildMedicationDayBands({
-    medication: input.medication,
-    userTz: input.userTz,
-    around: input.slotInstant,
-    lastIntakeAt: input.lastIntakeAt,
-    intakeInstants: input.intakeInstants,
-    now: input.now ?? input.slotInstant,
-    includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+  const { medication } = input;
+  const named = (of: AttributeIntakeMedication): SlotBand | null => {
+    const { bands, hasExpectedSlots } = buildMedicationDayBands({
+      medication: of,
+      userTz: input.userTz,
+      around: input.slotInstant,
+      lastIntakeAt: input.lastIntakeAt,
+      intakeInstants: input.intakeInstants,
+      now: input.now ?? input.slotInstant,
+      includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
+    });
+    return hasExpectedSlots
+      ? nearestAnchorBand(input.slotInstant, bands)
+      : null;
+  };
+  const band = named(medication);
+  if (band || !medication.rollingPlans || !input.includeOpenRollingOccurrence) {
+    return band;
+  }
+  // Due before the plan was changed, the open dose of a plan counted from the
+  // last one is still asked for, by the plan in force now.
+  return named({
+    ...medication,
+    schedules: medication.schedules.filter((s) => s.rollingIntervalDays),
+    scheduleRevisions: [],
   });
-  if (!hasExpectedSlots) return null;
-
-  return nearestAnchorBand(input.slotInstant, bands);
 }
+
+/** What the slot of a dose is decided from: the plans now and before. */
+const SCHEDULE_SELECT = {
+  id: true,
+  windowStart: true,
+  windowEnd: true,
+  daysOfWeek: true,
+  timesOfDay: true,
+  reminderGraceMinutes: true,
+  rrule: true,
+  rollingIntervalDays: true,
+  scheduleType: true,
+  cyclicOnWeeks: true,
+  cyclicOffWeeks: true,
+  // The persisted per-dose window the band attribution honours so
+  // the write/edit slot binding uses the SAME on-time window as the % + history.
+  doseWindows: true,
+  lineId: true,
+} as const;
+
+export const ATTRIBUTE_MEDICATION_SELECT = {
+  id: true,
+  startsOn: true,
+  endsOn: true,
+  endedAt: true,
+  oneShot: true,
+  createdAt: true,
+  schedules: { select: SCHEDULE_SELECT },
+  // Archived schedule eras: a write/edit at a historical instant
+  // attributes against the era that was live at that takenAt.
+  scheduleRevisions: {
+    orderBy: { validFrom: "asc" },
+    select: {
+      id: true,
+      validFrom: true,
+      validUntil: true,
+      payload: true,
+      supersededByRevisionId: true,
+    },
+  },
+} as const;

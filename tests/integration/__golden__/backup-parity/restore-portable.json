@@ -3485,7 +3485,8 @@
             "windowStart": "08:00",
             "windowEnd": "09:00",
             "label": "Morning",
-            "dose": "rt-MedicationSchedule-dose"
+            "dose": "rt-MedicationSchedule-dose",
+            "lineId": "<id:8>"
           },
           {
             "daysOfWeek": null,
@@ -3501,7 +3502,8 @@
             "windowStart": "20:00",
             "windowEnd": "21:00",
             "label": "Every third evening",
-            "dose": null
+            "dose": null,
+            "lineId": "<id:9>"
           }
         ],
         "sideEffects": [
@@ -3677,7 +3679,7 @@
         ]
       },
       {
-        "ref": "<id:8>",
+        "ref": "<id:10>",
         "treatmentClass": "GENERIC",
         "dosesPerUnit": null,
         "unitsPerDose": "1",
@@ -3720,7 +3722,7 @@
     ],
     "intakeEvents": [
       {
-        "ref": "<id:9>",
+        "ref": "<id:11>",
         "medicationRef": "<id:7>",
         "syncIds": {
           "externalId": "rt-MedicationIntakeEvent-externalId",
@@ -3736,11 +3738,15 @@
         "injectionSite": "ABDOMEN_LEFT",
         "doseTaken": "rt-MedicationIntakeEvent-doseTaken",
         "attributionSource": "USER_PIN",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": null,
+        "plannedAt": "2026-06-30T12:34:56.789Z",
+        "plannedZone": "rt-MedicationIntakeEvent-plannedZone",
+        "outsidePlan": true
       },
       {
-        "ref": "<id:10>",
-        "medicationRef": "<id:8>",
+        "ref": "<id:12>",
+        "medicationRef": "<id:10>",
         "medication": "Buccal midazolam",
         "scheduledFor": "2026-06-22T07:06:00.000Z",
         "takenAt": "2026-06-22T07:06:00.000Z",
@@ -3751,13 +3757,17 @@
         "injectionSite": null,
         "doseTaken": null,
         "attributionSource": "AUTO",
-        "autoMissed": false
+        "autoMissed": false,
+        "planLineId": null,
+        "plannedAt": null,
+        "plannedZone": null,
+        "outsidePlan": null
       }
     ],
     "moodEntries": [
       {
         "note": "rt-MoodEntry-noteEncrypted",
-        "id": "<id:11>",
+        "id": "<id:13>",
         "date": "2026-07-01",
         "mood": "GUT",
         "score": 4,
@@ -3803,7 +3813,7 @@
     ],
     "customMoodTagCategories": [
       {
-        "id": "<id:12>",
+        "id": "<id:14>",
         "key": "round_trip_own_category",
         "labelKey": "mood.category.roundTripOwn",
         "icon": "rt-MoodTagCategory-icon",
@@ -3822,7 +3832,7 @@
       {
         "key": "round_trip_factor",
         "labelKey": "mood.tag.roundTripFactor",
-        "categoryId": "<id:12>",
+        "categoryId": "<id:14>",
         "kind": "RATED",
         "isActive": false,
         "icon": "rt-MoodTag-icon",
@@ -3907,7 +3917,7 @@
     ],
     "labResults": [
       {
-        "ref": "<id:13>",
+        "ref": "<id:15>",
         "note": "rt-LabResult-noteEncrypted",
         "panel": "rt-LabResult-panel",
         "analyte": "Ferritin",
@@ -3978,13 +3988,13 @@
     ],
     "illnessEpisodes": [
       {
-        "id": "<id:14>",
+        "id": "<id:16>",
         "label": "Iron deficiency flare",
         "type": "CHRONIC",
         "lifecycle": "FLARE",
         "onsetAt": "2026-06-25T00:00:00.000Z",
         "resolvedAt": null,
-        "parentConditionId": "<id:15>",
+        "parentConditionId": "<id:17>",
         "note": null,
         "bodySite": null,
         "laterality": null,
@@ -3993,7 +4003,7 @@
         "dayLogs": []
       },
       {
-        "id": "<id:16>",
+        "id": "<id:18>",
         "label": "Cold",
         "type": "INFECTION",
         "lifecycle": "CHRONIC_ONGOING",
@@ -4007,8 +4017,8 @@
         "updatedAt": "2026-05-02T20:52:00.000Z",
         "dayLogs": [
           {
-            "id": "<id:17>",
-            "episodeId": "<id:16>",
+            "id": "<id:19>",
+            "episodeId": "<id:18>",
             "date": "2026-06-21",
             "functionalImpact": 3,
             "feverC": 2.5,
@@ -4025,7 +4035,7 @@
         ]
       },
       {
-        "id": "<id:15>",
+        "id": "<id:17>",
         "label": "Iron deficiency",
         "type": "CHRONIC",
         "lifecycle": "ACUTE",
@@ -4042,7 +4052,7 @@
     ],
     "allergies": [
       {
-        "id": "<id:18>",
+        "id": "<id:20>",
         "substance": "Penicillin",
         "category": "FOOD",
         "type": "INTOLERANCE",
@@ -4057,7 +4067,7 @@
     ],
     "familyHistory": [
       {
-        "id": "<id:19>",
+        "id": "<id:21>",
         "relationship": "MOTHER",
         "condition": "Type 2 diabetes",
         "ageAtOnset": 3,
@@ -4136,7 +4146,7 @@
     },
     "healthProfileFacts": [
       {
-        "id": "<id:20>",
+        "id": "<id:22>",
         "kind": "SMOKING_STATUS",
         "value": "NEVER",
         "validFrom": "2026-01-01T00:00:00.000Z",
@@ -4358,7 +4368,7 @@
     },
     "practitioners": [
       {
-        "id": "<id:21>",
+        "id": "<id:23>",
         "name": "Round-trip practice",
         "specialty": "Internal medicine",
         "practice": "rt-Practitioner-practice",
@@ -4371,14 +4381,14 @@
     ],
     "treatmentSeries": [
       {
-        "id": "<id:22>",
+        "id": "<id:24>",
         "kind": "ROUTINE",
         "plannedSessions": 6,
         "startsOn": "2026-06-20",
         "validUntil": "2026-08-31",
         "endedOn": "2026-07-30",
-        "prescriberId": "<id:21>",
-        "performerId": "<id:21>",
+        "prescriberId": "<id:23>",
+        "performerId": "<id:23>",
         "title": "Physiotherapy, left knee",
         "note": "bring a towel",
         "createdAt": "2026-05-05T05:32:00.000Z",
@@ -4387,27 +4397,27 @@
     ],
     "treatmentSeriesConditionLinks": [
       {
-        "seriesId": "<id:22>",
-        "targetId": "<id:16>",
+        "seriesId": "<id:24>",
+        "targetId": "<id:18>",
         "createdAt": "2026-05-05T07:04:00.000Z"
       }
     ],
     "encounters": [
       {
-        "id": "<id:23>",
+        "id": "<id:25>",
         "occurredAt": "2026-06-30T08:00:00.000Z",
         "status": "PLANNED",
         "kind": "ROUTINE",
-        "practitionerId": "<id:21>",
+        "practitionerId": "<id:23>",
         "reason": "annual check",
         "outcome": "ferritin back in range, recheck in a year",
         "bodySite": "rt-Encounter-bodySiteEncrypted",
         "laterality": "LEFT",
-        "reminderId": "<id:24>",
-        "seriesId": "<id:22>",
+        "reminderId": "<id:26>",
+        "seriesId": "<id:24>",
         "questions": [
           {
-            "id": "<id:25>",
+            "id": "<id:27>",
             "text": "Is a new blood test needed?",
             "done": true,
             "position": 0,
@@ -4415,7 +4425,7 @@
             "updatedAt": "2026-05-05T10:28:00.000Z"
           },
           {
-            "id": "<id:26>",
+            "id": "<id:28>",
             "text": "Can I travel by plane?",
             "done": false,
             "position": 1,
@@ -4434,21 +4444,21 @@
     "encounterDocumentLinks": [],
     "encounterLabLinks": [
       {
-        "encounterId": "<id:23>",
-        "targetId": "<id:13>",
+        "encounterId": "<id:25>",
+        "targetId": "<id:15>",
         "createdAt": "2026-05-05T13:44:00.000Z"
       }
     ],
     "encounterConditionLinks": [
       {
-        "encounterId": "<id:23>",
-        "targetId": "<id:16>",
+        "encounterId": "<id:25>",
+        "targetId": "<id:18>",
         "createdAt": "2026-05-05T15:24:00.000Z"
       }
     ],
     "customVaccines": [
       {
-        "id": "<id:27>",
+        "id": "<id:29>",
         "name": "Round-trip travel combo",
         "components": [
           "typhoid",
@@ -4462,7 +4472,7 @@
     ],
     "vaccinations": [
       {
-        "id": "<id:28>",
+        "id": "<id:30>",
         "occurredAt": "2026-05-14T00:00:00.000Z",
         "antigenSlug": "tdap",
         "vaccineName": "Tetanus, diphtheria and pertussis",
@@ -4471,10 +4481,10 @@
         "lotNumber": "RT-4471",
         "lotExpiresOn": "2026-05-05",
         "site": "LEFT_ARM",
-        "practitionerId": "<id:21>",
-        "encounterId": "<id:23>",
-        "reminderId": "<id:24>",
-        "customVaccineId": "<id:27>",
+        "practitionerId": "<id:23>",
+        "encounterId": "<id:25>",
+        "reminderId": "<id:26>",
+        "customVaccineId": "<id:29>",
         "note": "sore arm for a day, nothing else",
         "createdAt": "2026-05-05T17:15:00.000Z",
         "updatedAt": "2026-05-05T17:16:00.000Z"
@@ -4483,7 +4493,7 @@
     "vaccinationDocumentLinks": [],
     "imagingExams": [
       {
-        "id": "<id:29>",
+        "id": "<id:31>",
         "modality": "MRI",
         "performedAt": "2026-05-14T00:00:00.000Z",
         "side": "LEFT",
@@ -4498,7 +4508,7 @@
     "imagingExamDocumentLinks": [],
     "measurementReminders": [
       {
-        "id": "<id:24>",
+        "id": "<id:26>",
         "label": "Blutdruck messen",
         "measurementType": "BLOOD_PRESSURE_SYS",
         "intervalDays": 7,
@@ -4522,8 +4532,8 @@
     ],
     "measurementReminderEvents": [
       {
-        "id": "<id:30>",
-        "reminderId": "<id:24>",
+        "id": "<id:32>",
+        "reminderId": "<id:26>",
         "kind": "SKIPPED",
         "occurredAt": "2026-06-24T06:00:00.000Z",
         "onTime": false,
@@ -4531,8 +4541,8 @@
         "createdAt": "2026-05-05T23:47:01.000Z"
       },
       {
-        "id": "<id:31>",
-        "reminderId": "<id:24>",
+        "id": "<id:33>",
+        "reminderId": "<id:26>",
         "kind": "SATISFIED",
         "occurredAt": "2026-07-01T06:05:00.000Z",
         "onTime": true,
@@ -4542,7 +4552,7 @@
     ],
     "coachConversations": [
       {
-        "id": "<id:32>",
+        "id": "<id:34>",
         "title": "How is my blood pressure trending?",
         "documentScoped": false,
         "summary": "earlier turns: weight trend and evening walks",
@@ -4557,7 +4567,7 @@
         "updatedAt": "2026-05-06T01:25:00.000Z",
         "messages": [
           {
-            "id": "<id:33>",
+            "id": "<id:35>",
             "role": "user",
             "content": "my readings look higher this week, is that real?",
             "metricSourceJson": "rt-CoachMessage-metricSourceJson",
@@ -4570,7 +4580,7 @@
             "createdAt": "2026-07-20T09:58:00.000Z"
           },
           {
-            "id": "<id:34>",
+            "id": "<id:36>",
             "role": "assistant",
             "content": "the last seven mornings average 4 mmHg above the fortnight before",
             "metricSourceJson": null,
@@ -4586,7 +4596,7 @@
         "attachments": []
       },
       {
-        "id": "<id:35>",
+        "id": "<id:37>",
         "title": "About my June labs",
         "documentScoped": true,
         "summary": null,
@@ -4597,7 +4607,7 @@
         "updatedAt": "2026-05-06T01:25:01.000Z",
         "messages": [
           {
-            "id": "<id:36>",
+            "id": "<id:38>",
             "role": "user",
             "content": "What does the ferritin mean?",
             "metricSourceJson": null,
@@ -4615,21 +4625,21 @@
     ],
     "coachFacts": [
       {
-        "id": "<id:37>",
+        "id": "<id:39>",
         "fact": "does not tolerate ACE inhibitors",
         "category": "constraint",
         "confidence": 80,
-        "sourceConversationId": "<id:32>",
+        "sourceConversationId": "<id:34>",
         "source": "user",
         "lastUsedAt": "2026-07-20T10:00:00.000Z",
-        "sourceMessageId": "<id:34>",
+        "sourceMessageId": "<id:36>",
         "createdAt": "2026-05-06T06:26:00.000Z",
         "updatedAt": "2026-05-06T06:27:00.000Z"
       }
     ],
     "coachPlans": [
       {
-        "id": "<id:38>",
+        "id": "<id:40>",
         "metric": "BLOOD_PRESSURE",
         "ifCue": "if the evening reading is over 140",
         "thenAction": "then walk twenty minutes before dinner tomorrow",
@@ -4637,23 +4647,23 @@
         "outcome": "rt-CoachPlan-outcomeEncrypted",
         "status": "active",
         "reviewDate": "2026-10-01T00:00:00.000Z",
-        "sourceConversationId": "<id:32>",
+        "sourceConversationId": "<id:34>",
         "createdAt": "2026-05-06T08:10:00.000Z",
         "updatedAt": "2026-05-06T08:11:00.000Z"
       }
     ],
     "coachReminders": [
       {
-        "id": "<id:39>",
+        "id": "<id:41>",
         "note": "ask how the evening walks are going",
         "metric": "BLOOD_PRESSURE",
-        "relatedPlanId": "<id:38>",
+        "relatedPlanId": "<id:40>",
         "triggerKind": "rt-CoachReminder-triggerKind",
         "dueAt": "2026-09-01T07:00:00.000Z",
         "contextCue": "rt-CoachReminder-contextCue",
         "status": "rt-CoachReminder-status",
         "source": "extractor",
-        "sourceConversationId": "<id:32>",
+        "sourceConversationId": "<id:34>",
         "lastSurfacedAt": "2026-06-30T12:34:56.789Z",
         "surfaceCount": 2,
         "createdAt": "2026-05-06T09:53:00.000Z",
@@ -4840,7 +4850,7 @@
     ],
     "environmentHomes": [
       {
-        "id": "<id:40>",
+        "id": "<id:42>",
         "lat": 53.6,
         "lon": 10,
         "label": "Hamburg",
@@ -4850,7 +4860,7 @@
         "updatedAt": "2026-05-07T12:25:01.000Z"
       },
       {
-        "id": "<id:41>",
+        "id": "<id:43>",
         "lat": 52.5,
         "lon": 13.4,
         "label": "Berlin",
@@ -4863,7 +4873,7 @@
     "environmentHomeDays": [
       {
         "date": "2026-01-01",
-        "homeId": "<id:40>",
+        "homeId": "<id:42>",
         "lat": 53.6,
         "lon": 10,
         "label": "Hamburg",
@@ -4874,7 +4884,7 @@
       },
       {
         "date": "2026-06-21",
-        "homeId": "<id:41>",
+        "homeId": "<id:43>",
         "lat": 52.5,
         "lon": 13.4,
         "label": "Berlin",
@@ -4924,7 +4934,7 @@
             "note": null,
             "occurredAt": "2026-06-21T09:00:00.000Z",
             "intensity": 4,
-            "episodeId": "<id:16>",
+            "episodeId": "<id:18>",
             "endAt": "2026-06-30T12:34:56.789Z",
             "source": "rt-SymptomEvent-source",
             "externalId": "rt-SymptomEvent-externalId",
@@ -4969,12 +4979,12 @@
     ],
     "seizureTypes": [
       {
-        "ref": "<id:42>",
+        "ref": "<id:44>",
         "label": "The big one",
         "rescuePlan": "Midazolam after 5 minutes",
         "ilaeType": "FOCAL_TO_BILATERAL_TC",
         "usualDurationSec": 120,
-        "rescueMedicationId": "<id:8>",
+        "rescueMedicationId": "<id:10>",
         "rescueDoseAmount": 10,
         "rescueDoseUnit": "mg",
         "rescueRoute": "BUCCAL",
@@ -4986,7 +4996,7 @@
     ],
     "seizureEvents": [
       {
-        "typeProfileId": "<id:42>",
+        "typeProfileId": "<id:44>",
         "ilaeType": null,
         "ilaeTypeAtLog": "FOCAL_PRESERVED",
         "onsetAt": "2026-06-22T07:00:00.000Z",
@@ -5029,7 +5039,7 @@
         "updatedAt": "2026-05-03T07:11:00.000Z",
         "rescueDoses": [
           {
-            "medicationId": "<id:8>",
+            "medicationId": "<id:10>",
             "medicationName": "Buccal midazolam",
             "doseAmount": 10,
             "doseUnit": "mg",
@@ -5038,7 +5048,7 @@
             "givenBy": "PARENT",
             "effect": "STOPPED",
             "seizureEndedAt": "2026-06-30T12:34:56.789Z",
-            "intakeEventId": "<id:10>",
+            "intakeEventId": "<id:12>",
             "createdAt": "2026-05-03T08:33:00.000Z",
             "updatedAt": "2026-05-03T08:34:00.000Z"
           }
@@ -5110,15 +5120,15 @@
     "labResultDocumentLinks": [],
     "encounterMedicationLinks": [
       {
-        "encounterId": "<id:23>",
+        "encounterId": "<id:25>",
         "medicationId": "<id:7>",
         "createdAt": "2026-05-08T06:44:00.000Z"
       }
     ],
     "encounterVaccinationLinks": [
       {
-        "encounterId": "<id:23>",
-        "vaccinationId": "<id:28>",
+        "encounterId": "<id:25>",
+        "vaccinationId": "<id:30>",
         "createdAt": "2026-05-08T08:24:00.000Z"
       }
     ],
@@ -5126,13 +5136,13 @@
     "medicationConditionLinks": [
       {
         "medicationId": "<id:7>",
-        "episodeId": "<id:16>",
+        "episodeId": "<id:18>",
         "createdAt": "2026-05-08T11:44:00.000Z"
       }
     ],
     "mealEntries": [
       {
-        "id": "<id:43>",
+        "id": "<id:45>",
         "occurredAt": "2026-07-02T12:00:00.000Z",
         "endedAt": null,
         "name": null,
@@ -5150,7 +5160,7 @@
         "updatedAt": "2026-05-04T16:14:02.000Z"
       },
       {
-        "id": "<id:44>",
+        "id": "<id:46>",
         "occurredAt": "2026-07-01T19:00:00.000Z",
         "endedAt": null,
         "name": null,
@@ -5168,7 +5178,7 @@
         "updatedAt": "2026-05-04T16:14:01.000Z"
       },
       {
-        "id": "<id:45>",
+        "id": "<id:47>",
         "occurredAt": "2026-07-01T12:30:00.000Z",
         "endedAt": "2026-06-30T12:34:56.789Z",
         "name": "Lentil soup",

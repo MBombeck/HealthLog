@@ -3,12 +3,20 @@ import { NextRequest } from "next/server";
 
 // --- Module-boundary mocks must come before importing the route. ---
 
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
 }));
 
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationSchedule: {
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     user: { findFirst: vi.fn() },
     medication: {
       findFirst: vi.fn(),
@@ -147,19 +155,21 @@ function wireMedicationFindFirst(
   scheduleRevisions: unknown[] = [],
   medication: Record<string, unknown> = MEDICATION,
 ) {
+  const planned = {
+    id: "med-1",
+    startsOn: null,
+    endsOn: null,
+    oneShot: false,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    schedules,
+    scheduleRevisions,
+    pauseEras: [],
+  };
   vi.mocked(prisma.medication.findFirst).mockImplementation(((args: {
     select?: Record<string, unknown>;
   }) => {
     if (args?.select && "schedules" in args.select) {
-      return Promise.resolve({
-        id: "med-1",
-        startsOn: null,
-        endsOn: null,
-        oneShot: false,
-        createdAt: new Date("2026-01-01T00:00:00.000Z"),
-        schedules,
-        scheduleRevisions,
-      });
+      return Promise.resolve(planned);
     }
     return Promise.resolve(medication);
   }) as never);
@@ -169,7 +179,7 @@ function wireMedicationFindFirst(
     Promise.resolve(
       // Read with `active: true`: every row returned has its switch on.
       args?.where && ("id" in args.where || "name" in args.where)
-        ? [{ active: true, ...medication }]
+        ? [{ active: true, ...planned, ...medication }]
         : [],
     )) as never);
 }

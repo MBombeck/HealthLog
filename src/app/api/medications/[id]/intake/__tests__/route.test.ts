@@ -22,6 +22,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
   // The shared single-record write ceiling. Allowed here: this file is about
@@ -47,7 +51,11 @@ vi.mock("@/lib/db", () => ({
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationInventoryItem: {},
     // No plan counted from the last take; those run against Postgres.
-    medicationSchedule: { findFirst: async () => null },
+    medicationSchedule: {
+      findFirst: async () => null,
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     medicationIntakeEvent: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
@@ -485,7 +493,7 @@ describe("POST /api/medications/[id]/intake — v1.8.2 reconcile (M2 inventory)"
       SCHEDULED_MED as never,
     );
     // Slot find (shared upsert) → an existing TAKEN row at the 07:00 slot.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-taken",
         takenAt: new Date("2026-06-15T05:01:00Z"),
@@ -533,7 +541,7 @@ describe("POST /api/medications/[id]/intake — v1.8.2 reconcile (M2 inventory)"
       SCHEDULED_MED as never,
     );
     // Slot find → a PENDING REMINDER row (no takenAt).
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,

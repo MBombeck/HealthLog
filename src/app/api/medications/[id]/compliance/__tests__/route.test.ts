@@ -519,6 +519,7 @@ describe("GET /api/medications/[id]/compliance — caching and limits", () => {
       autoMissed: true,
       attributionSource: true,
       updatedAt: true,
+      source: true,
     });
   });
 });

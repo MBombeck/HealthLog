@@ -10,6 +10,10 @@
  * A wildcard token reads the row everywhere else and gets it here as well.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import type { PlanFact } from "@/lib/medications/scheduling/plan-line";
+
+/** The published row: what no default read returns is not on the wire. */
+type PublishedRow = Omit<MedicationIntakeEvent, keyof PlanFact>;
 
 /** The call an answer is for. */
 export interface IngestCall {
@@ -60,5 +64,5 @@ export function ingestAnswer(
     deletedAt: null,
     appleHealthDeletedAt: null,
     alreadyTaken,
-  } satisfies Record<keyof MedicationIntakeEvent | "alreadyTaken", unknown>;
+  } satisfies Record<keyof PublishedRow | "alreadyTaken", unknown>;
 }

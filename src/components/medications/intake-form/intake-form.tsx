@@ -66,6 +66,7 @@ export interface IntakeFormSchedule {
   unitsPerDose?: number | null;
   scheduleType?: string | null;
   rollingIntervalDays?: number | null;
+  timesOfDay?: string[];
 }
 
 export interface IntakeFormMedication {
@@ -137,6 +138,7 @@ export function useIntakeFormState({
     takenAt: takenAtInstant,
     timeZone,
     chosenAt,
+    schedules: medication?.schedules,
   });
   const skipped = outcome === "skipped";
   // A skip names the slot it skips: none is offered without one in reach.
@@ -219,6 +221,10 @@ export function useIntakeFormState({
     countNear,
     setCountNear,
     attribution,
+    /** The one plan is counted from the last dose: any take is its dose. */
+    countsAnyTake:
+      medication?.schedules.length === 1 &&
+      medication.schedules[0]!.rollingIntervalDays != null,
     injectionSite: site,
     setInjectionSite,
     /** A medication switch starts its dose and its site over. */
@@ -256,7 +262,7 @@ export function intakeWriteOf(form: IntakeFormState): {
   return {
     skipped,
     takenAt: form.takenAtInstant,
-    ...slotFieldsOf(form.attribution),
+    ...slotFieldsOf(form.attribution, form.countsAnyTake),
     ...(!skipped && doseTaken ? { doseTaken } : {}),
     ...(!skipped && form.injectionSite
       ? { injectionSite: form.injectionSite }
@@ -273,6 +279,7 @@ function AttributionLine({
   hasPlan,
   countNear,
   onCountNear,
+  countsAnyTake,
   idPrefix,
 }: {
   attribution: SlotAttribution;
@@ -285,6 +292,7 @@ function AttributionLine({
   hasPlan: boolean;
   countNear: boolean;
   onCountNear: (next: boolean) => void;
+  countsAnyTake: boolean;
   idPrefix: string;
 }) {
   const { t, locale } = useTranslations();
@@ -319,17 +327,17 @@ function AttributionLine({
                 time: timeOf(attribution.slot),
               })
             : attribution.kind === "late"
-              ? t(
+              ? // The switch above names the dose.
+                t(
                   attribution.early
                     ? "medications.intakeForm.countsForEarly"
                     : "medications.intakeForm.countsForLate",
-                  { time: timeOf(attribution.slot) },
                 )
               : attribution.kind === "skip"
                 ? t("medications.intakeForm.skips", {
                     time: timeOf(attribution.slot),
                   })
-                : attribution.kind === "extra"
+                : attribution.kind === "extra" && !countsAnyTake
                   ? t(
                       hasPlan
                         ? "medications.intakeForm.extraDose"
@@ -510,6 +518,7 @@ export function IntakeFormFields({
         hasPlan={form.hasPlan}
         countNear={form.countNear}
         onCountNear={form.setCountNear}
+        countsAnyTake={form.countsAnyTake}
         idPrefix={idPrefix}
       />
 

@@ -40,6 +40,10 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/medications/dose-state/resolve.ts": "the resolver",
   "lib/medications/scheduling/attribution.ts": "mints the band fields",
   "lib/medications/scheduling/band-minter.ts": "mints the bands",
+  "lib/medications/scheduling/schedule-eras.ts":
+    "keeps a dose a plan change moved open for as long as before",
+  "lib/medications/scheduling/reminder-slots.ts":
+    "reminds of a moved dose for as long as the ledger has it open",
   "lib/medications/scheduling/attribute-intake.ts":
     "binds a take to a band (write side)",
   "lib/medications/scheduling/dose-history.ts":
@@ -53,6 +57,10 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   // Write and job paths: they decide what to record, not what to show.
   "lib/medications/scheduling/rolling-anchor.ts":
     "how early a skip answers a rolling dose",
+  "lib/medications/scheduling/expected-ledger.ts":
+    "which rolling doses stay open past their window (the resolver states them)",
+  "lib/analytics/compliance/display.ts":
+    "keeps the card on such a dose, by the band the ledger hands it",
   "lib/medications/scheduling/named-slot.ts":
     "from when a take is the next rolling dose, not the last one again",
   "lib/medications/auto-take.ts": "which slots the auto-take records",
@@ -74,6 +82,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the wizard's plain-words window plan, read off the band minter",
   "lib/medications/dose-state/take-rule.ts":
     "how far a take sits from the slot a control names (write side)",
+  "lib/medications/update-medication/moved-doses.ts":
+    "which open dose a changed weekday hands on (write side)",
   "components/medications/sections/minimum-stock-row.tsx":
     "names the low-stock days beside the link; types the whole answer",
 };
