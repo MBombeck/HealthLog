@@ -596,3 +596,17 @@ export function resolveCatalogEntry(
   if (!slug) return null;
   return BY_SLUG.get(slug) ?? null;
 }
+
+/**
+ * A dose's vaccine as the report and the page behind a share link name it:
+ * the catalogue name, or the person's own wording when the catalogue has none.
+ */
+export function reportVaccineName(
+  dose: { antigenSlug: string | null; vaccineName: string | null },
+  t: (key: string) => string,
+): string {
+  const entry = resolveCatalogEntry(dose.antigenSlug);
+  return entry
+    ? t(`vaccinations.catalog.${entry.slug}`)
+    : (dose.vaccineName ?? "—");
+}

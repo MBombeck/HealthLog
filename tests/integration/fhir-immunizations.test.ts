@@ -428,7 +428,7 @@ describe("who may read GET /api/fhir/Immunization", () => {
     });
     await seed("LOT-CHILD", { user: child });
 
-    // The read face is the signed-in account's own.
+    // A token reads its own account: it carries no record to stand in.
     const face = await readFace(await readToken(guardian.user));
     for (const bundle of Object.values(face)) {
       expect(JSON.stringify(bundle)).toContain("LOT-GUARDIAN");
@@ -443,6 +443,35 @@ describe("who may read GET /api/fhir/Immunization", () => {
     expect(raw).toContain("LOT-CHILD");
     expect(raw).not.toContain("LOT-GUARDIAN");
     expect(raw).not.toContain(NOTE);
+
+    // So does the read face in a browser session.
+    for (const bundle of Object.values(await readFace(session))) {
+      expect(JSON.stringify(bundle)).toContain("LOT-CHILD");
+      expect(JSON.stringify(bundle)).not.toContain("LOT-GUARDIAN");
+    }
+
+    // $everything asks for the guardian's second factor, not the profile's.
+    await prisma.user.update({
+      where: { id: guardian.user.id },
+      data: { totpConfirmedAt: new Date() },
+    });
+    const everything = (auth: RouteAuth) =>
+      callRoute(EVERYTHING, {
+        method: "GET",
+        route: "/api/fhir/Patient/$everything",
+        query: { _count: 200 },
+        auth,
+      });
+    const refused = await everything(session);
+    expect(refused.status).toBe(401);
+    expect(JSON.stringify(refused.body)).not.toContain("LOT-CHILD");
+    const proven = await makeSession(guardian.user, {
+      mfaVerifiedAt: new Date(),
+    });
+    await switchSessionTo(proven.sessionId, profile.id);
+    const allowed = await everything(proven);
+    expect(allowed.status).toBe(200);
+    expect(JSON.stringify(allowed.body)).toContain("LOT-CHILD");
   });
 });
 

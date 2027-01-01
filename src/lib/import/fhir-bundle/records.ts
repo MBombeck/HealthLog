@@ -105,10 +105,10 @@ interface Built {
    */
   secondPassFallback?: string | null;
   /**
-   * For a resource id HealthLog itself gave out, unique whichever address the
-   * file came from: whether the record it names is this person's own row.
+   * A dose id HealthLog itself gave out, unique whichever address the file
+   * came from. It may name a row this person already has.
    */
-  ownRecord?(userId: string): Promise<boolean>;
+  ownDoseId?: string;
   create(tx: Tx, userId: string): Promise<string>;
   /** The rows, deleted ones included, that say what this resource says. */
   same(userId: string): Promise<string[]>;
@@ -206,18 +206,7 @@ function buildImmunization(
       : null;
   return {
     fallback: `${name}|${occurredAt.toISOString()}`,
-    ...(isImmunizationResourceId(ownId)
-      ? {
-          // A deleted dose counts: an import does not bring it back.
-          ownRecord: async (userId: string) =>
-            (
-              await prisma.vaccinationRecord.findMany({
-                where: { userId },
-                select: { id: true },
-              })
-            ).some((row) => immunizationResourceId(row.id) === ownId),
-        }
-      : {}),
+    ownDoseId: isImmunizationResourceId(ownId) ? ownId : undefined,
     same: async (userId) =>
       ids(
         await prisma.vaccinationRecord.findMany({
@@ -472,6 +461,18 @@ async function legacyRecord(
 }
 
 /**
+ * The ids HealthLog gives a person's doses, read on the first call only. A
+ * deleted dose counts: an import does not bring it back.
+ */
+export function ownDoseIds(userId: string): () => Promise<ReadonlySet<string>> {
+  let read: Promise<ReadonlySet<string>> | undefined;
+  return () =>
+    (read ??= prisma.vaccinationRecord
+      .findMany({ where: { userId }, select: { id: true } })
+      .then((rows) => new Set(rows.map((r) => immunizationResourceId(r.id)))));
+}
+
+/**
  * Write one record resource unless the ledger already holds it. A resource
  * whose issuer changed (`legacyIssuer`, the key an earlier version derived)
  * and that an earlier import already wrote is re-keyed onto that record: a
@@ -481,6 +482,8 @@ export async function importRecordResource(input: {
   userId: string;
   issuer: string;
   legacyIssuer?: string;
+  /** `ownDoseIds` of the person, shared by every entry of a file. */
+  ownDoseIds?: () => Promise<ReadonlySet<string>>;
   type: RecordResourceType;
   resource: Json;
   now: Date;
@@ -490,7 +493,7 @@ export async function importRecordResource(input: {
   const built = build(input.type, input.resource, input.now, input.tz);
   if ("skip" in built) return { status: "skipped", reason: built.skip };
   const key = resourceKey(
-    built.ownRecord ? "urn" : input.issuer,
+    built.ownDoseId ? "urn" : input.issuer,
     input.type,
     input.resource,
     built.fallback,
@@ -498,7 +501,10 @@ export async function importRecordResource(input: {
   if (await heldUnder(input.userId, input.type, key)) {
     return { status: "duplicate" };
   }
-  if (await built.ownRecord?.(input.userId)) return { status: "duplicate" };
+  if (built.ownDoseId) {
+    const own = await (input.ownDoseIds ?? ownDoseIds(input.userId))();
+    if (own.has(built.ownDoseId)) return { status: "duplicate" };
+  }
   if (built.secondPassFallback) {
     const old = resourceKey(
       input.issuer,

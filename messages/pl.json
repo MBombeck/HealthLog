@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: ostatnio {latest} {arrow}",
     "summaryAdherence": "Przestrzeganie zaleceń lekowych: {rate}% (średnia ważona).",
     "chartsTitle": "Wykresy trendów",
-    "packageReadme": "Raport dla lekarza z HealthLog\n\nTen pakiet zawiera:\n- report.pdf: raport dla lekarza w formacie PDF.\n- bundle.json: te same dane jako dokument HL7 FHIR R4 (Bundle), zgodny z ePA.\n\nWygenerowano w HealthLog.",
+    "packageReadme": "Raport dla lekarza z HealthLog\n\nTen pakiet zawiera:\n- report.pdf: raport dla lekarza w formacie PDF.\n- bundle.json: raport jako dokument HL7 FHIR R4 (Bundle), zgodny z ePA. Zawiera więcej niż PDF, na przykład Twój własny opis, miejsce wkłucia i gabinet przy szczepieniu.\n\nWygenerowano w HealthLog.",
     "wellnessTitle": "Podsumowanie dobrostanu",
     "wellnessDisclaimer": "To opisowe wyniki dobrostanu obliczone na podstawie śledzonych sygnałów (0–100). Nie są to oceny kliniczne ani diagnozy.",
     "wellnessRecovery": "Regeneracja",

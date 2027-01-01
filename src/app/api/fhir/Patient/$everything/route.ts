@@ -38,14 +38,15 @@ import {
 
 export const GET = apiHandler(async (request: NextRequest) => {
   const auth = await requireAuth(FHIR_READ_SCOPE);
-  const { user } = auth;
+  const { user, actor } = auth;
   // The whole record in one response: a browser session must have signed in
   // or re-proved within five minutes, like every other whole-record export.
   // A token is its own proof here, as before: the shipped app and the FHIR
   // read tokens call this route without an elevation, and a refusal would
-  // read to the app as a dead session.
+  // read to the app as a dead session. The proof is the person's at the
+  // keyboard: a guardian in a managed profile proves with their own factor.
   if (auth.authMethod === "cookie") {
-    await assertRecentCookieProof(user, auth.session.id);
+    await assertRecentCookieProof(actor, auth.session.id);
   }
   annotate({ action: { name: "fhir.everything.read" } });
 

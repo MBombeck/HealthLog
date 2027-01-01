@@ -46,6 +46,7 @@ import { jsonDeeperThan, UPLOADED_JSON_MAX_DEPTH } from "../json-depth";
 import { arr, firstInstant, obj, str, type Json } from "./fields";
 import {
   importRecordResource,
+  ownDoseIds,
   RECORD_LINE,
   RECORD_RESOURCE_TYPES,
   type RecordResourceType,
@@ -174,6 +175,7 @@ async function importEntries(
   const vitals: ImportedMeasurement[] = [];
   let medications = 0;
   let conditions = 0;
+  const doseIds = ownDoseIds(userId);
   for (const raw of entries) {
     if (tally.outOfTime()) break;
     const entry = obj(raw);
@@ -210,6 +212,7 @@ async function importEntries(
         issuer,
         // A urn entry used to be keyed on its Bundle; the old key still counts.
         legacyIssuer: issuer === "urn" ? `bundle:${bundleId}` : undefined,
+        ownDoseIds: doseIds,
         type: recordType,
         resource,
         now,

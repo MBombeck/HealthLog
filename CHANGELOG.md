@@ -163,6 +163,9 @@
 
 ### Fixed
 
+- A vaccination whose vaccine this version does not know, from an older backup for example, is named in your own words on the page behind a share link and in the doctor report's PDF. Both printed an internal name.
+- A guardian in a managed profile who has a second factor is asked for it before `GET /api/fhir/Patient/$everything` hands out the whole record in a browser. The profile, which has none, was asked instead.
+- The README in the doctor report's package says that `bundle.json` holds more than the PDF. It said both hold the same.
 - The tick-borne encephalitis and the Japanese encephalitis vaccine had each other's ATC code in the vaccination interface the apps read. Both now carry the code the WHO lists for them, and the codes of all other vaccines were compared with the WHO and CDC lists. Your records need no change: they store the vaccine, not the code.
 - On the dashboard at common laptop widths, "HRV (RMSSD)" shows in full instead of ending in an ellipsis, so the two heart rate variability statistics stay apart.
 - The legend under the mood calendar uses the words you log with. It named every mood one step better than it was: a day logged as "Bad" had the colour the legend called "Okay".
