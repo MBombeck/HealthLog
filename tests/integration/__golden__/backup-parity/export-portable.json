@@ -2941,14 +2941,14 @@
         "takenVia": "WEB",
         "injectionSite": "ABDOMEN_LEFT",
         "doseTaken": "rt-MedicationIntakeEvent-doseTaken",
-        "planLineId": "rt-MedicationIntakeEvent-planLineId",
-        "plannedAt": "2026-06-30T12:34:56.789Z",
-        "plannedZone": "rt-MedicationIntakeEvent-plannedZone",
-        "outsidePlan": true,
         "syncIds": {
           "externalId": "rt-MedicationIntakeEvent-externalId",
           "idempotencyKey": "rt-MedicationIntakeEvent-idempotencyKey"
-        }
+        },
+        "planLineId": "rt-MedicationIntakeEvent-planLineId",
+        "plannedAt": "2026-06-30T12:34:56.789Z",
+        "plannedZone": "rt-MedicationIntakeEvent-plannedZone",
+        "outsidePlan": true
       },
       {
         "ref": "<id:11>",
