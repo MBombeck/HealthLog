@@ -23,7 +23,7 @@ import { safeEqual } from "@/lib/auth/safe-equal";
 function hasValidSecret(request: NextRequest): boolean {
   const expected = telegramWebhookSecret();
   const received = request.headers.get("x-telegram-bot-api-secret-token");
-  if (!received) return false;
+  if (!received || !expected) return false;
   return safeEqual(expected, received);
 }
 

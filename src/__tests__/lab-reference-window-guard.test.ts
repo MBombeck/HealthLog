@@ -42,6 +42,8 @@ const SRC = join(process.cwd(), "src");
 const STAMP_WRITERS: Record<string, string> = {
   "lib/labs/biomarker-merge.ts":
     "Moves readings between markers and restamps the band.",
+  "lib/labs/marker-unit-change.ts":
+    "Converts the band with the reading when the marker's unit changes.",
   "lib/jobs/lab-biomarker-backfill.ts":
     "Links unlinked readings to a marker; the band seeds the new marker.",
 };

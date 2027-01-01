@@ -57,7 +57,7 @@ describe("the take button's slot", () => {
     vi.setSystemTime(now);
     const html = render(cardTakeSlot(dose("due"), { nextDueAt: SLOT }, now));
     expect(html).toMatch(/>Take<\/button>/);
-    expect(html).not.toMatch(/Take \(/);
+    expect(html).not.toMatch(/Take \d/);
     expect(html).not.toContain("data-early");
   });
 
@@ -170,11 +170,11 @@ describe("the take button counts for the slot it names", () => {
     const html = render(
       cardTakeSlot(evening("upcoming"), { nextDueAt: EVENING }, now),
     );
-    expect(html).toContain("Take an extra dose");
+    expect(html).toContain(">Extra dose</button>");
     // The label says it; no line under the buttons repeats it.
     expect(html).not.toContain('data-slot="medication-intake-extra"');
     expect(html.trimEnd().endsWith("</button></div></div></div>")).toBe(true);
-    expect(html).not.toMatch(/Take \(/);
+    expect(html).not.toMatch(/Take \d/);
   });
 
   it("says the time on both buttons when the card shows another dose", () => {
@@ -187,8 +187,8 @@ describe("the take button counts for the slot it names", () => {
     );
     const html = render(slot);
     // The provider's default zone is Berlin, an hour ahead of the instant.
-    expect(html).toMatch(/>Take \(09:00\sAM\)<\/button>/);
-    expect(html).toMatch(/>Skip \(09:00\sAM\)<\/button>/);
+    expect(html).toMatch(/>Take 09:00\sAM<\/button>/);
+    expect(html).toMatch(/>Skip 09:00\sAM<\/button>/);
   });
 
   it("keeps the one word when the take is pinned to the slot", () => {

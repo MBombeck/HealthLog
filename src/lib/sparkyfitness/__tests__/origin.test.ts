@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe("SparkyFitness origin policy", () => {
-  it("allows public HTTPS and HTTP origins and preserves reverse-proxy sub-paths", () => {
+  it("allows public HTTPS origins and preserves reverse-proxy sub-paths", () => {
     const empty = new Set<string>();
     expect(
       evaluateSparkyFitnessUrl("https://sparky.example.com/", empty),
@@ -38,6 +38,16 @@ describe("SparkyFitness origin policy", () => {
       origin: "https://sparky.example.com",
       privateOriginApproved: false,
       reasonCode: null,
+    });
+  });
+
+  it("refuses a public address over plain http, where the key would travel in the clear", () => {
+    expect(
+      evaluateSparkyFitnessUrl("http://sparky.example.com", new Set()),
+    ).toMatchObject({
+      allowed: false,
+      baseUrl: null,
+      reasonCode: "https_required",
     });
   });
 

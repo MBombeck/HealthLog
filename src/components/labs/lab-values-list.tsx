@@ -28,7 +28,13 @@ const READINGS_PAGE_SIZE = 200;
  * Reuses the same offset-paginated infinite query key as the detail page so the
  * two share cache.
  */
-export function LabValuesList({ biomarkerId }: { biomarkerId: string }) {
+export function LabValuesList({
+  biomarkerId,
+  markerUnit,
+}: {
+  biomarkerId: string;
+  markerUnit?: string;
+}) {
   const { t } = useTranslations();
 
   const {
@@ -86,7 +92,7 @@ export function LabValuesList({ biomarkerId }: { biomarkerId: string }) {
       ) : null}
       <Card>
         <CardContent className="py-0">
-          <LabHistoryList readings={readings} />
+          <LabHistoryList readings={readings} markerUnit={markerUnit} />
         </CardContent>
       </Card>
       {hasNextPage ? (

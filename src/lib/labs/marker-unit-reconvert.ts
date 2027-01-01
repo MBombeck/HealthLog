@@ -20,6 +20,7 @@ import {
   markerUnitFor,
   type MarkerUnitFactor,
 } from "./unit-conversion/convert";
+import { sameFigure } from "./same-figure";
 import { sameLabUnit } from "./unit-normalise";
 
 /** The stored columns a reconversion reads. */
@@ -54,10 +55,6 @@ function printedBound(
   return Number((bound / ratio).toPrecision(12));
 }
 
-function same(a: number, b: number): boolean {
-  return Math.abs(a - b) <= Math.abs(b) * 1e-12;
-}
-
 /** What a stored reading becomes under `units`, or null when it stays. */
 export function reconvertedReading(
   row: StoredReading,
@@ -70,7 +67,7 @@ export function reconvertedReading(
     const own = markerUnitFor(units, row.sourceUnit);
     if (!own) return null;
     const value = row.sourceValue * own.factor;
-    if (!Number.isFinite(value) || same(value, row.value)) return null;
+    if (!Number.isFinite(value) || sameFigure(value, row.value)) return null;
     // The stored window moved with the old conversion: back to what the
     // report printed, then forward with the new factor. Without a ratio to
     // go back by (a printed zero) it stays.

@@ -507,6 +507,9 @@
               "unit": {
                 "type": "string"
               },
+              "unitMissing": {
+                "type": "boolean"
+              },
               "referenceLow": {
                 "type": [
                   "number",
@@ -548,6 +551,7 @@
               "value",
               "valueText",
               "unit",
+              "unitMissing",
               "referenceLow",
               "referenceHigh",
               "rangeStatus",

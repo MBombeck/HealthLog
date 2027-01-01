@@ -96,6 +96,7 @@ export async function importAppleHealthClinicalLabs(input: {
     | "biomarkerAlias"
     | "biomarkerUnit"
     | "labResultImportKey"
+    | "$queryRaw"
   >;
   limits?: AppleHealthClinicalArchiveLimits;
 }): Promise<FhirLabCounts> {

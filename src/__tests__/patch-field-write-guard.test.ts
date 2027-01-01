@@ -90,6 +90,9 @@ const DELEGATES: Record<string, string[]> = {
   "src/app/api/medications/[id]/intake/[eventId]/route.ts": [
     "src/lib/medications/update-intake-event.ts",
   ],
+  "src/app/api/biomarkers/[id]/route.ts": [
+    "src/lib/labs/marker-edit-numbers.ts",
+  ],
   "src/app/api/medications/[id]/route.ts": MEDICATION_UPDATE_FILES,
   "src/app/api/onboarding/answers/route.ts": [
     "src/lib/onboarding/needs-apply.ts",

@@ -1,6 +1,7 @@
 "use client";
 
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
+import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
@@ -27,16 +28,31 @@ import {
   BIOMARKER_CATALOG,
   BIOMARKER_PANELS,
 } from "@/lib/labs/biomarker-catalog";
+import type { Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
+import { readableBound } from "@/lib/labs/reference-range";
 import {
   formatDecimalEntry,
   readRangeEntry,
 } from "@/lib/measurements/entry-units";
 
-import { buildBiomarkerBody, formUnit, unitLocks } from "./biomarker-form-body";
+import {
+  buildBiomarkerBody,
+  formUnit,
+  unitConverts,
+} from "./biomarker-form-body";
 import { BiomarkerPanelField } from "./biomarker-panel-field";
+import type { UnitChangeQuestion } from "./biomarker-unit-change-dialog";
 import { LabUnitInput } from "./lab-unit-input";
 import type { BiomarkerDto } from "./types";
+
+const BiomarkerUnitChangeDialog = dynamic(
+  () =>
+    import("./biomarker-unit-change-dialog").then(
+      (m) => m.BiomarkerUnitChangeDialog,
+    ),
+  { ssr: false },
+);
 
 const CONTEXT_MAX_LENGTH = 2000;
 
@@ -57,11 +73,25 @@ function stampCount(err: unknown): number | null {
 }
 
 /**
- * The save of the marker form, and the one question it can raise: a marker
+ * What a unit change would do to the stored values, when the server asks
+ * before making it (422 `biomarkers.unit.locked` with `conversion`).
+ */
+function unitChangeQuestion(err: unknown): UnitChangeQuestion | null {
+  if (!(err instanceof ApiError)) return null;
+  if (err.meta?.errorCode !== "biomarkers.unit.locked") return null;
+  const conversion = err.meta.conversion as
+    Omit<UnitChangeQuestion, "count"> | undefined;
+  if (!conversion) return null;
+  return { ...conversion, count: Number(err.meta.readingCount) };
+}
+
+/**
+ * The save of the marker form, and the questions it can raise. A marker
  * without a unit given one while numbers are linked. The server asks first
  * (409 `biomarkers.unit.confirmStamp` with the count, see the PUT route), the
  * stamp cannot be taken back, so the form says how many values take the unit
- * and sends the edit again only on a yes.
+ * and sends the edit again only on a yes. A marker with a unit given another
+ * one asks in the same way: its values are converted with it.
  */
 function useBiomarkerSave(
   existing: BiomarkerDto | undefined,
@@ -73,6 +103,10 @@ function useBiomarkerSave(
   const [stamp, setStamp] = useState<{ body: object; count: number } | null>(
     null,
   );
+  const [change, setChange] = useState<{
+    body: object;
+    question: UnitChangeQuestion;
+  } | null>(null);
 
   async function save(body: object) {
     setSubmitting(true);
@@ -88,15 +122,33 @@ function useBiomarkerSave(
         setStamp({ body, count });
         return;
       }
+      const question = unitChangeQuestion(err);
+      if (question) {
+        setChange({ body, question });
+        return;
+      }
       setError(localizedApiError(err, t, "common.saveFailed"));
     } finally {
       setSubmitting(false);
     }
   }
 
-  const stampDialog = (rawUnit: string) => {
+  const unitDialog = (rawUnit: string) => {
     const unit = labUnitDisplay(rawUnit);
-    return (
+    return change ? (
+      <BiomarkerUnitChangeDialog
+        question={change.question}
+        to={rawUnit}
+        onClose={() => setChange(null)}
+        onConfirm={(factor) => {
+          setChange(null);
+          void save({
+            ...change.body,
+            unitConversion: { from: change.question.from, factor },
+          });
+        }}
+      />
+    ) : (
       <ConfirmDialog
         open={stamp !== null}
         onOpenChange={(open) => {
@@ -118,7 +170,32 @@ function useBiomarkerSave(
     );
   };
 
-  return { submitting, error, setError, save, stampDialog };
+  return { submitting, error, setError, save, unitDialog };
+}
+
+/** What a bound's field opens with. */
+function boundSeed(bound: number | null | undefined, locale: Locale): string {
+  return formatDecimalEntry(
+    bound == null ? bound : readableBound(bound),
+    locale,
+  );
+}
+
+/** The range as entered; an untouched bound is the stored one, every digit. */
+function readRange(
+  lower: string,
+  upper: string,
+  existing: BiomarkerDto | undefined,
+  locale: Locale,
+) {
+  const range = readRangeEntry(lower, upper, locale);
+  if (typeof range === "string") return range;
+  const stored = (entry: string, bound: number | null | undefined) =>
+    bound != null && entry === boundSeed(bound, locale) ? bound : null;
+  return {
+    low: stored(lower, existing?.lowerBound) ?? range.low,
+    high: stored(upper, existing?.upperBound) ?? range.high,
+  };
 }
 
 interface BiomarkerFormProps {
@@ -153,19 +230,15 @@ export function BiomarkerForm({
 }: BiomarkerFormProps) {
   const { t, locale } = useTranslations();
   const formId = useId();
-  const unitHintId = unitLocks(existing) ? `${formId}-unit-hint` : undefined;
+  const unitHintId = unitConverts(existing) ? `${formId}-unit-hint` : undefined;
 
   const [name, setName] = useState(existing?.name ?? "");
   const [unit, setUnit] = useState(existing ? formUnit(existing.unit) : "");
-  const [lower, setLower] = useState(
-    formatDecimalEntry(existing?.lowerBound, locale),
-  );
-  const [upper, setUpper] = useState(
-    formatDecimalEntry(existing?.upperBound, locale),
-  );
+  const [lower, setLower] = useState(boundSeed(existing?.lowerBound, locale));
+  const [upper, setUpper] = useState(boundSeed(existing?.upperBound, locale));
   const [panel, setPanel] = useState(existing?.panel ?? "");
   const [context, setContext] = useState(existing?.context ?? "");
-  const { submitting, error, setError, save, stampDialog } = useBiomarkerSave(
+  const { submitting, error, setError, save, unitDialog } = useBiomarkerSave(
     existing,
     onSuccess,
   );
@@ -190,7 +263,7 @@ export function BiomarkerForm({
       return;
     }
 
-    const range = readRangeEntry(lower, upper, locale);
+    const range = readRange(lower, upper, existing, locale);
     if (typeof range === "string") {
       setError(t(RANGE_ERROR_KEYS[range]));
       return;
@@ -294,9 +367,6 @@ export function BiomarkerForm({
             aria-describedby={unitHintId}
           />
           {unitHintId ? (
-            // The server refuses a unit change while readings are linked:
-            // every reading is shown in the marker's unit, so a new unit
-            // would relabel stored numbers without converting them.
             <p id={unitHintId} className="text-muted-foreground text-xs">
               {t("labs.biomarker.form.unitLockedHint")}
             </p>
@@ -358,7 +428,7 @@ export function BiomarkerForm({
         <div className="flex justify-end gap-2">{footerNode}</div>
       )}
 
-      {stampDialog(unit.trim())}
+      {unitDialog(unit.trim())}
     </form>
   );
 }

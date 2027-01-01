@@ -60,6 +60,7 @@ export interface IndexedMarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  unitChangedAt: Date | null;
   hidden: boolean;
   createdAt: Date;
   /** The units the person added to the marker. */

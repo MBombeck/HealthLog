@@ -74,6 +74,8 @@ export class CsvTokenizer {
   private started = false;
   /** Text held back until the header line shows the separator. */
   private pending = "";
+  /** Whether `pending` ends inside a quote. */
+  private searchQuoted = false;
 
   constructor(delimiter: CsvDelimiter | "auto" = "auto") {
     this.delimiter = delimiter === "auto" ? null : delimiter;
@@ -89,14 +91,15 @@ export class CsvTokenizer {
       if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
     }
     if (this.delimiter === null) {
+      const end = this.headerEnd(text);
+      const held = this.pending.length;
       this.pending += text;
-      const end = firstLineEnd(this.pending);
       if (end === -1) {
         // Bound the hold-back too: a header that never ends is a broken file.
         if (this.pending.length <= MAX_FIELD_CHARS * MAX_COLUMNS) return [];
         this.delimiter = detectDelimiter(this.pending);
       } else {
-        this.delimiter = detectDelimiter(this.pending.slice(0, end));
+        this.delimiter = detectDelimiter(this.pending.slice(0, held + end));
       }
       text = this.pending;
       this.pending = "";
@@ -123,6 +126,18 @@ export class CsvTokenizer {
     }
     if (this.field !== "" || this.fields.length > 0) this.finishRecord(out);
     return out;
+  }
+
+  /** Where the header line ends in the chunk just arrived, or -1. Only the
+   *  chunk is read: one look into `pending` joins all of it again, and a long
+   *  header in small chunks would pay for that with every one. */
+  private headerEnd(chunk: string): number {
+    for (let i = 0; i < chunk.length; i++) {
+      const ch = chunk[i];
+      if (ch === '"') this.searchQuoted = !this.searchQuoted;
+      else if (!this.searchQuoted && (ch === "\n" || ch === "\r")) return i;
+    }
+    return -1;
   }
 
   private append(ch: string) {
@@ -196,16 +211,6 @@ export class CsvTokenizer {
     }
     this.append(ch);
   }
-}
-
-function firstLineEnd(text: string): number {
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"') quoted = !quoted;
-    else if (!quoted && (ch === "\n" || ch === "\r")) return i;
-  }
-  return -1;
 }
 
 export class CsvTooLargeError extends Error {

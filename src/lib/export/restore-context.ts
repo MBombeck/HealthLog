@@ -172,6 +172,10 @@ export interface RestoreLinks {
   intakeSlotBySourceId: Map<string, RestoredIntakeSlot>;
   /** Medications: targets written once the markers exist (labs step). */
   pendingEfficacyTargets: PendingEfficacyTarget[];
+  /** Labs: the markers the record had before, each by its id and its name. */
+  formerMarkers: Map<string, { unit: string; unitChangedAt: Date | null }>;
+  /** Labs: the unit of each marker this restore dated for the first time. */
+  newlyDatedMarkerUnits: Map<string, string>;
   /** Labs: marker name to the id it got. */
   biomarkerByName: Map<string, string>;
   /** Labs: every marker id the step wrote. */
@@ -259,6 +263,8 @@ export function emptyRestoreLinks(): RestoreLinks {
     medicationCategoryKeyBySourceKey: new Map(),
     intakeSlotBySourceId: new Map(),
     pendingEfficacyTargets: [],
+    formerMarkers: new Map(),
+    newlyDatedMarkerUnits: new Map(),
     biomarkerByName: new Map(),
     restoredBiomarkerIds: new Set(),
     restoredLabResultIds: new Set(),

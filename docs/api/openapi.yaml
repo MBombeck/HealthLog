@@ -22775,10 +22775,13 @@ paths:
             or `labs.value.outOfRange` when the marker was made from a template with a value range (an eye test's axis 0
             to 180 degrees, ADD +0.25 to +4.00 dpt, PD 40 to 80 mm for both eyes or 20 to 40 mm for one) and the value,
             in the marker's unit, lies outside it (`meta.min`, `meta.max`). A unit is compared only when one is sent;
-            with a `biomarkerId` it may be omitted and the marker's unit is then the stated one. Spelling is forgiven
-            (`mmol/l`, `ug/L` for `µg/L`); a different unit is converted when the marker's analyte is known and the pair
-            is in the unit-conversion registry (the 201 response then carries `converted: true`), and refused otherwise,
-            never relabelled."
+            with a `biomarkerId` it may be omitted and the marker's unit is then the stated one, except in the 30 days
+            after the marker's unit changed (v1.51): such a number may be in the old unit, so it is stored as sent, with
+            an empty `unit` and `unitMissing: true`, judged against no range but its own report's (`rangeStatus`
+            `unknown` without one), until a `PUT` names its unit. Send `unit` always. Spelling is forgiven (`mmol/l`,
+            `ug/L` for `µg/L`); a different unit is converted when the marker's analyte is known and the pair is in the
+            unit-conversion registry (the 201 response then carries `converted: true`), and refused otherwise, never
+            relabelled."
           content:
             application/json:
               schema:
@@ -22888,9 +22891,15 @@ paths:
       tags:
         - Labs
       summary: Edit a lab result
-      description: Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound. A
-        changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with
-        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). Audits as `labResult.update`.
+      description: "Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound.
+        A changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with
+        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). On a linked reading `unit` names the unit `value`,
+        `valueText` and the source bounds were typed in (v1.51): send it beside them. One other than the marker's,
+        because the marker changed its unit since, is converted like a new reading (`converted: true`); a bound such as
+        `<0.5` is not converted and keeps the unit it names. A reading with `unitMissing` takes `unit` alone too and is
+        then a reading of its marker like any other; a unit that does not convert is refused with 422
+        `labs.unit.mismatch`. In the 30 days after the marker's unit changed a new number without `unit` is refused with
+        409 `biomarkers.unit.moved`; one sent back unchanged is not. Audits as `labResult.update`."
       parameters:
         - in: path
           name: id
@@ -22914,6 +22923,14 @@ paths:
         "401": *a1
         "403": *a22
         "404": *a51
+        "409":
+          description: "`biomarkers.unit.moved` (v1.51): the marker's unit changed in the last 30 days and the edit does not say
+            which unit its numbers are in, or they do not convert. Nothing was written; read the reading again and send
+            `unit`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23285,15 +23302,27 @@ paths:
         stay or are added, unlisted ones are removed; omitting the field leaves them as they are. Audits as
         `biomarker.update`. Since v1.40.0 a `unit` different from the stored one is refused with 422
         `biomarkers.unit.locked` while a live numeric reading is linked to the marker (`meta.readingCount` carries how
-        many; a deleted reading does not lock it, and its undo refuses to bring the number back under a unit it was not
-        written in): readers label every linked number with the marker's unit, so a change would relabel stored numbers
-        without converting them. Sending the current unit or another spelling of it (`mg/dl` for `mg/dL`), or changing
-        it on a marker whose readings are all text or that has none, is accepted. A marker without a unit is never
-        locked: one minted from a text result has an empty unit, and one kept in the unity `\"1\"` holds numbers that
-        state none. Since v1.50.0 a unit may be set on either while numeric readings are linked, once confirmed with
-        `confirmUnitStamp: true` (otherwise 409 `biomarkers.unit.confirmStamp`); those readings are stored under the new
-        unit with their values unchanged, since there is no unit to convert from. From then on the lock applies, and the
-        stamp is not undone: the readings are then indistinguishable from ones entered under that unit."
+        many; a deleted reading does not lock it; its undo brings the number back converted, and refuses where nothing
+        converts it): readers label every linked number with the marker's unit, so a change would relabel stored numbers
+        without converting them. Since v1.51 the change goes through together with the numbers: that refusal carries
+        `meta.conversion` `{ from, factorNeeded, value, converted }`, the newest reading before and after, for the
+        question to the person; send the same edit again with `unitConversion: { from, factor? }`, where `factor` (how
+        much of the new unit one of the old is) is needed only when `factorNeeded` is true. In one transaction every
+        numeric reading, its printed window, the marker's range (a bound the edit sends is taken as already in the new
+        unit) and its further units are converted; a converted reading keeps what was printed as `sourceValue` /
+        `sourceUnit`, and changing the unit back restores the numbers. A factor the person entered stays on the marker
+        as the old unit's entry in `units`, so later readings in it convert. A number stored without a unit is neither
+        converted nor counted. Text results are not changed: one stored in the old unit keeps it as its `unit`, and a
+        bound is read with it (`<0.5 mg/dL`). A `from` that is no longer the marker's unit is answered with the question
+        again. Without `meta.conversion` (the new unit is empty or `\"1\"`) the change is not possible; 422
+        `biomarkers.unit.notConvertible` when the marker's further units cannot follow it. Sending the current unit or
+        another spelling of it (`mg/dl` for `mg/dL`), or changing it on a marker whose readings are all text or that has
+        none, is accepted. A marker without a unit is never locked: one minted from a text result has an empty unit, and
+        one kept in the unity `\"1\"` holds numbers that state none. Since v1.50.0 a unit may be set on either while
+        numeric readings are linked, once confirmed with `confirmUnitStamp: true` (otherwise 409
+        `biomarkers.unit.confirmStamp`); those readings are stored under the new unit with their values unchanged, since
+        there is no unit to convert from. From then on the lock applies, and the stamp is not undone: the readings are
+        then indistinguishable from ones entered under that unit."
       parameters:
         - in: path
           name: id
@@ -23323,7 +23352,10 @@ paths:
             `meta.alias` names the spelling and `meta.biomarkerId` the marker that answers to it.
             `biomarkers.unit.confirmStamp` (v1.50.0): the edit gives a marker without a unit its first unit while
             numeric readings are linked, and `confirmUnitStamp` was not `true`; `meta.readingCount` says how many live
-            numbers would take the unit. Ask, then send the same edit with `confirmUnitStamp: true`."
+            numbers would take the unit. Ask, then send the same edit with `confirmUnitStamp: true`.
+            `biomarkers.unit.moved` (v1.51): the marker was edited while its values were being converted, or its unit
+            changed in the last 30 days and the edit sends new bounds or factors without `numbersUnit`, or factors with
+            another unit there; nothing was written, so read it again."
           content:
             application/json:
               schema:
@@ -29292,10 +29324,10 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "415": *a5
         "422":
-          description: Validation failed (`sparkyfitness.invalid`), the origin is private and unapproved
-            (`private_origin_not_approved` or `private_origin_not_grantable`), the key was refused
-            (`sparkyfitness.credentials_rejected`), or the instance could not be reached (`sparkyfitness.unreachable`).
-            Nothing was written.
+          description: Validation failed (`sparkyfitness.invalid`), the address is public and plain http
+            (`sparkyfitness.https_required`), the origin is private and unapproved (`private_origin_not_approved` or
+            `private_origin_not_grantable`), the key was refused (`sparkyfitness.credentials_rejected`), or the instance
+            could not be reached (`sparkyfitness.unreachable`). Nothing was written.
           content:
             application/json:
               schema:
@@ -47131,11 +47163,12 @@ components:
           minLength: 1
           maxLength: 120
         unit:
-          description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+          description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
-            unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real
-            unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is
-            never read as `"1"` and stays refused.'
+            unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
+            real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
           type: string
           minLength: 1
           maxLength: 40
@@ -47262,11 +47295,12 @@ components:
           minLength: 1
           maxLength: 120
         unit:
-          description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+          description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
-            unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real
-            unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is
-            never read as `"1"` and stays refused.'
+            unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
+            real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
           type: string
           minLength: 1
           maxLength: 40
@@ -47365,11 +47399,13 @@ components:
                 minLength: 1
                 maxLength: 120
               unit:
-                description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+                description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
                   the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice
-                  and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker
+                  and a unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker
                   kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit
-                  on a numeric value is never read as `"1"` and stays refused.'
+                  on a numeric value is never read as `\"1\"`. A stored number has one only when it was sent without a
+                  unit shortly after its marker's changed (v1.51): show it without a unit, and not on the marker's
+                  chart."
                 type: string
                 minLength: 1
                 maxLength: 40
@@ -47440,11 +47476,12 @@ components:
           type: string
           minLength: 1
           maxLength: 40
-          description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+          description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
-            unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real
-            unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is
-            never read as `"1"` and stays refused.'
+            unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
+            real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
         lowerBound:
           type: number
         upperBound:
@@ -47474,11 +47511,12 @@ components:
           minLength: 1
           maxLength: 120
         unit:
-          description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+          description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
-            unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real
-            unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is
-            never read as `"1"` and stays refused.'
+            unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
+            real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
           type: string
           minLength: 1
           maxLength: 40
@@ -47525,11 +47563,13 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 32
-                description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+                description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
                   the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice
-                  and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker
+                  and a unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker
                   kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit
-                  on a numeric value is never read as `"1"` and stays refused.'
+                  on a numeric value is never read as `\"1\"`. A stored number has one only when it was sent without a
+                  unit shortly after its marker's changed (v1.51): show it without a unit, and not on the marker's
+                  chart."
               factor:
                 type: number
                 exclusiveMinimum: 0
@@ -47538,16 +47578,42 @@ components:
             required:
               - unit
               - factor
+        numbersUnit:
+          description: The unit `lowerBound` and `upperBound` are in and the factors of `units` point into. Send it with either.
+            When it is not the marker's unit, bounds are converted, or refused with 409 `biomarkers.unit.moved`; factors
+            are refused. Beside a new `unit` it is that one or the one the marker had; without it the bounds are in the
+            new one, except that a bound equal to the stored one, and the other sent with it, is in the old.
+          type: string
+          minLength: 1
+          maxLength: 40
         confirmUnitStamp:
           description: Confirms that the numeric readings of a marker without a unit take the unit being set, for good.
           type: boolean
+        unitConversion:
+          description: Confirms that every stored value of the marker is converted into the `unit` being set, together with its
+            reference range and further units. Not together with `units`.
+          type: object
+          properties:
+            from:
+              type: string
+              minLength: 1
+              maxLength: 40
+              description: The marker's unit before the change.
+            factor:
+              description: How much of the new unit one of the old unit is. Needed only when the refusal said `factorNeeded`.
+              type: number
+              minimum: 1e-12
+              maximum: 1000000000000
+          required:
+            - from
       description: Partial edit of a biomarker. An omitted key leaves the column untouched; an explicit `null` on `context` /
         `panel` / a bound clears it. Set `hidden` to drop / restore the marker in the active list + lab-entry pickers. A
         rename that collides with another of the caller's markers is rejected 409. Since v1.51 `units` (0..10) replaces
         the marker's set of further units, each `{ unit, factor }` with a positive factor into the marker's unit;
-        omitted leaves them, and a unit change that omits them drops them, since each factor pointed into the old unit.
-        422 `biomarkers.units.marker_unit_unset` when the marker has no unit, `biomarkers.units.same_as_marker_unit` or
-        `biomarkers.units.duplicate` (`meta.unit` names it) for a unit that is the marker's own or listed twice.
+        omitted leaves them, and a unit change that omits them drops them, since each factor pointed into the old unit,
+        unless `unitConversion` moves them along. 422 `biomarkers.units.marker_unit_unset` when the marker has no unit,
+        `biomarkers.units.same_as_marker_unit` or `biomarkers.units.duplicate` (`meta.unit` names it) for a unit that is
+        the marker's own or listed twice.
     BiomarkerMergeRequest:
       type: object
       properties:
@@ -49189,11 +49255,12 @@ components:
                   maxLength: 300
                 - type: "null"
             unit:
-              description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+              description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
                 the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and
-                a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in
-                a real unit and the other way round. Clients show nothing beside such a value. An empty unit on a
-                numeric value is never read as `"1"` and stays refused.'
+                a unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept
+                in a real unit and the other way round. Clients show nothing beside such a value. An empty unit on a
+                numeric value is never read as `\"1\"`. A stored number has one only when it was sent without a unit
+                shortly after its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
               anyOf:
                 - type: string
                   maxLength: 80
@@ -54727,28 +54794,29 @@ components:
                 backup.target.managed_profile, backup.target.not_found, backup.target.pending_deletion,
                 backup.target.unconfirmed, backup.target.username_taken, backup.upload.newer_version,
                 backup.upload.too_large, backup.upload.unreadable; biomarkers — biomarkers.unit.confirmStamp,
-                biomarkers.unit.locked; body-site — body-site.invalid; care — care.feed.api_disabled,
-                care.feed.cookie_only, care.feed.exists, care.feed.none, care.feed.notFound, care.feed.rateLimited;
-                coach — coach.budget.exceeded, coach.conversation.invalidTitle, coach.conversation.notFound,
-                coach.fenced.attachmentConflict, coach.fenced.attachmentLimit, coach.fenced.attachmentNotFound,
-                coach.fenced.attachmentNotIndexed, coach.fenced.attachmentRequired, coach.fenced.attachmentUnavailable,
-                coach.fenced.invalid, coach.request.invalid; coach-prefs — coach-prefs.body.invalid_json,
-                coach-prefs.body.invalid_shape; consent — consent.ai.confirmRequired, consent.ai.required; customMetric
-                — customMetric.name_taken; cycle — cycle.bulk.invalid, cycle.bulk.too_large, cycle.calendar.invalid,
-                cycle.calendar.range, cycle.cycles.invalid, cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog,
-                cycle.day-log.invalid, cycle.disabled, cycle.feed.api_disabled, cycle.feed.cookie_only,
-                cycle.feed.exists, cycle.feed.fertile_goal, cycle.feed.none, cycle.feed.notFound,
-                cycle.feed.rateLimited, cycle.period.deleted_in_healthlog, cycle.period.invalid,
-                cycle.symptom.custom.deleted_in_healthlog, cycle.symptom.custom.invalid, cycle.symptom.custom.limit;
-                cycle-prefs — cycle-prefs.body.invalid_json, cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid,
-                cycle-prefs.pregnancy.delivery_in_future, cycle-prefs.pregnancy.delivery_required,
-                cycle-prefs.pregnancy.due_before_start, cycle-prefs.pregnancy.start_in_future; disable-coach —
-                disable-coach.body.invalid_json; data_wipe — data_wipe.copy_failed; dawarich —
-                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.https_required, dawarich.invalid,
-                dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo —
-                demo.readOnly; documents — documents.chat.conversationNotFound, documents.chat.invalid,
-                documents.folders.adminOnly, documents.folders.browserOnly, documents.folders.notConfigured,
-                documents.folders.rate_limited, documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
+                biomarkers.unit.locked, biomarkers.unit.moved, biomarkers.unit.notConvertible; body-site —
+                body-site.invalid; care — care.feed.api_disabled, care.feed.cookie_only, care.feed.exists,
+                care.feed.none, care.feed.notFound, care.feed.rateLimited; coach — coach.budget.exceeded,
+                coach.conversation.invalidTitle, coach.conversation.notFound, coach.fenced.attachmentConflict,
+                coach.fenced.attachmentLimit, coach.fenced.attachmentNotFound, coach.fenced.attachmentNotIndexed,
+                coach.fenced.attachmentRequired, coach.fenced.attachmentUnavailable, coach.fenced.invalid,
+                coach.request.invalid; coach-prefs — coach-prefs.body.invalid_json, coach-prefs.body.invalid_shape;
+                consent — consent.ai.confirmRequired, consent.ai.required; customMetric — customMetric.name_taken; cycle
+                — cycle.bulk.invalid, cycle.bulk.too_large, cycle.calendar.invalid, cycle.calendar.range,
+                cycle.cycles.invalid, cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog, cycle.day-log.invalid,
+                cycle.disabled, cycle.feed.api_disabled, cycle.feed.cookie_only, cycle.feed.exists,
+                cycle.feed.fertile_goal, cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited,
+                cycle.period.deleted_in_healthlog, cycle.period.invalid, cycle.symptom.custom.deleted_in_healthlog,
+                cycle.symptom.custom.invalid, cycle.symptom.custom.limit; cycle-prefs — cycle-prefs.body.invalid_json,
+                cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future,
+                cycle-prefs.pregnancy.delivery_required, cycle-prefs.pregnancy.due_before_start,
+                cycle-prefs.pregnancy.start_in_future; disable-coach — disable-coach.body.invalid_json; data_wipe —
+                data_wipe.copy_failed; dawarich — dawarich.credentials_rejected, dawarich.home_place_unknown,
+                dawarich.https_required, dawarich.invalid, dawarich.not_connected, dawarich.rate_limited,
+                dawarich.unreachable; day — day.invalid; demo — demo.readOnly; documents —
+                documents.chat.conversationNotFound, documents.chat.invalid, documents.folders.adminOnly,
+                documents.folders.browserOnly, documents.folders.notConfigured, documents.folders.rate_limited,
+                documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
                 documents.inbound.alreadyPartlyConfirmed, documents.inbound.budgetExceeded,
                 documents.inbound.decryptFailed, documents.inbound.encounterNotFound, documents.inbound.episodeNotFound,
                 documents.inbound.extractFailed, documents.inbound.factNotFound, documents.inbound.factNotPending,
@@ -54879,12 +54947,13 @@ components:
                 sharing.revoke.not_found, sharing.session.changed, sharing.switch.invalid,
                 sharing.switch.wrong_transport; source-priority — source-priority.body.invalid_json,
                 source-priority.body.invalid_shape; sparkyfitness — sparkyfitness.credentials_rejected,
-                sparkyfitness.invalid, sparkyfitness.not_connected, sparkyfitness.rate_limited,
-                sparkyfitness.unreachable; sleep — sleep.rating.future_night, sleep.rating.too_old; symptoms —
-                symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
-                symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
-                telegram — telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
-                telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
+                sparkyfitness.https_required, sparkyfitness.invalid, sparkyfitness.not_connected,
+                sparkyfitness.rate_limited, sparkyfitness.unreachable; sleep — sleep.rating.future_night,
+                sleep.rating.too_old; symptoms — symptoms.batch.invalid, symptoms.batch.too_large,
+                symptoms.definition.limitReached, symptoms.definition.notFound, symptoms.episode.notOpen,
+                symptoms.event.notFound, symptoms.invalid; telegram — telegram.credentials.missing,
+                telegram.disabledByOperator, telegram.settings.invalid, telegram.user.notFound,
+                telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
                 treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
                 tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
                 tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,
@@ -58482,6 +58551,7 @@ components:
               - profile.week-start
               - settings.vaccinations-group-by
               - labs.marker-units
+              - labs.marker-unit-change
               - medication.topical
               - mental-health.wording
               - medication.intake-edit-dose
@@ -59013,74 +59083,84 @@ components:
             takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10,
             replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and
             the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the
-            key drops units without an error. `medication.topical`: deliveryForm takes and serves TOPICAL, on the skin,
-            in POST and PUT /api/medications and every medication read, and the dose unit applications means an amount
-            nobody weighed: such a medication takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining
-            and runwayDays are null, GET /api/medications/{id}/inventory carries summary null and items with
-            unitsRemaining null until the pack is used up (0; send markAsUsedUp true). A pack is recorded without
-            unitsTotal, and its contents stay unknown (unitsTotal null, and no stock figure, no days, no notice) also
-            once the dose counts again, until a PATCH sends unitsRemaining, which then counts as both; under
-            applications a number above 0 only takes a used-up pack back, as a full one; unitsTotal is served only where
-            a request gave it. Over Bearer all of this comes only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is OTHER, dose (also in GET /api/emergency-card
-            and GET /api/insights/comprehensive) and the dose of each schedule and each archived plan are worded in the
-            response language, unitsTotal is null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL.
-            `mental-health.wording`: GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise)
-            answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated,
-            source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9,
-            functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the
-            mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say
-            so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever
-            the total. `medication.intake-edit-dose`: PUT /api/medications/{id}/intake/{eventId} takes doseTaken, the
-            amount of a taken dose (free text, 1 to 50 characters): null takes it off, absent keeps it. It changes no
-            stock. A server without the key ignores the field and answers 200, so offer the field only with it.
-            `medication.dose-history-earlier-slots`: GET /api/medications/{id}/dose-history?earlierSlots=true adds
-            earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt
-            that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a
-            dose logged for one with scheduledFor or forceSlotInstant counts for it. Without the parameter the field is
-            absent. `health-connect.pair-link`: On an Android browser the web page
-            /settings/integrations#health-connect-app offers the pairing link itself to tap (Open app), beside the QR
-            code, the server address and the one-time code. An app on the same phone can send the person to that page
-            and is opened by the link with the code from POST /api/health-connect/pairing. Without this key the page
-            shows the code only as a picture. `mutations.create-retry`: These ten writes honour Idempotency-Key: POST
-            /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types, POST /api/coach/reminders, POST
-            /api/coach/suggested-actions, POST /api/environment/travel, POST /api/managed-profiles, POST
-            /api/measurement-reminders/{id}/satisfy, POST /api/measurement-reminders/{id}/complete and POST
-            /api/measurement-reminders/{id}/skip. A repeat with the same key and body within 24 hours writes nothing and
-            gets the first answer again, with X-Idempotent-Replay: true; a different body is a new write; while the
-            first request still runs the repeat answers 409 with X-Idempotent-Replay: false. One key per action of the
-            person, kept over its retries: the three reminder actions have no body, so a key per reminder would swallow
-            the next real one. Two creates behave differently, because their answer holds a secret that is never stored:
-            a repeat of POST /api/share-links or POST /api/mcp/tokens creates nothing and answers 409
-            idempotency.already_created with meta.id, the row that exists, and X-Idempotent-Replay: true; do not send it
-            again, load the list. `medication.slot-dose`: slotDose { dose, units, unit, differs, ambiguous } on every
-            row of GET /api/medications/intake?scope=today, on every row and earlierSlots entry of GET
-            /api/medications/{id}/dose-history and on complianceDisplay.currentDose, and nextDose beside nextDueAt on
-            the medication list and detail: the amount of the plan the slot belongs to, by the plan's own weekday,
-            interval, cycle and validity. dose, units and unit null with differs true: another amount than today's,
-            point to the plan. Null is no slot or an amount that is not on record; never show the medication's dose in
-            its place. doseTaken, the amount written with a dose or null, goes before it: on every row of the today
-            list, and in intake on the dose history. `profile.date-format-slashes`: PATCH /api/user/profile takes
-            dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY (dots), MDY and YMD. Every
-            read that carries dateFormat carries dateFormatExact, the stored value: read that first. dateFormat answers
-            DMY for the slashed format. A server without the key refuses DMY_SLASH. `workouts.surfing-climbing`: surfing
-            (with kitesurfing and windsurfing) and climbing are values of sportType, in POST /api/workouts/batch and
-            every workout read; they used to arrive as other or crossTraining. Stored workouts whose source names the
-            activity move over, updated_at with them. A server without the key refuses either value in a batch with 422,
-            so send other there. `auth.session-ends-at`: Every answer with refreshTokenExpiresAt (password, passkey,
-            second factor, single sign-on and web handoff, password change, POST /api/auth/refresh) carries
-            sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for good. It stays the same across renewals; after it
-            a refresh answers 401 and the person signs in again. The server setting REFRESH_TOKEN_MAX_LIFETIME_DAYS
-            decides the length, so read the newest answer. `nutrients.water-set-zero`: POST /api/nutrients/water with
-            mode set takes amountMl 0 and removes the hand-entered total, so undoing the day's only entry leaves the day
-            unrecorded, not recorded as 0; the total of another source stays, and the answer carries amount 0. Before, 0
-            was refused with 422. mode add still needs at least 1. `clinical-records.vital-signs`: POST
-            /api/labs/fhir-batch takes recordType: vital_sign on a record, for HKClinicalTypeIdentifierVitalSignRecord,
-            and stores it as measurements of the source CLINIC. Beside inserted, duplicate, skipped and failed it
-            answers updated (a corrected record replaced its earlier version) and removed (a withdrawn one), and
-            externalIds, the ids to send to DELETE /api/measurements/by-external-ids with source CLINIC when HealthKit
-            reports the record deleted. A server without the key reads the record as a lab result (skipped, not_lab) and
-            refuses source on the delete with 422."
+            key drops units without an error. `labs.marker-unit-change`: A lab marker's own unit changes with its stored
+            values: PUT /api/biomarkers/{id} with a new unit answers 422 biomarkers.unit.locked with meta.conversion {
+            from, factorNeeded, value, converted } and meta.readingCount; ask, then send it again with unitConversion {
+            from, factor? }. Send unit beside value or valueText (and sourceReferenceLow/High) on POST /api/labs and PUT
+            /api/labs/{id}, and numbersUnit beside lowerBound, upperBound or units on PUT /api/biomarkers/{id}: the unit
+            the numbers were typed in. One the marker had before is converted; a bound (<0.5) keeps the one it names.
+            For 30 days after a change a new reading without unit is stored with unit \"\" and served with unitMissing
+            true: say so where the unit stands, leave it off the chart, and let PUT /api/labs/{id} with unit alone name
+            it. A changed value, bound or factor without one is refused with 409 biomarkers.unit.moved. A server without
+            the key refuses unit on PUT of a linked reading with 422 labs.update.linkedFieldsImmutable.
+            `medication.topical`: deliveryForm takes and serves TOPICAL, on the skin, in POST and PUT /api/medications
+            and every medication read, and the dose unit applications means an amount nobody weighed: such a medication
+            takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining and runwayDays are null, GET
+            /api/medications/{id}/inventory carries summary null and items with unitsRemaining null until the pack is
+            used up (0; send markAsUsedUp true). A pack is recorded without unitsTotal, and its contents stay unknown
+            (unitsTotal null, and no stock figure, no days, no notice) also once the dose counts again, until a PATCH
+            sends unitsRemaining, which then counts as both; under applications a number above 0 only takes a used-up
+            pack back, as a full one; unitsTotal is served only where a request gave it. Over Bearer all of this comes
+            only when the request names this key in the X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is
+            OTHER, dose (also in GET /api/emergency-card and GET /api/insights/comprehensive) and the dose of each
+            schedule and each archived plan are worded in the response language, unitsTotal is null too, and a PUT that
+            sends deliveryForm OTHER back keeps TOPICAL. `mental-health.wording`: GET /api/mental-health/wording?locale=
+            (an app language, required; 422 otherwise) answers { language, instruments }: the text of PHQ9, GAD7, WHO5
+            and SCI word for word, each with validated, source (validated entries only), attribution, stems, items,
+            anchors (by group, then by score) and, for PHQ9, functional. language is the language the text is in, not
+            the one asked for: zh-CN answers en. Behind the mentalHealth module, READ on mind for a shared record. Show
+            the text and the attribution as given, and say so beside an entry with validated false. An answer above 0 on
+            PHQ9 items[8] shows the crisis card whatever the total. `medication.intake-edit-dose`: PUT
+            /api/medications/{id}/intake/{eventId} takes doseTaken, the amount of a taken dose (free text, 1 to 50
+            characters): null takes it off, absent keeps it. It changes no stock. A server without the key ignores the
+            field and answers 200, so offer the field only with it. `medication.dose-history-earlier-slots`: GET
+            /api/medications/{id}/dose-history?earlierSlots=true adds earlierSlots: [{ at, timeOfDay }], the scheduled
+            slots in the window from before the medication's createdAt that no recorded row answers, never one before a
+            course began. They stay out of rows and are never missed; a dose logged for one with scheduledFor or
+            forceSlotInstant counts for it. Without the parameter the field is absent. `health-connect.pair-link`: On an
+            Android browser the web page /settings/integrations#health-connect-app offers the pairing link itself to tap
+            (Open app), beside the QR code, the server address and the one-time code. An app on the same phone can send
+            the person to that page and is opened by the link with the code from POST /api/health-connect/pairing.
+            Without this key the page shows the code only as a picture. `mutations.create-retry`: These ten writes
+            honour Idempotency-Key: POST /api/mood/tags/custom, POST /api/mood/tags/groups, POST /api/seizures/types,
+            POST /api/coach/reminders, POST /api/coach/suggested-actions, POST /api/environment/travel, POST
+            /api/managed-profiles, POST /api/measurement-reminders/{id}/satisfy, POST
+            /api/measurement-reminders/{id}/complete and POST /api/measurement-reminders/{id}/skip. A repeat with the
+            same key and body within 24 hours writes nothing and gets the first answer again, with X-Idempotent-Replay:
+            true; a different body is a new write; while the first request still runs the repeat answers 409 with
+            X-Idempotent-Replay: false. One key per action of the person, kept over its retries: the three reminder
+            actions have no body, so a key per reminder would swallow the next real one. Two creates behave differently,
+            because their answer holds a secret that is never stored: a repeat of POST /api/share-links or POST
+            /api/mcp/tokens creates nothing and answers 409 idempotency.already_created with meta.id, the row that
+            exists, and X-Idempotent-Replay: true; do not send it again, load the list. `medication.slot-dose`: slotDose
+            { dose, units, unit, differs, ambiguous } on every row of GET /api/medications/intake?scope=today, on every
+            row and earlierSlots entry of GET /api/medications/{id}/dose-history and on complianceDisplay.currentDose,
+            and nextDose beside nextDueAt on the medication list and detail: the amount of the plan the slot belongs to,
+            by the plan's own weekday, interval, cycle and validity. dose, units and unit null with differs true:
+            another amount than today's, point to the plan. Null is no slot or an amount that is not on record; never
+            show the medication's dose in its place. doseTaken, the amount written with a dose or null, goes before it:
+            on every row of the today list, and in intake on the dose history. `profile.date-format-slashes`: PATCH
+            /api/user/profile takes dateFormat DMY_SLASH, day-month-year with slashes (dd/MM/yyyy), beside AUTO, DMY
+            (dots), MDY and YMD. Every read that carries dateFormat carries dateFormatExact, the stored value: read that
+            first. dateFormat answers DMY for the slashed format. A server without the key refuses DMY_SLASH.
+            `workouts.surfing-climbing`: surfing (with kitesurfing and windsurfing) and climbing are values of
+            sportType, in POST /api/workouts/batch and every workout read; they used to arrive as other or
+            crossTraining. Stored workouts whose source names the activity move over, updated_at with them. A server
+            without the key refuses either value in a batch with 422, so send other there. `auth.session-ends-at`: Every
+            answer with refreshTokenExpiresAt (password, passkey, second factor, single sign-on and web handoff,
+            password change, POST /api/auth/refresh) carries sessionEndsAt, ISO 8601 in UTC: when this sign-in ends for
+            good. It stays the same across renewals; after it a refresh answers 401 and the person signs in again. The
+            server setting REFRESH_TOKEN_MAX_LIFETIME_DAYS decides the length, so read the newest answer.
+            `nutrients.water-set-zero`: POST /api/nutrients/water with mode set takes amountMl 0 and removes the
+            hand-entered total, so undoing the day's only entry leaves the day unrecorded, not recorded as 0; the total
+            of another source stays, and the answer carries amount 0. Before, 0 was refused with 422. mode add still
+            needs at least 1. `clinical-records.vital-signs`: POST /api/labs/fhir-batch takes recordType: vital_sign on
+            a record, for HKClinicalTypeIdentifierVitalSignRecord, and stores it as measurements of the source CLINIC.
+            Beside inserted, duplicate, skipped and failed it answers updated (a corrected record replaced its earlier
+            version) and removed (a withdrawn one), and externalIds, the ids to send to DELETE
+            /api/measurements/by-external-ids with source CLINIC when HealthKit reports the record deleted. A server
+            without the key reads the record as a lab result (skipped, not_lab) and refuses source on the delete with
+            422."
       required:
         - version
         - buildSha
@@ -62185,6 +62265,11 @@ components:
                 type:
                   - string
                   - "null"
+              unitChangedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
               context:
                 type:
                   - string
@@ -104150,11 +104235,17 @@ components:
             - "null"
         unit:
           type: string
-          description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+          description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
-            unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real
-            unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is
-            never read as `"1"` and stays refused.'
+            unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
+            real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
+        unitMissing:
+          type: boolean
+          description: "The marker has a unit, but this number (or bound, `<0.5`) was sent without one shortly after the marker's
+            changed (v1.51): say so where the unit stands, leave it out of every comparison, and ask for the unit when
+            the reading is edited."
         converted:
           type: boolean
         sourceValue:
@@ -104224,6 +104315,7 @@ components:
         - value
         - valueText
         - unit
+        - unitMissing
         - converted
         - sourceValue
         - sourceUnit
@@ -104631,11 +104723,17 @@ components:
             - "null"
         unit:
           type: string
-          description: 'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means
+          description: "The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `\"1\"`, the UCUM unity, means
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
-            unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real
-            unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is
-            never read as `"1"` and stays refused.'
+            unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
+            real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart."
+        unitMissing:
+          type: boolean
+          description: "The marker has a unit, but this number (or bound, `<0.5`) was sent without one shortly after the marker's
+            changed (v1.51): say so where the unit stands, leave it out of every comparison, and ask for the unit when
+            the reading is edited."
         converted:
           type: boolean
         sourceValue:
@@ -104707,6 +104805,7 @@ components:
         - value
         - valueText
         - unit
+        - unitMissing
         - converted
         - sourceValue
         - sourceUnit
@@ -104974,6 +105073,9 @@ components:
             - "null"
         unit:
           type: string
+        unitMissing:
+          type: boolean
+          description: As on `GET /api/labs`.
         converted:
           type: boolean
         sourceValue:
@@ -105049,6 +105151,7 @@ components:
         - value
         - valueText
         - unit
+        - unitMissing
         - converted
         - sourceValue
         - sourceUnit
@@ -105679,11 +105782,13 @@ components:
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
             unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
             real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
-            value is never read as `\"1\"` and stays refused. On a marker, an empty unit means none has been chosen yet:
-            the marker was minted from a text result, and its first numeric reading gives it that reading's unit. A
-            `PUT` may set a unit on a marker without one (empty or `\"1\"`) even while it holds numbers: they state no
-            unit, so they are stored under the new one unchanged. The range a marker without a unit (empty or `\"1\"`)
-            holds came with none: a `PUT` that gives it a real unit clears each bound it does not send."
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart. On a marker, an empty
+            unit means none has been chosen yet: the marker was minted from a text result, and its first numeric reading
+            gives it that reading's unit. A `PUT` may set a unit on a marker without one (empty or `\"1\"`) even while
+            it holds numbers: they state no unit, so they are stored under the new one unchanged. The range a marker
+            without a unit (empty or `\"1\"`) holds came with none: a `PUT` that gives it a real unit clears each bound
+            it does not send."
         lowerBound:
           type:
             - number
@@ -105805,11 +105910,13 @@ components:
             the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a
             unit of its own: it matches only `\"1\"`, so a reading without a unit is refused under a marker kept in a
             real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric
-            value is never read as `\"1\"` and stays refused. On a marker, an empty unit means none has been chosen yet:
-            the marker was minted from a text result, and its first numeric reading gives it that reading's unit. A
-            `PUT` may set a unit on a marker without one (empty or `\"1\"`) even while it holds numbers: they state no
-            unit, so they are stored under the new one unchanged. The range a marker without a unit (empty or `\"1\"`)
-            holds came with none: a `PUT` that gives it a real unit clears each bound it does not send."
+            value is never read as `\"1\"`. A stored number has one only when it was sent without a unit shortly after
+            its marker's changed (v1.51): show it without a unit, and not on the marker's chart. On a marker, an empty
+            unit means none has been chosen yet: the marker was minted from a text result, and its first numeric reading
+            gives it that reading's unit. A `PUT` may set a unit on a marker without one (empty or `\"1\"`) even while
+            it holds numbers: they state no unit, so they are stored under the new one unchanged. The range a marker
+            without a unit (empty or `\"1\"`) holds came with none: a `PUT` that gives it a real unit clears each bound
+            it does not send."
         lowerBound:
           type:
             - number
@@ -126294,6 +126401,9 @@ components:
             - title
             - minutes
           additionalProperties: false
+        unitMissing:
+          description: True when `meta` is a lab value stored without a unit though its marker has one; absent otherwise.
+          type: boolean
       required:
         - at
         - kind

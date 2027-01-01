@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram n'arrive pas jusqu'à ce serveur : vérifiez le pare-feu et le proxy inverse.",
+        "exampleKey": "API_TOKEN_HMAC_KEY contient encore le texte d'exemple : définissez votre propre clé.",
         "hostUnresolved": "Telegram ne peut pas résoudre l'hôte d'APP_URL, vérifiez son enregistrement DNS public.",
         "invalidToken": "Telegram n'accepte pas le jeton du bot, vérifiez-le dans BotFather.",
         "localhost": "APP_URL pointe vers localhost, que Telegram ne peut pas joindre.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Ce marqueur a déjà des valeurs, son unité ne peut donc pas être modifiée. Les valeurs enregistrées s'afficheraient dans la nouvelle unité sans être converties."
+        "locked": "Ce marqueur a des valeurs enregistrées, son unité ne peut donc pas être retirée.",
+        "moved": "Ce marqueur a une nouvelle unité. Recharge la page, puis saisis à nouveau le nombre dans la nouvelle unité.",
+        "notConvertible": "Les valeurs ne peuvent pas être converties dans cette unité. Retire les autres unités du marqueur et réessaie."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes} min",
     "durationInvalid": "Saisissez une durée comme 7,5, 7:30 ou 7h 30m.",
     "durationTooLong": "Une saisie ne peut pas dépasser 24 heures.",
+    "papWokeOn": "Réveil le",
+    "papStored": "Enregistré : {value}",
+    "papKept": "Reste enregistré : {value}",
+    "papNothingNew": "Saisissez au moins une nouvelle valeur.",
+    "papMeetsNight": "Chevauche la nuit enregistrée du {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Niveau de stress",
@@ -1670,7 +1678,7 @@
     "topical": {
       "take": "Appliquer",
       "takeFor": "Appliquer {name}",
-      "takeExtra": "Appliquer une dose supplémentaire",
+      "takeExtra": "Dose en plus",
       "takeExtraFor": "Appliquer une dose supplémentaire de {name}",
       "taken": "Appliquée",
       "takenLate": "Appliquée en retard",
@@ -2864,7 +2872,7 @@
         "undo": "Annuler",
         "takeFor": "Prendre {name}",
         "skipFor": "Sauter {name}",
-        "takeExtra": "Prendre une dose supplémentaire",
+        "takeExtra": "Dose en plus",
         "takeExtraFor": "Prendre une dose supplémentaire de {name}"
       },
       "state": {
@@ -10793,10 +10801,13 @@
         "namePlaceholder": "ex. Cholestérol LDL",
         "unit": "Unité",
         "unitPlaceholder": "ex. mg/dL",
-        "unitLockedHint": "L'unité est figée dès qu'il y a des valeurs.",
+        "unitLockedHint": "Changer l'unité convertit les valeurs enregistrées.",
         "unitStampTitle": "Donner l'unité {unit} à ce marqueur ?",
         "unitStampBody": "{count, plural, one {La # valeur déjà enregistrée la reprend aussi} other {Les # valeurs déjà enregistrées la reprennent aussi}}, sans modification. Ce n'est pas réversible, vérifie donc que l'unité est la bonne.",
         "unitStampConfirm": "Définir l'unité",
+        "unitConvertTitle": "Passer l'unité à {unit} ?",
+        "unitConvertBody": "{count, plural, one {La # valeur enregistrée est convertie} other {Les # valeurs enregistrées sont converties}}.",
+        "unitConvertConfirm": "Convertir",
         "panel": "Panel",
         "panelPlaceholder": "ex. Lipides",
         "lowerBound": "Référence basse",
@@ -11099,7 +11110,8 @@
       }
     },
     "unit": {
-      "none": "Sans unité"
+      "none": "Sans unité",
+      "missing": "Unité manquante"
     },
     "filter": {
       "searchPlaceholder": "Rechercher des biomarqueurs…",

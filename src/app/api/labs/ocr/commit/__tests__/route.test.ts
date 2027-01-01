@@ -63,7 +63,8 @@ vi.mock("@/lib/jobs/reminder-satisfy", () => ({
 vi.mock("@/lib/labs/biomarker-store", () => ({
   resolveOrMintBiomarker: vi.fn(),
 }));
-vi.mock("@/lib/labs/serialise", () => ({
+vi.mock("@/lib/labs/serialise", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/labs/serialise")>()),
   serialiseLabResult: (created: { id: string }) => ({ id: created.id }),
 }));
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));
@@ -398,6 +399,7 @@ describe("POST /api/labs/ocr/commit remembers the printed name", () => {
     hidden: false,
     userId: "user-1",
     contextEncrypted: null,
+    unitChangedAt: null,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     units: [],

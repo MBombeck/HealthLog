@@ -37,6 +37,7 @@ function reading(over: Partial<LabResultDto>): LabResultDto {
     value: 80,
     valueText: null,
     unit: "ng/mL",
+    unitMissing: false,
     converted: false,
     sourceValue: null,
     sourceUnit: null,

@@ -2158,7 +2158,7 @@ export const integrationPaths: NonNullable<ZodOpenApiObject["paths"]> = {
         ...stdResponses,
         "422": {
           description:
-            "Validation failed (`sparkyfitness.invalid`), the origin is private and unapproved (`private_origin_not_approved` or `private_origin_not_grantable`), the key was refused (`sparkyfitness.credentials_rejected`), or the instance could not be reached (`sparkyfitness.unreachable`). Nothing was written.",
+            "Validation failed (`sparkyfitness.invalid`), the address is public and plain http (`sparkyfitness.https_required`), the origin is private and unapproved (`private_origin_not_approved` or `private_origin_not_grantable`), the key was refused (`sparkyfitness.credentials_rejected`), or the instance could not be reached (`sparkyfitness.unreachable`). Nothing was written.",
           content: { "application/json": { schema: errorEnvelope } },
         },
         "429": {

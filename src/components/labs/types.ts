@@ -18,6 +18,8 @@ export interface LabResultDto {
   /** v1.18.9 — qualitative result text ("negativ" / …); null for a numeric row. */
   valueText: string | null;
   unit: string;
+  /** The marker has a unit, but this number was stored without one. */
+  unitMissing: boolean;
   /**
    * True when the stored number was converted into the marker's unit from
    * another one; `sourceValue` and `sourceUnit` are then what the report
