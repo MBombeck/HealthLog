@@ -85,6 +85,7 @@ import type {
   PriorityItemAction,
   PriorityItemKind,
 } from "@/lib/daily/priority-item";
+import { capitalise } from "@/lib/i18n/capitalise";
 
 /**
  * The one text budget of an ask, shared with the iPhone app: in every
@@ -868,13 +869,12 @@ export function wordAsk(
       const plan = input.coachPlans.find(
         (p) => coachCheckinItemKey(p.id) === ask.itemKey,
       );
-      // The thing is what the plan does, not its "cue → action" prose: the
-      // action alone, with no arrow in visible copy, as a title.
+      // What the plan does: the action alone, without the "cue →" before it.
       const action = plan?.planText?.split("→").pop()?.trim();
       return {
-        title: action
-          ? action.charAt(0).toLocaleUpperCase() + action.slice(1)
-          : t("daily.ask.planFallback"),
+        title:
+          capitalise(action ?? "", input.locale ?? "en") ||
+          t("daily.ask.planFallback"),
         body: t("daily.ask.planReview"),
       };
     }

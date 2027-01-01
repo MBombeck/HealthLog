@@ -19,6 +19,7 @@ const LOADERS: Record<Locale, () => Promise<{ default: LocaleWording }>> = {
   nl: () => import("./locales/nl"),
   "pt-BR": () => import("./locales/pt-br"),
   ru: () => import("./locales/ru"),
+  tr: () => import("./locales/tr"),
   // No Chinese text yet: a native speaker has to review one clinically
   // first. The reader gets the English original, with no note beside it.
   "zh-CN": () => import("./locales/en"),

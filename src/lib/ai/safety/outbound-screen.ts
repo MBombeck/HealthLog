@@ -46,6 +46,7 @@
  */
 import { readForDoses } from "./outbound-screen/emergency";
 import { locales, type Locale } from "@/lib/i18n/config";
+import { anyTurkishI, foldTurkishI } from "@/lib/i18n/turkish-i";
 
 import { bank as en } from "./outbound-screen/locales/en";
 import { bank as de } from "./outbound-screen/locales/de";
@@ -58,6 +59,7 @@ import { bank as ko } from "./outbound-screen/locales/ko";
 import { bank as zhCN } from "./outbound-screen/locales/zh-cn";
 import { bank as ptBR } from "./outbound-screen/locales/pt-br";
 import { bank as ru } from "./outbound-screen/locales/ru";
+import { bank as tr } from "./outbound-screen/locales/tr";
 import {
   DOSE_UNIT_WORDS,
   INN_STEM,
@@ -103,6 +105,7 @@ const LOCALE_BANKS: Readonly<Record<Locale, LocaleBank>> = {
   "pt-BR": ptBR,
   ru,
   "zh-CN": zhCN,
+  tr,
 };
 
 /** One value per locale, read off its bank. */
@@ -150,8 +153,7 @@ function medicationNameAlternation(
   if (!names || names.length === 0) return null;
   const stems = new Set<string>();
   for (const raw of names.slice(0, 64)) {
-    const base = withoutEmphasis(raw ?? "")
-      .toLowerCase()
+    const base = foldTurkishI(withoutEmphasis(raw ?? "").toLowerCase())
       .split(/[\d([{/,;+]/)[0]
       .replace(/[.\s]+$/, "")
       .replace(/\s+/g, " ")
@@ -171,7 +173,7 @@ function medicationNameAlternation(
   if (stems.size === 0) return null;
   const alternation = [...stems]
     .sort((x, y) => y.length - x.length)
-    .map((stem) => escapeRegExp(stem).replace(/ /g, "\\s+"))
+    .map((stem) => anyTurkishI(escapeRegExp(stem).replace(/ /g, "\\s+")))
     .join("|");
   return `(?<![${LETTER}])(?:${alternation})[^\\s.,;:!?]{0,4}(?=[\\s.,;:!?'’")]|$)`;
 }
@@ -417,7 +419,7 @@ const INN_STEM_RE = new RegExp(INN_STEM, "i");
  * (a decimal comma, "7,5", is not one), a semicolon, "and" / "or".
  */
 const CLAUSE_SPLIT =
-  /,(?=\s)|;|\s(?:and|und|en|et|y|e|i|oraz|plus|sowie|ou|o|or|oder)\s|그리고|및/i;
+  /,(?=\s)|;|\s(?:and|und|en|et|y|e|i|oraz|plus|sowie|ou|o|or|oder|ve|veya)\s|그리고|및/i;
 
 /**
  * True when every amount a continuation sentence states is paired with one

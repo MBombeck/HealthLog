@@ -210,6 +210,7 @@ const LANGUAGE_CODES: Record<string, string> = {
   por: "pt",
   rus: "ru",
   kor: "ko",
+  tur: "tr",
 };
 
 /**

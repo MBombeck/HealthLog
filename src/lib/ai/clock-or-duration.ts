@@ -12,6 +12,8 @@
  * English.
  */
 
+import { anyTurkishI } from "@/lib/i18n/turkish-i";
+
 /** One "h:mm" of a text, with what stands around it in its sentence. */
 export interface TimeFigure {
   hours: number;
@@ -25,6 +27,19 @@ export interface TimeFigure {
   before: string;
   after: string;
 }
+
+/** The Turkish words, with every i matching all four Turkish letters. */
+const TR = {
+  length:
+    "uyku|uyudu|uyumuş|uyuyor|şekerleme|kestir|süre(?!kli)|sürdü|sürmüş|yatakta geçir",
+  lengthWithUnit: "ortalama|toplam|aktif|yürü|koştu|antrenman|gecede|her gece",
+  clock: anyTurkishI(
+    "uykuya (?:dal|geç)|uyuma(?:k|ya)(?!\\p{L})|uyuyun|yat(?:ın|ıp|tı|ma|ağa|ıyor|ış|mış)|uyan|kalk|uyku(?:nun|nuzun)? ortası|orta nokta",
+  ),
+  event: anyTurkishI(
+    "doz(?:u|unu|unuz)?|hap(?:ı|ınız)?|tablet(?:i|iniz)?|ila(?:ç|cı|cınız)|alım(?:ı|ınız)?|alarm(?:ı|ınız)?|kahvaltı(?:sı|nız)?|(?:öğle |akşam )?yeme(?:k|ği|ğiniz)|öğün(?:ü|ünüz)?|ölçüm(?:ü|ünüz)?|tartı(?:lma)?(?:sı|nız)?|kahve(?:si|niz)?|uyku(?:nun)? (?:başlangıcı|bitişi|sonu)",
+  ),
+};
 
 const words = (...parts: string[]) => `(?<!\\p{L})(?:${parts.join("|")})`;
 
@@ -41,6 +56,7 @@ const LENGTH_WORDS = [
     "czas snu|sen(?!\\p{L})|snu(?!\\p{L})|spał|śpi|drzemk|trwał",
     // ru
     "сон(?!\\p{L})|сн(?:а|у|ом|е)(?!\\p{L})|спал|спит|спать|дл(?:ился|илась|ительност)|продолжительност",
+    TR.length,
   ),
   // de, nl: also inside a compound ("Tiefschlaf", "slaapduur").
   "zeit im bett|tijd in bed|schlaf|schlief|schläf|dauer|nickerchen|slaap|sliep|slapen|dutje|duur(?:de|t)?(?!\\p{L})",
@@ -59,6 +75,7 @@ const LENGTH_WORDS_WITH_UNIT = [
     "camminat|allenat|attiv[oaei]|(?:a|per) notte",
     "średni|biega|ćwicz|aktywn|na noc",
     "средн|бегал|гулял|тренировал|активн|за ночь",
+    TR.lengthWithUnit,
   ),
 ].join("|");
 
@@ -78,6 +95,7 @@ const CLOCK_WORDS = words(
   "(?:ga|gaan|gaat) (?:je )?slapen|in slaap (?:viel|gevallen|val)|bed(?:tijd)?(?!\\p{L})|wakker|opstaan|opgestaan|inslap|ingeslapen",
   // ru
   "(?:ложи|ляг|леч)\\p{L}*(?: спать)?|кроват|постел|прос[ын]п|просн|засып|засн|уснул|вста(?:л|в)",
+  TR.clock,
   // The middle of the night's sleep, in every language but English (above).
   "schlafmitte|(?:mitte|midden|milieu|punto medio|metà|środek|ponto médio|середина) (?:(?:deines|des|van|de|del|do) ?)?(?:(?:je|votre|ton|tu|tuo|seu|вашего|twojego) )?(?:schlafs|slaap|sommeil|sueño|sonno|snu|sono|сна)",
   // ko, zh-CN
@@ -95,7 +113,7 @@ const CUES_WITH_UNIT = cueScan(`${LENGTH_WORDS}|${LENGTH_WORDS_WITH_UNIT}`);
 
 /** Hour units no language writes behind a time of day. */
 const LENGTH_UNIT =
-  /^(?:hours?|hrs?|std|stunden?|godz|godzin[ay]?|시간|个?小时)$/iu;
+  /^(?:hours?|hrs?|std|stunden?|godz|godzin[ay]?|saat\p{L}*|시간|个?小时)$/iu;
 
 /** A word straight in front that only a time of day follows. */
 const CLOCK_BEFORE = new RegExp(
@@ -108,6 +126,7 @@ const CLOCK_BEFORE = new RegExp(
     "(?:alle|dalle|delle|entro le|dopo le|le)(?: ore)?",
     "o|o godz\\p{L}*\\.?|przed|po",
     "в|к|после|перед",
+    "saat",
   )}\\s+(?:(?:about|around|etwa|ungefähr|circa|ca\\.?|ongeveer|environ|około|около)\\s+)?$|(?:오전|오후|밤|새벽|저녁|아침|早上|上午|中午|下午|晚上|凌晨|夜里|在|于)\\s*$`,
   "iu",
 );
@@ -120,7 +139,7 @@ const AFTERNOON = 13;
 
 /** What only a time of day has behind it. */
 const CLOCK_AFTER =
-  /^\s*(?:[ap]\.?m\b|o['’]clock|까지|부터|전|이전|이후|에(?!\s*(?:그치|그쳤|불과))|之?前|以前|之?后|以后)/iu;
+  /^\s*(?:[ap]\.?m\b|o['’]clock|까지|부터|전|이전|이후|에(?!\s*(?:그치|그쳤|불과))|之?前|以前|之?后|以后|['’](?:[dt][ea](?:ki)?(?!\p{L})(?!\s+kal)|(?:[dt][ea]n|y?[ea])\s+(?:önce|sonra|kadar|doğru|itibaren|beri)))/iu;
 
 /**
  * What happens at a time of day: a dose, an alarm, a meal, the start and the
@@ -145,12 +164,13 @@ const EVENT = [
   "inname|tablet|wekker|maaltijd|ontbijt|avondeten|meting|weging|koffie|(?:begin|einde?) (?:van (?:je|de) )?slaap|slaap(?:begin|einde?)",
   // ru
   "при[её]м(?: пищи)?|доз[аы]|таблетк[аи]|будильник|завтрак|обед|ужин|измерение|взвешивание|кофе|(?:начало|конец) сна",
+  TR.event,
   // ko, zh-CN
   "복용|알람|식사|점심|측정|커피|수면 (?:시작|종료)|服药|用药|闹钟|早餐|午餐|晚餐|测量|称重|咖啡|睡眠(?:开始|结束)",
 ].join("|");
 /** Not with an hour unit: "je training van 5:12 uur" is a length. */
 const TRAINING =
-  "workout|training|run|lauf|séance|course|entraînement|entrenamiento|carrera|treino|corrida|allenamento|corsa|trening|bieg|loop|тренировка|пробежка|운동(?!했|하)|달리기|训练|跑步|锻炼";
+  "workout|training|run|lauf|séance|course|entraînement|entrenamiento|carrera|treino|corrida|allenamento|corsa|trening|bieg|loop|тренировка|пробежка|antrenman(?:ı|ınız)?|koşu(?:su|nuz)?|운동(?!했|하)|달리기|训练|跑步|锻炼";
 const LINK = "(?<link>(?:of|at|de|du|del|di|van|von|um|z|o|на|в|à)\\s+)?";
 
 const besideEvent = (event: string) => ({
@@ -194,7 +214,7 @@ const AWAKE_AT =
   /(?<!\p{L})(?:awake (?:around|about)|éveillée?s? (?:à|vers))\s+$/iu;
 /** "Sleep started 23:05 and ended 6:35", "Inicio del sueño 23:05, fin 6:35". */
 const END_OF_SPAN =
-  /\d:\d\d(?:\s*[,，]|\s+(?:and|und|et|y|e|i|en|и))\s*(?:ended?|endete|fine?|fim|koniec|einde?|конец|종료|结束)\s*$/iu;
+  /\d:\d\d(?:\s*[,，]|\s+(?:and|und|et|y|e|i|en|и))\s*(?:ended?|endete|fine?|fim|koniec|einde?|конец|bit[iİ]ş[iİ]?|종료|结束)\s*$/iu;
 /** "la 1:10", "l'1:10": Spanish and Italian give one o'clock the singular. */
 const ONE_O_CLOCK = /(?<!\p{L})(?:la\s+|(?:dal|al)?l['’])$/iu;
 
@@ -202,6 +222,7 @@ const ONE_O_CLOCK = /(?<!\p{L})(?:la\s+|(?:dal|al)?l['’])$/iu;
 const LENGTH_AFTER = new RegExp(
   `^\\s*(?:(?:of|de|di|d['’])\\s*)?${words(
     "sleep|schlaf|slaap|sommeil|sueño|sono|sonno|snu|сна",
+    "uyku|uyudu(?:nuz)?|uyumuş(?:sunuz)?",
     "(?:a|per|each) night|pro nacht|per nacht|par nuit|por no(?:che|ite)|(?:a|per) notte|na noc|за ночь",
   )}(?!\\p{L})`,
   "iu",
@@ -219,7 +240,7 @@ const CHANGE_BEFORE = new RegExp(
 
 /** What joins the two ends of a span of time. */
 const JOIN =
-  /^\s*(?:-|–|—|~|to|and|or|until|till|bis|und|oder|à|et|ou|jusqu['’]à|a|y|o|hasta(?: las)?|alle|e|tot|en|do|i|lub|às|até(?: as)?|до|и|или|부터|에서|到|至|和)\s*$/iu;
+  /^\s*(?:-|–|—|~|to|and|or|until|till|bis|und|oder|à|et|ou|jusqu['’]à|a|y|o|hasta(?: las)?|alle|e|tot|en|do|i|lub|às|até(?: as)?|до|и|или|ile|ila|ve|['’][dt][ea]n|부터|에서|到|至|和)\s*$/iu;
 
 function joined(text: string, a?: TimeFigure, b?: TimeFigure): boolean {
   return Boolean(a && b && JOIN.test(text.slice(a.end, b.start)));
@@ -258,7 +279,7 @@ function nearestCue({ before, after, unit }: TimeFigure): Cue | null {
     /(?:[,;:](?=\s)|[，；：、])(?!.*(?:[,;:]\s|[，；：、]))/u,
   );
   const clauseEnd = after.search(
-    /[,;:](?=\s)|[，；：、]|\s(?:and|but|und|aber|et|mais|y|pero|e|ma|mas|en|maar|i|ale|и|но)\s/iu,
+    /[,;:](?=\s)|[，；：、]|\s(?:and|but|und|aber|et|mais|y|pero|e|ma|mas|en|maar|i|ale|и|но|ve|ama|fakat)\s/iu,
   );
   const leading = lead && {
     length: lead.length,

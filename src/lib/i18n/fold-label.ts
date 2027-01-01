@@ -15,6 +15,8 @@
  * combining-mark strip below produces.
  */
 const UNDECOMPOSED_LETTERS: ReadonlyArray<readonly [RegExp, string]> = [
+  // The Turkish dotless "ı"; "KIRMIZI" lower-cased arrives with a plain "i".
+  [/ı/g, "i"],
   [/ł/g, "l"],
   [/ø/g, "o"],
   [/đ/g, "d"],

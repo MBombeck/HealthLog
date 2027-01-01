@@ -19,6 +19,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { readPractitionerContact } from "./dto";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 /** Rows read; the newest win, so an old typo drops off rather than a new entry. */
 export const SUGGESTION_SCAN_ROWS = 500;
@@ -36,7 +37,8 @@ export interface PractitionerSuggestionsDTO {
   specialties: string[];
 }
 
-const fold = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+const fold = (value: string) =>
+  lowerForMatch(value.trim().replace(/\s+/g, " "));
 
 const SUGGESTION_SELECT = {
   userId: true,

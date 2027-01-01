@@ -12,6 +12,7 @@ import nl from "../../../../messages/nl.json";
 import pl from "../../../../messages/pl.json";
 import ptBR from "../../../../messages/pt-BR.json";
 import ru from "../../../../messages/ru.json";
+import tr from "../../../../messages/tr.json";
 import zhCN from "../../../../messages/zh-CN.json";
 
 type Catalog = Record<string, unknown>;
@@ -63,6 +64,7 @@ describe("localizedApiError", () => {
     ["pl", pl],
     ["pt-BR", ptBR],
     ["ru", ru],
+    ["tr", tr],
     ["zh-CN", zhCN],
   ])(
     "names an empty provider reply with its own sentence in %s",
@@ -247,6 +249,7 @@ describe("localizedApiError", () => {
       ["pl", pl],
       ["pt-BR", ptBR],
       ["ru", ru],
+      ["tr", tr],
     ])("has a sentence of its own for each in %s", (_, locale) => {
       const localT = translator(locale as Catalog);
       for (const code of codes) {
@@ -284,6 +287,7 @@ describe("localizedSignInError", () => {
     ["pl", pl],
     ["pt-BR", ptBR],
     ["ru", ru],
+    ["tr", tr],
   ])("reads a lockout as one in %s", (_, locale) => {
     const localT = translator(locale as Catalog);
     const error = new ApiError("Too many login attempts", 429, {
@@ -305,6 +309,7 @@ describe("localizedSignInError", () => {
     ["pl", pl],
     ["pt-BR", ptBR],
     ["ru", ru],
+    ["tr", tr],
   ])(
     "names the passkey, single sign-on and registration refusals in %s",
     (_, locale) => {

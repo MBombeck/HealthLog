@@ -19,6 +19,7 @@
  * Text is compared case-folded and without diacritics, with `ß` as `ss`, so
  * "Gewicht", "gewicht" and "Gewícht" are one word and "Größe" finds "grosse".
  */
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 export interface Rankable {
   title: string;
@@ -46,10 +47,7 @@ const KEYWORD_PENALTY = 60;
 
 /** Case-folded, diacritics removed, `ß` as `ss`, whitespace collapsed. */
 export function normaliseSearchText(text: string): string {
-  return text
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+  return lowerForMatch(text.normalize("NFKD").replace(/[̀-ͯ]/g, ""))
     .replace(/ß/g, "ss")
     .replace(/\s+/g, " ")
     .trim();

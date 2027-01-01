@@ -34,6 +34,7 @@
  */
 import type { AggregatedFeatures, SignalOfDay } from "@/lib/insights/features";
 import type { Locale } from "@/lib/i18n/config";
+import { anyTurkishI } from "@/lib/i18n/turkish-i";
 import {
   isStructuralInteger,
   refusedProseNumbers,
@@ -245,6 +246,8 @@ const TARGET_FRAMING = new RegExp(
     String.raw`doel|streef|(?<!\p{L})grens|drempel|limiet|referentie|richtlijn|aanbevol|bereik(?!t)`,
     // ru
     String.raw`(?<!\p{L})цел(?:ь|и|ей|ью|ев)|порог|границ|предел|(?<!\p{L})норм(?:а|ы|е|у|ой)(?!\p{L})|рекоменд|ориентир|диапазон|референс`,
+    // tr
+    anyTurkishI("hedef|sınır|eşi[kğ]|referans|öneri|tavsiye|kılavuz|aralı[kğ]"),
     // ko
     "목표|기준|한계|상한|권장|참고|범위|지침",
     // zh-CN
@@ -261,21 +264,21 @@ const TARGET_FRAMING = new RegExp(
 const MEASURE_WORDS: ReadonlyArray<[NumKind | null, RegExp]> = [
   [
     "pulse",
-    /pulse|puls(?!\p{L}{3})|heart rate|herzfrequenz|fréquence cardiaque|frecuencia cardíaca|frequência cardíaca|frequenza cardiaca|pouls|pulso|polso|tętn|hartslag|пульс|чсс|맥박|심박|脉搏|心率/iu,
+    /pulse|puls(?!\p{L}{3})|heart rate|herzfrequenz|fréquence cardiaque|frecuencia cardíaca|frequência cardíaca|frequenza cardiaca|pouls|pulso|polso|tętn|hartslag|пульс|чсс|nab[ıi]?z|kalp at|맥박|심박|脉搏|心率/iu,
   ],
   [
     "pressure",
-    /blood pressure|systol|diastol|blutdruck|tension|presión|pressão|pressione|ciśnieni|bloeddruk|давлени|혈압|血压|收缩压|舒张压/iu,
+    /blood pressure|systol|diastol|blutdruck|tension|presión|pressão|pressione|ciśnieni|bloeddruk|давлени|tansiyon|kan basınc|sistolik|diyastolik|혈압|血压|收缩压|舒张压/iu,
   ],
   [
     "mass",
-    /weight(?!\p{L})|gewicht|(?<!\p{L})poids|(?<!\p{L})peso(?!\p{L})|(?<!\p{L})wag[aięą](?!\p{L})|(?<!\p{L})вес(?!\p{L})|체중|体重/iu,
+    /weight(?!\p{L})|gewicht|(?<!\p{L})poids|(?<!\p{L})peso(?!\p{L})|(?<!\p{L})wag[aięą](?!\p{L})|(?<!\p{L})вес(?!\p{L})|(?<!\p{L})kilo(?!gram|kalori|metre)|ağırlı[kğ]|체중|体重/iu,
   ],
   [
     "glucose",
-    /glucose|blood sugar|glukos|blutzucker|glycémie|glucosa|glicemi|glukoz|bloedsuiker|глюкоз|сахар|혈당|血糖/iu,
+    /glucose|blood sugar|glukos|blutzucker|glycémie|glucosa|glicemi|glukoz|bloedsuiker|глюкоз|сахар|glikoz|şeker|혈당|血糖/iu,
   ],
-  [null, /(?<!\p{L})(?:bmi|imc|имт)(?!\p{L})|체질량|体质/iu],
+  [null, /(?<!\p{L})(?:bmi|imc|имт|vki)(?!\p{L})|vücut kitle|체질량|体质/iu],
 ];
 
 /** "120-129/70-79": two figures over a slash are a blood pressure. */

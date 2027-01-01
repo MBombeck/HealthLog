@@ -44,6 +44,7 @@ function render(
     data: { measurements: {}, stats: {}, compliance: {}, ...data },
     t: (key: string) => key,
     num: (value: number) => String(value),
+    percent: (value: number) => `${value}%`,
     fmtDate: (iso: string) => iso.slice(0, 10),
     fmtCalendarDate: (iso: string) => iso.slice(0, 10),
     dateTime: (at: Date) => at.toISOString(),

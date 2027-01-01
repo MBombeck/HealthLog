@@ -56,6 +56,7 @@ import { cn } from "@/lib/utils";
 
 import { formatPeriod, type PeriodQuery } from "./period-query";
 import { InlineAction } from "@/components/ui/inline-action";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 export interface EntityLinkOption {
   id: string;
@@ -78,10 +79,11 @@ export interface EntityLinkOption {
 
 /** Lowercased haystack for the client search over one option. */
 function haystack(option: EntityLinkOption): string {
-  return [option.label, option.meta, option.group?.label, option.dateLabel]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  return lowerForMatch(
+    [option.label, option.meta, option.group?.label, option.dateLabel]
+      .filter(Boolean)
+      .join(" "),
+  );
 }
 
 /** Client-side search: the whole term must appear in the option's haystack. */
@@ -89,7 +91,7 @@ export function filterOptions(
   options: EntityLinkOption[],
   term: string,
 ): EntityLinkOption[] {
-  const needle = term.trim().toLowerCase();
+  const needle = lowerForMatch(term.trim());
   if (!needle) return options;
   return options.filter((option) => haystack(option).includes(needle));
 }

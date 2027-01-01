@@ -6,7 +6,7 @@
  * separators and ranges are read the way the language writes them.
  */
 import { isLength, type TimeFigure } from "@/lib/ai/clock-or-duration";
-import { dateSpanPatterns } from "@/lib/ai/prose-date-spans";
+import { DAY_FIRST_MONTHS, dateSpanPatterns } from "@/lib/ai/prose-date-spans";
 import { tableCellAround } from "@/lib/ai/prose-table-cells";
 import { DECIMAL_POINT_LOCALES, type Locale } from "@/lib/i18n/config";
 
@@ -71,6 +71,16 @@ const HOUR_WORDS: readonly string[] = [
   "час",
   "часа",
   "часов",
+  "saat",
+  "saate",
+  "saati",
+  "saatin",
+  "saatte",
+  "saatten",
+  "saatle",
+  "saatlik",
+  "saattir",
+  "sa",
   "시간",
   "小时",
   "个小时",
@@ -95,6 +105,16 @@ const MINUTE_WORDS: readonly string[] = [
   "минуты",
   "минуту",
   "минут",
+  "dakika",
+  "dakikaya",
+  "dakikayı",
+  "dakikanın",
+  "dakikada",
+  "dakikadan",
+  "dakikayla",
+  "dakikalık",
+  "dakikadır",
+  "dk",
   "분",
   "分钟",
 ];
@@ -131,9 +151,15 @@ const UNIT_WORDS: Readonly<Record<NumKind, readonly string[]>> = {
     "quilogramas",
     "funt",
     "funty",
+    "kiloya",
+    "kiloyu",
+    "kiloda",
+    "kilodan",
+    "kiloluk",
+    "kilodur",
   ],
   pressure: ["mmhg"],
-  pulse: ["bpm"],
+  pulse: ["bpm", "atım", "atıma", "atımı", "atımdan", "vuruş"],
   percent: [
     "%",
     "percent",
@@ -163,6 +189,15 @@ const UNIT_WORDS: Readonly<Record<NumKind, readonly string[]>> = {
     "krok",
     "kroki",
     "krokow",
+    "adım",
+    "adıma",
+    "adımı",
+    "adımın",
+    "adımda",
+    "adımdan",
+    "adımla",
+    "adımlık",
+    "adımdır",
   ],
   glucose: ["mg/dl", "mmol/l", "mgdl", "mmoll"],
   dose: [],
@@ -237,8 +272,8 @@ const SMALL_VALUE_UNIT_ALTERNATION: string = alternation([
  * through 1900 to 2099. For the year pass alone, so they need no kind.
  */
 const FURTHER_UNITS: string = [
-  String.raw`kcals?|cals?|k?calorie[sën]*|calor[ií]as?|kalorien|kalori[iea]|kj|kilojoules?`,
-  String.raw`ml|dl|µg|μg|mcg|ug|mg|g|iu|ie|ui|ms|met(?:er|re)s?|mètres?|metros?|metri|metr(?:ów|y)`,
+  String.raw`kcals?|cals?|k?calorie[sën]*|calor[ií]as?|kalorien|kalori[iea]?|kj|kilojoules?`,
+  String.raw`ml|dl|µg|μg|mcg|ug|mg|g|iu|ie|ui|ms|met(?:er|re)s?|mètres?|metros?|metri|metr(?:ów|y)|gram|mililitre|litre|metre`,
   String.raw`schritten|stap(?:pen)?|kroków`,
   String.raw`ккал|кдж|калори[йяи]|шаг(?:а|ов|и)?|мк?г|мл|метр(?:а|ов)?`,
 ].join("|");
@@ -255,7 +290,7 @@ const UNSPACED_UNITS =
  * "83.6 kg in 2025 to 82.4 kg" the year ends no range.
  */
 const BARE_YEAR = new RegExp(
-  String.raw`(?<![\d.,])(?:19|20)\d{2}(?!\d|[.,]\d)(?!(?:\s*(?:-|–|—|to|and|bis|und|à|et|a|y|e|do|tot|en|до|и|到|至)\s*(?:\d{4,}|\d{1,3}(?:[.,\s]\d{3})+)(?!\d))?[\s-]*(?:${UNIT}|(?:${FURTHER_UNITS})(?![\p{L}\p{N}])|${UNSPACED_UNITS}))`,
+  String.raw`(?<![\d.,])(?:19|20)\d{2}(?!\d|[.,]\d)(?!(?:\s*(?:-|–|—|to|and|bis|und|à|et|a|y|e|do|tot|en|до|и|ile|ila|ve|到|至)\s*(?:\d{4,}|\d{1,3}(?:[.,\s]\d{3})+)(?!\d))?[\s-]*(?:${UNIT}|(?:${FURTHER_UNITS})(?![\p{L}\p{N}])|${UNSPACED_UNITS}))`,
   "giu",
 );
 
@@ -480,6 +515,9 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
     );
   }
 
+  // Turkish without the last point: "21.12 tarihinde".
+  runPass(/(?<![\d.,])\d{1,2}\.\d{1,2}(?=\.?\s+tarih)/gu, benign);
+
   // (1b') The date a table row is named after, also behind a weekday or in
   //       bold: "| 12/20 |", "| Mo, 20.12. |", "| **20-12** |". Only in the
   //       row's first cell: "8/10" further right is a value. No blood
@@ -505,7 +543,7 @@ function takeDates({ prose, locale, claim, runPass, benign }: ProseScan): void {
     new RegExp(
       // Cyrillic-safe edges: `\b` is ASCII-only, so «21 июля» has no
       // boundary after the month name.
-      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?<!(?<!\p{L})(?:in|im|en|em)\s+)(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,:]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}))(?![\w\u0400-\u04FF])`,
+      String.raw`(?<![\w\u0400-\u04FF]|\d[.,])(?:(?<!(?<!\p{L})(?:in|im|en|em)\s+)(?:${MONTHS})\s+${day}(?:st|nd|rd|th)?(?!\d|[.,:]\d|\s*${UNIT})|${day}\.?\s+(?:de|di|del|dell'|d')?\s*(?:${MONTHS}|${DAY_FIRST_MONTHS}))(?![\w\u0400-\u04FF])`,
       "giu",
     ),
     writtenDate,
@@ -521,6 +559,13 @@ function kindFromTable(prose: string, start: number, end: number) {
     const unit = LABEL_UNIT.exec(label)?.[1];
     if (unit) return unitToKind(unit);
   }
+  return null;
+}
+
+/** Turkish writes the percent in front of the number: "%93", "yüzde 93". */
+function percentInFront(prose: string, start: number): NumKind | null {
+  const lead = prose.slice(Math.max(0, start - 8), start);
+  if (/(?:(?<!\d\s?)%\s?|(?<!\p{L})yüzde\s+)$/iu.test(lead)) return "percent";
   return null;
 }
 
@@ -582,7 +627,7 @@ function takeTimes({ prose, out, claim, runPass, benign }: ProseScan): void {
   };
   runPass(
     new RegExp(
-      String.raw`(?<!\d|\d[.,])(\d{1,3})(?:[\s-]*(?:${alternation(HOUR_WORDS)})\.?[\s,]*(?:(?:and|und|et|y|e|i|en|и)\s+)?([0-5]?\d)[\s-]*(?:${MINUTES}|分)|\s*h\s*([0-5]\d)(?![\d%]|[.,:]\d|\s*${UNIT}))`,
+      String.raw`(?<!\d|\d[.,])(\d{1,3})(?:[\s-]*(?:${alternation(HOUR_WORDS)})\.?[\s,]*(?:(?:and|und|et|y|e|i|en|и|ve)\s+)?([0-5]?\d)[\s-]*(?:${MINUTES}|分)|\s*h\s*([0-5]\d)(?![\d%]|[.,:]\d|\s*${UNIT}))`,
       "giu",
     ),
     (m) => pushDuration(m.index, m[0], Number(m[1]), Number(m[2] ?? m[3])),
@@ -661,12 +706,12 @@ export function tokenizeMagnitudes(
   //     that trails the pair kinds both endpoints.
   const rangeUnit = String.raw`(?:\s*(${UNIT}))?`;
   const dashRange = new RegExp(
-    String.raw`\b(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to|bis)\s*(\d+(?:[.,]\d+)?)${rangeUnit}`,
+    String.raw`\b(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to|bis|ile|ila)\s*(\d+(?:[.,]\d+)?)${rangeUnit}`,
     "giu",
   );
   const pushRange = (m: RegExpExecArray): void => {
     if (!claim(m.index, m.index + m[0].length)) return;
-    const kind = m[3] ? unitToKind(m[3]) : null;
+    const kind = m[3] ? unitToKind(m[3]) : percentInFront(prose, m.index);
     let from = 0;
     for (const raw of [m[1], m[2]]) {
       const at = m[0].indexOf(raw, from);
@@ -718,7 +763,9 @@ export function tokenizeMagnitudes(
       out.push({
         value,
         raw: m[0],
-        kind: kindFromTable(prose, m.index, m.index + m[0].length),
+        kind:
+          percentInFront(prose, m.index) ??
+          kindFromTable(prose, m.index, m.index + m[0].length),
         index: m.index,
       });
   });

@@ -96,6 +96,7 @@ export const HOST_TLDS = [
   "no",
   "fi",
   "ru",
+  "tr",
   "by",
   "kz",
   "ua",

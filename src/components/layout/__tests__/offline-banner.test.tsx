@@ -85,6 +85,7 @@ describe("<OfflineBanner>", () => {
       "ko",
       "nl",
       "pt-BR",
+      "tr",
       "ru",
     ] as const) {
       const m = loadMessages(locale);
