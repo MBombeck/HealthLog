@@ -145,6 +145,7 @@ describe("buildReferenceGroundingBlock", () => {
       const block = buildReferenceGroundingBlock({
         metrics: [{ metric: "BLOOD_GLUCOSE", value: null }],
         hasDiabetes,
+        ageYears: null,
       })!;
       const line = block.split("\n").find((l) => l.startsWith("- fasting"));
       expect(line).toContain(hasDiabetes ? "80–130 mg/dL" : "≤100 mg/dL");
