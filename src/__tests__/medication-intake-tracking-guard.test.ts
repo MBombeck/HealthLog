@@ -88,6 +88,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the last takes of one plan, moved onto the slot of the plan after it",
   "lib/medications/update-medication/moved-doses.ts":
     "the recent doses of one plan, moved with its changed time, no rate",
+  "lib/medications/update-medication/open-rolling-dose.ts":
+    "today's skips of one medication, moved with its changed plan, no rate",
   "lib/medications/course-end-placeholders.ts":
     "gives back the open slots one medication's End course took, no rate",
   "lib/medications/intake-bulk/ingest.ts": "writes recorded doses",

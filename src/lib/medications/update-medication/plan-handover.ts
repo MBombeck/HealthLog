@@ -10,7 +10,8 @@
  * onto that slot, where every reader finds it.
  *
  * So does a dose of fixed days whose time or weekday was changed
- * (`moved-doses.ts`).
+ * (`moved-doses.ts`), and so does one still open under a plan counted from the
+ * last dose.
  */
 import type { Prisma } from "@/generated/prisma/client";
 import { planFactOfMove } from "@/lib/medications/scheduling/plan-line";
@@ -101,6 +102,7 @@ export async function planHandover(
     const take = await lastTakeOf(tx, input, loaded, dose);
     const to = take && slotAfterChange(loaded, { before, after }, dose, take);
     if (to) moved.push({ intakeId: take.id, from: take.slot, to });
+    else fixed.push(dose);
   }
   const shifted = await shiftedDoses(tx, {
     ...input,

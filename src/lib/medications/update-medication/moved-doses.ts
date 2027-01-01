@@ -10,6 +10,9 @@
  * moved to Tuesday is due again on Tuesday next week, not tomorrow. Left open,
  * it goes over to that date; a skip stays where it is, and the date is asked
  * for.
+ *
+ * So it is with the open dose of a plan counted from the last one that goes
+ * over to fixed days (`open-rolling-dose.ts`), also one due days ago.
  */
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -28,6 +31,7 @@ import type { loadAttributeMedication } from "@/lib/medications/scheduling/slot-
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
 import { userDayKey } from "@/lib/tz/format";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
+import { rollingDosesAt } from "./open-rolling-dose";
 import type { MovedDose } from "./plan-handover";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -99,17 +103,26 @@ export async function shiftedDoses(
     userTz,
     lastIntakeAt: null,
   });
+  const rolling = await rollingDosesAt(tx, {
+    ...input,
+    doses: changed.filter((dose) => dose.rolling),
+  });
   const slotsOf = (
     plans: readonly CanonicalSchedule[],
     dose: PlannedDose,
     from: Date,
     to: Date,
-  ): Date[] =>
-    plans
+  ): Date[] => {
+    if (dose.rolling) {
+      const slot = rolling.get(dose.scheduleId)?.slot;
+      return slot && slot >= from && slot <= to ? [slot] : [];
+    }
+    return plans
       .filter((plan) => plan.id === dose.scheduleId)
       .flatMap((plan) => occurrencesBetween(plan, from, to, ctx))
       .filter(({ timeOfDay }) => timeOfDay === dose.clock)
       .map(({ at }) => at);
+  };
   const { start, end } = getUserTodayBounds(now, userTz);
   const rows = await tx.medicationIntakeEvent.findMany({
     where: {
@@ -148,6 +161,7 @@ export async function shiftedDoses(
       slotInstant: slot,
       lastIntakeAt,
       intakeInstants: [],
+      includeOpenRollingOccurrence: true,
     });
     return band !== null && band.overdueEnd > now;
   };
@@ -169,10 +183,19 @@ export async function shiftedDoses(
 
   /** The dose of today, at another time. */
   const sameDay = (dose: PlannedDose) => {
-    if (dose.clock === dose.next!.clock) return undefined;
-    const [from] = slotsOf(before, dose, start, end);
-    const [to] = slotsOf(after, dose.next!, start, end);
-    if (!from || !to || !isExpected(from)) return undefined;
+    if (!dose.rolling && dose.clock === dose.next!.clock) return undefined;
+    // Counted from the last dose it stays open for days, longer than it would
+    // on a time of today already past: there it was over the moment it moved.
+    const { rolling: isOpenForDays } = dose;
+    const [from] = slotsOf(
+      before,
+      dose,
+      isOpenForDays ? new Date(0) : start,
+      end,
+    );
+    const [to] = slotsOf(after, dose.next!, isOpenForDays ? now : start, end);
+    if (!from || !to || (!dose.rolling && !isExpected(from))) return undefined;
+    if (from < start && !isOpen(from)) return undefined;
     // One missed before the change stays missed, unless it can still be taken
     // at the new time.
     const row = recordOf(from);
@@ -191,7 +214,8 @@ export async function shiftedDoses(
     }
     const isNear = (at: Date) => isSameDose({ at, to, next: second, userTz });
     const near = old.filter(
-      (slot) => slot < new Date(+now + WEEK_MS) && isExpected(slot),
+      (slot) =>
+        slot < new Date(+now + WEEK_MS) && (dose.rolling || isExpected(slot)),
     );
     const from = near.findLast((slot) => {
       const row = recordOf(slot);
@@ -213,7 +237,10 @@ export async function shiftedDoses(
     // there: one row is all a minute holds.
     const held = rows.some((row) => +row.scheduledFor === +move.to);
     if (isKept(move.to) || held) continue;
-    const record = recordOf(move.from);
+    const skipId = rolling.get(dose.scheduleId)?.skipId;
+    const record = skipId
+      ? rows.find((row) => row.id === skipId)
+      : recordOf(move.from);
     out.push({
       scheduleId: dose.scheduleId,
       ...move,

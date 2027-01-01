@@ -193,8 +193,12 @@ export function rollingPlansOf(input: {
     }
     for (const row of rows) {
       const slot = row.scheduledFor.getTime();
+      const wasOf = era.live
+        ? undefined
+        : originOfSlot(row, index, { eras, doses, clockOf: rowCtx.clockOf });
       if (
         !era.live &&
+        !wasOf &&
         (slot > era.to.getTime() || isMovedTo(eras[index + 1], slot)) &&
         !fixed.has(slot) &&
         !isDueToAny(lines, slot, ctx)
@@ -205,9 +209,11 @@ export function rollingPlansOf(input: {
       const heir = isDueToAny(lines, slot, ctx)
         ? undefined
         : heirOfSlot(row, index, { eras, doses, fixedOf, rowCtx });
-      const owners = heir
-        ? lines.filter((line) => line.plan.id === heir.scheduleId)
-        : ownersOf(row, era, lines, fixed, rowCtx);
+      const owners = wasOf
+        ? lines.filter((line) => line.plan.id === wasOf)
+        : heir
+          ? lines.filter((line) => line.plan.id === heir.scheduleId)
+          : ownersOf(row, era, lines, fixed, rowCtx);
       for (const line of owners) {
         line.rows.push(row);
         if (row.takenAt) {
@@ -394,6 +400,30 @@ function heirOfSlot(
   if (!dose || !fixedOf[at]!.has(slot)) return undefined;
   for (let i = at; i < index; i++) dose = dose?.next;
   return { scheduleId: dose?.rolling ? dose.scheduleId : null };
+}
+
+/**
+ * The plan counted from the last dose that a row was recorded for, where the
+ * change to fixed days put it on a slot of the next plan: taken at eight, it
+ * stands on 18:00. Read as the next plan's alone, the dose just taken was still
+ * open in the plan before.
+ */
+function originOfSlot(
+  row: PlanRow,
+  index: number,
+  { eras, doses, clockOf }: History & { clockOf: (at: number) => string },
+): string | undefined {
+  const slot = row.scheduledFor.getTime();
+  if (isOnOwnTime(row)) return undefined;
+  const at = eras.findIndex((era) => slot <= era.to.getTime());
+  const isMoved = isMovedTo(eras[index + 1], slot);
+  if (at <= index && !isMoved) return undefined;
+  const clock = clockOf(slot);
+  let dose = doses[isMoved ? index + 1 : at]?.find(
+    (d) => !d.rolling && d.clock === clock,
+  );
+  for (let i = isMoved ? index + 1 : at; i > index; i--) dose = dose?.previous;
+  return dose?.rolling ? dose.scheduleId : undefined;
 }
 
 /**

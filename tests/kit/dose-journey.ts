@@ -105,7 +105,15 @@ export async function start(
       },
     },
   });
+  return journeyOf(user, auth, id);
+}
 
+/** The journey of a medication that is there already, as after a restore. */
+export function journeyOf(
+  user: Awaited<ReturnType<typeof makeUser>>,
+  auth: Awaited<ReturnType<typeof makeSession>>,
+  id: string,
+) {
   /** What became of a take: the slot it stands on, and the answer given. */
   const outcome = async (when: string, repeat: boolean) => {
     const rows = await prisma.medicationIntakeEvent.findMany({

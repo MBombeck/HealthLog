@@ -311,7 +311,8 @@ export function erasOfPlan(
 /**
  * What the archived plans counted from the last dose went over to.
  *
- * To fixed days: the open dose stays open, like one of fixed days. With no slot
+ * To fixed days: the open dose goes over to the new plan's slot of that day
+ * (`open-rolling-dose.ts`), else it stays open, like one of fixed days. With no slot
  * until it was half a cycle late it vanished at the change and came back days
  * later, and a skip or a take that named it was refused or answered another
  * dose.
@@ -417,10 +418,12 @@ export function buildBandsForSchedulesWithEras(input: {
             : since.get(schedule.id) === "fixed",
           planEnd: era.planEnd,
         });
-      const groups = schedule.rollingIntervalDays
-        ? mint(era)
-        : bandsOfEra(era, schedule, mint);
-      return groups;
+      if (!schedule.rollingIntervalDays) return bandsOfEra(era, schedule, mint);
+      const away = era.movedAway.get(schedule.id) ?? NO_SLOTS;
+      return mint(era).map((group) => ({
+        ...group,
+        bands: group.bands.filter((band) => !away.has(+band.at)),
+      }));
     }),
   );
 }

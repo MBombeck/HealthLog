@@ -24,6 +24,7 @@ import {
   loadDoseLedgers,
 } from "@/lib/medications/dose-state/ledger";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
+import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import { mixesRollingPlans } from "@/lib/medications/scheduling/rolling-plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -112,10 +113,14 @@ export async function readAdherence(input: {
   return out;
 }
 
+/** The plans of an archived set a filter looks at; no one has more. */
+const ARCHIVED_PLANS_READ = ["0", "1", "2", "3", "4", "5", "6", "7"];
+
 /**
  * The intake rows of a window: the doses due in it, and of a rolling plan
  * also one due before it and taken in it. That plan's slot is the take, so
- * the card counts the dose on the day it was taken.
+ * the card counts the dose on the day it was taken, also once the plan is
+ * changed to fixed days: the ledger reads the dose by the plan it was taken on.
  */
 export function dosesOfWindowWhere(
   from: Date,
@@ -128,7 +133,23 @@ export function dosesOfWindowWhere(
         scheduledFor: { lt: from },
         takenAt: { gte: from, lte: to },
         medication: {
-          schedules: { some: { rollingIntervalDays: { not: null } } },
+          OR: [
+            { schedules: { some: { rollingIntervalDays: { not: null } } } },
+            {
+              scheduleRevisions: {
+                some: {
+                  supersededByRevisionId: null,
+                  validUntil: { gte: from },
+                  OR: ARCHIVED_PLANS_READ.map((index) => ({
+                    payload: {
+                      path: [index, "rollingIntervalDays"],
+                      gt: 0,
+                    },
+                  })),
+                },
+              },
+            },
+          ],
         },
       },
     ],
@@ -159,9 +180,7 @@ export async function readRollingAnchors(
   const [mixed, alone] = [true, false].map((mixes) =>
     medications
       .filter(
-        (m) =>
-          mixesRollingPlans(m) === mixes &&
-          (mixes || m.schedules.some((s) => s.rollingIntervalDays)),
+        (m) => mixesRollingPlans(m) === mixes && (mixes || hadRollingPlan(m)),
       )
       .map((m) => m.id),
   );

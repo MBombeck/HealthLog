@@ -12,6 +12,7 @@ import {
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { nearestAnchorBand } from "@/lib/medications/scheduling/dose-history";
+import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import {
@@ -151,13 +152,19 @@ export async function openRowIsLeftover(input: {
       takenAt: null,
       skipped: false,
       autoMissed: false,
+    },
+    select: {
+      id: true,
+      scheduledFor: true,
       medication: {
-        schedules: { some: { rollingIntervalDays: { not: null } } },
+        select: {
+          schedules: { select: { rollingIntervalDays: true } },
+          scheduleRevisions: { select: { payload: true } },
+        },
       },
     },
-    select: { id: true, scheduledFor: true },
   });
-  if (!row) return false;
+  if (!row || !hadRollingPlan(row.medication)) return false;
   const { leftover } = await resolveDosesByRow({
     userId,
     userTz: await resolveUserTimezone(userId),

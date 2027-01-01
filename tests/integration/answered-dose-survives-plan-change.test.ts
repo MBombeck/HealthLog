@@ -196,16 +196,17 @@ describe("a dose open at the change to fixed days", () => {
       ["1 22:00", "3 22:00", "6 22:00", "8 22:00", "4 07:30"],
     );
 
-  it("is asked for from the change on, and skipped by its name", async () => {
+  it("is the first dose of the new plan, and skipped by its old name", async () => {
     const j = await world();
     await j.change("10 02:15", [workdays("22:00"), workdays("07:30")]);
-    expect((await j.asked("10 02:16")).list).toBe("8 07:30");
+    expect((await j.asked("10 02:16")).list).toBe("10 07:30");
     await j.skip("10 02:20", "8 07:30");
-    await isAskedNowhere(j, "8 07:30", ["10 02:21", "10 12:00", "11 09:00"]);
-    expect((await j.asked("10 07:35")).list).toBe("10 07:30");
+    for (const dose of ["8 07:30", "10 07:30"]) {
+      await isAskedNowhere(j, dose, ["10 02:21", "10 07:35", "11 09:00"]);
+    }
   });
 
-  it("is taken by its name, on every way", async () => {
+  it("is taken by its old name, on every way", async () => {
     for (const way of ["page", "batch", "pin"] as const) {
       await truncateAllTables(getPrismaClient());
       const j = await world();
@@ -214,18 +215,30 @@ describe("a dose open at the change to fixed days", () => {
         way === "pin"
           ? await j.pin("10 02:20", "8 07:30")
           : await j.take(way, "10 02:20", "8 07:30");
-      expect(stored, way).toBe("8 07:30");
-      await isAskedNowhere(j, "8 07:30", ["10 02:21", "11 09:00"]);
-      expect((await j.asked("10 07:35")).list).toBe("10 07:30");
+      expect(stored, way).toBe("10 07:30");
+      for (const dose of ["8 07:30", "10 07:30"]) {
+        await isAskedNowhere(j, dose, ["10 02:21", "10 07:35", "11 09:00"]);
+      }
     }
   });
 
-  it("is open for a single plan too", async () => {
+  it("is due once for a single plan too", async () => {
     const j = await start([fromLast(7, "09:00")], ["1 09:00"]);
     await j.change("8 12:00", [workdays("20:00")]);
+    expect((await j.asked("8 12:05")).list).toBe("8 20:00");
+    expect((await j.take("page", "8 12:10", "8 09:00")).stored).toBe("8 20:00");
+    for (const dose of ["8 09:00", "8 20:00"]) {
+      await isAskedNowhere(j, dose, ["8 12:11", "8 20:05", "9 09:00"]);
+    }
+  });
+
+  it("stays open where the new plan has no dose that day", async () => {
+    const j = await start([fromLast(7, "09:00")], ["1 09:00"]);
+    await j.change("8 12:00", [onDays("MO,FR", "20:00")]);
     expect((await j.asked("8 12:05")).list).toBe("8 09:00");
     expect((await j.take("page", "8 12:10", "8 09:00")).stored).toBe("8 09:00");
     await isAskedNowhere(j, "8 09:00", ["8 12:11", "9 09:00"]);
+    expect((await j.asked("10 20:05")).list).toBe("10 20:00");
   });
 });
 
