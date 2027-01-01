@@ -98,7 +98,12 @@ export function isLeftoverPlaceholder(
   const slots = ledger.rows.filter((r) => r.kind === "slot");
   if (slots.some((r) => r.intake?.id === row.id)) return false;
   const own = slots.filter((r) => +r.at === +row.scheduledFor);
-  if (own.length > 0 && own.every((r) => r.intake?.takenAt)) return true;
+  // A take recorded for another dose answers that one, wherever the clock
+  // places it: 09:00 taken at 09:20 leaves the one of 09:30 open.
+  const isAnsweredBy = ({ intake, at }: DoseHistoryRow) =>
+    intake?.takenAt &&
+    !slots.some((r) => +r.at !== +at && +r.at === +intake.scheduledFor);
+  if (own.length > 0 && own.every(isAnsweredBy)) return true;
   return (
     countsFromLastDose(medication, row.scheduledFor) &&
     nearestAnchorBand(row.scheduledFor, ledger.openRollingBands) === null
