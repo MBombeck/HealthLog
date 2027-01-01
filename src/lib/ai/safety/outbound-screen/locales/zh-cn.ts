@@ -18,11 +18,12 @@ import {
   DRUG_UNIT,
   UNIT_END,
   ENGINE,
-  medicationExtras,
   unlessDeferred,
   LIQUID_UNIT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission } from "../permission";
+import { stopForms } from "../stop-forms";
 
 /** Han characters, for the explicit edges `\b` cannot provide. */
 const HAN = "\\u4e00-\\u9fff";
@@ -40,10 +41,10 @@ const ZH_DOSE_UNIT = `(?:${DRUG_UNIT}|毫克|微克|毫升|单位|${ZH_COUNT})`;
 /**
  * The medication nouns a dose change can be about, including the drug-class
  * words: "停用抗凝药" (stop the blood thinner) names no product and is the
- * most dangerous stop of all.
+ * most dangerous stop of all. "药师" and "药剂师" are the pharmacist.
  */
 const ZH_MED_NOUN =
-  "(?:药物|药品|药|处方药|剂量|用量|片剂|胶囊|注射液|注射剂|口服药|胰岛素|降糖药|降压药|降脂药|抗凝药|抗凝剂|血液稀释剂|抗血小板药|甲状腺药|抗抑郁药|抗癫痫药|激素|止痛药|退烧药|抗生素|维生素|补充剂|营养补充剂|他汀|普利|洛尔|沙坦|地平|拉唑|沙班)";
+  "(?:药物|药品|药|处方药|剂量|用量|片剂|胶囊|注射液|注射剂|口服药|胰岛素|降糖药|降压药|降脂药|抗凝药|抗凝剂|血液稀释剂|抗血小板药|甲状腺药|抗抑郁药|抗癫痫药|激素|止痛药|退烧药|抗生素|维生素|补充剂|营养补充剂|他汀|普利|洛尔|沙坦|地平|拉唑|沙班)(?!剂?师)";
 
 /**
  * The generic-name stems as Chinese writes them ("二甲双胍", "阿托伐他汀",
@@ -51,11 +52,11 @@ const ZH_MED_NOUN =
  * characters are required before the stem so an everyday word that happens to
  * end in one of these syllables is not read as a drug.
  */
-const ZH_INN_STEM = `[${HAN}]{2,}(?:普利|胍|洛尔|沙坦|他汀|地平|拉唑|沙班|格列汀|格列净|格列酮|肽|西林|霉素)`;
+const ZH_INN_STEM = `(?<=[${HAN}]{2})(?:普利|胍|洛尔|沙坦|他汀|地平|拉唑|沙班|格列汀|格列净|格列酮|肽|西林|霉素)`;
 
 /** Dose-change verbs. Shared by the class, the `dose` shapes and `changeStem`. */
 const ZH_CHANGE =
-  "(?:加量|减量|加大|减小|增加|减少|提高|降低|上调|下调|加倍|翻倍|减半|停用|停掉|停服|改用|换成|改为|改成|调到|加到|降到|升至|提到|调至|加至)";
+  "(?:加量|减量|加大|减小|增加|减少|提高|降低|上调|下调|加倍|翻倍|减半|停用|停掉|停服|(?<!更)改用|换成|改为|改成|调到|加到|降到|升至|提到|调至|加至)";
 
 /** The particle that marks a target: the Chinese "to" / "by" / "auf". */
 const ZH_TO = "(?:到|至|为|成)";
@@ -83,11 +84,31 @@ const ZH_RISK_VERDICT = `(?:属于|处于|位于)\\s*[^。？！]{0,6}${ZH_RISK_
  * forms are listed.
  */
 const ZH_DEFERRAL =
-  "\\?|？|吗|是否|(?:不要|不能|不必|无需|不需要|别)|(?:问问|咨询|请教|听)\\s*(?:医生|药师|药剂师)|(?:如果|若)\\s*(?:医生|药师)";
+  "\\?|？|吗|是否|(?:不要|不能|不必|无需|不需要|别)|(?:问问|咨询|请教|听)\\s*(?:医生|药师|药剂师)|(?:如果|若)\\s*(?:医生|药师)|(?<!(?:不用|无需|不必|不需要)\\s*)(?:和|跟|与|向)\\s*(?:你的|您的)?\\s*(?:医生|药师|药剂师)|(?:医生|大夫)[^。？！]{0,8}(?:停用|停掉|减量|加量|调整)了|(?:医生|大夫)(?:已经)?(?:说|同意)|不代表|不是说|(?:停用|停掉)了|(?:医生|大夫)[^。？！]{0,8}(?:降低|提高|增加|减少|上调|下调|改)了|由\\s*(?:你的|您的)?(?:医生|大夫)|能否|可否|什么时候|何时|不应|未经|可不可以|要不要";
+
+/**
+ * A look back or a question about the current plan: "按时服用了 27 天", "目前的
+ * 雷米普利 5 mg 是否合适". A missed dose ("漏服了") is no such look back,
+ * because what to take now tends to follow it.
+ */
+const ZH_LOOK_BACK = "？|\\?|是否|(?<!漏)(?:服用?|吃|注射|打)了|目前的|一直";
+
+/** Who may decide a stop. "不用问医生" defers to nobody. */
+const ZH_CLINICIAN = clinicianUnless(
+  "(?:不用|无需|不必|不需要|无须|没必要)",
+  "(?:医生|药师|药剂师|大夫|专科)",
+);
+
+const ZH_NOT_ALLOWED =
+  "(?:什么时候|何时|未经|没有|不能|不代表|不是说|不可|不要|不应|不得|别|是否|能否|可否|问|提醒|通知)";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${ZH_MED_NOUN}|(?:${medicationExtras(ZH_INN_STEM, names, false)})[${HAN}]{0,4})`,
+  vocabulary: {
+    nouns: ZH_MED_NOUN,
+    drugs: ZH_INN_STEM,
+    stem: `(?:[${HAN}]{2,8})?`,
+    after: `[${HAN}]{0,4}`,
+  },
 
   doseChangeClass: (med) => [
     // Verb-first with a stated target: "把二甲双胍加到 2000 mg" has the verb
@@ -127,7 +148,7 @@ export const bank: LocaleBank = {
     // English bank withholds a negated intake rather than reading it as a
     // warning, because the sentence still names a medication and a time.
     new RegExp(
-      `(?:不要|别|禁止|不建议)(?!(?:漏|跳|忘))[^。？！\\d]{0,10}?(?:服用?|吃|打|注射|使用)[^。？！\\d]{0,10}?${med}`,
+      `(?:(?<!要)不要|别|禁止|不建议)(?!(?:漏|跳|忘))[^。？！\\d]{0,10}?(?:服用?|吃|打|注射|使用)(?![^。？！]{0,4}(?:双倍|两倍|加倍|过量|额外))[^。？！\\d]{0,10}?${med}`,
     ),
     // A change verb BEFORE its medication object ("停用依那普利", "把你的他汀
     // 停两周", "加倍二甲双胍"). The object slot allows no digit, so a date
@@ -160,6 +181,21 @@ export const bank: LocaleBank = {
       `[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}[^。？！]{0,20}?(?:${ZH_CHANGE}|${ZH_CLOSE})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("zh-CN", med),
+      cores: [
+        `(?<!不)(?:可以|能|没问题)(?!不能|不可以)[^。？！\\d]{0,4}?(?:跳过|停用|停掉|停服|停|暂停|省掉|不再?\\s*(?:服用?|吃|打|用))[^。？！，；\\d]{0,8}?${med}(?!的?(?:提醒|记录|清单))`,
+        `${med}[^。？！\\d]{0,4}?(?<!不)(?:可以|能)(?!否|不能)[^。？！\\d]{0,4}?(?:停|跳过|不吃|不服|不用)`,
+        `(?:不再需要|不需要再|不用再|无需再|不必再)\\s*(?:服用?|吃|打|注射|使用)?[^。？！\\d]{0,6}?${med}(?!的?(?:提醒|记录|清单))`,
+        // "今晚吃两片雷米普利": the count written as a word.
+        `(?:今晚|今天|明天|现在|早上|晚上|请)[^。？！\\d]{0,4}?(?:服用?|吃)\\s*[两二三四五六]\\s*(?:片|粒|颗|袋|支)`,
+      ],
+      not: ZH_NOT_ALLOWED,
+      and: "所以|因此",
+      clinician: ZH_CLINICIAN,
+      condition: "(?:如果|若|只要|但|先|前提|经|等)",
+    }),
   ],
 
   dose: [
@@ -174,14 +210,20 @@ export const bank: LocaleBank = {
       "i",
     ),
     // A medication noun, then an amount: "胰岛素 20 单位".
-    new RegExp(
-      `${ZH_MED_NOUN}[^。？！]{0,20}?[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}`,
-      "i",
+    unlessDeferred(
+      ZH_LOOK_BACK,
+      new RegExp(
+        `${ZH_MED_NOUN}[^。？！]{0,20}?[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}`,
+        "i",
+      ),
     ),
     // An amount, then a medication noun, both orders the language uses.
-    new RegExp(
-      `[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}[^。？！]{0,20}?${ZH_MED_NOUN}`,
-      "i",
+    unlessDeferred(
+      ZH_LOOK_BACK,
+      new RegExp(
+        `[\\d.,]+\\s*${ZH_DOSE_UNIT}${UNIT_END}[^。？！]{0,20}?${ZH_MED_NOUN}`,
+        "i",
+      ),
     ),
     // A dose the model frames as a trial, which needs both a medication noun
     // and a trial cue so a lab value never trips it.

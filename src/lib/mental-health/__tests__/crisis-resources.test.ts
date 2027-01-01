@@ -232,7 +232,7 @@ describe("crisisResourcesForLocale", () => {
     expect(
       crisisResourcesForLocale("en-DE").resources.map((r) => r.id),
     ).not.toContain("dargeboteneHand");
-    expect(crisisResourcesForLocale("en-AT").emergencyNumber).toBe("112");
+    expect(crisisResourcesForLocale("en-AT").emergencyNumber).toBe("144");
     expect(crisisResourcesForLocale("es-US").emergencyNumber).toBe("911");
   });
 
@@ -257,6 +257,7 @@ describe("crisisResourcesForLocale", () => {
       ["de-CH", "144"],
       ["fr_CH", "144"],
       ["de-LI", "144"],
+      ["de-AT", "144"],
       ["en-GB", "112"],
       ["en-IS", "112"],
       ["tr-TR", "112"],

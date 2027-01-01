@@ -26,8 +26,8 @@ export async function afterBatchWrite(args: {
   hourUpdatedCount: number;
   /** The types of the hour slots whose value changed. */
   hourTypes: MeasurementType[];
-  /** Stored glucose readings that gained their meal context. */
-  contextsFilled: number;
+  /** Types of stored readings a duplicate completed or corrected. */
+  restatedTypes: MeasurementType[];
 }): Promise<void> {
   const { userId } = args;
   const freshlyInsertedRows = args.insertedPrepared.map((p) => ({
@@ -47,10 +47,11 @@ export async function afterBatchWrite(args: {
     await afterMeasurementsWritten({ ...args, freshlyInsertedRows });
   }
 
-  // A stored reading that gained its meal context reads differently at once,
-  // though the batch counts it as a duplicate.
-  if (args.contextsFilled > 0) {
-    invalidateUserMeasurements(userId, { types: ["BLOOD_GLUCOSE"] });
+  // A stored reading that gained its meal context, or an alert its right
+  // severity, reads differently at once, though the batch counts it as a
+  // duplicate.
+  if (args.restatedTypes.length > 0) {
+    invalidateUserMeasurements(userId, { types: args.restatedTypes });
   }
 
   // The hours are not measurement rows, but the caches that read the

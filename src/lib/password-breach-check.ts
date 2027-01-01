@@ -17,7 +17,8 @@ import { checkPasswordBreach, type BreachCheckResult } from "@/lib/auth/hibp";
 import { envFlag } from "@/lib/env";
 
 export function passwordBreachCheckEnabled(): boolean {
-  return !envFlag("PASSWORD_BREACH_CHECK_DISABLED");
+  // A value nobody can read keeps the request on this host.
+  return !envFlag("PASSWORD_BREACH_CHECK_DISABLED", { unreadable: true });
 }
 
 /** The breach status of `password`, or `null` when disabled or unknown. */
