@@ -53,7 +53,11 @@ const diet = (med = "ila[cç]") =>
   `${START}(?:sodyum|tuz|kafein|şeker(?!\\s+(?:${med}|hasta))|su(?:yu|dan|yun)?${END}|sıvı|protein|lif|kalori|karbonhidrat|kalsiyum|magnezyum|potasyum|kolesterol|glikoz|glukoz|kahve|çay${END}|alkol|bal${END})`;
 const TR_DIET = diet();
 
-/** Nothing about food earlier in the sentence. */
+/**
+ * Nothing about food earlier in the sentence. It reads the sentence back from
+ * where it stands, so a pattern first asks whether an amount starts there:
+ * at every space of a long run it took seconds.
+ */
 const NO_DIET_BEFORE = `(?<!${TR_DIET}[^.?!]*)`;
 
 /** Up to `n` characters of one sentence without a word for food in them. */
@@ -64,10 +68,10 @@ const free = (n: number) => `(?:(?!${TR_DIET})[^.?!]){0,${n}}?`;
  * tablet" is an article as much as a count and is left out, as "a tablet" is
  * in the other banks.
  */
-const TR_TARGET = `${NO_DIET_BEFORE}(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|${START}${TR_NUMBER}\\s*(?:${COUNT_UNIT}${UNIT_END}|doz))${ENDING}`;
+const TR_TARGET = `(?=[\\d.,]|${TR_NUMBER})${NO_DIET_BEFORE}(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|${START}${TR_NUMBER}\\s*(?:${COUNT_UNIT}${UNIT_END}|doz))${ENDING}`;
 
 /** The same with millilitres among the units. */
-const TR_AMOUNT = `${NO_DIET_BEFORE}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}${ENDING}`;
+const TR_AMOUNT = `(?=[\\d.,])${NO_DIET_BEFORE}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}${ENDING}`;
 
 const RAISE = "art+ır|yükselt|çıkar|çoğalt";
 const LOWER = "azalt|düşür|indir|eksilt";
