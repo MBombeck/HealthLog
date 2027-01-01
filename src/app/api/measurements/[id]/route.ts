@@ -191,10 +191,10 @@ export const PUT = apiHandler(
       );
     }
 
-    let measurement;
+    let edited;
     try {
-      measurement = await writeEdit(existing, data, user.timezone);
-      if (!measurement) return duplicateTimestamp();
+      edited = await writeEdit(existing, data, user.timezone);
+      if (!edited) return duplicateTimestamp();
     } catch (err) {
       // v1.4.28 — re-pointing `measuredAt` onto an existing
       // `(userId, type, measuredAt, source, sleepStage)` tuple raises
@@ -210,6 +210,7 @@ export const PUT = apiHandler(
       }
       throw err;
     }
+    const { measurement, moved } = edited;
 
     await auditLog("measurement.update", {
       userId: user.id,
@@ -220,6 +221,7 @@ export const PUT = apiHandler(
       // audit table a second store for it.
       details: {
         measurementId: id,
+        ...(moved.length > 0 ? { readingRows: moved.length } : {}),
         ...overwriteDetails({
           before: {
             value: existing.value,
@@ -258,6 +260,10 @@ export const PUT = apiHandler(
       [
         { type: measurement.type, measuredAt: measurement.measuredAt },
         { type: existing.type, measuredAt: existing.measuredAt },
+        ...moved.flatMap(({ type, measuredAt }) => [
+          { type, measuredAt },
+          { type, measuredAt: measurement.measuredAt },
+        ]),
       ],
       { source: "manual" },
     );
@@ -372,7 +378,9 @@ function duplicateTimestamp(): Response {
 
 /**
  * Write the edited fields; null when a sleep apnea figure was moved to a
- * night that has a value.
+ * night that has a value. A new time on a systolic or a diastolic moves the
+ * rest of its reading too (`moved`), as a deletion takes it along: the rows
+ * are one reading only as long as they share their instant.
  */
 async function writeEdit(
   existing: Measurement,
@@ -408,9 +416,10 @@ async function writeEdit(
   if (!isPapType(existing.type)) {
     const { measuredAt } = data;
     if (!measuredAt || measuredAt.getTime() === existing.measuredAt.getTime()) {
-      return updateRow(prisma, mark);
+      return { measurement: await updateRow(prisma, mark), moved: [] };
     }
     return prisma.$transaction(async (tx) => {
+      const moved = await lockedSiblings(tx, existing);
       await yieldDeletedReading(tx, {
         userId: existing.userId,
         type: existing.type,
@@ -418,14 +427,43 @@ async function writeEdit(
         sleepStage: existing.sleepStage,
         measuredAt,
       });
-      return updateRow(tx, mark);
+      if (moved.length > 0) {
+        await tx.measurement.updateMany({
+          where: { id: { in: moved.map((row) => row.id) }, deletedAt: null },
+          data: { measuredAt, syncVersion: { increment: 1 } },
+        });
+      }
+      return { measurement: await updateRow(tx, mark), moved };
     });
   }
   const tz = await resolveStoredTimezone(storedTimezone);
   return prisma.$transaction(async (tx) => {
     const night = await papNightColumns(tx, existing, data, tz);
-    return night === "taken" ? null : updateRow(tx, night);
+    return night === "taken"
+      ? null
+      : { measurement: await updateRow(tx, night), moved: [] };
   });
+}
+
+/**
+ * The live rows that move with `existing`. The whole reading is locked in one
+ * order first: a client that corrects both halves sends two edits at once,
+ * and each of them moves both rows.
+ */
+async function lockedSiblings(
+  tx: Prisma.TransactionClient,
+  existing: Measurement,
+) {
+  const found = await bloodPressureSiblings(
+    tx,
+    existing.userId,
+    [existing],
+    "live",
+  );
+  if (found.length === 0) return found;
+  const ids = [existing.id, ...found.map((row) => row.id)];
+  await tx.$queryRaw`SELECT id FROM measurements WHERE id = ANY(${ids}) ORDER BY id FOR UPDATE`;
+  return found;
 }
 
 /**

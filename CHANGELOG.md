@@ -162,6 +162,9 @@
 
 ### Fixed
 
+- Correcting a mood entry no longer makes its note disappear until the next reload. The answer to the edit carried an empty note and the encrypted one beside it; the stored note was never touched.
+- A mood entry you deleted can be entered again for the same minute. The server refused the new one because of an entry nobody could see.
+- A blood pressure reading keeps its halves together when you correct the time of one of them: systolic, diastolic and the pulse measured with them move as one, in the browser, in the apps and for a token. Until now the other half stayed behind, the chart lost its diastolic value and a deletion left a row over.
 - On the dashboard at common laptop widths, "HRV (RMSSD)" shows in full instead of ending in an ellipsis, so the two heart rate variability statistics stay apart.
 - The legend under the mood calendar uses the words you log with. It named every mood one step better than it was: a day logged as "Bad" had the colour the legend called "Okay".
 - An emergency contact field filled with hundreds of digits no longer keeps the server busy for seconds each time the card is opened.

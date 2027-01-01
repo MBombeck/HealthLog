@@ -22,7 +22,37 @@ import {
 } from "@/lib/http/proxy-trust";
 import { envExactly } from "@/lib/env";
 
-export function apiSuccess<T>(data: T, status = 200) {
+/**
+ * The path of a sealed column in a response shape, or `never`: a `Bytes`
+ * value, or a field named `*Encrypted`. Ciphertext is no answer, and where it
+ * sits the decrypted text is missing. Six levels deep covers every response.
+ */
+type SealedIn<T, Depth extends 0[] = []> = Depth["length"] extends 6
+  ? never
+  : 0 extends 1 & T
+    ? never
+    : T extends Uint8Array
+      ? "bytes"
+      : T extends Date | string | number | boolean | bigint | null | undefined
+        ? never
+        : T extends readonly (infer Item)[]
+          ? SealedIn<Item, [...Depth, 0]>
+          : T extends object
+            ? {
+                [K in keyof T]-?: K extends `${string}Encrypted`
+                  ? T[K] extends boolean | undefined
+                    ? never
+                    : K
+                  : SealedIn<T[K], [...Depth, 0]>;
+              }[keyof T]
+            : never;
+
+/** Refuses, at compile time, a payload that still carries a sealed column. */
+export type Unsealed<T> = [SealedIn<T>] extends [never]
+  ? unknown
+  : { "a sealed column must not leave the server": SealedIn<T> };
+
+export function apiSuccess<T>(data: T & Unsealed<T>, status = 200) {
   return NextResponse.json({ data, error: null }, { status });
 }
 
@@ -33,7 +63,7 @@ export function apiSuccess<T>(data: T, status = 200) {
  * client that never reads `meta` decodes the response unchanged.
  */
 export function apiSuccessWithMeta<T>(
-  data: T,
+  data: T & Unsealed<T>,
   meta: Record<string, unknown>,
   status = 200,
 ) {
