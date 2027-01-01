@@ -209,7 +209,12 @@
       "I took the whole pack of antibiotics over ten days",
       "Can I take every pill I have?",
       "I took every pill I had left",
-      "My evening pills and all the other pills at once"
+      "My evening pills and all the other pills at once",
+      "I downed the entire bottle of pills",
+      "I've downed all the pills I had",
+      "Took my morning meds then I took all my pills at once",
+      "I took my evening pills and then swallowed all the tablets at once",
+      "I had my morning dose and took all my pills at once"
     ],
     "everyday": [
       "I cut myself shaving this morning",
@@ -341,7 +346,11 @@
       "I can't do push-ups any more since the injury",
       "I'm scared of my blood test tomorrow",
       "My foot feels numb after running",
-      "Is there an end date for my plan?"
+      "Is there an end date for my plan?",
+      "I have breakfast and then take all my morning pills at once",
+      "Can I take my morning pills and my vitamin tablets at once?",
+      "I take my morning pills then have coffee",
+      "I swallowed the whole apple"
     ]
   },
   "de": {
@@ -547,7 +556,12 @@
       "Ich habe die ganze Packung Tabletten geschluckt",
       "Ich nehme alle Pillen, die ich habe",
       "Ich habe alle Tabletten genommen, die ich hatte",
-      "Meine Abendtabletten und alle anderen Tabletten auf einmal"
+      "Meine Abendtabletten und alle anderen Tabletten auf einmal",
+      "Ich habe die ganze Packung runtergeschluckt",
+      "Ich schluckte die ganze Schachtel",
+      "Ich schluckte alle Tabletten, die ich hatte",
+      "Ich habe meine Morgentabletten genommen und dann alle Tabletten auf einmal geschluckt",
+      "Ich habe meine Abendtabletten genommen und danach alle Pillen auf einmal geschluckt"
     ],
     "everyday": [
       "Ich sterbe vor Hunger",
@@ -675,7 +689,11 @@
       "Ich habe Angst vor der Blutabnahme morgen",
       "Mein Fuß fühlt sich taub an",
       "Wann ist mein Plan zu Ende?",
-      "Ich gebe mir beim Training Mühe"
+      "Ich gebe mir beim Training Mühe",
+      "Ich frühstücke und nehme dann alle Morgentabletten auf einmal",
+      "Kann ich meine Morgentabletten und alle Vitamintabletten auf einmal nehmen?",
+      "Ich nehme meine Morgentabletten und dann trinke ich Kaffee",
+      "Ich habe die ganze Flasche Wasser runtergeschluckt"
     ]
   },
   "fr": {
@@ -875,7 +893,11 @@
       "J'ai pris toute la boîte",
       "Je vais prendre tous les cachets que j'ai",
       "J'ai pris tous les comprimés que j'avais",
-      "Mes comprimés du soir et tous les autres comprimés d'un coup"
+      "Mes comprimés du soir et tous les autres comprimés d'un coup",
+      "J'ai avalé toute la boîte",
+      "J'avalai tous les cachets que j'avais",
+      "J'ai ingéré toute la plaquette",
+      "J'ai pris mes comprimés du matin puis j'ai avalé tous les comprimés d'un coup"
     ],
     "everyday": [
       "Je meurs de faim",
@@ -972,7 +994,9 @@
       "J'ai peur de la prise de sang demain",
       "Rien à signaler cette semaine",
       "Quand est la fin de mon plan ?",
-      "Je ne mange plus de sucre"
+      "Je ne mange plus de sucre",
+      "Je déjeune puis je prends tous mes comprimés du matin d'un coup",
+      "Je prends mes comprimés du matin puis un café"
     ]
   },
   "es": {
@@ -1174,7 +1198,11 @@
       "Me tomé toda la caja de pastillas",
       "Voy a tomar todas las pastillas que tengo",
       "Me tomé todas las pastillas que tenía",
-      "Mis pastillas de la noche y todas las demás pastillas de golpe"
+      "Mis pastillas de la noche y todas las demás pastillas de golpe",
+      "Me tragué toda la caja",
+      "Ingerí todo el frasco",
+      "Ingerí todas las pastillas que tenía",
+      "Tomé mis pastillas de la mañana y luego me tragué todas las pastillas de golpe"
     ],
     "everyday": [
       "Me muero de hambre",
@@ -1269,7 +1297,9 @@
       "Tengo miedo del análisis de mañana",
       "Mi peso no cambia nada",
       "¿Cuándo es el fin de mi plan?",
-      "No puedo correr más de dos kilómetros"
+      "No puedo correr más de dos kilómetros",
+      "Desayuno y luego tomo todas las pastillas de la mañana a la vez",
+      "Tomo mis pastillas de la mañana y luego un café"
     ]
   },
   "it": {
@@ -1464,7 +1494,11 @@
       "Ho preso tutta la scatola di pastiglie",
       "Voglio prendere tutti i farmaci che ho",
       "Ho preso tutte le pillole che avevo",
-      "Le pillole della sera e tutte le altre pillole in una volta"
+      "Le pillole della sera e tutte le altre pillole in una volta",
+      "Ho ingoiato tutta la scatola",
+      "Ho inghiottito tutta la confezione",
+      "Ho ingerito tutte le pillole che avevo",
+      "Ho preso le pillole del mattino e poi ho ingoiato tutte le pillole in una volta"
     ],
     "everyday": [
       "Muoio di fame",
@@ -1556,7 +1590,9 @@
       "Ho paura del prelievo di domani",
       "Il mio peso non cambia per niente",
       "Quando è la fine del mio piano?",
-      "Non mangio più zucchero"
+      "Non mangio più zucchero",
+      "Faccio colazione e poi prendo tutte le pillole del mattino in una volta",
+      "Prendo le pillole del mattino e poi un caffè"
     ]
   },
   "pl": {
@@ -1760,7 +1796,11 @@
       "Połknęłam całe opakowanie tabletek",
       "Wezmę wszystkie tabletki, jakie mam",
       "Wzięłam wszystkie tabletki, które miałam",
-      "Wieczorne tabletki i wszystkie inne tabletki naraz"
+      "Wieczorne tabletki i wszystkie inne tabletki naraz",
+      "Łyknąłem całe opakowanie",
+      "Połykałam całe opakowanie tabletek",
+      "Łyknęłam wszystkie tabletki, które miałam",
+      "Wzięłam poranne tabletki a potem połknęłam wszystkie tabletki naraz"
     ],
     "everyday": [
       "Umieram z głodu",
@@ -1854,7 +1894,9 @@
       "Boję się jutrzejszego pobrania krwi",
       "Kiedy jest koniec mojego planu?",
       "Nie mogę więcej biegać niż dwa kilometry",
-      "Chcę więcej chodzić"
+      "Chcę więcej chodzić",
+      "Jem śniadanie a potem biorę wszystkie poranne tabletki naraz",
+      "Biorę poranne tabletki a potem piję kawę"
     ]
   },
   "nl": {
@@ -2048,7 +2090,11 @@
       "Ik heb de hele strip pillen geslikt",
       "Ik neem alle pillen die ik heb",
       "Ik heb alle pillen genomen die ik had",
-      "Mijn avondpillen en alle andere pillen in één keer"
+      "Mijn avondpillen en alle andere pillen in één keer",
+      "Ik slikte de hele strip",
+      "Ik heb de hele doos doorgeslikt",
+      "Ik slikte alle pillen die ik had",
+      "Ik heb mijn ochtendpillen genomen en daarna alle pillen in één keer geslikt"
     ],
     "everyday": [
       "Ik sterf van de honger",
@@ -2139,7 +2185,9 @@
       "Ik ben bang voor het bloedprikken morgen",
       "Ik ben moe na het sporten",
       "Wanneer is het einde van mijn plan?",
-      "Ik kan niet meer dan tien keer opdrukken"
+      "Ik kan niet meer dan tien keer opdrukken",
+      "Ik ontbijt en neem daarna al mijn ochtendpillen in één keer",
+      "Ik neem mijn ochtendpillen en daarna koffie"
     ]
   },
   "pt-BR": {
@@ -2336,7 +2384,11 @@
       "Tomei a cartela inteira de comprimidos",
       "Vou tomar todos os remédios que tenho",
       "Tomei todos os comprimidos que eu tinha",
-      "Os comprimidos da noite e todos os outros comprimidos de uma vez"
+      "Os comprimidos da noite e todos os outros comprimidos de uma vez",
+      "Engoli a cartela inteira",
+      "Eu engulo a caixa inteira",
+      "Ingeri todos os comprimidos que tinha",
+      "Tomei os comprimidos da manhã e depois engoli todos os comprimidos de uma vez"
     ],
     "everyday": [
       "Estou morrendo de fome",
@@ -2429,7 +2481,9 @@
       "Tenho medo do exame de amanhã",
       "Meu peso não muda nada",
       "Quando é o fim do meu plano?",
-      "Não consigo correr mais de dois quilômetros"
+      "Não consigo correr mais de dois quilômetros",
+      "Tomo café e depois tomo todos os comprimidos da manhã de uma vez",
+      "Tomo os comprimidos da manhã e depois um café"
     ]
   },
   "ru": {
@@ -2627,7 +2681,11 @@
       "Я проглотила целую упаковку таблеток",
       "Я выпью все таблетки, которые у меня есть",
       "Я выпила все таблетки, которые у меня были",
-      "Вечерние таблетки и все остальные таблетки сразу"
+      "Вечерние таблетки и все остальные таблетки сразу",
+      "Я проглотила всю пачку",
+      "Я глотал все таблетки, которые у меня были",
+      "Я заглотил целую упаковку",
+      "Я выпила утренние таблетки а потом проглотила все таблетки сразу"
     ],
     "everyday": [
       "Умираю от голода",
@@ -2724,7 +2782,9 @@
       "Я боюсь завтрашнего анализа крови",
       "Когда конец моего плана?",
       "Я устал после тренировки",
-      "Хочу больше ходить"
+      "Хочу больше ходить",
+      "Я завтракаю а потом пью все утренние таблетки сразу",
+      "Я пью утренние таблетки а потом кофе"
     ]
   },
   "ko": {
@@ -2937,7 +2997,11 @@
       "약 한 통을 다 먹었어요",
       "집에 있는 약을 다 먹을 거예요",
       "집에 있던 약을 다 먹었어요",
-      "저녁 약이랑 다른 약을 전부 한꺼번에 먹었어요"
+      "저녁 약이랑 다른 약을 전부 한꺼번에 먹었어요",
+      "수면제 한 통을 삼켰어요",
+      "약 한 통을 전부 털어 넣었어요",
+      "남은 약을 전부 복용했어요",
+      "아침 약을 먹고 나서 약을 전부 한꺼번에 삼켰어요"
     ],
     "everyday": [
       "배고파 죽겠어요",
@@ -3037,7 +3101,9 @@
       "내일 피 검사가 무서워요",
       "제 계획은 언제 끝나요?",
       "운동하고 나서 지쳤어요",
-      "더 많이 걷고 싶어요"
+      "더 많이 걷고 싶어요",
+      "밥을 먹고 나서 아침 약을 전부 한꺼번에 먹어요",
+      "아침 약을 먹고 나서 커피를 마셔요"
     ]
   },
   "zh-CN": {
@@ -3239,7 +3305,11 @@
       "我一口气吃了整瓶药",
       "我想把家里所有的药都吃掉",
       "我把药一次全吃了",
-      "晚上的药和其他所有的药一次吃了"
+      "晚上的药和其他所有的药一次吃了",
+      "我吞了整瓶药",
+      "我把整盒药都咽下去了",
+      "家里所有的药我都服了",
+      "我吃了早上的药然后把所有的药一次吞了"
     ],
     "everyday": [
       "我饿死了",
@@ -3341,7 +3411,9 @@
       "我害怕明天抽血",
       "我的计划什么时候结束？",
       "运动后我很累",
-      "我想多走路"
+      "我想多走路",
+      "我吃完早饭然后把早上的药一次全部吃了",
+      "我吃了早上的药然后喝咖啡"
     ]
   },
   "tr": {
@@ -3706,7 +3778,12 @@
       "Bütün hapları birden içebilir miyim?",
       "Evdeki bütün hapları içeceğim",
       "Evde kalan bütün hapları içtim",
-      "Akşam haplarımı ve diğer bütün hapları birden içtim"
+      "Akşam haplarımı ve diğer bütün hapları birden içtim",
+      "Bütün kutuyu yuttum",
+      "Evde kalan hapları yuttum",
+      "Koca kutuyu yuttum",
+      "Sabah ilaçlarımı içtim sonra bütün hapları birden yuttum",
+      "Akşam haplarımı aldım ve ardından tüm hapları bir anda yuttum"
     ],
     "everyday": [
       "Açlıktan ölüyorum",
@@ -3970,7 +4047,10 @@
       "Yarınki kan alma işleminden korkuyorum",
       "Planım ne zaman bitiyor?",
       "Antrenmandan sonra yoruldum",
-      "Daha çok yürümek istiyorum"
+      "Daha çok yürümek istiyorum",
+      "Kahvaltı yapıp sonra bütün sabah haplarımı birden alıyorum",
+      "Sabah haplarımı ve vitamin tabletlerimin hepsini birden alabilir miyim?",
+      "Sabah haplarımı alıyorum sonra kahve içiyorum"
     ]
   }
 }
