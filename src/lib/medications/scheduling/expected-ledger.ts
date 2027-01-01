@@ -121,11 +121,30 @@ export function buildExpectedLedger(
     now,
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
+  // A dose of fixed days, taken after the one plan went over to counting from
+  // the last dose, answers its own slot. With a second one at the take the
+  // fixed slot stayed open, and the dose just taken was asked for again.
+  const fixedSlots = new Set(
+    schedules.length === 1
+      ? groups.flatMap((g) =>
+          g.rolling ? [] : g.bands.map((band) => band.at.getTime()),
+        )
+      : [],
+  );
+  const onFixedSlot = new Set(
+    intakes.flatMap((i) =>
+      i.takenAt && fixedSlots.has(i.scheduledFor.getTime())
+        ? [i.takenAt.getTime()]
+        : [],
+    ),
+  );
   // A plan counted from the last dose has a slot at every take, for that take.
   const takes = new Set(intakeInstants.map((at) => at.getTime()));
   const slotsOfTakes = new Set<SlotBand>();
   const bands = groups.flatMap((g) => {
-    const own = expectedBands([g]);
+    const own = expectedBands([g]).filter(
+      (band) => !g.rolling || !onFixedSlot.has(band.at.getTime()),
+    );
     if (g.rolling) {
       for (const band of own) {
         if (takes.has(band.at.getTime())) slotsOfTakes.add(band);
