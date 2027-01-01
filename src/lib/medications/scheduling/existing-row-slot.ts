@@ -69,16 +69,6 @@ export async function resolveTakeSlotForExistingRow(input: {
   takenAt: Date;
 }): Promise<ExistingRowTakeSlot> {
   const { userId, medicationId, userTz, rowScheduledFor, takenAt } = input;
-  if (
-    input.rowAttribution === "USER_PIN" &&
-    input.rowTakenAt?.getTime() === rowScheduledFor.getTime() &&
-    !(await resolveForcedSlotForWrite({
-      ...input,
-      slotInstant: rowScheduledFor,
-    }))
-  ) {
-    return { slotInstant: takenAt, attributionSource: "USER_PIN" };
-  }
   if (input.rowTakenAt) {
     const kept = await doseOfTake({ ...input, was: input.rowTakenAt });
     if (kept === "extra") {
@@ -141,18 +131,24 @@ async function doseOfTake(input: {
   medicationId: string;
   userTz: string;
   rowScheduledFor: Date;
+  rowAttribution?: string | null;
   was: Date;
   takenAt: Date;
 }): Promise<Date | "extra" | null> {
   const { userTz, was, takenAt, rowScheduledFor } = input;
   const loaded = await loadAttributeMedication({ ...input, client: prisma });
   const { rollingPlans, planRows = [] } = loaded?.medication ?? {};
-  if (!loaded || !rollingPlans) return null;
+  // Recorded as an extra dose, also on the minute of a slot.
+  const isExtra =
+    input.rowAttribution === "USER_PIN" &&
+    rowScheduledFor.getTime() === was.getTime();
+  if (!loaded || !rollingPlans) return isExtra ? "extra" : null;
   const takesOf = (id: string) => rollingPlans.get(id)?.takes ?? [];
   const schedules = loaded.medication.schedules.filter(({ id }) =>
     takesOf(id).some((take) => take.getTime() === was.getTime()),
   );
   if (schedules.length === 0) {
+    if (isExtra) return "extra";
     const slot = await resolveForcedSlotForWrite({
       ...input,
       slotInstant: rowScheduledFor,

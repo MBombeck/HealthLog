@@ -10,6 +10,7 @@
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { freeInstant } from "@/lib/medications/ad-hoc-intake";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
 import { overwriteDetails } from "@/lib/sharing/audit-details";
@@ -224,6 +225,8 @@ async function resolveEditAttribution(
       ok: true;
       resolvedScheduledFor: Date | undefined;
       attributionSource: AttributionSource | undefined;
+      /** The corrected time of an extra dose, beside the minute of a plan. */
+      takenAt?: Date;
     }
 > {
   const { user, medicationId: id, eventId } = ctx;
@@ -302,6 +305,25 @@ async function resolveEditAttribution(
           rowAttribution: ctx.event.attributionSource,
           takenAt: nextTakenAt,
         });
+        if (
+          bound.attributionSource === "USER_PIN" &&
+          bound.slotInstant.getTime() === nextTakenAt.getTime()
+        ) {
+          const own = {
+            userId: user.id,
+            medicationId: id,
+            scheduledFor: nextTakenAt,
+            takenAt: nextTakenAt,
+            attributionSource: bound.attributionSource,
+          };
+          const takenAt = new Date(await freeInstant(prisma, own, eventId));
+          return {
+            ok: true,
+            resolvedScheduledFor: takenAt,
+            attributionSource: bound.attributionSource,
+            takenAt,
+          };
+        }
         resolvedScheduledFor = bound.slotInstant;
         attributionSource = bound.attributionSource;
       }
@@ -548,7 +570,8 @@ export async function updateIntakeEvent(
     originDeviceToken: string | null;
   },
 ) {
-  const { user, medicationId: id, eventId, event, takenVia, data } = input;
+  const { user, medicationId: id, eventId, event, takenVia } = input;
+  let { data } = input;
   const ctx: EditContext = {
     user,
     medicationId: id,
@@ -567,7 +590,7 @@ export async function updateIntakeEvent(
 
   // The post-edit state of the row (current values where the body omits a
   // field) — drives the re-attribution decision.
-  const nextTakenAt = data.takenAt !== undefined ? data.takenAt : event.takenAt;
+  let nextTakenAt = data.takenAt !== undefined ? data.takenAt : event.takenAt;
   const nextSkipped = data.skipped !== undefined ? data.skipped : event.skipped;
   const takenOrSkippedChanged =
     (data.takenAt !== undefined &&
@@ -581,6 +604,10 @@ export async function updateIntakeEvent(
   });
   if (!attribution.ok) return attribution;
   const { resolvedScheduledFor, attributionSource } = attribution;
+  if (attribution.takenAt) {
+    nextTakenAt = attribution.takenAt;
+    data = { ...data, takenAt: nextTakenAt };
+  }
 
   const siteEdit = await resolveEditedInjectionSite(
     ctx,

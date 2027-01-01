@@ -87,8 +87,9 @@ async function world(other: ReturnType<typeof plan>, own = plan("09:00", 3)) {
     });
     expect(status).toBe(200);
     const after = await row();
+    // An extra dose can stand a millisecond beside the minute of a plan.
+    expect(Math.abs(+after.takenAt! - +takenAt)).toBeLessThan(2);
     expect(after).toMatchObject({
-      takenAt,
       // A row put on another instant is a new one there.
       ...(!isMoved && { id: eventId }),
     });
@@ -236,6 +237,28 @@ describe("a dose on fixed days beside a plan counted from the last one", () => {
     }
   });
 
+  it.each([
+    ["13:00", "13:10"],
+    ["13:00", "12:50"],
+    ["08:00", "08:10"],
+    ["12:30", "13:00"],
+  ])(
+    "leaves an extra dose of %s an extra one at %s",
+    async (time, corrected) => {
+      const w = await world(plan("13:00", 3), plan("08:00", null));
+      for (const day of [2, 3])
+        await w.take(at(day, "08:00"), at(day, "08:00"));
+      const due = at(4, "08:00");
+      if (time !== "08:00") await w.take(due, due);
+      await w.take(at(4, time), undefined, { extraDose: true });
+      const open = time === "08:00" ? due : at(4, "13:00");
+      expect(await w.next()).toEqual(open);
+      await w.correct(at(4, "13:30"), at(4, corrected), true);
+      vi.setSystemTime(at(4, time));
+      expect(await w.next()).toEqual(open);
+    },
+  );
+
   it("leaves an extra dose an extra one", async () => {
     const w = await world(plan("09:00", 7), plan("13:00", 3));
     // The dose of the 4th is owed; a tablet in the night is none of it.
@@ -253,47 +276,55 @@ describe("a dose on fixed days beside a plan counted from the last one", () => {
   });
 });
 
-it("keeps an extra dose an extra one on a single plan", async () => {
-  vi.setSystemTime(at(1, "00:00"));
-  const user = await makeUser({ timezone: TZ });
-  const auth = await makeSession(user);
-  const { id } = await makeMedication(
-    user,
-    { startsOn: at(1, "02:00"), createdAt: at(1, "00:00") },
-    [plan("21:00", null)],
-  );
-  const taken = at(1, "20:10");
-  vi.setSystemTime(taken);
-  await callRoute(intakePOST, {
-    method: "POST",
-    route: "/api/medications/{id}/intake",
-    params: { id },
-    auth,
-    body: { takenAt: taken.toISOString(), skipped: false, extraDose: true },
-  });
-  const row = () =>
-    getPrismaClient().medicationIntakeEvent.findFirstOrThrow({
-      where: { medicationId: id, deletedAt: null, takenAt: { not: null } },
-    });
-  const edit = async (body: object) => {
-    const { id: eventId } = await row();
-    const { status } = await callRoute(eventPUT, {
-      method: "PUT",
-      route: "/api/medications/{id}/intake/{eventId}",
-      params: { id, eventId },
+it.each([
+  ["before the dose", "20:10", "20:25"],
+  ["on its minute, then later", "21:00", "21:10"],
+  ["on its minute, then earlier", "21:00", "20:50"],
+  ["before it, then on its minute", "20:10", "21:00"],
+])(
+  "keeps an extra dose %s an extra one on a single plan",
+  async (_when, time, corrected) => {
+    vi.setSystemTime(at(1, "00:00"));
+    const user = await makeUser({ timezone: TZ });
+    const auth = await makeSession(user);
+    const { id } = await makeMedication(
+      user,
+      { startsOn: at(1, "02:00"), createdAt: at(1, "00:00") },
+      [plan("21:00", null)],
+    );
+    const taken = at(1, time);
+    vi.setSystemTime(taken);
+    await callRoute(intakePOST, {
+      method: "POST",
+      route: "/api/medications/{id}/intake",
+      params: { id },
       auth,
-      body,
+      body: { takenAt: taken.toISOString(), skipped: false, extraDose: true },
     });
-    expect(status).toBe(200);
-    const [medication] = await buildMedicationsList(user.id, TZ);
-    return new Date(medication!.nextDueAt as string);
-  };
-  vi.setSystemTime(at(1, "21:40"));
-  expect(await edit({ takenAt: at(1, "20:25").toISOString() })).toEqual(
-    at(1, "21:00"),
-  );
-  // The person says it was the evening dose after all.
-  expect(
-    await edit({ forceSlotInstant: at(1, "21:00").toISOString() }),
-  ).toEqual(at(2, "21:00"));
-});
+    const row = () =>
+      getPrismaClient().medicationIntakeEvent.findFirstOrThrow({
+        where: { medicationId: id, deletedAt: null, takenAt: { not: null } },
+      });
+    const edit = async (body: object) => {
+      const { id: eventId } = await row();
+      const { status } = await callRoute(eventPUT, {
+        method: "PUT",
+        route: "/api/medications/{id}/intake/{eventId}",
+        params: { id, eventId },
+        auth,
+        body,
+      });
+      expect(status).toBe(200);
+      const [medication] = await buildMedicationsList(user.id, TZ);
+      return new Date(medication!.nextDueAt as string);
+    };
+    vi.setSystemTime(at(1, "21:40"));
+    expect(await edit({ takenAt: at(1, corrected).toISOString() })).toEqual(
+      at(1, "21:00"),
+    );
+    // The person says it was the evening dose after all.
+    expect(
+      await edit({ forceSlotInstant: at(1, "21:00").toISOString() }),
+    ).toEqual(at(2, "21:00"));
+  },
+);
