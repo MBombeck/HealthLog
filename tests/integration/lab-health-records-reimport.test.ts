@@ -377,6 +377,6 @@ describe("migration 0513 on stored censored copies", () => {
         unit: "mg/L",
       }),
     ]);
-    expect(again.statuses).toEqual([{ status: "duplicate" }]);
+    expect(again.statuses).toEqual([{ status: "duplicate", deleted: true }]);
   });
 });
