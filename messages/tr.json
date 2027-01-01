@@ -8604,6 +8604,7 @@
         "restoreSkippedMedicationTarget": "İlacın hedef biyobelirteci",
         "restoreSkippedScheduleRevisionLink": "Plan dönemlerinin sırası",
         "restoreSkippedAccountSetting": "Hesap ayarı",
+        "restoreSkippedMirroredMedication": "Apple Health'ten gelen ve bağlantısı dosyada bulunmayan ilaçlar: Bir sonraki iPhone eşitlemesi bunları veya burada sayılan dozları ikinci kez ekleyebilir",
         "restoreLostWorkoutRoute": "Eşleşen antrenmanı olmayan GPS rotaları",
         "restoreLostWorkoutSamples": "Eşleşen antrenmanı olmayan örnek veriler",
         "restoreLostWorkoutInsight": "Eşleşen antrenmanı olmayan yazılı paragraflar",

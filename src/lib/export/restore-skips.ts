@@ -203,9 +203,8 @@ import { ownValue } from "@/lib/own-key";
  * (`screenTimeDays.<day>.appsEncrypted`); the day restores without it.
  *
  * `mirroredMedication` names a medication of a person's own export that Apple
- * Health mirrors (`medications.<ref>`) and that came back without its Apple
- * Health id, with the number of its mirrored doses: the next sync adds it a
- * second time.
+ * Health mirrors (`medications.<ref>`), with the number of its doses that came
+ * back without their Apple Health id: the next sync adds them a second time.
  */
 export type SkippedCatalogue =
   | "cycleSymptom"

@@ -320,21 +320,20 @@ async function withCyclePurge(
 }
 
 /**
- * The medications Apple Health mirrors that come back without its id, because
- * neither the file nor the account has it any more: the next sync adds each a
- * second time, doses included. Its doses tell one; a mirrored medication
- * without any cannot be told from one entered by hand.
+ * The mirrored doses that come back without their Apple Health id, because
+ * neither the file nor the account has it any more: the next sync adds them a
+ * second time, with the medication where that is gone too. A mirrored
+ * medication without any dose cannot be told from one entered by hand.
  */
 function recordLostMirrors(
   log: RestoreSkipLog,
   { medications, intakeEvents }: BackupPayload,
 ): void {
-  const mirrored = intakeEvents.filter(
-    (dose) => dose.source === "APPLE_HEALTH",
+  const unknown = intakeEvents.filter(
+    (dose) => dose.source === "APPLE_HEALTH" && !dose.id && !dose.externalId,
   );
   medications.forEach((medication, at) => {
-    if (medication.id || medication.externalId) return;
-    const links = mirrored.filter((dose) =>
+    const links = unknown.filter((dose) =>
       dose.medicationRef
         ? dose.medicationRef === medication.ref
         : dose.medication === medication.name,

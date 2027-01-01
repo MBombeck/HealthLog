@@ -107,6 +107,8 @@ describe("only the rating's own paths name a route-owned type", () => {
     "src/lib/import/json/sleep-ratings.ts": "hands them to the writer",
     "src/lib/export/measurements-restore.ts":
       "a restore re-keys the account's own rows on their night",
+    "src/lib/export/restore-same-account.ts":
+      "leaves the ratings to the key that restore gives them",
     "src/lib/ai/coach/snapshot-prelude.ts": "reads the ratings",
     "src/lib/openapi/routes/measurements.ts": "describes the type",
     "src/lib/server-features.ts": "describes the feature",

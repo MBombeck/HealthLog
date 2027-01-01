@@ -8604,7 +8604,7 @@
         "restoreSkippedMedicationTarget": "Целевой показатель лекарства",
         "restoreSkippedScheduleRevisionLink": "Преемственность эпох расписания",
         "restoreSkippedAccountSetting": "Настройка аккаунта",
-        "restoreSkippedMirroredMedication": "Лекарства из Apple Здоровья, связи которых нет в файле: следующая синхронизация iPhone добавит их второй раз вместе с посчитанными здесь приёмами",
+        "restoreSkippedMirroredMedication": "Лекарства из Apple Health, связи которых нет в файле: следующая синхронизация iPhone может добавить их или посчитанные здесь приёмы второй раз",
         "restoreLostWorkoutRoute": "GPS-маршруты без подходящей тренировки",
         "restoreLostWorkoutSamples": "Выборочные данные без подходящей тренировки",
         "restoreLostWorkoutInsight": "Написанные абзацы без подходящей тренировки",

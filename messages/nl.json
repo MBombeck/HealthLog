@@ -8604,7 +8604,7 @@
         "restoreSkippedMedicationTarget": "Doelanalyt van medicatie",
         "restoreSkippedScheduleRevisionLink": "Opvolging van schemaperiodes",
         "restoreSkippedAccountSetting": "Accountinstelling",
-        "restoreSkippedMirroredMedication": "Medicijnen uit Apple Gezondheid waarvan de koppeling niet in het bestand staat: de volgende iPhone-synchronisatie voegt ze, met de hier getelde innames, een tweede keer toe",
+        "restoreSkippedMirroredMedication": "Medicijnen uit Apple Health waarvan de koppeling niet in het bestand staat: de volgende iPhone-synchronisatie kan ze, of de hier getelde innames, een tweede keer toevoegen",
         "restoreLostWorkoutRoute": "GPS-routes zonder bijpassende training",
         "restoreLostWorkoutSamples": "Sensorgegevens zonder bijpassende training",
         "restoreLostWorkoutInsight": "Geschreven alinea's zonder bijpassende training",

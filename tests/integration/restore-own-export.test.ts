@@ -229,7 +229,9 @@ describe.each(PHONE_BATCH_CASES)("$name", (c) => {
     }
   });
 
-  it.runIf(c.table in DELETES)(
+  // A dose sent again beside one it cannot be told from is another dose
+  // (`ad-hoc-intake.ts`); the result names those, see below.
+  it.runIf(c.table in DELETES && c.table !== "medication_intake_events")(
     "doubles nothing when an older file is tried first, then the newer one",
     async () => {
       const user = await person();
@@ -341,7 +343,10 @@ describe.each(HEALTH_CONNECT)("$name, on the phone after a restore", (c) => {
   }
 
   it("is answered, changed and deleted as without one", async () => {
-    expect(await course(true)).toEqual(await course(false));
+    const restored = await course(true);
+    // The same phone pairs again with an account of its own.
+    await truncateAllTables(prisma);
+    expect(restored).toEqual(await course(false));
   });
 });
 
@@ -370,7 +375,22 @@ describe("an iPhone deletion after a restore", () => {
   };
 
   it.each(Object.keys(ROUTES))("%s reaches its entry", async (name) => {
-    const c = PHONE_BATCH_CASES.find((found) => found.name === name)!;
+    const found = PHONE_BATCH_CASES.find((one) => one.name === name)!;
+    // The deletion reaches what the app read from Apple Health.
+    const c: PhoneBatchCase = {
+      ...found,
+      body: async (user) => {
+        const body = (await found.body(user)) as Record<string, Entry[]>;
+        return name === "mood-entries/bulk"
+          ? {
+              entries: body.entries!.map((entry) => ({
+                ...entry,
+                source: "APPLE_HEALTH",
+              })),
+            }
+          : body;
+      },
+    };
     const { route, handler } = ROUTES[name]!;
     const course = async (restored: boolean) => {
       const user = await person();
@@ -492,6 +512,28 @@ describe("a dose the phone still holds", () => {
     expect(await stored()).toEqual(before);
   });
 
+  it("says so when an older file took the doses out first", async () => {
+    const { user, id, taken } = await mirroredAccount();
+    const newer = await downloadFile(user);
+    const older = { ...newer, intakeEvents: [] };
+    await restore(older, user.id);
+    const notice = `"catalogue":"mirroredMedication","key":"medications.${id}","links":3`;
+    expect(JSON.stringify(await restore(newer, user.id))).toContain(notice);
+
+    // With a sync in between the account knows them again.
+    await restore(older, user.id);
+    await sendDoses(user, taken);
+    expect(JSON.stringify(await restore(newer, user.id))).not.toContain(
+      "mirroredMedication",
+    );
+    await sendDoses(user, taken);
+    expect(
+      await prisma.medicationIntakeEvent.count({
+        where: { userId: user.id, deletedAt: null },
+      }),
+    ).toBe(3);
+  });
+
   it("says so when only the file still knows a mirrored medication", async () => {
     const { user, id } = await mirroredAccount();
     const file = await downloadFile(user);
@@ -507,6 +549,26 @@ describe("a dose the phone still holds", () => {
         await restore(await downloadFile(other.user), other.user.id),
       ),
     ).not.toContain("mirroredMedication");
+  });
+});
+
+describe("all cycle data deleted after the download", () => {
+  it("stays deleted for the syncs", async () => {
+    const user = await person();
+    await prisma.cycleProfile.create({ data: { userId: user.id } });
+    const file = await downloadFile(user);
+    const purged = new Date("2026-12-20T10:00:00.000Z");
+    await prisma.cycleProfile.update({
+      where: { userId: user.id },
+      data: { dataDeletedAt: purged, dataDeletionMark: purged },
+    });
+    await restore(file, user.id);
+    expect(
+      await prisma.cycleProfile.findUnique({
+        where: { userId: user.id },
+        select: { dataDeletedAt: true, dataDeletionMark: true },
+      }),
+    ).toEqual({ dataDeletedAt: purged, dataDeletionMark: purged });
   });
 });
 

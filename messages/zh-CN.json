@@ -8604,7 +8604,7 @@
         "restoreSkippedMedicationTarget": "用药目标分析物",
         "restoreSkippedScheduleRevisionLink": "方案版本接续",
         "restoreSkippedAccountSetting": "账户设置",
-        "restoreSkippedMirroredMedication": "来自 Apple 健康、但文件中没有其关联信息的药物：下次 iPhone 同步会再次添加这些药物以及此处统计的服药记录",
+        "restoreSkippedMirroredMedication": "来自 Apple Health、但文件中没有其关联信息的药物：下次 iPhone 同步可能会再次添加这些药物或此处统计的服药记录",
         "restoreLostWorkoutRoute": "没有对应运动的 GPS 路线",
         "restoreLostWorkoutSamples": "没有对应运动的采样数据",
         "restoreLostWorkoutInsight": "没有对应运动的说明段落",

@@ -11,32 +11,29 @@
  *   - a model with an external id either has a deletion mark, or its reason
  *     here for needing none.
  */
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { SECTION_TABLES } from "@/lib/export/backup-section-models";
 import { MARK_LEDGERS, markedTables } from "@/lib/export/restore-same-account";
 
-import { SCHEMA_PATH } from "./helpers/prisma-schema-names";
+import {
+  readDeclaredSchema,
+  type DeclaredModel,
+} from "./helpers/prisma-schema-names";
 
-const models = [
-  ...readFileSync(SCHEMA_PATH, "utf8").matchAll(/^model (\w+) \{\n(.*?)^\}/gms),
-].map(([, name, body]) => ({
-  name: name!,
-  body: body!.replace(/^\s*\/\/.*$/gm, ""),
-}));
-const inBackup = models.filter(({ name }) => name in SECTION_TABLES);
+const inBackup = readDeclaredSchema().models.filter(
+  ({ name }) => name in SECTION_TABLES,
+);
+const has = (model: DeclaredModel, column: RegExp) =>
+  model.fields.some(({ name }) => column.test(name));
 const tables = SECTION_TABLES as Readonly<Record<string, string>>;
 
-const columnsOf = (table: string): ReadonlySet<string> => {
-  const model = inBackup.find(({ name }) => tables[name] === table);
-  return new Set(
-    [...(model?.body.matchAll(/^\s+(\w+)\s+\w+.*$/gm) ?? [])].map(
-      ([line, field]) => /@map\("([^"]+)"\)/.exec(line!)?.[1] ?? field!,
-    ),
+const columnsOf = (table: string): ReadonlySet<string> =>
+  new Set(
+    inBackup
+      .find(({ name }) => tables[name] === table)
+      ?.fields.map(({ physicalName }) => physicalName),
   );
-};
 const marked = new Set(
   markedTables(new Set(Object.values(tables)), columnsOf).map(
     ({ table }) => table,
@@ -45,13 +42,14 @@ const marked = new Set(
 
 /** Ledgers the restore keeps another way. */
 const KEPT_ELSEWHERE: Record<string, string> = {
+  CycleProfile: "the instant all cycle data was deleted, `withCyclePurge`",
   DocumentImportKey: "goes with the documents, which the file leaves out",
 };
 
 /** Synced entries whose deletion leaves no mark anywhere in the product. */
 const NO_MARK: Record<string, string> = {
   Workout: "deleted outright; the mark is WorkoutTombstone",
-  Medication: "deleted outright; the phone asks before it mirrors one again",
+  Medication: "deleted outright; nothing in the product remembers one",
   PersonalRecord: "worked out from the readings, nobody deletes one",
   EncounterQuestion: "its visit lists the questions deleted from it",
   EcgRecording: "deleted outright, by the phone that sent it",
@@ -65,8 +63,9 @@ describe("what a restore of a person's own export leaves standing", () => {
 
   it("keeps the deleted rows of every model that has any", () => {
     const missing = inBackup
-      .filter(({ body }) => /^\s+\w*deleted\w*At\s/im.test(body))
+      .filter((model) => has(model, /deleted\w*At$/i))
       .filter(({ name }) => !marked.has(tables[name]!))
+      .filter(({ name }) => !(name in KEPT_ELSEWHERE))
       .map(({ name }) => name);
     expect(missing).toEqual([]);
   });
@@ -84,7 +83,7 @@ describe("what a restore of a person's own export leaves standing", () => {
 
   it("knows how each synced entry's deletion is remembered", () => {
     const missing = inBackup
-      .filter(({ body }) => /^\s+external\w*Id\s/m.test(body))
+      .filter((model) => has(model, /^external\w*Id$/))
       .filter(({ name }) => !marked.has(tables[name]!))
       .filter(({ name }) => !(name in NO_MARK))
       .map(({ name }) => name);

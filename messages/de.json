@@ -8604,7 +8604,7 @@
         "restoreSkippedMedicationTarget": "Zielwert-Analyt einer Medikation",
         "restoreSkippedScheduleRevisionLink": "Abfolge der Schema-Zeiträume",
         "restoreSkippedAccountSetting": "Kontoeinstellung",
-        "restoreSkippedMirroredMedication": "Medikamente aus Apple Health, deren Verknüpfung nicht in der Datei steht: Die nächste iPhone-Synchronisierung legt sie und die hier gezählten Einnahmen ein zweites Mal an",
+        "restoreSkippedMirroredMedication": "Medikamente aus Apple Health, deren Verknüpfung nicht in der Datei steht: Die nächste iPhone-Synchronisierung kann sie oder die hier gezählten Einnahmen ein zweites Mal anlegen",
         "restoreLostWorkoutRoute": "GPS-Routen ohne passendes Training",
         "restoreLostWorkoutSamples": "Einzelmesswerte ohne passendes Training",
         "restoreLostWorkoutInsight": "Geschriebene Absätze ohne passendes Training",
