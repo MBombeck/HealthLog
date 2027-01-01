@@ -6,8 +6,10 @@
  *   Condition           → IllnessEpisode (label, onset, resolution). A
  *                         refuted or entered-in-error Condition is skipped.
  *   Immunization        → VaccinationRecord, on the free-text arm (the
- *                         vaccine as the portal names it, the lot, the dose
- *                         number). Only `completed` doses.
+ *                         vaccine as the portal names it, the batch, the dose
+ *                         number, where it was given), or on the catalogue
+ *                         entry when HealthLog wrote the file. Only
+ *                         `completed` doses.
  *   MedicationStatement → Medication without a schedule and with reminders
  *                         off: an import states what was taken, it does not
  *                         start reminding anybody. Active or ended per status
@@ -27,15 +29,24 @@ import type {
 } from "@/generated/prisma/client";
 import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { prisma } from "@/lib/db";
+import {
+  immunizationResourceId,
+  isImmunizationResourceId,
+  VACCINE_SLUG_SYSTEM,
+  vaccinationSiteOf,
+  vaccineOf,
+} from "@/lib/fhir/immunization-mapping";
 import { setMedicationCategory } from "@/lib/medication-category";
 import {
   SNOMED_CUTANEOUS_ROUTE,
   storedDeliveryForm,
 } from "@/lib/medications/delivery-form";
 import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 
 import {
   arr,
+  codingOf,
   conceptCode,
   conceptText,
   fhirDateKey,
@@ -93,6 +104,11 @@ interface Built {
    * a repeated hour: it read the second of the two instants east of UTC.
    */
   secondPassFallback?: string | null;
+  /**
+   * For a resource id HealthLog itself gave out, unique whichever address the
+   * file came from: whether the record it names is this person's own row.
+   */
+  ownRecord?(userId: string): Promise<boolean>;
   create(tx: Tx, userId: string): Promise<string>;
   /** The rows, deleted ones included, that say what this resource says. */
   same(userId: string): Promise<string[]>;
@@ -168,11 +184,20 @@ function buildImmunization(
   if (!name) return { skip: "no_label" };
   const dated = firstDated(tz, r.occurrenceDateTime, r.recorded);
   if (!dated) return { skip: "no_date" };
-  if (dated.at > now) return { skip: "future_date" };
+  // By the day, not the instant: a date alone reads as noon UTC, which for a
+  // dose given this morning is still ahead.
+  if (dated.dateKey > userDayKey(now, tz)) return { skip: "future_date" };
   // The day the record states, at UTC midnight, as the vaccination model
   // stores it.
   const occurredAt = dayKeyAsUtcMidnight(dated.dateKey);
-  const dose = obj(arr(r.protocolApplied)[0])?.doseNumberPositiveInt;
+  const protocol = obj(arr(r.protocolApplied)[0]);
+  const dose = protocol?.doseNumberPositiveInt;
+  const series = protocol?.seriesDosesPositiveInt;
+  const vaccine = vaccineOf(
+    codingOf(r.vaccineCode, VACCINE_SLUG_SYSTEM),
+    conceptText(r.vaccineCode, 200) ?? name,
+  );
+  const ownId = str(r.id, 128);
   // A full day only: a month alone would be stored as its first day, a month
   // earlier than the batch actually expires.
   const lotExpiresOn =
@@ -181,6 +206,18 @@ function buildImmunization(
       : null;
   return {
     fallback: `${name}|${occurredAt.toISOString()}`,
+    ...(isImmunizationResourceId(ownId)
+      ? {
+          // A deleted dose counts: an import does not bring it back.
+          ownRecord: async (userId: string) =>
+            (
+              await prisma.vaccinationRecord.findMany({
+                where: { userId },
+                select: { id: true },
+              })
+            ).some((row) => immunizationResourceId(row.id) === ownId),
+        }
+      : {}),
     same: async (userId) =>
       ids(
         await prisma.vaccinationRecord.findMany({
@@ -194,7 +231,7 @@ function buildImmunization(
           data: {
             userId,
             occurredAt,
-            vaccineName: name,
+            ...vaccine,
             lotNumber: str(r.lotNumber, 64),
             lotExpiresOn: lotExpiresOn
               ? dayKeyAsUtcMidnight(lotExpiresOn)
@@ -203,6 +240,17 @@ function buildImmunization(
               typeof dose === "number" && Number.isInteger(dose) && dose > 0
                 ? Math.min(dose, 20)
                 : null,
+            seriesDoses:
+              typeof series === "number" &&
+              Number.isInteger(series) &&
+              series >= 1 &&
+              series <= 10
+                ? series
+                : null,
+            site: vaccinationSiteOf(
+              (element, system) => conceptCode(r[element], system),
+              conceptText(r.site),
+            ),
           },
           select: { id: true },
         })
@@ -442,7 +490,7 @@ export async function importRecordResource(input: {
   const built = build(input.type, input.resource, input.now, input.tz);
   if ("skip" in built) return { status: "skipped", reason: built.skip };
   const key = resourceKey(
-    input.issuer,
+    built.ownRecord ? "urn" : input.issuer,
     input.type,
     input.resource,
     built.fallback,
@@ -450,6 +498,7 @@ export async function importRecordResource(input: {
   if (await heldUnder(input.userId, input.type, key)) {
     return { status: "duplicate" };
   }
+  if (await built.ownRecord?.(input.userId)) return { status: "duplicate" };
   if (built.secondPassFallback) {
     const old = resourceKey(
       input.issuer,

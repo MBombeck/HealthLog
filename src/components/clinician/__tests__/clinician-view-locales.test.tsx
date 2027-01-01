@@ -204,10 +204,13 @@ const FULL_RECORD = {
   ],
   immunizations: [
     {
+      id: "dose-1",
       occurredAt: "2025-11-03T00:00:00.000Z",
       antigenSlug: "tetanus",
       vaccineName: null,
       lotNumber: "LOT-7781",
+      doseNumber: null,
+      seriesDoses: null,
       site: null,
       practitionerName: null,
       series: [{ antigen: "tetanus", position: 3, total: 4, booster: false }],

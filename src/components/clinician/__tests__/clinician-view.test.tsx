@@ -646,11 +646,14 @@ describe("<ClinicianView>", () => {
         immunizations: [
           {
             // A dose date at UTC midnight: the evening before in New York.
+            id: "dose-1",
             occurredAt: "2026-04-11T00:00:00.000Z",
             antigenSlug: null,
             vaccineName: "Influenza",
             lotNumber: null,
             lotExpiresOn: null,
+            doseNumber: null,
+            seriesDoses: null,
             site: null,
             practitionerName: null,
             series: [],

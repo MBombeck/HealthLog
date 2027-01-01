@@ -26,14 +26,14 @@ record (FHIR)** card. The endpoint is `POST /api/import/fhir-bundle`
 
 ## 3. What becomes what
 
-| FHIR resource                         | HealthLog                                                                                                                                                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Observation`, category `laboratory`  | A lab result, through the same mapping as Apple Health's Health Records: marker matching by LOINC and name, unit normalisation, panel names, reference ranges. Preliminary, cancelled and entered-in-error results are skipped.   |
-| `Observation`, category `vital-signs` | A measurement: weight, heart rate, resting heart rate, oxygen saturation, respiratory rate, body temperature, BMI, body fat, blood pressure (the panel or its two codes). A unit HealthLog does not list is refused, not guessed. |
-| `Condition`                           | An illness entry with its onset and, when stated, its end. Refuted and entered-in-error conditions are skipped.                                                                                                                   |
-| `Immunization`                        | A vaccination, as the portal names the vaccine, with lot and dose number. Only completed doses.                                                                                                                                   |
-| `MedicationStatement`                 | A medication, active or ended per its status and period. No schedule and no reminders: an import says what was taken, it does not start reminding anybody.                                                                        |
-| `Encounter`                           | A visit, with its date, status and kind (emergency, hospital, procedure, preventive or other) and its reason, encrypted like every visit reason.                                                                                  |
+| FHIR resource                         | HealthLog                                                                                                                                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Observation`, category `laboratory`  | A lab result, through the same mapping as Apple Health's Health Records: marker matching by LOINC and name, unit normalisation, panel names, reference ranges. Preliminary, cancelled and entered-in-error results are skipped.            |
+| `Observation`, category `vital-signs` | A measurement: weight, heart rate, resting heart rate, oxygen saturation, respiratory rate, body temperature, BMI, body fat, blood pressure (the panel or its two codes). A unit HealthLog does not list is refused, not guessed.          |
+| `Condition`                           | An illness entry with its onset and, when stated, its end. Refuted and entered-in-error conditions are skipped.                                                                                                                            |
+| `Immunization`                        | A vaccination, as the portal names the vaccine, with lot number, the batch's expiry date, dose number and the arm or thigh when they are coded. Only completed doses. A file HealthLog exported brings back its catalogue vaccine as well. |
+| `MedicationStatement`                 | A medication, active or ended per its status and period. No schedule and no reminders: an import says what was taken, it does not start reminding anybody.                                                                                 |
+| `Encounter`                           | A visit, with its date, status and kind (emergency, hospital, procedure, preventive or other) and its reason, encrypted like every visit reason.                                                                                           |
 
 Everything else (`Patient`, `Practitioner`, `DiagnosticReport`,
 `Procedure` and so on) is counted under **Not imported** by type.
@@ -58,6 +58,12 @@ The list of what was already imported travels in both kinds of backup
 (the portable export and the disaster-recovery copy), so importing the same
 Bundle again after a restore, on this server or a new one, also adds
 nothing.
+
+A FHIR file exported from HealthLog names each vaccination by an id of its
+own that stays the same in every export. Imported into the account it came
+from, it adds no vaccination a second time; imported into another account, it
+adds each one once. The private note is not in the file, and the doctor or
+practice is in it by name but is not added to the address book.
 
 ## 5. Limits and safety
 

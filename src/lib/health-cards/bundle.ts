@@ -13,6 +13,7 @@
  *
  * Pure: the route loads the rows, this shapes them.
  */
+import { givenDose, vaccineCodings } from "@/lib/fhir/immunization-mapping";
 import { LOINC_SYSTEM, UCUM_SYSTEM } from "@/lib/fhir/loinc-map";
 import { resolveLabCoding } from "@/lib/fhir/lab-loinc";
 import { qualitativeValueConcept } from "@/lib/fhir/lab-qualitative";
@@ -20,10 +21,8 @@ import {
   DIMENSIONLESS_UNIT,
   isDimensionlessUnit,
 } from "@/lib/labs/dimensionless";
-import { resolveCatalogEntry } from "@/lib/vaccinations/vaccine-catalog";
-import { dateOnlyKey } from "@/lib/tz/date-only";
 
-import { ATC_SYSTEM, CVX_SYSTEM, cvxForSlug } from "./cvx";
+import { CVX_SYSTEM } from "./cvx";
 
 export const FHIR_VERSION = "4.0.1";
 
@@ -89,15 +88,14 @@ function instant(value: Date): string {
 }
 
 function vaccineCode(v: CardVaccination): Json {
-  const cvx = cvxForSlug(v.antigenSlug);
-  if (cvx) return { coding: [{ system: CVX_SYSTEM, code: cvx }] };
-  const entry = resolveCatalogEntry(v.antigenSlug);
+  const [coding] = vaccineCodings(v.antigenSlug);
+  if (coding?.system === CVX_SYSTEM) return { coding: [coding] };
   const text = v.customVaccineName ?? v.vaccineName ?? v.antigenSlug ?? "";
-  if (entry) {
+  if (coding) {
     // No CVX code for this combination: the ATC code identifies it, and the
     // text names it for a reader that does not resolve ATC.
     return {
-      coding: [{ system: ATC_SYSTEM, code: entry.atc }],
+      coding: [coding],
       ...(text ? { text } : {}),
     };
   }
@@ -105,17 +103,15 @@ function vaccineCode(v: CardVaccination): Json {
 }
 
 function immunizationResource(v: CardVaccination): Json {
-  const lot = v.lotNumber?.trim();
+  const { status, ...given } = givenDose(v);
+  // The batch expiry stays off the card: the data-minimised Immunization
+  // profile a health card follows has no room for `expirationDate`.
   return {
     resourceType: "Immunization",
-    status: "completed",
+    status,
     vaccineCode: vaccineCode(v),
     patient: { reference: "resource:0" },
-    // A dose is a date-only value stored at a fixed hour of its UTC day.
-    occurrenceDateTime: dateOnlyKey(v.occurredAt),
-    // The batch expiry stays off the card: the data-minimised Immunization
-    // profile a health card follows has no room for `expirationDate`.
-    ...(lot ? { lotNumber: lot } : {}),
+    ...given,
   };
 }
 
