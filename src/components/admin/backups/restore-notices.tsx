@@ -128,6 +128,9 @@ function catalogueLabel(
   if (catalogue === "unknownSection") {
     return t("admin.section.backups.restoreSkippedUnknownSection");
   }
+  if (catalogue === "mirroredMedication") {
+    return t("admin.section.backups.restoreSkippedMirroredMedication");
+  }
   if (catalogue === "workoutRoute") {
     return t("admin.section.backups.restoreLostWorkoutRoute");
   }

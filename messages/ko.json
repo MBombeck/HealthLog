@@ -8572,6 +8572,7 @@
         "restoreSkippedMedicationTarget": "약 목표 분석물",
         "restoreSkippedScheduleRevisionLink": "일정 개정 연결",
         "restoreSkippedAccountSetting": "계정 설정",
+        "restoreSkippedMirroredMedication": "파일에 연결 정보가 없는 Apple 건강의 약: 다음 iPhone 동기화 때 약과 여기에 집계된 복용 기록이 한 번 더 추가됩니다",
         "restoreLostWorkoutRoute": "맞는 운동이 없는 GPS 경로",
         "restoreLostWorkoutSamples": "맞는 운동이 없는 세부 측정값",
         "restoreLostWorkoutInsight": "맞는 운동이 없는 설명 문단",

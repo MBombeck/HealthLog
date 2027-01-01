@@ -34,10 +34,24 @@ document, because it carries no document content to put back. It does not hold:
 - entries that were deleted.
 
 What a file does not hold, a restore leaves as it is in the account. That goes
-for the kinds above except the deleted entries, and for a copy from an older
-version, which has no word for what came later. The result lists them under
+for the kinds above, and for a copy from an older version, which has no word
+for what came later. The result lists them under
 "Not in the file, left unchanged" with their number. An empty part is not a
 missing one: where the file says there was nothing, nothing is what comes back.
+
+A personal export put back into the account it came from also leaves the
+deletions standing, so the next sync of a phone does not bring deleted entries
+back. Where the file holds an entry that was deleted after the download, the
+file wins and the entry returns. Medications, doses and lab results the account
+still holds keep their ids, so a dose waiting on a phone finds its medication.
+A medication that was deleted in the meantime returns as a new one, and a dose
+a phone still holds for the old one is refused. Into another account, or after
+the record was wiped, everything in the file comes in new.
+The file does not hold the link between a medication and Apple Health. When the
+account no longer has the medication either, the next iPhone sync adds it and
+its doses a second time; the result names each such medication with doses from
+Apple Health. Delete the restored one after the sync, or restore one of this
+server's own copies instead, which hold the link.
 
 Two kinds of data are not in any account copy: workout GPS routes and sample
 series (heart rate, pace, power over the session). A restore leaves the ones of

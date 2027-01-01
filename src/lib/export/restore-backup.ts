@@ -62,6 +62,7 @@ import {
   type RestoreClaim,
 } from "@/lib/export/pre-restore-copy";
 import { lockAccountReadings } from "@/lib/export/restore-lock";
+import { recogniseEntries } from "@/lib/export/restore-same-account";
 import {
   followParents,
   putBackKeptRows,
@@ -350,7 +351,7 @@ async function replaceAccount(
         tx: sparing(tx, spared),
         spared,
         ownerId,
-        payload: read.payload,
+        payload: await recogniseEntries(tx, ownerId, read, retargeted, skips),
         streamed: read.streamed,
         skips,
         restoreInstanceSettings,
@@ -379,6 +380,7 @@ async function replaceAccount(
         ownerId,
         omitted,
         read.streamed.raw,
+        retargeted,
       );
       for (const step of RESTORE_CLEAR_STEPS) await step.run(ctx);
       for (const step of RESTORE_STEPS) await step.run(ctx);
