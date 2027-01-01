@@ -88,6 +88,13 @@ export async function resolveTakeSlotForExistingRow(input: {
   takenAt: Date;
 }): Promise<ExistingRowTakeSlot> {
   const { userId, medicationId, userTz, rowScheduledFor, takenAt } = input;
+  // Recorded as an extra dose, it stays one; only assigning it makes it the
+  // planned dose.
+  const isExtra =
+    input.rowWasTaken &&
+    input.rowBefore.attributionSource === "USER_PIN" &&
+    input.rowBefore.takenAt?.getTime() === rowScheduledFor.getTime();
+  if (isExtra) return { slotInstant: takenAt, attributionSource: "USER_PIN" };
   if (await hasSeveralRollingPlans(input)) {
     const { attributionSource } = input.rowBefore;
     return (await isOnNoDose(input))
