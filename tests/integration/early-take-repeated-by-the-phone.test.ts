@@ -108,10 +108,11 @@ const PLANS: Array<[string, Plan[], string[]]> = [
 
 describe.each(PLANS)("every 3 days %s", (_name, plans, doses) => {
   describe.each(Object.keys(TICKS))("ticked by %s", (tick) => {
-    // The phone's own take: before the web's, after it, past the planned time.
+    // The phone's own take: before the web's, after it, at the very time the dose
+    // is planned for, which reads as its name or as none, and past it.
     it.each(
       [40, 120, 200].flatMap((early) =>
-        [early + 10, early - 5, -30].map((phone) => [early, phone] as const),
+        [early + 10, early - 5, 0, -30].map((phone) => [early, phone] as const),
       ),
     )("%s min early, the phone's at %s", async (early, phone) => {
       const j = await start(plans, doses);

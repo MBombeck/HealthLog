@@ -21,10 +21,13 @@ import type { Locale } from "@/lib/i18n/config";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import {
   applyCanonicalSlotWrite,
-  resolveForcedSlotForWrite,
   resolveSlotForWriteByBand,
 } from "@/lib/medications/scheduling/slot-upsert";
-import { bindNamedTake } from "@/lib/medications/scheduling/named-slot";
+import {
+  bindNamedTake,
+  pinnedOpenRollingDose,
+  slotOfPin,
+} from "@/lib/medications/scheduling/named-slot";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
@@ -77,12 +80,14 @@ async function resolveReminderSlot(input: {
   if (!instant) return null;
   // Validate against the medication's real band anchors so a stale or
   // malformed reminder row can never park a dose on a non-slot instant.
-  return resolveForcedSlotForWrite({
-    userId: input.userId,
-    medicationId: input.medicationId,
-    userTz: input.userTz,
-    slotInstant: instant,
-  });
+  const { userId, medicationId, userTz } = input;
+  const medication = { userId, medicationId, userTz };
+  return (
+    (await slotOfPin({ ...medication, slotInstant: instant })) ??
+    // The open dose of a plan counted from the last one, as on the page: by
+    // the clock an early take stood on its own minute.
+    pinnedOpenRollingDose({ ...medication, takenAt: new Date(), pin: instant })
+  );
 }
 
 /**

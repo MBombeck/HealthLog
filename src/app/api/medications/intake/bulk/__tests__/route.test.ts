@@ -351,7 +351,7 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
   });
 
   it("C2 — an explicit takenAt still applies onto a pending slot (status updated)", async () => {
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,
@@ -393,7 +393,7 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
     // The single-intake routes null `snoozedUntil` on every recorded take;
     // before this parity fix a dose drained through the bulk route (the iOS
     // offline-queue path) left the snooze standing and the reminder ringing.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,
@@ -1070,7 +1070,7 @@ describe("POST /api/medications/intake/bulk — v1.16.10 inventory consumption",
   });
 
   it("consumes exactly once per taken entry, on the landed row id", async () => {
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,
@@ -1143,7 +1143,7 @@ describe("POST /api/medications/intake/bulk — v1.16.10 inventory consumption",
     // doses. The upsert reports no pending→taken transition, so the
     // consume hook must not run: the stamp cannot gate a pre-v1.16.10
     // row and the replay must not drain today's stock.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-taken",
         takenAt: new Date("2026-06-15T05:01:00Z"),
