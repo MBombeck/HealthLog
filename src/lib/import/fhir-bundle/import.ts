@@ -44,6 +44,7 @@ import {
 } from "../file-import/write-measurements";
 import { jsonDeeperThan, UPLOADED_JSON_MAX_DEPTH } from "../json-depth";
 import { arr, firstInstant, obj, str, type Json } from "./fields";
+import { isListPosition, isOwnExport, OWN_EXPORT } from "./own-export";
 import {
   importRecordResource,
   RECORD_LINE,
@@ -100,6 +101,7 @@ export function mapVital(
   issuer: string,
   now: Date,
   tz: string,
+  byContent = false,
 ): ImportedMeasurement[] | { reason: string } {
   const status = str(resource.status, 32)?.toLowerCase();
   if (status && !["final", "amended", "corrected"].includes(status)) {
@@ -115,13 +117,22 @@ export function mapVital(
   if (at > now) return { reason: "future_date" };
   const read = vitalReadings(resource);
   if ("reason" in read) return read;
+  // A place in HealthLog's own list names no reading; its content does.
+  const identified = byContent
+    ? {
+        id: [at.toISOString(), ...read.map((v) => `${v.type}=${v.value}`)].join(
+          "|",
+        ),
+      }
+    : resource;
+  const from = byContent ? OWN_EXPORT : issuer;
   // Only a panel's halves carry their code: one id, two rows.
   const panel = loincCodes(resource.code).some((c) => BP_PANEL_CODES.has(c));
   return read.map(({ type, value, code }) => ({
     type,
     value,
     measuredAt: at,
-    externalId: vitalId(issuer, resource, panel ? `:${code}` : ""),
+    externalId: vitalId(from, identified, panel ? `:${code}` : ""),
   }));
 }
 
@@ -160,11 +171,20 @@ export async function importFhirBundleFile(input: {
       `the Bundle has more than ${MAX_ENTRIES} entries`,
     );
   }
-  await importEntries(input, entries, str(bundle.id, 128) ?? "unnamed");
+  await importEntries(
+    { ...input, ownExport: isOwnExport(bundle) },
+    entries,
+    str(bundle.id, 128) ?? "unnamed",
+  );
 }
 
 async function importEntries(
-  input: { userId: string; tz: string; tally: RecordFileImportTally },
+  input: {
+    userId: string;
+    tz: string;
+    tally: RecordFileImportTally;
+    ownExport: boolean;
+  },
   entries: unknown[],
   bundleId: string,
 ): Promise<void> {
@@ -184,18 +204,28 @@ async function importEntries(
       continue;
     }
     const issuer = issuerOf(entry?.fullUrl, bundleId);
+    const byContent = isListPosition(input.ownExport, resource);
     if (type === "Observation") {
       const cats = categories(resource);
-      if (cats.includes("laboratory")) {
+      // HealthLog dates a mean or a computed value by the report's period. It
+      // is no reading, and the next export states it for another period.
+      if (byContent && resource.effectivePeriod !== undefined) {
+        tally.skip("Observation", "no_date");
+      } else if (cats.includes("laboratory")) {
         labs.push({
           mapping: mapFhirLabRecord(
-            { resource, fhirVersion: "4.0.1", sourceURL: issuer },
+            {
+              // Without an id the mapping identifies a result by its content.
+              resource: byContent ? { ...resource, id: undefined } : resource,
+              fhirVersion: "4.0.1",
+              sourceURL: byContent ? OWN_EXPORT : issuer,
+            },
             now,
           ),
-          urn: issuer === "urn",
+          urn: issuer === "urn" || byContent,
         });
       } else if (cats.includes("vital-signs")) {
-        const mapped = mapVital(resource, issuer, now, input.tz);
+        const mapped = mapVital(resource, issuer, now, input.tz, byContent);
         if ("reason" in mapped) tally.skip("Observation", mapped.reason);
         else vitals.push(...mapped);
       } else {
@@ -208,6 +238,7 @@ async function importEntries(
       const outcome = await importRecordResource({
         userId,
         issuer,
+        byContent,
         // A urn entry used to be keyed on its Bundle; the old key still counts.
         legacyIssuer: issuer === "urn" ? `bundle:${bundleId}` : undefined,
         type: recordType,

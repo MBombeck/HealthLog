@@ -46,6 +46,7 @@ import {
   str,
   type Json,
 } from "./fields";
+import { OWN_EXPORT } from "./own-export";
 import { ownValue } from "@/lib/own-key";
 
 export const RECORD_RESOURCE_TYPES = [
@@ -93,6 +94,11 @@ interface Built {
    * a repeated hour: it read the second of the two instants east of UTC.
    */
   secondPassFallback?: string | null;
+  /**
+   * What identifies a resource HealthLog's own export numbered by its place
+   * in the list, where `fallback` alone would take two records for one.
+   */
+  content?: string;
   create(tx: Tx, userId: string): Promise<string>;
   /** The rows, deleted ones included, that say what this resource says. */
   same(userId: string): Promise<string[]>;
@@ -241,6 +247,7 @@ function buildMedication(
   const endKey = endDated?.dateKey ?? null;
   return {
     fallback: `${name}|${start?.toISOString() ?? ""}`,
+    content: `${name}|${dose}|${start?.toISOString() ?? ""}`,
     secondPassFallback:
       startDated?.secondPass &&
       `${name}|${startDated.secondPass.toISOString()}`,
@@ -336,6 +343,7 @@ function buildEncounter(r: Json, tz: string): Built | { skip: string } {
   const kind = ownValue(ENCOUNTER_CLASS, classCode) ?? "OTHER";
   return {
     fallback: `${occurredAt.toISOString()}|${reason ?? ""}`,
+    content: `${occurredAt.toISOString()}|${kind}|${reason ?? ""}`,
     secondPassFallback:
       secondPass && `${secondPass.toISOString()}|${reason ?? ""}`,
     same: async (userId) =>
@@ -424,6 +432,28 @@ async function legacyRecord(
 }
 
 /**
+ * The record an earlier import wrote for a resource that is numbered by its
+ * place in a list: an imported row with the same content. What the ledger
+ * holds under the number itself may be any record, so it is not asked.
+ */
+async function importedWithSameContent(
+  userId: string,
+  type: RecordResourceType,
+  built: Built,
+): Promise<string | null> {
+  const claim = await prisma.fhirImportedResource.findFirst({
+    where: {
+      userId,
+      resourceType: type,
+      recordId: { in: await built.same(userId) },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { recordId: true },
+  });
+  return claim?.recordId ?? null;
+}
+
+/**
  * Write one record resource unless the ledger already holds it. A resource
  * whose issuer changed (`legacyIssuer`, the key an earlier version derived)
  * and that an earlier import already wrote is re-keyed onto that record: a
@@ -433,6 +463,8 @@ export async function importRecordResource(input: {
   userId: string;
   issuer: string;
   legacyIssuer?: string;
+  /** The id is a place in a list (`isListPosition`); the content counts. */
+  byContent?: boolean;
   type: RecordResourceType;
   resource: Json;
   now: Date;
@@ -441,16 +473,13 @@ export async function importRecordResource(input: {
 }): Promise<RecordOutcome> {
   const built = build(input.type, input.resource, input.now, input.tz);
   if ("skip" in built) return { status: "skipped", reason: built.skip };
-  const key = resourceKey(
-    input.issuer,
-    input.type,
-    input.resource,
-    built.fallback,
-  );
+  const key = input.byContent
+    ? resourceKey(OWN_EXPORT, input.type, {}, built.content ?? built.fallback)
+    : resourceKey(input.issuer, input.type, input.resource, built.fallback);
   if (await heldUnder(input.userId, input.type, key)) {
     return { status: "duplicate" };
   }
-  if (built.secondPassFallback) {
+  if (built.secondPassFallback && !input.byContent) {
     const old = resourceKey(
       input.issuer,
       input.type,
@@ -461,9 +490,11 @@ export async function importRecordResource(input: {
       return { status: "duplicate" };
     }
   }
-  const earlier = input.legacyIssuer
-    ? await legacyRecord(input, built, input.legacyIssuer)
-    : null;
+  const earlier = input.byContent
+    ? await importedWithSameContent(input.userId, input.type, built)
+    : input.legacyIssuer
+      ? await legacyRecord(input, built, input.legacyIssuer)
+      : null;
   try {
     if (earlier) {
       await prisma.fhirImportedResource.create({

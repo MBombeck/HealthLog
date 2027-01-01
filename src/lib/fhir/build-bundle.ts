@@ -73,7 +73,7 @@ export {
 export type { FhirBuildOptions, FhirPatientIdentity };
 
 /** Namespace for the document's own identifier (`bdl-9`). */
-const BUNDLE_IDENTIFIER_SYSTEM = "https://healthlog.dev/fhir/bundle-id";
+export const BUNDLE_IDENTIFIER_SYSTEM = "https://healthlog.dev/fhir/bundle-id";
 
 /** Resource id of the authoring `Device` the Composition names. */
 const AUTHOR_DEVICE_ID = "healthlog";

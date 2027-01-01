@@ -162,6 +162,7 @@
 
 ### Fixed
 
+- Importing a second HealthLog FHIR file no longer drops records. The file numbers its entries by their place, and the import took the same number for the same record: a later file of the same account, or one of another person, lost conditions, medications, visits, lab results and measurements, and the result called them duplicates. This was so since 1.49.0. Entries of our own files are now matched by what they say. If you imported more than one, import them again: what is missing comes in, and what is there stays single. A medication you had deleted after such an import can come back once.
 - On the dashboard at common laptop widths, "HRV (RMSSD)" shows in full instead of ending in an ellipsis, so the two heart rate variability statistics stay apart.
 - The legend under the mood calendar uses the words you log with. It named every mood one step better than it was: a day logged as "Bad" had the colour the legend called "Okay".
 - An emergency contact field filled with hundreds of digits no longer keeps the server busy for seconds each time the card is opened.

@@ -54,6 +54,18 @@ deleted in HealthLog is not brought back by a later import. Vital signs
 are readings, and a reading you deleted comes back when a file you
 import holds it, as with every file import.
 
+HealthLog's own export numbers its entries by their place in the file
+(`med-1`, `obs-4`), and the same number is another record in the next file or
+in another person's. In a file that names HealthLog as its author such an
+entry is matched by what it says: a medication
+by name, dose and start, a condition by name and onset, a visit by its time,
+kind and reason, a reading by its kind, time and value. Two files with the
+same medication therefore bring it in once. A record changed between two
+exports, a new dose for example, arrives as a second record. Values that
+HealthLog computed for the period of the report, such as the BMI, are no
+readings and are not imported. A single page saved from the FHIR search
+interface does not say who wrote it and is matched by its ids.
+
 The list of what was already imported travels in both kinds of backup
 (the portable export and the disaster-recovery copy), so importing the same
 Bundle again after a restore, on this server or a new one, also adds
