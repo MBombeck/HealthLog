@@ -11590,7 +11590,7 @@
       "heard": "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
       "talk": "Lütfen şimdi biriyle konuşun.",
       "offer": "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:",
-      "localNumber": "yerel acil yardım numarası"
+      "localNumber": "yerel acil yardım"
     },
     "noRecordedData": "Sorduğunuz konuda kayıtlı ölçümünüz yok, bu yüzden size bir değer veremem. Ölçüm kaydettiğinizde yeniden sorun; kendi değerlerinizle yanıtlayayım.",
     "step": {

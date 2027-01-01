@@ -145,6 +145,7 @@ describe("emergencyHelp", () => {
     ["de", undefined, /ruf jetzt 112 an/],
     ["fr", undefined, /appelez le 112 maintenant/],
     ["es", undefined, /llama ahora al número local de emergencias/],
+    ["tr", undefined, /hemen 112 numarasını arayın/],
   ] as const)("%s in %s has its emergency line", (locale, timezone, line) => {
     expect(helpFor(locale, { timezone }).line).toMatch(line);
   });
@@ -155,6 +156,8 @@ describe("emergencyHelp", () => {
     const line = t("mentalHealth.crisis.ifDanger", { emergency: inWords });
     expect(line).toContain(inWords);
     expect(line).not.toMatch(/\d/);
+    // No word twice in a row, such as "numarası numarasını".
+    expect(line).not.toMatch(/(\p{L}{5,})\p{L}* \1/u);
   });
 
   it("gives a reader in the United States the card of that country", () => {
