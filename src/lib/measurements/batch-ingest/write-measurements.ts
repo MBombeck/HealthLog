@@ -67,6 +67,7 @@ import {
 } from "./entries";
 import { completeDuplicates } from "./complete-duplicates";
 import { desiredFor } from "./desired-row";
+import { keepReadingTime } from "./interval-in-progress";
 import {
   keepReplacedCopies,
   readDirectTwins,
@@ -173,7 +174,6 @@ async function readStoredState(
   // before this one is reached, and then the reconciler has to decide.
   // `stats:` rows are never prefiltered (overwrite semantics), and neither
   // is a value the reconciler's own plausibility gate would refuse.
-  const onceInThisBatch = onceInBatch(prepared.map((p) => p.row));
   const existingByExternalKey = await readStoredSampleIdentities(
     prisma,
     userId,
@@ -185,6 +185,15 @@ async function readStoredState(
       ),
     ],
   );
+
+  for (const p of prepared) {
+    if (isStatsExternalId(p.row.externalId)) continue;
+    const stored = existingByExternalKey.get(
+      externalKeyOf(p.row.type, p.row.source, p.row.externalId),
+    );
+    if (stored) keepReadingTime(p, stored.measuredAt);
+  }
+  const onceInThisBatch = onceInBatch(prepared.map((p) => p.row));
 
   // An unchanged `stats:` re-post is reported `updated` without a write
   // (see `batch-stored-rows.ts`), under the same once-per-batch key rule.
