@@ -78,6 +78,7 @@ export function endedByNextPlan<B extends SlotBand>(
           ...band,
           onTimeEnd: new Date(Math.min(+band.onTimeEnd, until)),
           overdueEnd: new Date(until),
+          endedByChange: true,
         }
       : band;
   });

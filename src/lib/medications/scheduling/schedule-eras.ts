@@ -335,6 +335,24 @@ export function rollingSince(
   );
 }
 
+/**
+ * The open dose of a changed plan counts from the last take under that plan.
+ * Counted from a later one, the dose taken an hour after the change had no slot
+ * any more, and the take stood as an extra one beside nothing.
+ */
+function asOfPlanEnd(
+  ctx: RecurrenceContext,
+  { planEnd }: ScheduleEra,
+  takes: readonly Date[] | undefined,
+): RecurrenceContext {
+  if (!planEnd || !takes?.length || +(ctx.lastIntakeAt ?? 0) <= +planEnd) {
+    return ctx;
+  }
+  const before = takes.filter((at) => at <= planEnd);
+  const last = before.length > 0 ? Math.max(...before.map(Number)) : null;
+  return { ...ctx, lastIntakeAt: last === null ? null : new Date(last) };
+}
+
 /** {@link slotsOfEra} over the group a plan's bands come in. */
 function bandsOfEra(
   era: ScheduleEra,
@@ -437,7 +455,7 @@ export function buildBandsForSchedulesWithEras(input: {
         buildBandsForSchedules({
           medication: input.medication,
           schedules: [schedule],
-          ctx: input.ctx,
+          ctx: asOfPlanEnd(input.ctx, era, input.intakeInstants),
           userTz: input.userTz,
           range,
           now: input.now,
