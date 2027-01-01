@@ -413,6 +413,26 @@ describe("two changes in a row", () => {
     },
   );
 
+  it("one taken early and entered later leaves out no date of its own", async () => {
+    const j = await start([fromLast(3, "08:00")], ["5 08:00"]);
+    await j.asked("8 08:10");
+    await j.change("8 11:30", [detour]);
+    await j.change("8 11:40", [onDays("TH", "18:00")]);
+    vi.setSystemTime(at("8 11:42"));
+    await callRoute(intakePOST, {
+      method: "POST",
+      route: "/api/medications/{id}/intake",
+      params: { id: j.medicationId },
+      auth: j.auth,
+      body: {
+        takenAt: at("7 20:00").toISOString(),
+        scheduledFor: at("8 08:00").toISOString(),
+        skipped: false,
+      },
+    });
+    expect((await open(j, "9 18:10")).list).toBe("9 18:00");
+  });
+
   it("nor is one taken as needed before", async () => {
     const rest = daily("22:15");
     const j = await start(

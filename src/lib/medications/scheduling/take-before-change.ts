@@ -176,12 +176,21 @@ export async function slotOfTakeBeforeChange(input: {
     userTz,
     takenAt,
   );
+  const doses = plannedDosesOf(
+    eras.map((schedules, i) => ({ from: new Date(i), schedules })),
+  );
+  /** The rhythm a plan was counted in when the dose was taken. */
+  const everyThen = (k: number, i: number): number | null => {
+    let dose = doses[k]!.find((d) => d.scheduleId === eras[k]![i]?.id);
+    let at = k;
+    for (; dose?.previous; at--) dose = dose.previous;
+    const plan = eras[at]!.find(({ id }) => id === dose?.scheduleId);
+    return plan?.rollingIntervalDays ?? null;
+  };
   const served = revisions
     .flatMap(({ payload, validFrom }, k) => {
-      const plans = Array.isArray(payload) ? payload : [];
       return movedSlotsOf(payload).flatMap((slots, i) => {
-        const plan = plans[i] as { rollingIntervalDays?: unknown } | null;
-        const every = Number(plan?.rollingIntervalDays) || null;
+        const every = everyThen(k, i);
         return (
           slots
             .map((slot) => ({
