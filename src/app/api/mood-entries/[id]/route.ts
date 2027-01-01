@@ -351,8 +351,7 @@ export const PUT = apiHandler(
     }
 
     return apiSuccess({
-      // v1.37 — level-A values under the keys the write path takes.
-      // The note decrypted, as the list and the create answer carry it.
+      // Level-A values under the write path's keys, the note decrypted.
       ...shapeLevelA(shapeMoodNote(entry)),
       tags: parseTags(entry.tags),
       // v1.8.5 — surface the persisted structured-tag keys so a client

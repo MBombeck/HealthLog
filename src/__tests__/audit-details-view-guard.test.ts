@@ -61,6 +61,7 @@ const WITHHELD_KEYS: readonly string[] = [
   // changed already says something about the person (`FIELD_NAMES_WITHHELD`).
   "fields",
   "finalState",
+  "foldedInto",
   "helpful",
   "icon",
   "idempotencyKey",

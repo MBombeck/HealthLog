@@ -162,6 +162,7 @@
 
 ### Fixed
 
+- Oura: last night's sleep, its HRV, resting pulse and breathing rate, and today's steps and workouts arrive with the next sync instead of a day later. Oura leaves the last day of the requested range out for these, unlike for its scores. (#2379)
 - Correcting a mood entry no longer makes its note disappear until the next reload. The answer to the edit carried an empty note and the encrypted one beside it; the stored note was never touched.
 - A mood entry you deleted can be entered again for the same minute. The server refused the new one because of an entry nobody could see.
 - A blood pressure reading keeps its halves together when you correct the time of one of them: systolic, diastolic and the pulse measured with them move as one, in the browser, in the apps and for a token. Until now the other half stayed behind, the chart lost its diastolic value and a deletion left a row over.
