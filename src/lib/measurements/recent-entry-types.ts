@@ -7,8 +7,11 @@
  *
  * A blood pressure entry is stored as a systolic, a diastolic and often a
  * pulse at the same instant; all three fold into the form's one
- * `BLOOD_PRESSURE` entry type. A pulse typed on its own stays a pulse.
+ * `BLOOD_PRESSURE` entry type. A pulse typed on its own stays a pulse. The
+ * four figures of a sleep apnea night are one entry too and count as the
+ * first of them.
  */
+import { isPapType, PAP_TYPES } from "@/lib/sleep/pap-nights";
 
 interface RecentRow {
   type: string;
@@ -19,6 +22,11 @@ const BP_PARTS: ReadonlySet<string> = new Set([
   "BLOOD_PRESSURE_SYS",
   "BLOOD_PRESSURE_DIA",
 ]);
+
+/** The type that stands for `type`'s form: a night's four share one. */
+function formType(type: string): string {
+  return isPapType(type) ? PAP_TYPES[0] : type;
+}
 
 /**
  * The distinct entry types in `rows` (newest first), limited to the ones the
@@ -38,7 +46,7 @@ export function recentEntryTypes(
       BP_PARTS.has(row.type) ||
       (row.type === "PULSE" && bpInstants.has(row.measuredAt))
         ? "BLOOD_PRESSURE"
-        : row.type;
+        : formType(row.type);
     if (!offered.includes(entry) || seen.includes(entry)) continue;
     seen.push(entry);
     if (seen.length >= max) break;
@@ -67,5 +75,5 @@ export function nextUsualType(
   recent: ReadonlyArray<string>,
   current: string,
 ): string | null {
-  return recent.find((type) => type !== current) ?? null;
+  return recent.find((type) => type !== formType(current)) ?? null;
 }

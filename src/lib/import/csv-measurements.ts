@@ -154,6 +154,13 @@ export function splitCsvRows(text: string): CsvSourceRow[] {
   let row: string[] = [];
   let inQuotes = false;
   let sawAnyChar = false;
+  // Whether `cell` holds only whitespace so far. Carried along, because asking
+  // the cell itself at every quote reads a long one again each time.
+  let blank = true;
+  const append = (ch: string): void => {
+    cell += ch;
+    if (blank && ch.trim() !== "") blank = false;
+  };
 
   const pushCell = (): void => {
     if (row.length >= CSV_MAX_CELLS_PER_ROW) {
@@ -175,17 +182,17 @@ export function splitCsvRows(text: string): CsvSourceRow[] {
     if (inQuotes) {
       if (ch === '"') {
         if (input[i + 1] === '"') {
-          cell += '"';
+          append('"');
           i++;
         } else {
           inQuotes = false;
         }
       } else {
-        cell += ch;
+        append(ch);
       }
       continue;
     }
-    if (ch === '"' && cell.trim() === "") {
+    if (ch === '"' && blank) {
       inQuotes = true;
       sawAnyChar = true;
       continue;
@@ -193,6 +200,7 @@ export function splitCsvRows(text: string): CsvSourceRow[] {
     if (ch === ",") {
       pushCell();
       cell = "";
+      blank = true;
       sawAnyChar = true;
       continue;
     }
@@ -205,11 +213,12 @@ export function splitCsvRows(text: string): CsvSourceRow[] {
       pushRow();
       row = [];
       cell = "";
+      blank = true;
       rowLine = line;
       sawAnyChar = false;
       continue;
     }
-    cell += ch;
+    append(ch);
     sawAnyChar = true;
   }
   // Flush a trailing row that did not end in a newline.

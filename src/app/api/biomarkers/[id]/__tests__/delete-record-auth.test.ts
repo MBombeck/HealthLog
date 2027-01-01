@@ -32,6 +32,7 @@ vi.mock("@/lib/db", () => {
       ]),
     },
     labResultImportKey: { createMany: vi.fn(async () => ({ count: 1 })) },
+    $queryRaw: async () => [{ unit: "mg/dL" }],
     $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation(

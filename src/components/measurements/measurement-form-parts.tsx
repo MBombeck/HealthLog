@@ -21,6 +21,7 @@ import { useTranslations } from "@/lib/i18n/context";
  */
 export function MeasurementFormFooter({
   loading,
+  waiting = false,
   formId,
   onReset,
   onCancel,
@@ -28,6 +29,8 @@ export function MeasurementFormFooter({
   onSave,
 }: {
   loading: boolean;
+  /** Holds the saves alone: what the form opens with is still being read. */
+  waiting?: boolean;
   formId: string;
   onReset: () => void;
   onCancel?: () => void;
@@ -49,7 +52,7 @@ export function MeasurementFormFooter({
           type="submit"
           form={formId}
           variant="outline"
-          disabled={loading}
+          disabled={loading || waiting}
           onClick={onSaveNext}
           data-testid="measurement-save-next"
         >
@@ -68,7 +71,7 @@ export function MeasurementFormFooter({
       <Button
         type="submit"
         form={formId}
-        disabled={loading}
+        disabled={loading || waiting}
         onClick={onSave}
         data-testid="measurement-save"
       >
@@ -133,18 +136,59 @@ export function PairedGlucoseField({
  */
 function UnitLabel({ htmlFor, label }: { htmlFor: string; label: string }) {
   const match = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(label);
-  const name = match ? match[1] : label;
-  const unit = match ? match[2] : null;
   return (
     <Label htmlFor={htmlFor} className="flex items-baseline gap-1">
-      <span className="truncate">{name}</span>
+      <UnitName
+        name={match ? match[1] : label}
+        unit={match ? match[2] : null}
+      />
+    </Label>
+  );
+}
+
+/** A field's name with its unit as the small muted affix, for a flex label. */
+export function UnitName({
+  name,
+  unit,
+}: {
+  name: string;
+  unit: string | null;
+}) {
+  return (
+    <>
+      {/* The padding keeps descenders inside the box `truncate` cuts at. */}
+      <span className="-my-1 truncate py-1">{name}</span>
       {unit ? (
         <span className="text-muted-foreground shrink-0 text-xs font-normal">
           {unit}
         </span>
       ) : null}
-    </Label>
+    </>
   );
+}
+
+/**
+ * The rows of a blood pressure entry: systolic, diastolic and the pulse when
+ * one was typed, at one instant and with one note.
+ */
+export function bloodPressureBatch(input: {
+  sys: string;
+  dia: string;
+  pulse: string;
+  measuredAt: string;
+  notes: string;
+}): Array<{ type: string; value: number; measuredAt: string; notes?: string }> {
+  const row = (type: string, value: string) => ({
+    type,
+    value: parseFloat(value),
+    measuredAt: input.measuredAt,
+    notes: input.notes || undefined,
+  });
+  return [
+    row("BLOOD_PRESSURE_SYS", input.sys),
+    row("BLOOD_PRESSURE_DIA", input.dia),
+    ...(input.pulse ? [row("PULSE", input.pulse)] : []),
+  ];
 }
 
 /**

@@ -95,7 +95,8 @@ export function labObservations(
       : coding?.ucum;
     const quantity = (value: number) => ({
       value,
-      unit: lab.unit,
+      // Empty for a number whose unit was never named; FHIR has no empty string.
+      ...(lab.unit ? { unit: lab.unit } : {}),
       ...(ucum ? { system: UCUM_SYSTEM, code: ucum } : {}),
     });
     // The bounds are stated in the SAME unit as the value, so they carry the

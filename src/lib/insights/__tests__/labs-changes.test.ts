@@ -34,6 +34,7 @@ function row(
     analyte,
     biomarkerId: opts.biomarkerId ?? null,
     unit: opts.unit ?? "mg/dL",
+    unitMissing: false,
     value,
     sourceValue: opts.sourceValue ?? null,
     referenceLow: opts.low ?? null,

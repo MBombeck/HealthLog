@@ -13,6 +13,7 @@
  * German reader sees "1,8 mIU/L" where an English one sees "1.8 mIU/L". This
  * module only decides the precision.
  */
+import { withUnit } from "@/lib/format/unit-join";
 import { withLabUnit } from "@/lib/labs/dimensionless";
 import {
   formatRecordedNumber,
@@ -39,8 +40,8 @@ export function formatLabValue(
 /**
  * Render a reading's display value: a qualitative row (numeric `value` is
  * null) shows its `valueText` verbatim; a numeric row shows the formatted
- * number plus its unit (none for a dimensionless reading). One helper so the list card, the history rows, and
- * the detail header stay consistent.
+ * number plus its unit (none for a dimensionless reading), or says that the
+ * unit is missing. For plain text; a component uses `LabReadingValue`.
  */
 export function formatLabReading(
   reading: {
@@ -48,14 +49,15 @@ export function formatLabReading(
     valueText: string | null;
     unit: string;
     sourceValue?: number | null;
+    unitMissing?: boolean;
   },
   formatNumber: LabNumberFormat,
+  t: (key: string) => string,
 ): string {
-  if (reading.value === null) {
-    return reading.valueText ?? "";
-  }
-  return withLabUnit(
-    formatNumber(reading.value, reading.sourceValue),
-    reading.unit,
-  );
+  const shown =
+    reading.value === null
+      ? (reading.valueText ?? "")
+      : formatNumber(reading.value, reading.sourceValue);
+  if (reading.unitMissing) return withUnit(shown, t("labs.unit.missing"));
+  return reading.value === null ? shown : withLabUnit(shown, reading.unit);
 }

@@ -239,7 +239,7 @@ describe("cardTakeSlot: the dose a control records", () => {
     const slot = { at: at(T("08:00")), binding: "slot" as const };
     expect(slotLabel("Take", slot, time)).toBe("Take");
     expect(slotLabel("Take", { ...slot, named: true }, time)).toBe(
-      "Take (08:00)",
+      "Take 08:00",
     );
   });
 });

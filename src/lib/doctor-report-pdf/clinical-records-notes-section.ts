@@ -7,7 +7,7 @@ import {
   classifyReferenceRange,
   formatReferenceRange,
 } from "../labs/reference-range";
-import { formatLabValue } from "../labs/format-value";
+import { formatLabReading, formatLabValue } from "../labs/format-value";
 import {
   pdfCursorState,
   type DoctorReportPdfCursorState,
@@ -130,9 +130,7 @@ export function buildClinicalRecordsNotesSection(
       const isQualitative = lr.value === null;
       return [
         lr.panel ? `${lr.analyte} (${lr.panel})` : lr.analyte,
-        isQualitative
-          ? (lr.valueText ?? "")
-          : withLabUnit(labNum(lr.value as number, lr.sourceValue), lr.unit),
+        formatLabReading(lr, labNum, t),
         isQualitative ? "—" : referenceCell(lr),
         isQualitative
           ? ""

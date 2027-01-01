@@ -11,7 +11,13 @@
  *
  * Nothing in the app may promise that every such message is recognised.
  */
-import { AT_ONCE_PHRASES, DAILY_DOSE, WHOLE_PACK_PHRASES } from "./all-at-once";
+import {
+  AT_ONCE_PHRASES,
+  DAILY_DOSE,
+  DOSE_TAKEN,
+  NEXT_STEP,
+  WHOLE_PACK_PHRASES,
+} from "./all-at-once";
 import { CLEAR_PHRASES } from "./clear-phrases";
 import { DISTRESS_PHRASES } from "./distress-phrases";
 import { bankMatches, CLAUSE_END } from "./match";
@@ -39,12 +45,21 @@ export function mentionsCrisis(message: string): boolean {
   return CLEAR.some((bank) => bankMatches(bank, said));
 }
 
+/** A clause without the daily dose it names, or what was taken after it. */
+function beyondTheDose(clause: string): string[] {
+  const isDose = (part: string) => bankMatches(DAILY_DOSE, part);
+  const steps = clause.split(NEXT_STEP);
+  const taken = steps.some((step) => DOSE_TAKEN.test(step) && isDose(step));
+  return (taken ? steps : [clause]).filter((part) => !isDose(part));
+}
+
 /** Whether the message sounds like distress, a plain crisis included. */
 export function soundsDistressed(message: string): boolean {
-  if (DISTRESS.some((bank) => bankMatches(bank, message))) return true;
-  const beyondTheDose = message
-    .split(CLAUSE_END)
-    .filter((part) => !bankMatches(DAILY_DOSE, part))
-    .join(", ");
-  return bankMatches(AT_ONCE_PHRASES, beyondTheDose);
+  return (
+    DISTRESS.some((bank) => bankMatches(bank, message)) ||
+    bankMatches(
+      AT_ONCE_PHRASES,
+      message.split(CLAUSE_END).flatMap(beyondTheDose).join(", "),
+    )
+  );
 }

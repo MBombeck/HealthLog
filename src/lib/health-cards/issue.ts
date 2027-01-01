@@ -60,7 +60,6 @@ export async function issueHealthCard(input: {
           where: { userId: input.userId, id: { in: labIds }, deletedAt: null },
           select: {
             ...LAB_READING_SELECT,
-            valueText: true,
             takenAt: true,
           },
         }),
@@ -93,7 +92,7 @@ export async function issueHealthCard(input: {
       analyte: r.analyte,
       markerName: r.biomarker?.name ?? null,
       value: reading.value,
-      valueText: r.valueText,
+      valueText: reading.valueText,
       unit: reading.unit,
       takenAt: r.takenAt,
       referenceLow: reading.referenceLow,

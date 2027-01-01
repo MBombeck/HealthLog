@@ -26,6 +26,7 @@ const GLUCOSE: ResolvedBiomarker & { analyteKey: string } = {
   upperBound: 99,
   panel: "Metabolic",
   analyteKey: "fasting-glucose",
+  unitChangedAt: null,
 };
 
 function row(overrides: Partial<LabRow> = {}): LabRow {

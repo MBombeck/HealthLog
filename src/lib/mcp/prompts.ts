@@ -213,7 +213,7 @@ async function collectLabTrajectories(
       deletedAt: null,
       ...(analyteFilter ? { analyte: textContains(analyteFilter) } : {}),
     },
-    select: { ...LAB_READING_SELECT, valueText: true, takenAt: true },
+    select: { ...LAB_READING_SELECT, takenAt: true },
     orderBy: { takenAt: "desc" },
     take: 500,
   });
@@ -247,7 +247,7 @@ async function collectLabTrajectories(
         const reading = resolveLabReading(r, r.biomarker);
         return {
           value: reading.value,
-          valueText: r.valueText,
+          valueText: reading.valueText,
           unit: labUnitText(reading.unit),
           referenceLow: reading.referenceLow,
           referenceHigh: reading.referenceHigh,

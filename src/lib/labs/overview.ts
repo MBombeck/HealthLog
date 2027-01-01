@@ -144,6 +144,7 @@ export async function loadLabOverview(
           upperBound: true,
           panel: true,
           analyteKey: true,
+          unitChangedAt: true,
         },
       },
     },

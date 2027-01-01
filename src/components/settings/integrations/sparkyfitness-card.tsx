@@ -53,6 +53,7 @@ import { failureStreakFor, type IntegrationStatusViewModel } from "./shared";
 /** Error codes the connect route answers, with the sentence each one gets. */
 const CONNECT_ERROR_KEYS: Record<string, string> = {
   "sparkyfitness.invalid": "settings.sparkyfitnessErrors.invalid",
+  "sparkyfitness.https_required": "settings.dawarichErrors.httpsRequired",
   private_origin_not_approved: "settings.sparkyfitnessErrors.privateOrigin",
   private_origin_not_grantable: "settings.sparkyfitnessErrors.privateOrigin",
   "sparkyfitness.credentials_rejected":

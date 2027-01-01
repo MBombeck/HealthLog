@@ -50,6 +50,21 @@ describe("splitCsvRows", () => {
       splitCsvRows('a\n\n"two\nlines"\n\nlast').map((r) => r.line),
     ).toEqual([1, 3, 6]);
   });
+
+  it("keeps whitespace before a quote, and a quote after closed ones, as before", () => {
+    expect(
+      splitCsvRows('  "a,b",\u00a0"c" d,"" "e,f"').map((r) => r.cells),
+    ).toEqual([["  a,b", "\u00a0c d", " e,f"]]);
+  });
+
+  it("reads a long cell full of quotes in one pass", () => {
+    // 1 MB. Asking the whole cell again at each quote took over two minutes.
+    const text = "type\n" + '"a '.repeat(350_000);
+    const started = performance.now();
+    const rows = splitCsvRows(text);
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(rows).toHaveLength(2);
+  }, 30_000);
 });
 
 describe("parseCsvMeasurements — header validation", () => {

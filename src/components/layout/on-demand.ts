@@ -19,7 +19,11 @@ const TOAST_ID = "on-demand-failed";
 
 /** One component whose code loads apart from the page. */
 export interface OnDemand<P> {
-  /** Fetch the code, or join the fetch under way. A failure is forgotten. */
+  /**
+   * Fetch the code, or join the fetch under way. A failure is forgotten, and
+   * that of a joined fetch is not this call's: it asks once for itself. So a
+   * tap on top of a load ahead does not close again over the other's error.
+   */
   load: () => Promise<void>;
   /** `load` for an intent (a press, focus), where a failure says nothing. */
   preload: () => void;
@@ -39,7 +43,7 @@ export function onDemand<P>(
   let component: ComponentType<P> | null = null;
   let pending: Promise<void> | null = null;
   const listeners = new Set<() => void>();
-  const load = () => {
+  const ask = () => {
     pending ??= importer().then(
       (loaded) => {
         component = loaded;
@@ -53,8 +57,8 @@ export function onDemand<P>(
     return pending;
   };
   return {
-    load,
-    preload: () => void load().catch(() => undefined),
+    load: () => pending?.catch(ask) ?? ask(),
+    preload: () => void ask().catch(() => undefined),
     get: () => component,
     subscribe: (listener) => {
       listeners.add(listener);

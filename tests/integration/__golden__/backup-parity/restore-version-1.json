@@ -826,6 +826,7 @@
         "panel": "Iron",
         "hidden": false,
         "analyteKey": null,
+        "unitChangedAt": null,
         "createdAt": "<now>",
         "updatedAt": "<now>"
       }
@@ -1816,6 +1817,7 @@
         "context": null,
         "contextEncrypted": "<sealed:v2:fasted>",
         "analyteKey": null,
+        "unitChangedAt": null,
         "aliases": [],
         "units": []
       }

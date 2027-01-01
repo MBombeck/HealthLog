@@ -25,7 +25,7 @@ import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api-fetch";
 import { healthCardQrSegments } from "@/lib/health-cards/qr";
 import { useTranslations } from "@/lib/i18n/context";
-import { formatLabReading } from "@/lib/labs/format-value";
+import { LabReadingValue } from "@/components/labs/lab-reading-value";
 import { PAGES } from "@/lib/links/pages";
 import { queryKeys } from "@/lib/query-keys";
 import { HEALTH_CARD_MAX_ITEMS } from "@/lib/health-cards/limits";
@@ -63,7 +63,7 @@ interface Pick {
   title: string;
   meta: string;
   /** A lab result's value and unit, on the right of its row. */
-  value?: string | null;
+  value?: React.ReactNode;
 }
 
 /** Save the card as the specification's file: `{"verifiableCredential": [jws]}`. */
@@ -188,7 +188,7 @@ function CardCard({
         id: r.id,
         title: r.analyte,
         meta: labDate(r.takenAt),
-        value: formatLabReading(r, labNumber),
+        value: <LabReadingValue reading={r} formatNumber={labNumber} t={t} />,
       }))
     : [];
 

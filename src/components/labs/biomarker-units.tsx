@@ -94,6 +94,8 @@ export async function saveMarkerUnitEdit(
   queryClient: QueryClient,
   biomarkerId: string,
   edit: MarkerUnitEdit,
+  /** The marker's unit as shown where the factor was typed. */
+  shownUnit: string,
 ): Promise<BiomarkerDto> {
   const current = await queryClient.fetchQuery({
     queryKey: queryKeys.biomarkerDetail(biomarkerId),
@@ -102,15 +104,20 @@ export async function saveMarkerUnitEdit(
   });
   return apiPut<BiomarkerDto>(`/api/biomarkers/${biomarkerId}`, {
     units: applyMarkerUnitEdit(current.units ?? [], edit),
+    numbersUnit: "add" in edit ? shownUnit : current.unit,
   });
 }
 
 /** Save one change to a marker's units; refreshes every read of the marker. */
-function useSaveMarkerUnits(biomarkerId: string, onSaved?: () => void) {
+function useSaveMarkerUnits(
+  biomarkerId: string,
+  shownUnit: string,
+  onSaved?: () => void,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (edit: MarkerUnitEdit) =>
-      saveMarkerUnitEdit(queryClient, biomarkerId, edit),
+      saveMarkerUnitEdit(queryClient, biomarkerId, edit, shownUnit),
     onSuccess: (marker) => {
       const key = queryKeys.biomarkerDetail(biomarkerId);
       queryClient.setQueryData<BiomarkerDto>(key, (old) =>
@@ -164,7 +171,7 @@ export function BiomarkerUnits({
   const [unitDraft, setUnitDraft] = useState("");
   const [factorDraft, setFactorDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const save = useSaveMarkerUnits(marker.id, () => {
+  const save = useSaveMarkerUnits(marker.id, marker.unit, () => {
     setUnitDraft("");
     setFactorDraft("");
     setError(null);

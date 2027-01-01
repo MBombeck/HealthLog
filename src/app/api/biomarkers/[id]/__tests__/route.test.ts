@@ -81,6 +81,7 @@ const EXISTING = {
   panel: null,
   hidden: false,
   contextEncrypted: null,
+  unitChangedAt: null,
   createdAt: new Date("2026-06-01T00:00:00.000Z"),
   updatedAt: new Date("2026-06-01T00:00:00.000Z"),
 };
@@ -120,6 +121,10 @@ beforeEach(() => {
   vi.mocked(prisma.biomarker.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarkerUnit.findMany).mockResolvedValue([]);
   vi.mocked(prisma.biomarkerMerge.findFirst).mockResolvedValue(null);
+  // The locked row still has the unit the route read before it.
+  vi.mocked(prisma.$queryRaw).mockResolvedValue([
+    { id: EXISTING.id, unit: EXISTING.unit },
+  ]);
   vi.mocked(prisma.labResult.updateMany).mockResolvedValue({ count: 0 });
 });
 
@@ -270,6 +275,9 @@ describe("PUT /api/biomarkers/[id] — a no-unit marker given a unit", () => {
   function setUp() {
     signIn();
     vi.mocked(prisma.biomarker.findFirst).mockResolvedValue(TEXT_MARKER);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([
+      { id: TEXT_MARKER.id, unit: TEXT_MARKER.unit },
+    ]);
     vi.mocked(prisma.biomarker.update).mockResolvedValue(TEXT_MARKER);
   }
   const updateData = () =>
@@ -440,12 +448,12 @@ describe("PUT /api/biomarkers/[id] — further units (#1785)", () => {
     expect(prisma.biomarkerUnit.upsert).not.toHaveBeenCalled();
   });
 
-  it("drops the units when the marker's unit changes without them", async () => {
+  it("drops the units when the marker's unit changes to one nothing converts into", async () => {
     vi.mocked(prisma.biomarker.update).mockResolvedValue({
       ...MARKER,
-      unit: "mmol/L",
+      unit: "drops",
     });
-    const res = await PUT(putReq({ unit: "mmol/L" }), params("bm-1"));
+    const res = await PUT(putReq({ unit: "drops" }), params("bm-1"));
     expect(res.status).toBe(200);
     expect(prisma.biomarkerUnit.deleteMany).toHaveBeenCalledWith({
       where: {

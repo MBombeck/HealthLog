@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram komt niet door tot deze server; controleer de firewall en de reverse proxy.",
+        "exampleKey": "API_TOKEN_HMAC_KEY bevat nog de voorbeeldtekst; stel een eigen sleutel in.",
         "hostUnresolved": "Telegram kan de host van APP_URL niet vinden; controleer het publieke DNS-record.",
         "invalidToken": "Telegram accepteert het bottoken niet; controleer het in BotFather.",
         "localhost": "APP_URL wijst naar localhost, dat Telegram niet kan bereiken.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Deze marker heeft al meetwaarden, dus de eenheid kan niet worden gewijzigd. De opgeslagen waarden zouden zonder omrekening in de nieuwe eenheid worden getoond."
+        "locked": "Deze marker heeft opgeslagen waarden, dus de eenheid kan niet worden verwijderd.",
+        "moved": "Deze marker heeft een nieuwe eenheid. Laad de pagina opnieuw en voer het getal dan in de nieuwe eenheid in.",
+        "notConvertible": "De waarden kunnen niet naar deze eenheid worden omgerekend. Verwijder de andere eenheden van de marker en probeer het opnieuw."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes} min",
     "durationInvalid": "Voer een duur in, bijvoorbeeld 7,5, 7:30 of 7h 30m.",
     "durationTooLong": "Eén registratie kan niet langer zijn dan 24 uur.",
+    "papWokeOn": "Wakker geworden op",
+    "papStored": "Opgeslagen: {value}",
+    "papKept": "Blijft opgeslagen: {value}",
+    "papNothingNew": "Vul minstens één nieuwe waarde in.",
+    "papMeetsNight": "Overlapt met de opgeslagen nacht van {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Stressniveau",
@@ -1670,7 +1678,7 @@
     "topical": {
       "take": "Aanbrengen",
       "takeFor": "{name} aanbrengen",
-      "takeExtra": "Extra dosis aanbrengen",
+      "takeExtra": "Extra dosis",
       "takeExtraFor": "Extra dosis {name} aanbrengen",
       "taken": "Aangebracht",
       "takenLate": "Te laat aangebracht",
@@ -2864,7 +2872,7 @@
         "undo": "Ongedaan maken",
         "takeFor": "{name} innemen",
         "skipFor": "{name} overslaan",
-        "takeExtra": "Extra dosis innemen",
+        "takeExtra": "Extra dosis",
         "takeExtraFor": "Extra dosis {name} innemen"
       },
       "state": {
@@ -10793,10 +10801,13 @@
         "namePlaceholder": "bijv. LDL-cholesterol",
         "unit": "Eenheid",
         "unitPlaceholder": "bijv. mg/dL",
-        "unitLockedHint": "De eenheid ligt vast zodra er metingen zijn.",
+        "unitLockedHint": "Als je de eenheid wijzigt, worden de waarden omgerekend.",
         "unitStampTitle": "Deze marker de eenheid {unit} geven?",
         "unitStampBody": "{count, plural, one {De # al opgeslagen waarde neemt die ook over} other {Alle # al opgeslagen waarden nemen die ook over}}, ongewijzigd. Dit kan niet ongedaan worden gemaakt, dus controleer of de eenheid klopt.",
         "unitStampConfirm": "Eenheid instellen",
+        "unitConvertTitle": "Eenheid wijzigen in {unit}?",
+        "unitConvertBody": "{count, plural, one {De # opgeslagen waarde wordt} other {Alle # opgeslagen waarden worden}} omgerekend.",
+        "unitConvertConfirm": "Omrekenen",
         "panel": "Groep",
         "panelPlaceholder": "bijv. Lipiden",
         "lowerBound": "Referentie ondergrens",
@@ -11099,7 +11110,8 @@
       }
     },
     "unit": {
-      "none": "Geen eenheid"
+      "none": "Geen eenheid",
+      "missing": "Eenheid ontbreekt"
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",

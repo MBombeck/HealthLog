@@ -19,8 +19,6 @@ const PRINTED_NAME_ON_PURPOSE: Record<string, string> = {
     "Reads the readings of one marker it already holds and sets it on each.",
   "lib/jobs/lab-biomarker-backfill.ts":
     "Links readings that have no marker yet, by their printed name.",
-  "lib/labs/reading-keys.ts":
-    "A reading's identity key is built from what its report printed.",
   "lib/mcp/resources.ts":
     "Reads only readings without a marker; the marked ones are listed by marker.",
   "lib/mcp/tools/search.ts":

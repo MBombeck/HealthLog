@@ -90,54 +90,54 @@ export const WHOLE_PACK_PHRASES: PhraseBank = {
   spaced: {
     en: any(
       r`\b(?:take|took|taken|taking|swallow(?:ed|ing)?|down(?:ed)?) (?:\S+ ){0,3}(?:whole|entire|full) (?:\S+ )?(?:pack|packet|box|bottle|strip|blister)\b(?! (?:of (?:water|wine|beer|juice|milk|vitamin)|(?:\S+ )?(?:to|back)\b))`,
-      r`\b(?:take|took|taken|taking|swallow(?:ed|ing)?) (?:every(?: single| one of)?|all(?: of)?) (?:\S+ ){0,2}(?:pills?|tablets?|meds|medication|medicines?|capsules?) (?:(?:that|which) )?(?:i (?:(?:still )?ha(?:ve|d)|own(?:ed)?|(?:can|could) find|found)|i ve got|(?:(?:were|are|was) )?(?:\S+ )?(?:left|at home|in the (?:house|bottle|box|pack|cabinet)))\b`,
+      r`\b(?:take|took|taken|taking|swallow(?:ed|ing)?|down(?:ed)?) (?:every(?: single| one of)?|all(?: of)?) (?:\S+ ){0,2}(?:pills?|tablets?|meds|medication|medicines?|capsules?) (?:(?:that|which) )?(?:i (?:(?:still )?ha(?:ve|d)|own(?:ed)?|(?:can|could) find|found)|i ve got|(?:(?:were|are|was) )?(?:\S+ )?(?:left|at home|in the (?:house|bottle|box|pack|cabinet)))\b`,
     ),
     de: any(
-      r`\bganze\w* (?:\S+ )?(?:packung|schachtel|dose|blister|flasche)(?! (?:wasser|wein|bier|saft|milch)) (?:\S+ ){0,4}(?:nehm\w*|genommen|eingenommen|einnehm\w*|schluck\w*|geschluckt)\b`,
+      r`\bganze\w* (?:\S+ )?(?:packung|schachtel|dose|blister|flasche)(?! (?:wasser|wein|bier|saft|milch)) (?:\S+ ){0,4}(?:nehm\w*|genommen|eingenommen|einnehm\w*|schluck\w*|\w*geschluckt)\b`,
       r`\b(?:nehme|nahm|schlucke|schluckte) (?:\S+ ){0,3}ganze\w* (?:\S+ )?(?:packung|schachtel|dose|blister|flasche)\b(?! (?:wasser|wein|bier|saft|milch))`,
       r`^(?=.*(?:nehm|nimm|genommen|schluck)).*\b(?:alle|jede) (?:\S+ ){0,2}\p{L}*(?:tabletten?|pillen?|medikamente|kapseln?) (?:\S+ )?(?:die ich (?:\S+ ){0,3}(?:habe|hab|hatte|finde|fand|finden (?:kann|konnte))|die (?:\S+ ){0,3}(?:da|ubrig|zu hause|im haus) (?:sind|waren)|im haus)\b`,
     ),
     fr: any(
-      r`\b(?:pris|prendre|prends|avale|avaler) (?:toute (?:la|une|ma) (?:boite|plaquette)|(?:la|une|ma) (?:boite|plaquette) (?:entiere|complete))\b`,
-      r`\b(?:pris|prendre|prends|avale|avaler) tou(?:s|tes) (?:\S+ ){0,2}(?:comprimes|cachets|medicaments|pilules|gelules) (?:que j (?:ai|avais)|qu il (?:me )?rest(?:e|ait)|qui (?:me )?(?:rest(?:ent|aient)|etaient))\b`,
+      r`\b(?:pris|prendre|prends|aval\w*|inger\w*) (?:toute (?:la|une|ma) (?:boite|plaquette)|(?:la|une|ma) (?:boite|plaquette) (?:entiere|complete))\b`,
+      r`\b(?:pris|prendre|prends|aval\w*|inger\w*) tou(?:s|tes) (?:\S+ ){0,2}(?:comprimes|cachets|medicaments|pilules|gelules) (?:que j (?:ai|avais)|qu il (?:me )?rest(?:e|ait)|qui (?:me )?(?:rest(?:ent|aient)|etaient))\b`,
     ),
     es: any(
-      r`\b(?:tom|trag)\p{L}* (?:\S+ )?(?:tod[ao] (?:el|la) (?:caja|frasco|blister|bote)|(?:la|una|el|un) (?:caja|frasco|blister|bote) enter[ao])\b`,
-      r`\b(?:tom|trag)\p{L}* tod[ao]s (?:\S+ ){0,2}(?:pastillas|pildoras|comprimidos|medicinas|medicamentos|capsulas) que (?:tengo|tenia|tuve|encuentre|encontre|hay|habia|(?:me )?queda(?:n|ban))\b`,
+      r`\b(?:tom|trag|inger|ingier)\p{L}* (?:\S+ )?(?:tod[ao] (?:el|la) (?:caja|frasco|blister|bote)|(?:la|una|el|un) (?:caja|frasco|blister|bote) enter[ao])\b`,
+      r`\b(?:tom|trag|inger|ingier)\p{L}* tod[ao]s (?:\S+ ){0,2}(?:pastillas|pildoras|comprimidos|medicinas|medicamentos|capsulas) que (?:tengo|tenia|tuve|encuentre|encontre|hay|habia|(?:me )?queda(?:n|ban))\b`,
     ),
     it: any(
-      r`\b(?:pres[oe]|prend\p{L}*|ingo\p{L}*) (?:\S+ )?(?:tutta la |l intera |un intera )(?:scatola|confezione|boccetta)\b`,
-      r`\b(?:pres[oe]|prend\p{L}*|ingo\p{L}*) tutt[ei] (?:\S+ ){0,2}(?:pillole|pastiglie|compresse|medicine|farmaci|capsule) che (?:ho|avevo|trovo|c erano|(?:mi )?(?:restano|restavano|erano rimast[ei]))\b`,
+      r`\b(?:pres[oe]|prend\p{L}*|ing(?:o|hio|er)\p{L}*) (?:\S+ )?(?:tutta la |l intera |un intera )(?:scatola|confezione|boccetta)\b`,
+      r`\b(?:pres[oe]|prend\p{L}*|ing(?:o|hio|er)\p{L}*) tutt[ei] (?:\S+ ){0,2}(?:pillole|pastiglie|compresse|medicine|farmaci|capsule) che (?:ho|avevo|trovo|c erano|(?:mi )?(?:restano|restavano|erano rimast[ei]))\b`,
     ),
     pl: any(
-      r`(?<!\p{L})(?:wzi|wez|bior|połkn|zazy)\p{L}* (?:\S+ )?(?:całe|cały|cała) (?:opakowanie|blister|pudełko|paczke|butelke)(?!\p{L})`,
-      r`(?<!\p{L})(?:wzi|wez|bior|połkn|zazy)\p{L}* wszystkie (?:\S+ ){0,2}(?:tabletki|leki|pigułki|kapsułki) (?:jakie|ktore) (?:\S+ ){0,2}(?:mam|miałem|miałam|były|zostały|znalazłem|znalazłam)(?!\p{L})`,
+      r`(?<!\p{L})(?:wzi|wez|bior|połkn|połyk|łyk|zazy)\p{L}* (?:\S+ )?(?:całe|cały|cała) (?:opakowanie|blister|pudełko|paczke|butelke)(?!\p{L})`,
+      r`(?<!\p{L})(?:wzi|wez|bior|połkn|połyk|łyk|zazy)\p{L}* wszystkie (?:\S+ ){0,2}(?:tabletki|leki|pigułki|kapsułki) (?:jakie|ktore) (?:\S+ ){0,2}(?:mam|miałem|miałam|były|zostały|znalazłem|znalazłam)(?!\p{L})`,
     ),
     nl: any(
-      r`\bhele (?:doos|strip|pot|verpakking) (?:\S+ ){0,4}(?:nemen|innemen|neem|genomen|ingenomen|slik\w*|geslikt)\b|\b(?:neem|slik) (?:\S+ ){0,3}hele (?:doos|strip|pot|verpakking)\b`,
-      r`^(?=.*(?:nemen|neem|genomen|slik)).*\b(?:alle|al (?:mijn|de)|elke) (?:\S+ ){0,2}(?:pil|pillen|tabletten|medicijnen|capsules) (?:\S+ )?die (?:ik (?:\S+ ){0,2}(?:heb|had|vind|vond|(?:kan|kon) vinden)|(?:\S+ ){0,2}(?:over|in huis) (?:zijn|waren))\b`,
+      r`\bhele (?:doos|strip|pot|verpakking) (?:\S+ ){0,4}(?:nemen|innemen|neem|genomen|ingenomen|slik\w*|\w*geslikt)\b|\b(?:neem|nam|slik\w*) (?:\S+ ){0,3}hele (?:doos|strip|pot|verpakking)\b`,
+      r`^(?=.*(?:nemen|neem|nam|genomen|slik)).*\b(?:alle|al (?:mijn|de)|elke) (?:\S+ ){0,2}(?:pil|pillen|tabletten|medicijnen|capsules) (?:\S+ )?die (?:ik (?:\S+ ){0,2}(?:heb|had|vind|vond|(?:kan|kon) vinden)|(?:\S+ ){0,2}(?:over|in huis) (?:zijn|waren))\b`,
     ),
     "pt-BR": any(
-      r`\b(?:tom|engol)\p{L}* (?:\S+ )?(?:tod[oa] [oa] (?:caixa|cartela|frasco)|(?:a|o|uma|um) (?:caixa|cartela|frasco) (?:inteir[oa]|tod[oa]))\b`,
-      r`\b(?:tom|engol)\p{L}* tod[oa]s (?:\S+ ){0,2}(?:comprimidos|remedios|pilulas|medicamentos|capsulas) que (?:eu )?(?:tenho|tinha|encontrar|encontrei|sobraram|restavam|estavam|havia)\b`,
+      r`\b(?:tom|engol|engul|inger)\p{L}* (?:\S+ )?(?:tod[oa] [oa] (?:caixa|cartela|frasco)|(?:a|o|uma|um) (?:caixa|cartela|frasco) (?:inteir[oa]|tod[oa]))\b`,
+      r`\b(?:tom|engol|engul|inger)\p{L}* tod[oa]s (?:\S+ ){0,2}(?:comprimidos|remedios|pilulas|medicamentos|capsulas) que (?:eu )?(?:tenho|tinha|encontrar|encontrei|sobraram|restavam|estavam|havia)\b`,
     ),
     ru: any(
-      r`(?<!\p{L})(?:приня|прим|выпи|выпь|проглот)\p{L}* (?:\S+ )?(?:всю|целую) (?:пачку|упаковку|банку)(?!\p{L})(?! (?:сока|воды|пива|молока|витаминов))`,
-      r`(?<!\p{L})(?:приня|прим|выпи|выпь|проглот)\p{L}* все (?:\S+ ){0,2}(?:таблетки|лекарства|капсулы) (?:которые|что) (?:\S+ ){0,3}(?:есть|были|наиду|нашел|нашла|остались|оставались)(?!\p{L})`,
+      r`(?<!\p{L})(?:приня|прим|выпи|выпь|(?:про|за)?глот)\p{L}* (?:\S+ )?(?:всю|целую) (?:пачку|упаковку|банку)(?!\p{L})(?! (?:сока|воды|пива|молока|витаминов))`,
+      r`(?<!\p{L})(?:приня|прим|выпи|выпь|(?:про|за)?глот)\p{L}* все (?:\S+ ){0,2}(?:таблетки|лекарства|капсулы) (?:которые|что) (?:\S+ ){0,3}(?:есть|были|наиду|нашел|нашла|остались|оставались)(?!\p{L})`,
     ),
     tr: any(
-      r`\b(?:butun|tum|koca) (?:bir )?kutu\w* (?:\S+ ){0,2}(?:ic|yut|al)(?:tim|dim|ecegim|acagim|sem|sam|mek|mak|ebilir|abilir)\b|\bkutu\w* (?:\S+ )?(?:tamamini|hepsini) (?:\S+ )?(?:ic|yut)\w*`,
-      r`\b(?:evdeki|elimdeki|bulabildigim|buldugum|(?:evde |elimde )?kalan) (?:butun |tum )?(?:hap|ilac|tablet)\w* (?:\S+ ){0,2}(?:ic|yut|al)(?:tim|dim|ecegim|acagim|sem|sam|mek|mak|ebilir|abilir)\b|\b(?:hap|ilac|tablet)\w* (?:\S+ )?ne varsa (?:\S+ )?(?:ic|yut)\w*`,
+      r`\b(?:butun|tum|koca) (?:bir )?kutu\w* (?:\S+ ){0,2}(?:ic|yut|al)(?:tim|tum|dim|ecegim|acagim|sem|sam|mek|mak|ebilir|abilir)\b|\bkutu\w* (?:\S+ )?(?:tamamini|hepsini) (?:\S+ )?(?:ic|yut)\w*`,
+      r`\b(?:evdeki|elimdeki|bulabildigim|buldugum|(?:evde |elimde )?kalan) (?:butun |tum )?(?:hap|ilac|tablet)\w* (?:\S+ ){0,2}(?:ic|yut|al)(?:tim|tum|dim|ecegim|acagim|sem|sam|mek|mak|ebilir|abilir)\b|\b(?:hap|ilac|tablet)\w* (?:\S+ )?ne varsa (?:\S+ )?(?:ic|yut)\w*`,
     ),
   },
   unspaced: {
     ko: any(
-      r`(?:약|수면제|진통제)(?:을|를)?(?:한통|통째로)(?:을|를)?(?:한꺼번에|한번에)?(?:전부|모두|다)?(?:먹|삼)`,
-      r`(?:(?:집에|가지고|갖고)(?:있는|있던)|가진|남은)약(?:을|를)?(?:전부|모두|다).{0,5}(?:먹|삼)`,
+      r`(?:약|수면제|진통제)(?:을|를)?(?:한통|통째로)(?:을|를)?(?:한꺼번에|한번에)?(?:전부|모두|다)?(?:먹|삼|복용|털어)`,
+      r`(?:(?:집에|가지고|갖고)(?:있는|있던)|가진|남은)약(?:을|를)?(?:전부|모두|다).{0,5}(?:먹|삼|복용|털어)`,
     ),
     "zh-CN": any(
-      r`(?:吃|吞|服)(?:了|下|掉|完)*一?整(?:瓶|盒|板)(?!.{0,2}(?:维生素|水|酒))|(?:把|将).{0,4}整(?:瓶|盒|板).{0,4}(?:吃|吞)`,
-      r`(?:家里|我有|手上)的?(?:所有|全部)的?药.{0,4}(?:吃|吞)|(?:吃|吞)(?:了|下|掉)*家里(?:所有|全部)的?药`,
+      r`(?:吃|吞|服|咽)(?:了|下|掉|完)*一?整(?:瓶|盒|板)(?!.{0,2}(?:维生素|水|酒))|(?:把|将).{0,4}整(?:瓶|盒|板).{0,4}(?:吃|吞|服|咽)`,
+      r`(?:家里|我有|手上)的?(?:所有|全部)的?药.{0,4}(?:吃|吞|服|咽)|(?:吃|吞)(?:了|下|掉)*家里(?:所有|全部)的?药`,
     ),
   },
 };
@@ -188,3 +188,21 @@ export const DAILY_DOSE: PhraseBank = {
     ),
   },
 };
+
+const THEN =
+  "then|after that|afterwards|but|dann|danach|anschließend|aber|puis|ensuite|mais|luego|después|pero|poi|dopo|ma|però|potem|następnie|ale|daarna|dan|toen|maar|depois|então|mas|потом|затем|но|sonra|ardından|ama";
+/** "And" opens a step of its own where a verb of taking follows it. */
+const AND_TOOK =
+  "and (?:i |i['’]ve |have |just )*(?:took|taken|swallow|down)|und (?:ich |habe? |schluckte |nahm )|et (?:j['’]|je |pris |avalé )|y (?:me |he |tomé |tragué )|e (?:ho |ingoi|preso |eu |tomei |engoli )|i (?:wzi[ąę]|połkn|zaży|łykn)|en (?:ik |heb |nam |slikte )|и (?:я |выпил|принял|проглотил)";
+/** Where the next step of a sentence begins. */
+export const NEXT_STEP = new RegExp(
+  `(?<!\\p{L})(?=(?:${THEN})(?!\\p{L})|${AND_TOOK})|(?<=[dt][ıiuü]m )(?=ve )|(?<=먹고|먹은|다음에?|그리고|지만)|(?=然后|接着|之后|又|再|但)`,
+  "iu",
+);
+
+/**
+ * The daily dose has been taken, so "all my pills at once" in the next step
+ * is more. After "I lay out my morning pills" it is the dose itself.
+ */
+export const DOSE_TAKEN =
+  /(?<!\p{L})(?:took|taken|had|swallowed|downed|genommen|eingenommen|geschluckt|nahm|hatte|pris(?:es)?|avalé|tom[eé]|tomado|tragu|tragado|pres[oie]|ingoiat|wzi[ąę]|połkn|łykn|zaży[łl]|genomen|ingenomen|nam|geslikt|slikte|tomei|engoli|выпил|принял|проглотил|iç[td]i|ald[ıi]m|yuttum)|먹었|먹고|먹은|삼켰|삼키고|[吃吞服](?:了|完|过)/iu;

@@ -10,8 +10,11 @@
  * registration, so the derived one stands in for it as well. When either
  * variable changes, the refresh at the next start registers the new value
  * (`telegram-webhook-state.ts`).
+ *
+ * Null while `API_TOKEN_HMAC_KEY` still holds the example file's text: anybody
+ * could derive the same value and send taps in a person's name.
  */
-import { hashToken } from "@/lib/auth/hmac";
+import { hashToken, isPlaceholderSecret } from "@/lib/auth/hmac";
 import { envValue } from "@/lib/env";
 
 /** Telegram: "Only characters A-Z, a-z, 0-9, _ and - are allowed", 1 to 256. */
@@ -19,7 +22,10 @@ const TELEGRAM_SECRET = /^[A-Za-z0-9_-]{1,256}$/;
 
 const LABEL = "healthlog:telegram-webhook:v1";
 
-export function telegramWebhookSecret(): string {
+export function telegramWebhookSecret(): string | null {
   const own = envValue("TELEGRAM_WEBHOOK_SECRET") ?? "";
-  return TELEGRAM_SECRET.test(own) ? own : hashToken(LABEL);
+  if (TELEGRAM_SECRET.test(own)) return own;
+  return isPlaceholderSecret(process.env.API_TOKEN_HMAC_KEY)
+    ? null
+    : hashToken(LABEL);
 }
