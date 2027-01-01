@@ -191,7 +191,7 @@ export interface DayLogFormState {
 }
 
 /** The temperature while the field holds text that is no number. */
-const UNREADABLE_BBT = "?";
+export const UNREADABLE_BBT = "?";
 function resolveBbt(bbt: string): number | null {
   const n = bbt.trim() === "" ? null : Number(bbt);
   return n != null && Number.isFinite(n) ? n : null;
