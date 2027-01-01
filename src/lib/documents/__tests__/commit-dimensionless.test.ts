@@ -12,7 +12,7 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     labResult: { create: vi.fn() },
     biomarker: { updateMany: vi.fn(), findUnique: vi.fn() },
-    biomarkerUnit: { findMany: vi.fn(async () => []) },
+    $queryRaw: async () => [],
   },
 }));
 
@@ -66,6 +66,7 @@ function marker(unit: string): void {
     upperBound: 5,
     panel: null,
     analyteKey: null,
+    unitChangedAt: null,
   });
 }
 

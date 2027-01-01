@@ -28,13 +28,14 @@ import { decryptFromBytes, encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { deriveSubkey } from "@/lib/crypto";
 import { prisma } from "@/lib/db";
 import { expandQueryTokens } from "@/lib/documents/search-synonyms";
+import { foldTurkishI } from "@/lib/i18n/turkish-i";
 
 /**
  * Tokeniser algorithm version. Bump when the normalisation / tokenisation rules
  * change so a re-index can be detected unambiguously; it is orthogonal to the
  * index subkey (which follows the encryption key, not this version).
  */
-export const CONTENT_TOKENIZER_VERSION = "1";
+export const CONTENT_TOKENIZER_VERSION = "2";
 
 /** HKDF domain-separation label for the index HMAC subkey. */
 const INDEX_SUBKEY_INFO = "healthlog:document-content-index:v1";
@@ -238,7 +239,9 @@ export function tokeniseAndHash(text: string): string[] {
   const subkey = indexSubkey();
   const tokens = tokenise(text);
   const hashes = new Set<string>();
-  for (const token of tokens) hashes.add(hashToken(token, subkey));
+  // One Turkish letter i: "ağrı", "AĞRI" and "agri" are the same tag.
+  for (const token of tokens)
+    hashes.add(hashToken(foldTurkishI(token), subkey));
   return [...hashes];
 }
 
@@ -255,7 +258,11 @@ export function hashQueryTokens(query: string): string[] {
   // matches a letter that says "blood pressure". Query-time only: the
   // stored index and the tokenizer version are untouched, and the expansion
   // happens before the one-way hash, so nothing readable moves anywhere new.
-  const tokens = expandQueryTokens(tokenise(query).slice(0, MAX_QUERY_TOKENS));
+  // The index holds a Turkish "ı" as "i"; a row written before tokeniser 2
+  // still holds the letter itself, so both are asked for.
+  const tokens = expandQueryTokens(
+    tokenise(query).slice(0, MAX_QUERY_TOKENS),
+  ).flatMap((token) => [token, foldTurkishI(token)]);
   const hashes = new Set<string>();
   for (const token of tokens) hashes.add(hashToken(token, subkey));
   return [...hashes];

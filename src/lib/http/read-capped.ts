@@ -60,8 +60,10 @@ export async function readBodyBytesCapped(
       if (!value) continue;
       total += value.byteLength;
       if (total > maxBytes) {
-        // Stop pulling immediately — do not buffer past the ceiling.
-        await reader.cancel().catch(() => {});
+        // Stop pulling immediately — do not buffer past the ceiling. Not
+        // awaited: the cancel of a cloned request settles only once the
+        // original is done too, and that one is waiting for this answer.
+        void reader.cancel().catch(() => {});
         return { ok: false, reason: "too_large" };
       }
       chunks.push(value);

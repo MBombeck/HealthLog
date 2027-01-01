@@ -69,7 +69,7 @@
  */
 import { textContains } from "@/lib/db-like";
 import type { Prisma } from "@/generated/prisma/client";
-import { sameLabUnit } from "@/lib/labs/unit-normalise";
+import { comparableReadings } from "@/lib/labs/comparable";
 import {
   UNBOUNDED_REACH,
   reachFloor,
@@ -143,6 +143,8 @@ export interface CoachLabReading {
   valueText: string | null;
   /** Resolved unit; empty for a qualitative marker and for a ratio. */
   unit: string;
+  /** Set when nobody knows the unit of the number (`unitIsMissing`). */
+  unitMissing?: true;
   referenceLow: number | null;
   referenceHigh: number | null;
   /** in-range / below / above / unknown — computed from the resolved bounds. */
@@ -313,7 +315,6 @@ export function shapeLabHistory(
 const COACH_LAB_SELECT = {
   ...LAB_READING_SELECT,
   id: true,
-  valueText: true,
   takenAt: true,
 } as const satisfies Prisma.LabResultSelect;
 
@@ -341,10 +342,13 @@ function labReading(
       ? sanitizeForPrompt(resolved.panel, MAX_ANALYTE_CHARS)
       : null,
     value: resolved.value,
-    valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
+    valueText: resolved.valueText
+      ? sanitizeValueText(resolved.valueText)
+      : null,
     // A value without a unit is stored as "1"; the model is shown none,
     // so it never writes "3.6 1".
     unit: sanitizeForPrompt(labUnitDisplay(resolved.unit), MAX_UNIT_CHARS),
+    ...(resolved.unitMissing ? { unitMissing: true as const } : {}),
     referenceLow: resolved.referenceLow,
     referenceHigh: resolved.referenceHigh,
     // A qualitative row has nothing to compare against the bounds →
@@ -492,13 +496,10 @@ export async function buildLabsSnapshotBlock(
     const existing = entries.get(key);
     if (existing) {
       // One unit written two ways ("mg/dl", "mg/dL") is one series.
-      if (
-        named &&
-        resolved.value !== null &&
-        sameLabUnit(resolved.unit, existing.unit)
-      ) {
+      const [earlier] = comparableReadings([resolved], existing.unit);
+      if (named && earlier) {
         existing.earlier.push({
-          value: resolved.value,
+          value: earlier.value,
           takenAt: row.takenAt,
           rangeStatus: resolved.rangeStatus,
           ...id,

@@ -32,6 +32,7 @@
  */
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { annotate } from "@/lib/logging/context";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
 import { auditLog } from "@/lib/auth/audit";
 import { prisma } from "@/lib/db";
 import { createSseStream } from "@/lib/sse/create-stream";
@@ -46,6 +47,7 @@ import {
 import { emergencyNote } from "@/lib/ai/coach/emergency-note";
 import {
   cutsEmergencyCall,
+  insteadOf,
   marked,
   withEmergencyNumber,
   type EmergencyHelp,
@@ -55,6 +57,7 @@ import {
   underAnswer,
   type Offer,
 } from "@/lib/ai/coach/crisis/offer";
+import { warmOutboundScreen } from "@/lib/ai/safety/outbound-screen";
 import { spentOnFailure } from "@/lib/ai/reasoning/answerless";
 import {
   chainFailureCode,
@@ -155,6 +158,8 @@ export async function loadFencedDocuments(
   userId: string,
   documentIds: string[],
 ): Promise<LoadFencedResult> {
+  // While the documents load and the model answers, not after it.
+  fireAndForget(warmOutboundScreen, { action: "documents.outbound.warm" });
   const docs: FencedDocContext[] = [];
   for (const documentId of documentIds) {
     const meta = await prisma.inboundDocument.findFirst({
@@ -483,11 +488,11 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
 
     // Never blank: the provider refuses an answerless reply (`answer-required.ts`).
     let replyText = result.content.trim();
-
     // ── Outbound safety screen (dose-prescription / fabricated risk) ──
     const outbound = screenCoachReply(replyText, locale);
     if (outbound.block && outbound.reason) {
-      replyText = coachOutboundFallback(outbound.reason, locale);
+      const fallback = coachOutboundFallback(outbound.reason, locale);
+      replyText = insteadOf(replyText, fallback, args.emergency);
       annotate({
         action: { name: "documents.chat.outbound_blocked" },
         meta: { reason: outbound.reason },

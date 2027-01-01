@@ -180,6 +180,7 @@ const committedRow = z
     value: z.number().nullable(),
     valueText: z.string().nullable(),
     unit: z.string(),
+    unitMissing: z.boolean().describe("As on `GET /api/labs`."),
     converted: z.boolean(),
     sourceValue: z.number().nullable(),
     sourceUnit: z.string().nullable(),

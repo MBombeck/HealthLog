@@ -39,7 +39,7 @@ import {
   SLEEP_RATING_TYPE,
   sleepRatingExternalId,
 } from "@/lib/sleep/rating-levels";
-import { papNightExternalId } from "@/lib/sleep/pap-nights";
+import { papNightExternalId } from "@/lib/sleep/pap-night-resolve";
 import { userDayKey } from "@/lib/tz/format";
 
 /** Both unique identities of a row, as it would be filed under `HRV_RMSSD`. */

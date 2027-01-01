@@ -54,7 +54,7 @@ export function MetricFreshnessList<
    */
   detail?: (entry: Entry) => ReactNode;
 }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
 
   if (!entries?.length) return null;
 
@@ -80,7 +80,7 @@ export function MetricFreshnessList<
   const sorted = [...entries].sort(
     (a, b) =>
       Number(b.stale) - Number(a.stale) ||
-      label(a.type).localeCompare(label(b.type)),
+      label(a.type).localeCompare(label(b.type), locale),
   );
   const staleCount = entries.filter((entry) => entry.stale).length;
   const newest = entries.reduce((max, entry) =>

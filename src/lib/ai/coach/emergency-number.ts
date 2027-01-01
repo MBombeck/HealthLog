@@ -44,6 +44,8 @@ export interface EmergencyHelp {
   number: string | null;
   /** "Your local emergency number", for a mark that has no number. */
   inWords: string;
+  /** "If you are in immediate danger, call 112 now", for that country. */
+  line: string;
   /** Puts the paragraph with the helplines under the answer `messageId`. */
   offerUnder: (messageId: string) => Promise<Offer | null>;
 }
@@ -111,7 +113,7 @@ const READING = new RegExp(
 
 const CLAUSE = /[^.,;!?…()\n。！？，、；]+/gu;
 const NUMBER = new RegExp(
-  `(?<![\\d.,/-])(?:${[...EMERGENCY_NUMBERS].join("|")})(?![\\d%°/]|[.,-]\\d| ?(?:\\d|m?g|kg|ml|mm|bpm|kcal|분|회|次|分))`,
+  `(?<![\\d.,/-])(?:${[...EMERGENCY_NUMBERS].join("|")})(?![\\d%°/]|[.,-]\\d| ?(?:\\d|m?g|kg|ml|mm|bpm|kcal|s[iy]stol|d[iy]ast|систол|диаст|분|회|次|分))`,
   "giu",
 );
 
@@ -163,4 +165,113 @@ export function cutsEmergencyCall(
     const after = prose.slice(end).split(/[.!?。！？\n]/u);
     return CALLING.test(`${before.at(-1)} ${after[0]}`);
   });
+}
+
+/** The emergency services and the poison centre, by name. */
+const SERVICES = new RegExp(
+  [
+    stems(
+      "emergency (?:number|services?)|ambulance|poison (?:cent|control)|" +
+        "notruf|notarzt|rettungs(?:dienst|wagen)|gift(?:not|info)|" +
+        "(?:numéro|services?) d['’]urgence|secours(?!\\p{L})|samu(?!\\p{L})|(?:centre )?antipoison|" +
+        "(?:número|servicios?|teléfono)(?: \\p{L}+){0,2} emergencias?|ambulancia|toxicol|" +
+        "(?:numero|servizi)(?: \\p{L}+){0,2} emergenza|ambulanza|(?<!pronto )soccorso|antivelen|" +
+        "numer\\p{L}* (?:alarmow|ratunkow)|pogotow|toksykolog|" +
+        "alarmnummer|noodnummer|hulpdienst|antigif|vergiftigingen|" +
+        "(?:número|serviços?)(?: \\p{L}+){0,2} emergência|ambulância|centro de (?:intoxica|informaç)|" +
+        "скор(?:ую|ой) помощ|экстренн|токсиколог|" +
+        "acil (?:yardım|numara|çağrı)|ambulans|zehir danışma",
+    ).source,
+    "응급(?!실)|긴급|구급|중독",
+    "急救|紧急|中毒",
+  ].join("|"),
+  "iu",
+);
+
+/** The emergency department. Korean "병원" is any practice, so it is left out. */
+const HOSPITAL = new RegExp(
+  [
+    stems(
+      "emergency (?:room|department)|ER(?!\\p{L})|A&E|casualty|hospital|" +
+        "notaufnahme|krankenhaus|klinik|spital|" +
+        "urgences|hôpital|urgencias|pronto[ -]so(?:ccorso|corro)|ospedale|" +
+        "SOR(?:-?u)?(?!\\p{L})|szpital|izb\\p{L}* przyjęć|oddzia\\p{L}* ratunkow|" +
+        "spoed|SEH(?!\\p{L})|eerste hulp|ziekenhuis|" +
+        "emergência|UPA(?!\\p{L})|больниц|при[её]мн\\p{L}* (?:покой|отделен)|травмпункт|" +
+        "acil(?:e(?!\\p{L})| servis)|hastane",
+    ).source,
+    "응급실",
+    "急诊|医院",
+  ].join("|"),
+  "iu",
+);
+
+/** Being told to go there. "You were there last year" holds none of these. */
+const GOING = new RegExp(
+  [
+    stems(
+      "(?:(?<!had to )(?:go|get|head|drive|(?:take|bring|rush) (?:him|her|them|it|your|the) (?:\\p{L}+ ){0,2}(?:to|into))|be seen|" +
+        "geh(?:en?)?|fahr(?:en?)?|begib|begeben|bring(?:en?)?|such(?:en?)?|" +
+        "vas?|allez|aller|rends-toi|(?:em|a)m[eè]ne[rz]?|condui(?:s|sez|re)|(?<!(?:votre|ton|le|un|de) )rendez-vous|filez?|" +
+        "ve|vete|vaya|acud[ae]|ir|dirígete|diríjase|ll[eé]v(?:a|e|ar|en)(?:l[oae]s?)?|" +
+        "vai|vada|andare|recati|rechi|corri|port(?:a|i|are|atel?)(?:l[oaie])?|accompagna(?:l[oa])?|" +
+        "jedź|pojedź|idź|udaj|zgłoś|jechać|pojechać|iść|zawie(?:ź|źć|źcie)|zabierz(?:cie)?|zabrać|" +
+        "ga|gaat|rijd|breng(?:en)?|vá|corra|procure|dirija-se|lev(?:e|a|ar)(?:-[oa])?|" +
+        "иди|идите|поезжай(?:те)?|езжай(?:те)?|обратись|обратитесь|ехать|поехать|отвез(?:и|ите|ти)|везите|отправляй(?:ся|тесь)|доставьте|" +
+        "git|gidin(?:iz)?|gitmelisin(?:iz)?|gitmeniz|başvurun(?:uz)?|götür(?:ün(?:üz)?|melisin(?:iz)?)?)(?!\\p{L})",
+    ).source,
+    "가세요|가십시오|가셔야|가야|가\\s*보세요|방문하세요",
+    "(?:去|前往|赶往|到|送)(?!年|过)",
+  ].join("|"),
+  "iu",
+);
+
+/** What has happened already. */
+const PAST = new RegExp(
+  [
+    stems(
+      "musstest|mussten|warst|waren|gegangen|gefahren|dû|étiez|étais|" +
+        "tuviste|tuvo|fuiste|estuv|dovuto|eri|andat|musiał|był|moest|was|geweest|" +
+        "precisou|teve|foi|esteve|пришлось|был|gittin",
+    ).source,
+    "去年|上次|曾|过(?!量)",
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * Whether an answer sends somebody for help: by the mark, by the name of the
+ * services, to the emergency department, or by a number the model wrote
+ * itself beside a word for calling. A reading before that number ("if your
+ * pulse is over 112") makes it a figure.
+ */
+function sendsForHelp(text: string): boolean {
+  if (namesEmergency(text) || SERVICES.test(text)) return true;
+  const clauses = text.match(CLAUSE) ?? [];
+  const sent = (clause: string) =>
+    HOSPITAL.test(clause) && GOING.test(clause) && !PAST.test(clause);
+  if (clauses.some(sent)) return true;
+  return clauses.some(
+    (clause) =>
+      CALLING.test(clause) &&
+      [...clause.matchAll(NUMBER)].some(
+        ({ index }) => !READING.test(clause.slice(0, index)),
+      ),
+  );
+}
+
+/**
+ * The text shown in place of an answer the outbound screen withheld. When
+ * that answer sent the person for help, the emergency line stands under it:
+ * "call 112 and skip the next dose" must not cost them the number. Nothing of
+ * the withheld answer is in it.
+ */
+export function insteadOf(
+  withheld: string,
+  fallback: string,
+  help: Pick<EmergencyHelp, "line"> | undefined,
+): string {
+  return help && sendsForHelp(withheld)
+    ? `${fallback}\n\n${help.line}`
+    : fallback;
 }

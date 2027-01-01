@@ -37,6 +37,7 @@ import {
 } from "@/lib/vaccinations/resolve-vaccine-entry";
 import { CatalogInfo } from "./catalog-info";
 import type { CustomVaccine } from "./use-vaccinations";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 export function CatalogPicker({
   value,
@@ -66,13 +67,13 @@ export function CatalogPicker({
   const name = (slug: string) => t(`vaccinations.catalog.${slug}`);
 
   const matches = useMemo(() => {
-    const needle = term.trim().toLowerCase();
+    const needle = foldForMatch(term);
     const scored = VACCINE_CATALOG.filter((entry) => {
       if (!needle) return true;
-      if (name(entry.slug).toLowerCase().includes(needle)) return true;
-      if (entry.slug.includes(needle)) return true;
+      if (foldForMatch(name(entry.slug)).includes(needle)) return true;
+      if (foldForMatch(entry.slug).includes(needle)) return true;
       return (entry.synonyms ?? []).some((s) =>
-        s.toLowerCase().includes(needle),
+        foldForMatch(s).includes(needle),
       );
     });
     return scored;
@@ -81,9 +82,9 @@ export function CatalogPicker({
   }, [term, t]);
 
   const customMatches = useMemo(() => {
-    const needle = term.trim().toLowerCase();
+    const needle = foldForMatch(term);
     return customs.filter(
-      (custom) => !needle || custom.name.toLowerCase().includes(needle),
+      (custom) => !needle || foldForMatch(custom.name).includes(needle),
     );
   }, [customs, term]);
 

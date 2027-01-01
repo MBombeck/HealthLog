@@ -1,6 +1,6 @@
 /**
  * "h:mm" in prose: a time of day stays in the sentence, a length of sleep is
- * checked, in the Coach and in the briefing alike and in all eleven languages.
+ * checked, in the Coach and in the briefing alike and in every language.
  * The record behind every case: 467 minutes of sleep (7:47).
  */
 import { describe, expect, it } from "vitest";
@@ -59,6 +59,8 @@ const KEPT: Array<[Locale, string]> = [
   ["en", "Go to bed before 22:30 hours."],
   ["ko", "수면을 위해 22:30에 잠자리에 드세요."],
   ["zh-CN", "为了睡眠，请在22:30前上床。"],
+  ["tr", "Uykunuz için 22:30'dan önce yatın."],
+  ["tr", "Kilonuzu saat 9:15'te ölçün."],
   // A time of day without a unit beside a word for sleep.
   ["en", "You slept from 23:15 to 6:45."],
   ["en", "You slept from 1:15 to 7:45."],
@@ -84,6 +86,7 @@ const KEPT: Array<[Locale, string]> = [
   ["ru", "Вы спали 7:47 часов, ложитесь в 22:30 часов."],
   ["ko", "어제 7:47시간 잤어요, 22:30에 주무세요."],
   ["zh-CN", "你睡了7:47小时，请在22:30前睡觉。"],
+  ["tr", "7:47 saat uyudunuz, saat 22:30'da yatın."],
   // The time of a dose.
   ["en", "The 9:30 dose was logged on time and your sleep was calm."],
   ["de", "Die Einnahme 9:30 war pünktlich, dein Schlaf ruhig."],
@@ -96,18 +99,21 @@ const KEPT: Array<[Locale, string]> = [
   ["ru", "Приём 9:30 был вовремя, а сон спокойным."],
   ["ko", "9:30 복용은 제때였고 수면은 편안했습니다."],
   ["zh-CN", "9:30的服药很准时，睡眠也安稳。"],
+  ["tr", "9:30 dozu zamanında alındı, uykunuz sakindi."],
   // The time of an alarm.
   ["en", "Your usual 6:50 alarm cuts sleep short."],
   ["nl", "Je wekker van 6:50 kort je slaap in."],
   ["ru", "Будильник на 6:50 укорачивает сон."],
   ["ko", "6:50 알람이 수면을 줄입니다."],
   ["zh-CN", "6:50的闹钟缩短了睡眠。"],
+  ["tr", "6:50 alarmı uykunuzu kısaltıyor."],
   // The time of a workout, beside the length from the record.
   ["en", "Your 5:45 workout came after 7:47 of sleep."],
   ["de", "Training 5:45, davor 7:47 Schlaf."],
   ["fr", "Séance à 5:45 après 7:47 de sommeil."],
   ["ko", "5:45 운동은 7:47 수면 뒤였습니다."],
   ["zh-CN", "5:45的训练在7:47睡眠之后。"],
+  ["tr", "5:45 antrenmanı 7:47 uykudan sonra geldi."],
   // Where a night starts, ends and has its middle.
   ["en", "Sleep started 23:05 and ended 6:35."],
   ["de", "Schlafbeginn 23:05, Schlafende 6:35."],
@@ -118,6 +124,7 @@ const KEPT: Array<[Locale, string]> = [
   ["pt-BR", "Início do sono 23:05, fim 6:35."],
   ["ru", "Начало сна 23:05, конец 6:35."],
   ["ko", "수면 시작 23:05, 종료 6:35."],
+  ["tr", "Uyku başlangıcı 23:05, bitiş 6:35."],
   ["de", "Deine Schlafmitte rutschte auf 3:10."],
   ["fr", "Le milieu de votre sommeil est passé à 3:10."],
   ["nl", "Het midden van je slaap schoof naar 3:10 uur."],
@@ -125,12 +132,14 @@ const KEPT: Array<[Locale, string]> = [
   ["ru", "Середина сна сместилась на 3:10."],
   ["ko", "수면 중간 시점이 3:10로 옮겨졌습니다."],
   ["zh-CN", "睡眠中点移到了3:10。"],
+  ["tr", "Uykunuzun orta noktası 3:10'a kaydı."],
   // "Until" behind a verb for sleep, and spans of the night.
   ["fr", "Vous étiez éveillé à 4:25, puis avez dormi jusqu'à 6:35."],
   ["pl", "Nie spałeś o 4:25, potem spałeś do 6:35."],
   ["pt-BR", "Você acordou às 4:25 e dormiu até 6:35."],
   ["ru", "Вы не спали в 4:25, затем спали до 6:35."],
   ["zh-CN", "你4:25醒来，又睡到6:35。"],
+  ["tr", "4:25'te uyandınız, sonra 6:35'e kadar uyudunuz."],
   ["es", "Entre la 1:10 y las 5:20 tu sueño fue más profundo."],
   ["it", "Tra l'1:10 e le 5:20 il sonno era più profondo."],
   ["en", "You were awake around 3:20, then slept through."],
@@ -147,6 +156,7 @@ const KEPT: Array<[Locale, string]> = [
   ["ru", "Кофе 10:20 не нарушил сон."],
   ["ko", "10:20 커피는 수면을 방해하지 않았습니다."],
   ["zh-CN", "早餐7:05，睡眠良好。"],
+  ["tr", "10:20 kahvesi uykunuzu bozmadı."],
 ];
 
 /** Invented: 5:12 is in no record. The time of day beside it is no finding. */
@@ -187,6 +197,9 @@ const CAUGHT: Array<[Locale, string]> = [
   ["ru", "Вы спали около 5:12 часов, ложитесь в 22:30 часов."],
   ["ko", "어제 5:12 잤어요, 22:30에 주무세요."],
   ["zh-CN", "你睡了5:12，请在22:30前睡觉。"],
+  ["tr", "Dün gece 5:12 uyudunuz."],
+  ["tr", "Dün gece 5:12 saat uyudunuz, saat 22:30'da yatın."],
+  ["tr", "Uyku süreniz 5:12."],
   // An event, "until" or an end in the sentence does not make it a time.
   ["en", "Your sleep after the evening dose was 5:12."],
   ["en", "At week's end 5:12 was your sleep."],
@@ -206,6 +219,8 @@ const CAUGHT: Array<[Locale, string]> = [
   ["nl", "Je training van 5:12 uur was lang, je slaap kort."],
   ["ko", "복용 후 5:12 잤습니다."],
   ["zh-CN", "服药后睡了5:12。"],
+  ["tr", "Dozdan sonra 5:12 uyudunuz."],
+  ["tr", "Uykunuz 5:12'ye düştü."],
   ["en", "With the tablet 5:12, without it 7:47 of sleep."],
   ["en", "After your workout 5:12 was all the sleep you got."],
   ["de", "Mit Tablette 5:12, ohne Tablette 7:47 Schlaf."],

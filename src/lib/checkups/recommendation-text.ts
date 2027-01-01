@@ -5,6 +5,8 @@
  * (`recommended-checkups-width.browser.test.tsx`).
  */
 import type { CheckupRecommendation } from "@/lib/checkups/recommendations";
+import { capitalise } from "@/lib/i18n/capitalise";
+import type { Locale } from "@/lib/i18n/config";
 
 type Translator = (
   key: string,
@@ -69,6 +71,7 @@ export function recommendationName(
 export function recommendationMeta(
   item: CheckupRecommendation,
   t: Translator,
+  locale: Locale,
 ): string {
   const line = [
     cadenceText(item, t),
@@ -77,5 +80,5 @@ export function recommendationMeta(
   ]
     .filter((part) => part !== null)
     .join(", ");
-  return line.charAt(0).toUpperCase() + line.slice(1);
+  return capitalise(line, locale);
 }

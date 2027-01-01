@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n/config";
 const DAY = String.raw`(?:0?[1-9]|[12]\d|3[01])`;
 const MONTH = String.raw`(?:0?[1-9]|1[0-2])`;
 /** What stands between the two ends, in the languages of the app. */
-const TO = String.raw`\s*(?:[-–—~]|bis(?:\s+zum)?|t/m|(?:to|and|und|et|au|al|y|e|a|do|i|tot|en|по|и)(?=\s))\s*`;
+const TO = String.raw`\s*(?:[-–—~]|bis(?:\s+zum)?|t/m|(?:to|and|und|et|au|al|y|e|a|do|i|tot|en|по|и|ile|ila|ve)(?=\s))\s*`;
 
 /**
  * Short month names, each language only its own: "set", "ago" and "sie" are
@@ -27,10 +27,21 @@ const SHORT_MONTHS: Readonly<Partial<Record<Locale, string>>> = {
   ru: "янв|февр?|мар|апр|авг|сент?|окт|нояб?|дек",
 };
 
+/**
+ * Turkish names its months behind the day only ("21 Temmuz"), so they are read
+ * there alone: "aralık" is December and also "range", and "normal aralık
+ * 12-16" is a value.
+ */
+export const DAY_FIRST_MONTHS =
+  "ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık";
+const SHORT_DAY_FIRST_MONTHS: Readonly<Partial<Record<Locale, string>>> = {
+  tr: "oca|şub|mar|nis|may|haz|tem|ağu|eyl|eki|kas|ara",
+};
+
 const WEEK = String.raw`(?:0?[1-9]|[1-4]\d|5[0-3])(?:${TO}(?:0?[1-9]|[1-4]\d|5[0-3]))?(?![\p{L}\d]|[.,:/]\d)`;
 /** Written like nothing but a week: "KW 53", "2026-W53", "53주차", "第53周". */
 const NUMBERED_WEEK = new RegExp(
-  String.raw`(?<!\p{L})(?:W|(?:KW|Kalenderwochen?)\s?)${WEEK}|(?<![\d.,])\d{1,2}(?:주차|周|-я\s+недел[яюе](?!\p{L}))`,
+  String.raw`(?<!\p{L})(?:W|(?:KW|Kalenderwochen?)\s?)${WEEK}|(?<![\d.,])\d{1,2}(?:주차|周|\.\s?hafta\p{L}*|-я\s+недел[яюе](?!\p{L}))`,
   "gu",
 );
 /**
@@ -50,12 +61,14 @@ export function dateSpanPatterns(
 ): RegExp[] {
   const own = SHORT_MONTHS[locale];
   const month = `(?:${months}${own ? `|${own}` : ""})`;
+  const short = SHORT_DAY_FIRST_MONTHS[locale] ?? own;
+  const monthBehind = `(?:${month}|${DAY_FIRST_MONTHS}${short ? `|${short}` : ""})`;
   const of = String.raw`\.?\s*(?:(?:de|di|del|d')\s*)?`;
   const edge = String.raw`(?![\p{L}\p{N}_])`;
   return [
     // "21.–27. Dezember", "21 au 27 décembre", "21-27 Dec".
     new RegExp(
-      String.raw`(?<![\p{L}\d]|\d[.,])${DAY}\.?${TO}${DAY}${of}${month}${edge}`,
+      String.raw`(?<![\p{L}\d]|\d[.,])${DAY}\.?${TO}${DAY}${of}${monthBehind}${edge}`,
       "giu",
     ),
     // "Dec 21–27", "between December 21 and 27", and no value: "in May 12 to
@@ -65,10 +78,10 @@ export function dateSpanPatterns(
       "giu",
     ),
     // "28. Dez.", "3 janv."
-    ...(own
+    ...(short
       ? [
           new RegExp(
-            String.raw`(?<![\p{L}\d]|\d[.,])${DAY}\.?\s+(?:de\s+)?(?:${own})${edge}`,
+            String.raw`(?<![\p{L}\d]|\d[.,])${DAY}\.?\s+(?:de\s+)?(?:${short})${edge}`,
             "giu",
           ),
         ]

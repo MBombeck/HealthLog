@@ -26,6 +26,7 @@ const NON_GERMAN_TRANSLATED = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ] as const;
 
 describe("plural tiers", () => {

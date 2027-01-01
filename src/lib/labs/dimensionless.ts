@@ -45,6 +45,18 @@ export function markerHasNoUnit(unit: string | null | undefined): boolean {
 }
 
 /**
+ * Whether a reading's empty unit means "not stated" under a marker that has
+ * one: a number that arrived without its unit shortly after the marker's
+ * changed (`./unit-moved.ts`). It is never read as being in the marker's unit.
+ */
+export function unitNotStated(
+  unit: string,
+  marker: { unit: string } | null | undefined,
+): boolean {
+  return marker != null && unit.trim() === "" && marker.unit.trim() !== "";
+}
+
+/**
  * The unit as stored, trimmed, and empty for the unity. For an API field or a
  * machine export; anything a person reads goes through `labUnitDisplay`.
  */
@@ -92,7 +104,7 @@ export function labUnitDisplay(unit: string | null | undefined): string {
 
 /** How the API contract describes a lab unit field. */
 export const LAB_UNIT_DESCRIPTION =
-  'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is never read as `"1"` and stays refused.';
+  'The unit the value is in, free-form as the report prints it (e.g. `mg/dL`). `"1"`, the UCUM unity, means the value has no unit: a ratio or an index such as INR or cholesterol/HDL. It is an explicit choice and a unit of its own: it matches only `"1"`, so a reading without a unit is refused under a marker kept in a real unit and the other way round. Clients show nothing beside such a value. An empty unit on a numeric value is never read as `"1"`. A stored number has one only when it was sent without a unit shortly after its marker\'s changed (v1.51): show it without a unit, and not on the marker\'s chart.';
 
 /** How the API contract describes a marker's stored unit. */
 export const BIOMARKER_UNIT_DESCRIPTION = `${LAB_UNIT_DESCRIPTION} On a marker, an empty unit means none has been chosen yet: the marker was minted from a text result, and its first numeric reading gives it that reading's unit. A \`PUT\` may set a unit on a marker without one (empty or \`"1"\`) even while it holds numbers: they state no unit, so they are stored under the new one unchanged. The range a marker without a unit (empty or \`"1"\`) holds came with none: a \`PUT\` that gives it a real unit clears each bound it does not send.`;

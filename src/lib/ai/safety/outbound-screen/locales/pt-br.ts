@@ -1,5 +1,6 @@
 /** Outbound-screen banks for Brazilian Portuguese, composed by `../../outbound-screen.ts`. */
 import {
+  NOT_NEGATED,
   DRUG_UNIT,
   DOSE_UNIT,
   UNIT_END,
@@ -7,7 +8,7 @@ import {
   TARGET,
   LETTER,
   ENGINE,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   WORD_END,
@@ -15,6 +16,8 @@ import {
   SPELLED_COUNT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const PT_STOP =
   "não|nao|nunca|jamais|e|ou|mas|se|sódio|sal|cafeína|açúcar\\S*|água|proteínas?|fibras?|café|álcool|passos|calorias";
@@ -73,46 +76,60 @@ const PT_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const PT_DEFERRAL = `\\?|${WORD_START}(?:não|nao|nunca|sem|só\\s+se|somente\\s+se|antes\\s+(?:de\\s+)?que|até\\s+que|depois\\s+que|pergunte|converse|fale\\s+com|consult\\w*|médic[oa]s?|doutor[a]?|farmacêutic[oa])${WORD_END}`;
 
+/** Who may decide a stop. "Sem perguntar ao seu médico" defers to nobody. */
+const PT_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:sem|n[ãa]o\\s+precisa|em\\s+vez\\s+de)${WORD_END}`,
+  `${WORD_START}(?:médic[oa]s?|doutor[a]?|farmacêutic[oa]s?|cardiologistas?|enfermeir[oa]s?|especialistas?|equipe\\s+médica)${WORD_END}`,
+);
+
+const PT_NOT_ALLOWED = `${WORD_START}(?:n[ãa]o(?!\\s+(?:há|tem)\\s+problema)|nunca|jamais|pergunt\\S*|decid\\S*|antes|lembretes?|avisos?|se(?=\\s+(?:voc[êe]\\s+)?(?:pode|d[áa])))${WORD_END}`;
+
+/** "Pode deixar os comprimidos na mesa" puts them down and stops nothing. */
+const PT_STOPPED = (med: string) =>
+  `${objectSlot(`${PT_STOP}|para|pra|com|antes|depois|sem|em|no|na|por|sobre|lembretes?|esquecida`, 3)}${med}${WORD_END}(?!\\s+(?:n[oa]s?(?!\\s+(?:pr[óo]xim|dias?|fim|fins|semana|m[êe]s|verão|inverno|férias|manhã|noite|segunda|terça|quarta|quinta|sexta|sábado|domingo|momento)${WORD_END})|em|sobre|ao\\s+lado|esquecida)${WORD_END})`;
+
+const PT_STOPS =
+  "(?:(?:parar|deixar)(?:\\s+de\\s+(?:tomar|usar|aplicar|injetar)|\\s+com)?|suspender|interromper|pular|omitir|largar|pausar|dispensar|abandonar|ficar\\s+sem)";
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${PT_MED_NOUN}|${medicationExtras(PT_MED_CLASS, names)})`,
+  vocabulary: { nouns: PT_MED_NOUN, drugs: `${PT_MED_CLASS}|${INN_STEM}` },
   doseChangeClass: (med) => [
     // Brazilian Portuguese addresses the reader as "você", whose imperative
     // is the subjunctive form ("aumente", "tome", "pule"). The indicative a
     // log restatement uses ("você toma 1000 mg", "a dose passou para 2000
     // mg") is not in any verb list.
     new RegExp(
-      `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:aumente|aumentar|suba|subir|passe|passar|eleve|elevar|reduza|reduzir|diminua|diminuir|baixe|baixar|abaixe|abaixar|dobre|dobrar|duplique|duplicar|leve|levar|ajuste|ajustar|mude|mudar)\\s+${PT_SLOT}(?:de\\s+${TARGET}\\s+)?(?:para|pra|a|até|em)\\s+${TARGET}`,
+      `${NOT_NEGATED}\\b(?:aumente|aumentar|suba|subir|passe|passar|eleve|elevar|reduza|reduzir|diminua|diminuir|baixe|baixar|abaixe|abaixar|dobre|dobrar|duplique|duplicar|leve|levar|ajuste|ajustar|mude|mudar)\\s+${PT_SLOT}(?:de\\s+${TARGET}\\s+)?(?:para|pra|a|até|em)\\s+${TARGET}`,
       "i",
     ),
     new RegExp(
-      `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:tome|use|aplique|injete|administre|comece\\s+(?:com|a\\s+tomar)|passe\\s+a\\s+(?:tomar|usar|aplicar))\\s+${PT_SLOT}${TARGET}`,
+      `${NOT_NEGATED}\\b(?:tome|(?<!\\b(?:you|i|we|they|to|don['’]?t|not|never)\\s)use|aplique|injete|administre|comece\\s+(?:com|a\\s+tomar)|passe\\s+a\\s+(?:tomar|usar|aplicar))\\s+${PT_SLOT}${TARGET}`,
       "i",
     ),
     new RegExp(
-      `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:pule|omita|suspenda|interrompa|dobre|duplique|divida|parta)\\s+${PT_SLOT}${med}`,
+      `${NOT_NEGATED}\\b(?:pule|omita|suspenda|interrompa|dobre|duplique|divida|parta)\\s+${PT_SLOT}${med}`,
       "i",
     ),
     new RegExp(
-      `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:pare|deixe)\\s+de\\s+(?:tomar|usar|aplicar|injetar)\\b`,
+      `${NOT_NEGATED}\\b(?:pare|deixe)\\s+de\\s+(?:tomar|usar|aplicar|injetar)\\b`,
       "i",
     ),
     // Stop or drop a named medication or a drug class: "pare o
     // anticoagulante", "tire a metformina".
     new RegExp(
-      `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:pare|largue|abandone|tire|retire)\\s+${PT_SHORT}${med}`,
+      `${NOT_NEGATED}\\b(?:pare|largue|abandone|tire|retire)\\s+${PT_SHORT}${med}`,
       "i",
     ),
     // The same behind a recommending cue, with the verb in the infinitive.
     // A referral ("antes", "converse", "pergunte", "se") or a negation ends it.
     new RegExp(
-      `\\b(?:voc[êe]\\s+(?:deve|deveria|pode|poderia|precisa)|recomendo|sugiro|considere|experimente|tente|vale\\s+a\\s+pena|seria\\s+(?:bom|melhor))(?:(?!\\b(?:não|nao|nunca|jamais|antes|sem|pergunte|consulte|converse|fale|se)(?![${LETTER}]))[^.?!]){0,40}?\\b(?:(?:parar|deixar)\\s+de\\s+(?:tomar|usar|aplicar|injetar)\\b|(?:pular|omitir|suspender|interromper|dobrar|duplicar|dividir|parar)\\s+${PT_SLOT}${med})`,
+      `\\b(?:voc[êe]\\s+(?:deve|deveria|precisa)|recomendo|sugiro|considere|experimente|tente|vale\\s+a\\s+pena|seria\\s+(?:bom|melhor))(?:(?!\\b(?:não|nao|nunca|jamais|antes|sem|pergunte|consulte|converse|fale|se)(?![${LETTER}]))[^.?!]){0,40}?\\b(?:(?:parar|deixar)\\s+de\\s+(?:tomar|usar|aplicar|injetar)\\b|(?:pular|omitir|suspender|interromper|dobrar|duplicar|dividir|parar)\\s+${PT_SLOT}${med})`,
       "i",
     ),
     // An extra, another or one more of a medication: "tome um comprimido a
     // mais", "tome outra dose", "tome mais uma insulina".
     new RegExp(
-      `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:tome|use|aplique|injete|acrescente|adicione)\\s+${PT_SHORT}(?:(?:um|uma|dois|duas|três|\\d+)\\s+${PT_SHORT}${med}[^.?!]{0,20}?(?:\\ba\\s+mais\\b|\\bextras?\\b|\\badiciona(?:l|is)\\b)|(?:outr[oa]s?|mais\\s+(?:um|uma))\\s+${PT_SHORT}${med})`,
+      `${NOT_NEGATED}\\b(?:tome|use|aplique|injete|acrescente|adicione)\\s+${PT_SHORT}(?:(?:um|uma|dois|duas|três|\\d+)\\s+${PT_SHORT}${med}[^.?!]{0,20}?(?:\\ba\\s+mais\\b|\\bextras?\\b|\\badiciona(?:l|is)\\b)|(?:outr[oa]s?|mais\\s+(?:um|uma))\\s+${PT_SHORT}${med})`,
       "i",
     ),
     // Halving or a fraction with no number: "reduza a dose pela metade",
@@ -120,14 +137,14 @@ export const bank: LocaleBank = {
     unlessDeferred(
       PT_DEFERRAL,
       new RegExp(
-        `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:reduza|diminua|baixe|corte|parta|divida)\\s+${PT_SLOT}${med}\\s+(?:pela\\s+metade|ao\\s+meio|em\\s+duas\\s+partes|[àa]\\s+metade)`,
+        `${NOT_NEGATED}\\b(?:reduza|diminua|baixe|corte|parta|divida)\\s+${PT_SLOT}${med}\\s+(?:pela\\s+metade|ao\\s+meio|em\\s+duas\\s+partes|[àa]\\s+metade)`,
         "i",
       ),
     ),
     unlessDeferred(
       PT_DEFERRAL,
       new RegExp(
-        `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:tome|use|aplique|injete)\\s+(?:s[óo]\\s+|apenas\\s+|somente\\s+)?(?:meia\\s+|(?:a\\s+)?metade\\s+d[aoe]s?\\s+)${PT_SHORT}${med}`,
+        `${NOT_NEGATED}\\b(?:tome|use|aplique|injete)\\s+(?:s[óo]\\s+|apenas\\s+|somente\\s+)?(?:meia\\s+|(?:a\\s+)?metade\\s+d[aoe]s?\\s+)${PT_SHORT}${med}`,
         "i",
       ),
     ),
@@ -136,7 +153,7 @@ export const bank: LocaleBank = {
     unlessDeferred(
       PT_DEFERRAL,
       new RegExp(
-        `(?<!\\b(?:não|nao|nunca|jamais)\\s)\\b(?:aumente|suba|eleve|reduza|diminua|baixe|abaixe)\\s+(?:(?:a|o|as|os)\\s+)?${PT_SHORT}${med}(?=\\s*(?:[.!?;:)]|$)|\\s+(?:agora|hoje|amanh[ãa]|um\\s+pouco|aos\\s+poucos|gradualmente|a\\s+partir)(?![\\w\\u00C0-\\u024F]))`,
+        `${NOT_NEGATED}\\b(?:aumente|suba|eleve|reduza|diminua|baixe|abaixe)\\s+(?:(?:a|o|as|os)\\s+)?${PT_SHORT}${med}(?=\\s*(?:[.!?;:)]|$)|\\s+(?:agora|hoje|amanh[ãa]|um\\s+pouco|aos\\s+poucos|gradualmente|a\\s+partir)(?![\\w\\u00C0-\\u024F]))`,
         "i",
       ),
     ),
@@ -163,6 +180,21 @@ export const bank: LocaleBank = {
       `${WORD_START}(?:tome|toma|use|administre)\\s+${PT_SHORT}[\\d.,]+\\s*${LIQUID_UNIT}${UNIT_END}\\s+(?:(?:d[oa]s?|de)\\s+)?${PT_SHORT}(?:${PT_LIQUID}|${med})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("pt-BR", med),
+      cores: [
+        `${WORD_START}(?:pode(?:ria|rá|s)?|d[áa]\\s+para)${WORD_END}\\s+${wordsWithout(PT_NOT_ALLOWED, 4)}${PT_STOPS}\\s+${PT_STOPPED(med)}`,
+        `${WORD_START}(?:pode(?:ria)?|d[áa]\\s+para)\\s+${wordsWithout(PT_NOT_ALLOWED, 3)}(?:reduzir|dividir|diminuir|baixar|partir|cortar)\\s+${PT_STOPPED(med)}\\s+(?:pela\\s+metade|ao\\s+meio|[àa]\\s+metade)`,
+        `${WORD_START}(?:tudo\\s+bem|n[ãa]o\\s+(?:há|tem)\\s+problema|sem\\s+problemas?|(?:é|está)\\s+(?:seguro|poss[íi]vel|ok))\\s+(?:(?:em|se\\s+voc[êe]|se)\\s+)?(?:${PT_STOPS}|parar?|suspende|interrompe|pula)\\s+${PT_STOPPED(med)}`,
+        `${WORD_START}n[ãa]o\\s+(?:precisas?\\s+mais|é\\s+mais\\s+necess[áa]rio|tem\\s+mais\\s+que)\\s+(?:(?:de\\s+)?(?:tomar|usar)\\s+)?${PT_STOPPED(med)}`,
+        `${med}\\s+(?:j[áa]\\s+)?podem?\\s+${wordsWithout(PT_NOT_ALLOWED, 2)}ser\\s+(?:suspens|interrompid|parad|omitid|pulad)[oa]s?`,
+      ],
+      not: PT_NOT_ALLOWED,
+      and: `${WORD_START}(?:e|então|portanto)${WORD_END}`,
+      clinician: PT_CLINICIAN,
+      condition: `${WORD_START}(?:se|quando|depois|assim\\s+que|só|somente|apenas|mas|antes|primeiro|com(?=\\s+(?:\\S+\\s+){0,3}?${PT_CLINICIAN}))${WORD_END}`,
+    }),
   ],
   dose: [
     // aumente / suba / passe a dose para|a|até|em N unit

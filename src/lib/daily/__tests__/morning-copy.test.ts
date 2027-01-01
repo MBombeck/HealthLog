@@ -104,6 +104,16 @@ const BLOCKED: Record<Locale, string[]> = {
     "всё хорошо",
     "тревог",
   ],
+  tr: [
+    "malısın",
+    "gerekir",
+    "uyarı",
+    "tehlike",
+    "teşhis",
+    "tanı ",
+    "her şey yolunda",
+    "alarm",
+  ],
   "zh-CN": ["应该", "必须", "警告", "注意"],
 };
 
@@ -324,6 +334,7 @@ const REACHED: Record<Locale, RegExp> = {
   "pt-BR": /\bchegou a\b/,
   ru: /достигал/,
   // The buffer sentence says a reading 达到 ("reached") its value.
+  tr: /değerine çıktı/,
   "zh-CN": /达到/,
 };
 

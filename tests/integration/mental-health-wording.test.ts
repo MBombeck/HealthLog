@@ -150,6 +150,7 @@ describe("the wording a check-in records", () => {
       { locale: "nl" },
       { locale: "ko" },
       { locale: "pt-BR" },
+      { locale: "tr" },
       { locale: "de" },
       { locale: "nl", englishOriginal: true },
       { locale: "en" },

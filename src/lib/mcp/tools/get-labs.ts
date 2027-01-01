@@ -28,6 +28,8 @@ const getLabsOutput: z.ZodRawShape = {
         value: z.number().nullable(),
         valueText: z.string().nullable(),
         unit: z.string(),
+        // True when nobody knows the unit: not comparable with the others.
+        unitMissing: z.boolean(),
         referenceLow: z.number().nullable(),
         referenceHigh: z.number().nullable(),
         rangeStatus: z.enum(["in-range", "below", "above", "unknown"]),

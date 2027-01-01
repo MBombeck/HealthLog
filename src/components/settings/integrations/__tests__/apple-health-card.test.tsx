@@ -250,7 +250,18 @@ describe("<AppleHealthCard>", () => {
     }
   });
 
-  it.each(["en", "de", "es", "fr", "it", "pl", "ko", "nl", "pt-BR"] as const)(
+  it.each([
+    "en",
+    "de",
+    "es",
+    "fr",
+    "it",
+    "pl",
+    "ko",
+    "nl",
+    "pt-BR",
+    "tr",
+  ] as const)(
     "renders localized Apple Health copy for %s without leaking keys",
     (locale) => {
       statusPayload = { lastSyncedAt: null, health: null };

@@ -24,6 +24,15 @@ compare:
   Take the same figure every night, and read a change of device as a break in
   the line.
 
+## Typing a night in
+
+Pick any of the four when you add a measurement, or use the plus beside the
+section on the sleep page: one form takes the whole night. Every field may stay
+empty, and a 0 is a value. A night that already has values opens with them, and
+only what you change is saved, all of it or none. A field you clear keeps its
+stored value; delete a value under Measurements. Typing over a value from a
+script or a file leaves that one in place and puts yours beside it.
+
 ## Which night
 
 As with sleep, a night is the day you woke up on: the local day of the time

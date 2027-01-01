@@ -42,6 +42,7 @@ const BRIEFING_WORD: Record<(typeof locales)[number], string> = {
   pl: "briefing",
   "pt-BR": "resumo",
   ru: "сводк",
+  tr: "özet",
   "zh-CN": "简报",
 };
 

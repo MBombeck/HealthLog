@@ -245,6 +245,7 @@ const OLD_NAMES: Record<string, { account: string; ai: string }> = {
   pl: { account: "Konto", ai: "Dostawca AI" },
   "pt-BR": { account: "Conta", ai: "Provedor de IA" },
   ru: { account: "Аккаунт", ai: "Провайдер ИИ" },
+  tr: { account: "Hesap", ai: "Yapay zekâ sağlayıcısı" },
   "zh-CN": { account: "账户", ai: "AI 提供商" },
 };
 

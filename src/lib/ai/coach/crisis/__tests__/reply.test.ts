@@ -67,6 +67,7 @@ describe("emergencyHelp", () => {
     ["pl", "112"],
     ["nl", "112"],
     ["ko", "119"],
+    ["tr", "112"],
     ["en", null],
     ["es", null],
     ["pt-BR", null],
@@ -83,6 +84,9 @@ describe("emergencyHelp", () => {
     ["en", "en-AU", null],
     ["es", "es-MX", "911"],
     ["es", "es-ES", "112"],
+    ["en", "en-NO", "113"],
+    ["de", "de-CH", "144"],
+    ["de", "de-LI", "144"],
     ["zh-CN", "zh-Hans-CN", "120"],
   ] as const)("%s with %s gets %s", (locale, tag, number) => {
     expect(helpFor(locale, { locale: tag }).number).toBe(number);
@@ -98,6 +102,10 @@ describe("emergencyHelp", () => {
     // Every account starts with a zone in Germany, so it says nothing.
     ["en", "Europe/Berlin", null],
     ["de", "Europe/Berlin", "112"],
+    // Another number there than the language alone would give.
+    ["ko", "America/Los_Angeles", "911"],
+    ["fr", "America/Toronto", "911"],
+    ["de", "Australia/Sydney", "112"],
   ] as const)("%s in %s gets %s", (locale, timezone, number) => {
     expect(helpFor(locale, { timezone }).number).toBe(number);
   });
@@ -105,7 +113,7 @@ describe("emergencyHelp", () => {
   it.each([
     ["en", "en-GB", "112"],
     ["en", "en-AU", null],
-    ["de", "de-AT", "112"],
+    ["de", "de-AT", "144"],
     ["en", "en-US", "911"],
   ] as const)(
     "%s with %s keeps its region on a journey",
@@ -118,6 +126,39 @@ describe("emergencyHelp", () => {
       }
     },
   );
+
+  it("keeps the helplines of the language where the number is the same", () => {
+    const card = (timezone?: string) =>
+      crisisReply({
+        request: chat(CRISIS),
+        locale: "de",
+        userLocale: "de",
+        timezone,
+      });
+    expect(card("Europe/Madrid")).toBe(card());
+  });
+
+  it.each([
+    ["en", "Europe/London", /call 112 now/],
+    ["en", "America/New_York", /call 911 now/],
+    ["en", undefined, /call your local emergency number now/],
+    ["de", undefined, /ruf jetzt 112 an/],
+    ["fr", undefined, /appelez le 112 maintenant/],
+    ["es", undefined, /llama ahora al número local de emergencias/],
+    ["tr", undefined, /hemen 112 numarasını arayın/],
+  ] as const)("%s in %s has its emergency line", (locale, timezone, line) => {
+    expect(helpFor(locale, { timezone }).line).toMatch(line);
+  });
+
+  it.each(locales)("%s: names no number in words", (locale) => {
+    const { inWords } = helpFor(locale);
+    const { t } = getServerTranslator(locale);
+    const line = t("mentalHealth.crisis.ifDanger", { emergency: inWords });
+    expect(line).toContain(inWords);
+    expect(line).not.toMatch(/\d/);
+    // No word twice in a row, such as "numarası numarasını".
+    expect(line).not.toMatch(/(\p{L}{5,})\p{L}* \1/u);
+  });
 
   it("gives a reader in the United States the card of that country", () => {
     const card = (timezone?: string) =>

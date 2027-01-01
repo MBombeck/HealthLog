@@ -23,6 +23,7 @@ import { SPARKYFITNESS_SYNC_QUEUE } from "@/lib/jobs/integration-poll-queues";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import {
+  HTTPS_REQUIRED,
   INVALID_ORIGIN,
   PRIVATE_ORIGIN_NOT_GRANTABLE_CODE,
 } from "@/lib/private-origin-policy";
@@ -84,6 +85,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
         "Use the address of the SparkyFitness instance without credentials or a query",
         422,
         { errorCode: "sparkyfitness.invalid" },
+      );
+    }
+    if (target.reasonCode === HTTPS_REQUIRED) {
+      annotate({ meta: { refused: HTTPS_REQUIRED } });
+      return apiError(
+        "Use an https:// address; over plain http:// the API key would travel unencrypted",
+        422,
+        { errorCode: "sparkyfitness.https_required" },
       );
     }
     const reasonCode =

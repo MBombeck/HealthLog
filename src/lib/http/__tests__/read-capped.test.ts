@@ -58,6 +58,19 @@ describe("readBodyCapped", () => {
     expect(chunksPulled).toBeLessThanOrEqual(2);
   });
 
+  it("answers for a copy while the original is still unread", async () => {
+    const chunks = Array.from({ length: 50 }, () => enc("0123456789"));
+    const request = new Request("http://localhost/", {
+      method: "POST",
+      body: streamOf(chunks),
+      duplex: "half",
+    } as RequestInit);
+    const res = await readBodyCapped(request.clone(), 16);
+    expect(res).toEqual({ ok: false, reason: "too_large" });
+    // The original is whole for the handler behind it.
+    expect(await request.text()).toHaveLength(500);
+  }, 2_000);
+
   it("treats a null body as empty", async () => {
     const res = await readBodyCapped(
       { headers: new Headers(), body: null },

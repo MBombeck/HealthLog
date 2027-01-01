@@ -80,7 +80,7 @@ export function deleteWithUndo(
 }
 
 export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { canWriteDomain, canManageDomain } = useRecordCapabilities();
   // `POST /api/practitioners` answers at WRITE; editing and deleting at MANAGE.
   const canAddPractitioner = canWriteDomain("profile");
@@ -119,12 +119,12 @@ export function PractitionerList({ enabled = true }: { enabled?: boolean }) {
     }
     const named = [...bySpecialty.entries()]
       .filter((entry): entry is [string, Practitioner[]] => entry[0] !== null)
-      .sort((a, b) => a[0].localeCompare(b[0]));
+      .sort((a, b) => a[0].localeCompare(b[0], locale));
     const unspecified = bySpecialty.get(null);
     return unspecified
       ? [...named, [null, unspecified] as [null, Practitioner[]]]
       : named;
-  }, [rows]);
+  }, [rows, locale]);
   const showGroupHeadings = groups.some(([specialty]) => specialty !== null);
 
   const addButton = canAddPractitioner ? (

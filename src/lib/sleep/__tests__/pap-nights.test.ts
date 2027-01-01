@@ -10,7 +10,8 @@ import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
 import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import { getSignal } from "@/lib/signals/registry";
 
-import { PAP_TYPES, papNightExternalId } from "../pap-nights";
+import { papNightExternalId } from "../pap-night-resolve";
+import { PAP_TYPES } from "../pap-nights";
 
 const at = (iso: string, type = "PAP_AHI", timeZone?: string) => ({
   type,
