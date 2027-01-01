@@ -138,3 +138,36 @@ describe("a take without a dose name", () => {
     });
   }
 });
+
+describe("an extra dose on the minute of an open weekly one", () => {
+  it.each(["8 19:59", "8 20:00", "8 20:01"])(
+    "stays an extra one, at %s",
+    async (when) => {
+      for (const other of [daily("08:00"), fromLast(3, "09:00")]) {
+        await truncateAllTables(getPrismaClient());
+        const taken = run("08:00", 1, 8);
+        const j = await start(
+          [weekly("20:00"), other],
+          [
+            "1 20:00",
+            ...(other.every ? ["1 09:00", "4 09:00", "7 09:00"] : taken),
+          ],
+        );
+        await j.extra(when);
+        expect(naming(await j.asked("8 20:30"), "8 20:00")).toContain("list");
+        // Named, a take on the minute is that dose.
+        await j.take("page", "8 20:40", "8 20:00");
+        await neverAskedAgain(j, "8 20:00", "8 20:40");
+      }
+    },
+  );
+
+  it("is that dose when the take names it on its very minute", async () => {
+    const j = await start(
+      [weekly("20:00"), daily("08:00")],
+      ["1 20:00", ...run("08:00", 1, 8)],
+    );
+    await j.take("page", "8 20:00", "8 20:00");
+    await neverAskedAgain(j, "8 20:00", "8 20:00");
+  });
+});

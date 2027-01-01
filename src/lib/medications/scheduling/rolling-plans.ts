@@ -471,13 +471,14 @@ function ownersOf(
   const at = row.scheduledFor.getTime();
   const ownTime = isOnOwnTime(row);
 
+  // An extra dose. On the very instant of a dose it reads as that one: up to
+  // v1.50 a named take was stored so too. A new extra dose stands a millisecond
+  // beside it (`ad-hoc-intake.ts`).
+  if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
+    return lines.filter((line) => dueOf(line, ctx) === at);
+  }
   const onSlot = lines.filter((line) => isDueAt(line, at, ctx));
   if (onSlot.length > 0) return onSlot;
-  // An extra dose. After the slot: a dose taken on the minute it was due and
-  // named is stored the same way.
-  if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
-    return [];
-  }
   const allOpen = lines.filter((line) => {
     const due = dueOf(line, ctx);
     const halfway = line.plan.rollingIntervalDays! / 2;

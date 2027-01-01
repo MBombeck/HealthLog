@@ -101,7 +101,12 @@ export async function start(plans: Plan[], taken: string[]) {
   /** What became of a take: the slot it stands on, and the answer given. */
   const outcome = async (when: string, repeat: boolean) => {
     const rows = await prisma.medicationIntakeEvent.findMany({
-      where: { medicationId: id, takenAt: at(when), deletedAt: null },
+      where: {
+        medicationId: id,
+        // An extra dose can stand a millisecond beside its minute.
+        takenAt: { gte: at(when), lt: new Date(+at(when) + 1000) },
+        deletedAt: null,
+      },
     });
     expect(rows.length).toBeLessThan(2);
     return {

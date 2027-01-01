@@ -13,6 +13,10 @@
  * both columns together, so the ad-hoc marker still holds and the slot keeps
  * its own row. A millisecond is below anything a reader shows.
  *
+ * An extra dose on the minute of a plan counted from the last dose moves as
+ * well, where that plan stands beside another: no row holds that plan's open dose, and a named
+ * take on its very instant used to be stored like an extra one.
+ *
  * A take draws its stock in the same transaction.
  *
  * The free instant is probed before the insert, which also works inside an
@@ -26,6 +30,7 @@
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
+import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 
@@ -77,12 +82,41 @@ async function freeInstant(
     select: { scheduledFor: true },
   });
   const taken = new Set(held.map((r) => r.scheduledFor.getTime()));
-  let free = at;
+  let free = (await mayLookNamed(client, data)) ? at + 1 : at;
   while (taken.has(free)) free += 1;
   if (free >= at + MAX_SHIFT_MS) {
     throw new Error("No free instant for an ad-hoc intake within a second");
   }
   return free;
+}
+
+/** Whether an extra dose on its instant could pass for a take of a dose. */
+async function mayLookNamed(client: Client, data: AdHocIntakeData) {
+  if (
+    data.attributionSource !== "USER_PIN" ||
+    data.takenAt === null ||
+    data.scheduledFor.getTime() % 60_000 !== 0
+  ) {
+    return false;
+  }
+  const plans = await client.medicationSchedule.findMany({
+    where: { medicationId: data.medicationId },
+    select: {
+      rollingIntervalDays: true,
+      timesOfDay: true,
+      windowStart: true,
+      medication: { select: { user: { select: { timezone: true } } } },
+    },
+  });
+  return (
+    plans.length > 1 &&
+    plans.some(
+      (plan) =>
+        plan.rollingIntervalDays !== null &&
+        (plan.timesOfDay[0] ?? plan.windowStart) ===
+          clockAt(data.scheduledFor, plan.medication.user.timezone),
+    )
+  );
 }
 
 function atInstant(data: AdHocIntakeData, instant: number) {
