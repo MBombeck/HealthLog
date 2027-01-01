@@ -20,10 +20,7 @@ function back(origin?: string | string[]) {
       />
     </I18nProvider>,
   );
-  return {
-    href: /href="([^"]+)"/.exec(html)?.[1],
-    text: html.replace(/<[^>]+>/g, ""),
-  };
+  return { href: /href="([^"]+)"/.exec(html)?.[1], html };
 }
 
 describe("withSettingsOrigin", () => {
@@ -52,7 +49,7 @@ describe("<SettingsHubBackLink>", () => {
   ])("leads back to %s by its name", (origin, name) => {
     expect(back(origin)).toMatchObject({
       href: origin,
-      text: expect.stringContaining(name),
+      html: expect.stringContaining(`${name}<`),
     });
   });
 
