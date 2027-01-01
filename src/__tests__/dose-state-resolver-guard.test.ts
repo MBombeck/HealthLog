@@ -78,6 +78,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "the wizard's plain-words window plan, read off the band minter",
   "lib/medications/dose-state/take-rule.ts":
     "how far a take sits from the slot a control names (write side)",
+  "lib/medications/update-medication/moved-doses.ts":
+    "which open dose a changed weekday hands on (write side)",
   "components/medications/sections/minimum-stock-row.tsx":
     "names the low-stock days beside the link; types the whole answer",
 };
