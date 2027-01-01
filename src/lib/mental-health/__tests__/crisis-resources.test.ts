@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { locales } from "@/lib/i18n/config";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 
-import { crisisResourcesForLocale } from "../crisis-resources";
+import {
+  crisisResourcesForLocale,
+  EMERGENCY_NUMBERS,
+  knownEmergencyNumber,
+} from "../crisis-resources";
 
 describe("crisisResourcesForLocale", () => {
   it("gives a Portuguese reader with no region 112 first, then each country's lines by name", () => {
@@ -242,6 +246,32 @@ describe("crisisResourcesForLocale", () => {
     expect(ids("de-x-us")).toEqual(ids("de"));
     // A real region keeps deciding when an extension follows it.
     expect(ids("en-BE-u-ca-gregory")).toEqual(ids("en-BE"));
+  });
+
+  it("names the ambulance where 112 is the police", () => {
+    // The seizure button and the crisis card read this set, the Coach the
+    // known number: all of them must agree.
+    for (const [locale, number] of [
+      ["nb-NO", "113"],
+      ["en-NO", "113"],
+      ["de-CH", "144"],
+      ["fr_CH", "144"],
+      ["de-LI", "144"],
+      ["en-GB", "112"],
+      ["en-IS", "112"],
+      ["tr-TR", "112"],
+      ["en-CA", "911"],
+    ]) {
+      const set = crisisResourcesForLocale(locale);
+      expect(set.emergencyNumber, locale).toBe(number);
+      expect(knownEmergencyNumber(locale), locale).toBe(number);
+      expect(EMERGENCY_NUMBERS.has(number)).toBe(true);
+    }
+    expect(crisisResourcesForLocale("de").emergencyNumber).toBe("112");
+    // Belarusian in the United Kingdom is no reader in Belgium.
+    expect(crisisResourcesForLocale("be-GB").resources).toEqual(
+      crisisResourcesForLocale("xx").resources,
+    );
   });
 
   it("keeps the language rules when the region has no set of its own", () => {

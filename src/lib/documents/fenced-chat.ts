@@ -47,6 +47,7 @@ import {
 import { emergencyNote } from "@/lib/ai/coach/emergency-note";
 import {
   cutsEmergencyCall,
+  insteadOf,
   marked,
   withEmergencyNumber,
   type EmergencyHelp,
@@ -487,11 +488,11 @@ Reply now as the assistant, grounded ONLY in the documents above, in ${localeLan
 
     // Never blank: the provider refuses an answerless reply (`answer-required.ts`).
     let replyText = result.content.trim();
-
     // ── Outbound safety screen (dose-prescription / fabricated risk) ──
     const outbound = screenCoachReply(replyText, locale);
     if (outbound.block && outbound.reason) {
-      replyText = coachOutboundFallback(outbound.reason, locale);
+      const fallback = coachOutboundFallback(outbound.reason, locale);
+      replyText = insteadOf(replyText, fallback, args.emergency);
       annotate({
         action: { name: "documents.chat.outbound_blocked" },
         meta: { reason: outbound.reason },

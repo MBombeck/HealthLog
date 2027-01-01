@@ -198,7 +198,7 @@ describe("streamFencedReply: the emergency number", () => {
         ...baseArgs,
         priorTurns: [{ role: "assistant", content: "Call 112. Pulse 112." }],
         docs: [doc("a", "level 55 units")],
-        emergency: { number: "112", inWords: "", offerUnder },
+        emergency: { number: "112", inWords: "", line: "LINE", offerUnder },
       }),
     );
     return {
@@ -221,6 +221,15 @@ describe("streamFencedReply: the emergency number", () => {
     expect(stored).toBe(text);
     expect(prompt).toContain("Call SOSNUMBER. Pulse 112.");
     expect(offerUnder).not.toHaveBeenCalled();
+  });
+
+  it("keeps the emergency line under a withheld answer", async () => {
+    const { text, stored } = await answerWith(
+      "Call SOSNUMBER now. Take 20 mg of ramipril tomorrow.",
+    );
+    expect(text).toMatch(/\n\nLINE$/);
+    expect(text).not.toContain("ramipril");
+    expect(stored).toBe(text);
   });
 
   it("shows the helplines when the model wrote the number itself", async () => {
