@@ -176,7 +176,7 @@ export function EfficacyChart({
         value:
           mode === "percent"
             ? fmt.percent(point.value / 100)
-            : String(point.value),
+            : fmt.number(point.value),
         unit: mode === "percent" ? undefined : (target.unit ?? undefined),
       };
     },
@@ -389,7 +389,7 @@ export function EfficacyChart({
                         ? fmt.percent(Math.round(num) / 100)
                         : mode === "percent"
                           ? fmt.percent(num / 100)
-                          : `${num}${target.unit ? ` ${target.unit}` : ""}`;
+                          : `${fmt.number(num)}${target.unit ? ` ${target.unit}` : ""}`;
                     return {
                       name: String(item.name ?? ""),
                       value,
@@ -436,7 +436,7 @@ export function EfficacyChart({
           }))}
           columns={[{ key: "value", label: target.label }]}
           unit={unitSuffix ?? undefined}
-          formatValue={(value) => String(value)}
+          formatValue={(value) => fmt.number(value)}
           formatDate={fmt.date}
           bucket="day"
           metricLabel={target.label}

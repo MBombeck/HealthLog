@@ -174,8 +174,8 @@ export const cycleDayLogCreateSchema = cycleDayLogInputSchema.superRefine(
 
 /**
  * PATCH body — every field optional; it cannot set `date`, `source` or
- * `externalId`. The route moves a Health Connect day to `MANUAL` when the edit
- * changes it (`claimChangedDay`).
+ * `externalId`. The route moves a day of Health Connect or Apple Health to
+ * `MANUAL` when the edit changes it (`claimChangedDay`).
  */
 export const cycleDayLogPatchSchema = z.object({
   flow: flowLevelEnum.nullable().optional(),

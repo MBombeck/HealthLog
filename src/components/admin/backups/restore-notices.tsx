@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -9,6 +9,8 @@ import type {
   RestoreSkipSummary,
   SkippedCatalogueKey,
 } from "@/lib/export/restore-skips";
+
+import { restorePartLabelKey } from "./restore-dialog";
 
 /**
  * Which catalogue a skipped key belonged to, as a label.
@@ -119,6 +121,9 @@ function catalogueLabel(
   }
   if (catalogue === "accountSetting") {
     return t("admin.section.backups.restoreSkippedAccountSetting");
+  }
+  if (catalogue === "leftUnchanged") {
+    return t("admin.section.backups.restoreLeftUnchanged");
   }
   if (catalogue === "unknownSection") {
     return t("admin.section.backups.restoreSkippedUnknownSection");
@@ -263,6 +268,33 @@ export function RestoreRefusalNotice({
 /** Rows that are counted, not named: their key is only their kind. */
 const isCounted = (entry: SkippedCatalogueKey) => entry.key === entry.catalogue;
 
+/** What the file did not hold and the account kept, one line per label. */
+function LeftUnchanged({ entries }: { entries: SkippedCatalogueKey[] }) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  const counts = new Map<string, number>();
+  for (const { key, links } of entries) {
+    const label =
+      key === "mentalHealthAssessments"
+        ? t("admin.section.backups.restoreMissingMentalHealth")
+        : key === "consentReceipts"
+          ? t("admin.section.backups.restoreMissingConsent")
+          : t(`admin.section.backups.${restorePartLabelKey(key)}`);
+    counts.set(label, (counts.get(label) ?? 0) + links);
+  }
+  return (
+    <ul className="space-y-1" data-slot="restore-left-unchanged">
+      {[...counts].map(([label, count]) => (
+        <li key={label} className="text-xs">
+          {label}
+          {": "}
+          {fmt.integer(count)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function RestoreSkipReport({
   report,
   onDismiss,
@@ -272,8 +304,31 @@ export function RestoreSkipReport({
 }) {
   const { t } = useTranslations();
   const fmt = useFormatters();
-  if (report.links === 0) return null;
-  const namedKeys = report.catalogueKeys.filter((entry) => !isCounted(entry));
+  const unchanged = report.catalogueKeys.filter(
+    (entry) => entry.catalogue === "leftUnchanged",
+  );
+  if (report.links === 0) {
+    // Nothing was lost; the account only holds more than the file.
+    if (unchanged.length === 0) return null;
+    return (
+      <Notice
+        icon={Info}
+        role="status"
+        data-slot="restore-skip-report"
+        title={t("admin.section.backups.restoreLeftUnchanged")}
+        action={
+          <Button size="sm" variant="ghost" onClick={onDismiss}>
+            {t("common.dismiss")}
+          </Button>
+        }
+      >
+        <LeftUnchanged entries={unchanged} />
+      </Notice>
+    );
+  }
+  const namedKeys = report.catalogueKeys.filter(
+    (entry) => !isCounted(entry) && entry.catalogue !== "leftUnchanged",
+  );
   return (
     <Notice
       icon={AlertTriangle}
@@ -315,6 +370,14 @@ export function RestoreSkipReport({
           </li>
         ))}
       </ul>
+      {unchanged.length > 0 && (
+        <>
+          <p className="text-muted-foreground text-xs">
+            {t("admin.section.backups.restoreLeftUnchanged")}
+          </p>
+          <LeftUnchanged entries={unchanged} />
+        </>
+      )}
     </Notice>
   );
 }

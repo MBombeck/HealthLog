@@ -7717,14 +7717,15 @@ paths:
       summary: Delete Apple Health cycle day-logs by external ID
       description: "Soft-deletes the day-logs whose externalId is listed, each as `DELETE /api/cycle/day-logs/{id}` does: the
         tombstone reaches `/api/sync/changes`, and a day that opened a cycle takes that cycle with it, the cycle before
-        it re-anchored. A later re-post of the same externalId through `POST /api/cycle/day-logs/bulk` writes the day
-        again, since a day is fed by many samples; since v1.49.0 it starts from empty fields and no symptoms, so nothing
-        the deleted day held comes back. A day the person deleted in HealthLog is the other case: since v1.49.0 an
-        `APPLE_HEALTH` re-post of its externalId is refused per entry, `skipped` with `reason:
-        \"deleted_in_healthlog\"`, and the person writing the day again in HealthLog brings it back. Only the caller's
-        own rows with `source = APPLE_HEALTH` are matched; an id naming anything else is a no-op, never an error.
-        Idempotent. Cookie session or a wildcard Bearer token (the native login); a narrow-scope token is refused 403.
-        Metered by the shared per-account write bucket."
+        it re-anchored. Since v1.51.0 a day that also holds an entry of the person stays: only the fields and symptoms
+        the sample had filled are emptied, and `deletedCount` counts that day too. A later re-post of the same
+        externalId through `POST /api/cycle/day-logs/bulk` writes the day again, since a day is fed by many samples;
+        since v1.49.0 it starts from empty fields and no symptoms, so nothing the deleted day held comes back. A day the
+        person deleted in HealthLog is the other case: since v1.49.0 an `APPLE_HEALTH` re-post of its externalId is
+        refused per entry, `skipped` with `reason: \"deleted_in_healthlog\"`, and the person writing the day again in
+        HealthLog brings it back. Only the caller's own rows with `source = APPLE_HEALTH` are matched; an id naming
+        anything else is a no-op, never an error. Idempotent. Cookie session or a wildcard Bearer token (the native
+        login); a narrow-scope token is refused 403. Metered by the shared per-account write bucket."
       requestBody:
         required: true
         content:
@@ -55567,7 +55568,9 @@ components:
                     description: "On a `skipped` entry. `deleted_in_healthlog` (since v1.49.0): an `APPLE_HEALTH` re-post of a
                       `cycle-hk:<day>` externalId whose day the person deleted in HealthLog; nothing is written, the day
                       stays deleted, and resending gives the same answer. A day the phone reported deleted through
-                      `DELETE /api/cycle/day-logs/by-external-ids` is written again from empty fields.
+                      `DELETE /api/cycle/day-logs/by-external-ids` is written again from empty fields. Since v1.51.0 a
+                      sample fills only what is empty on a day the person wrote to, and that day stays `MANUAL` without
+                      an `externalId`; a re-post finds it again and answers `duplicate` when there is nothing to fill.
                       `unstable_external_id` is a verdict on the entry and terminal: resending it unchanged is skipped
                       again. `constraint` means the database refused the row, for good. `upsert_failed` is carried by
                       every entry from the first failed write on. `upsert_failed` is a write failure on the server's
@@ -61969,7 +61972,7 @@ components:
                     minLength: 1
                   - type: "null"
               hcRecordRefs:
-                maxItems: 16
+                maxItems: 64
                 type: array
                 items:
                   type: string
@@ -124902,7 +124905,9 @@ components:
         - key
         - links
       additionalProperties: false
-      description: One catalogue key the file referenced and this instance could not resolve, with the number of links it cost.
+      description: One catalogue key the file referenced and this instance could not resolve, with the number of links it
+        cost. With `catalogue` `leftUnchanged`, `key` is a part the file does not hold and `links` how many records of
+        it the account kept; the report's total leaves those out.
     AdminBackupRestoreFailure:
       type: object
       properties:
@@ -126932,9 +126937,6 @@ components:
           items:
             type: object
             properties:
-              date:
-                type: string
-                description: A local calendar date, `YYYY-MM-DD`.
               kind:
                 type: string
                 enum:
@@ -126942,9 +126944,18 @@ components:
                   - extremeLow
                   - firstValue
                   - gap
+              type:
+                description: The `MeasurementType` it is about.
+                type:
+                  - string
+                  - "null"
+              date:
+                type: string
+                description: A local calendar date, `YYYY-MM-DD`.
             required:
-              - date
               - kind
+              - type
+              - date
             additionalProperties: false
       required:
         - zoom

@@ -14,11 +14,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Segmented } from "@/components/ui/segmented";
-import { Input } from "@/components/ui/input";
 import { useTranslations } from "@/lib/i18n/context";
 import { ApiError, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { describePasskeyError } from "@/lib/passkey-errors";
+
+import { ReauthSecretField } from "./reauth-secret-field";
 
 export type ReauthMethod =
   "password" | "oidc" | "totp" | "passkey" | "webauthn";
@@ -228,33 +229,14 @@ export function ExistingFactorReauthDialog({
           />
         )}
 
-        {method === "password" && (
-          <Input
-            type="password"
-            data-testid="factor-reauth-password"
-            autoComplete="current-password"
-            value={secret}
-            onChange={(event) => setSecret(event.target.value)}
-            placeholder={t("settings.passkeyReauth.currentPassword")}
-            aria-label={t("settings.passkeyReauth.currentPassword")}
-            autoFocus
-          />
-        )}
-        {method === "totp" && (
-          <Input
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={secret}
-            onChange={(event) =>
-              setSecret(event.target.value.replace(/\D/g, ""))
-            }
-            placeholder={t("settings.passkeyReauth.authenticatorPlaceholder")}
-            aria-label={t("settings.passkeyReauth.authenticatorCode")}
-            autoFocus
-          />
-        )}
+        <ReauthSecretField
+          method={method}
+          value={secret}
+          onChange={setSecret}
+          onSubmit={() => {
+            if (!busy) void submit();
+          }}
+        />
 
         {method === "oidc" && (
           <p className="text-sm">{t("settings.passkeyReauth.oidcHint")}</p>

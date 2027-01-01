@@ -235,7 +235,9 @@ export type SkippedCatalogue =
   | "mealCiphertext"
   | "screenTimeCiphertext"
   | "environmentLocationCiphertext"
-  | "unknownSection";
+  | "unknownSection"
+  // Not a loss: a part the file does not hold, which the account kept.
+  | "leftUnchanged";
 
 /**
  * Rows of the live account that no copy holds and that fit nothing the copy
@@ -267,7 +269,10 @@ export type RestoreSkipLog = SkippedCatalogueKey[];
 export interface RestoreSkipSummary {
   /** Distinct unknown keys, ordered by catalogue then key. */
   catalogueKeys: SkippedCatalogueKey[];
-  /** Total links dropped across every catalogue. Zero means nothing was lost. */
+  /**
+   * Total links dropped across every catalogue. Zero means nothing was lost;
+   * what was left unchanged (`leftUnchanged`) is listed and not counted.
+   */
   links: number;
 }
 
@@ -334,7 +339,9 @@ export function summarizeRestoreSkips(log: RestoreSkipLog): RestoreSkipSummary {
   );
   return {
     catalogueKeys,
-    links: catalogueKeys.reduce((total, entry) => total + entry.links, 0),
+    links: catalogueKeys
+      .filter((entry) => entry.catalogue !== "leftUnchanged")
+      .reduce((total, entry) => total + entry.links, 0),
   };
 }
 

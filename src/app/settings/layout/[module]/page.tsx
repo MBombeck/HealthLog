@@ -15,6 +15,7 @@ import { isModuleSettingsPageId } from "@/components/settings/module-settings-pa
 import { SettingsHubBackLink } from "@/components/settings/settings-hub-back-link";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { SETTINGS_ORIGIN_PARAM } from "@/lib/navigation/settings-origin";
 
 /**
  * v1.25.11 (#148) — per-module Appearance subpage.
@@ -41,10 +42,15 @@ export function generateStaticParams() {
 interface PageProps {
   // Next.js 16 made route `params` an async Promise. We `await` it before use.
   params: Promise<{ module: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function SettingsLayoutModulePage({ params }: PageProps) {
+export default async function SettingsLayoutModulePage({
+  params,
+  searchParams,
+}: PageProps) {
   const { module } = await params;
+  const { [SETTINGS_ORIGIN_PARAM]: from } = await searchParams;
 
   if (!isLayoutGroupId(module)) {
     notFound();
@@ -79,6 +85,7 @@ export default async function SettingsLayoutModulePage({ params }: PageProps) {
           <SettingsHubBackLink
             href="/settings/layout"
             labelKey="settings.sections.layout.backToHub"
+            origin={from}
           />
         ),
       }}

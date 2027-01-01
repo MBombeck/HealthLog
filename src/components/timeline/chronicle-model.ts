@@ -23,6 +23,7 @@
  * dose change, each pause and its end, and its end. A course and the
  * medication it belongs to never both start on the same row.
  */
+import { tileKeyOf } from "@/components/day/day-values-model";
 import type {
   DayNotableKind,
   TimelineItem,
@@ -60,7 +61,13 @@ export type ChronicleEntry =
       /** Length of a closed period in days, on its end line. */
       days: number | null;
     }
-  | { kind: "notable"; date: string; notable: DayNotableKind };
+  | {
+      kind: "notable";
+      date: string;
+      notable: DayNotableKind;
+      /** The measures it is about, blood pressure as one. */
+      measures: string[];
+    };
 
 /** Lanes whose closed periods are drawn as rails. */
 export const RAIL_LANES = ["illness", "medications"] as const;
@@ -212,13 +219,18 @@ export function chronicleEntries(
     }
   }
   // One line per kind of notable on a day: two metrics seen for the first
-  // time on one day are one "First value" line, not two identical ones.
-  const notables = new Set<string>();
+  // time on one day are one "First value" line that names both.
+  const notables = new Map<string, string[]>();
   for (const n of timeline.notable) {
     const key = `${n.date}:${n.kind}`;
-    if (notables.has(key)) continue;
-    notables.add(key);
-    out.push({ kind: "notable", date: n.date, notable: n.kind });
+    let measures = notables.get(key);
+    if (!measures) {
+      measures = [];
+      notables.set(key, measures);
+      out.push({ kind: "notable", date: n.date, notable: n.kind, measures });
+    }
+    const measure = n.type ? tileKeyOf(n.type) : null;
+    if (measure && !measures.includes(measure)) measures.push(measure);
   }
   const laneRank = (e: ChronicleEntry) =>
     e.kind === "item" ? LANE_ORDER.indexOf(e.lane) : LANE_ORDER.length;

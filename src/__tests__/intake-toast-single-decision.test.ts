@@ -70,6 +70,8 @@ interface IntakeFacts {
   raisesSuccessToast: boolean;
   /** Does it call the shared helper. */
   callsHelper: boolean;
+  /** Says so when the dose was there before. */
+  saysAlreadyRecorded: boolean;
 }
 
 /** The URL a call expression's first argument spells, when it is a template. */
@@ -111,6 +113,7 @@ export function intakeFacts(source: string, fileName: string): IntakeFacts {
     postsIntake: false,
     raisesSuccessToast: false,
     callsHelper: false,
+    saysAlreadyRecorded: false,
   };
 
   // A create form posts through the function `useIdempotentPost()` returns
@@ -142,6 +145,7 @@ export function intakeFacts(source: string, fileName: string): IntakeFacts {
           if (url !== null && url.endsWith("/intake")) facts.postsIntake = true;
         }
         if (name === HELPER) facts.callsHelper = true;
+        if (name === "showAlreadyRecorded") facts.saysAlreadyRecorded = true;
       } else if (
         ts.isPropertyAccessExpression(callee) &&
         ts.isIdentifier(callee.expression) &&
@@ -195,6 +199,16 @@ describe("the intake confirmation is decided in one place", () => {
     ).toEqual([]);
   });
 
+  it("says of a dose recorded before that it was, never that it is taken", () => {
+    const silent = posting
+      .filter((m) => m.callsHelper && !m.saysAlreadyRecorded)
+      .map((m) => m.rel);
+    expect(
+      silent,
+      "the answer `alreadyTaken` means that nothing was stored: name the recorded take through showAlreadyRecorded()",
+    ).toEqual([]);
+  });
+
   it("the matcher reads the call, not the file", () => {
     const OWN_TOAST = `
       import { toast } from "sonner";
@@ -216,6 +230,7 @@ describe("the intake confirmation is decided in one place", () => {
       postsIntake: true,
       raisesSuccessToast: true,
       callsHelper: false,
+      saysAlreadyRecorded: false,
     });
 
     const SHARED = `

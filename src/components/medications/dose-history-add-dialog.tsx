@@ -98,7 +98,9 @@ export function LedgerAddDialog({
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),
+        formatDay: (at) => fmt.dateShortSmart(at),
         onFailure: setError,
+        control: "medications.detail.verlauf.backfill",
         undoIntake: logIntakeUndo({ medication: med, t, queryClient, fmt }),
       });
       if (ok) {

@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: applicata, {time}, per la dose delle {slot}",
       "toastExtra": "{name}: applicata, {time}, come dose extra",
       "alreadyTaken": "{name} era già registrato come applicato. Non è stato salvato nulla di nuovo.",
+      "alreadyRecorded": "{name} è già registrato come applicato, {when}",
       "markAsTaken": "Segna come applicata",
       "takenAt": "Applicata alle {time}",
       "title": "Applicazione",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: saltata",
     "intakeToastFailed": "Impossibile registrare {name}; riprova",
     "intakeAlreadyTaken": "{name} era già registrato come assunto. Non è stato salvato nulla di nuovo.",
+    "alreadyRecorded": {
+      "taken": "{name} è già registrato come assunto, {when}",
+      "extraHint": "Era un’altra dose? Registrala come dose extra in «{form}»."
+    },
     "intakeUndoFailed": "Impossibile annullare; correggi nella cronologia",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (tra {days, plural, one {# giorno} other {# giorni}})",
@@ -2905,7 +2910,8 @@
       "timeOnDay": "{time} del {date}",
       "skips": "Salta la dose delle {time}.",
       "nothingToSkip": "Nessuna dose aperta da saltare. Scegli un altro orario.",
-      "extraDose": "Non conta per l’aderenza.",
+      "extraDose": "Dose extra, non conta per l’aderenza.",
+      "noPlan": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
       "scheduleUnavailable": "Impossibile leggere il programma di quel giorno, quindi viene registrata come dose extra.",
       "noMedications": "Aggiungi prima un farmaco, poi potrai registrarne le assunzioni."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Punto medio del sonno ~{clock}"
       },
       "rating": {
-        "label": "Qualità del sonno",
         "level5": "Molto buona",
         "level4": "Buona",
         "level3": "Discreta",
@@ -8577,6 +8582,7 @@
         "restoreSkippedToast": "Ripristino completato, ma non tutto è stato recuperato",
         "restoreSkippedTitle": "Non tutto è stato ripristinato",
         "restoreSkippedDescription": "Ciò che è elencato qui non è stato ripristinato. Tutto il resto è stato ripristinato. Lo stesso elenco è nel registro di audit.",
+        "restoreLeftUnchanged": "Non presente nel file, rimasto invariato",
         "restoreSkippedLinks": "{count, plural, one {# collegamento} other {# collegamenti}}",
         "restoreSkippedCycleSymptom": "Sintomo del ciclo",
         "restoreSkippedIllnessSymptom": "Sintomo di malattia",
@@ -9819,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Questa lingua è tradotta automaticamente, incluse le istruzioni critiche per la sicurezza del Coach. Un controllo di deriva automatico gira in CI; segnali qualsiasi regressione del Coach su GitHub.",
+      "notice": "Lingua tradotta automaticamente, comprese le istruzioni di sicurezza del Coach. Un errore?",
       "cta": "Segnala su GitHub",
       "dismiss": "Chiudi"
     }
@@ -9943,6 +9949,7 @@
     "snoozedFor": "{name} rinviato di {duration}.",
     "skipped": "{name} saltato.",
     "alreadyRecorded": "{name} era già registrato.",
+    "extraDoseHint": "Era un’altra dose? Registrala in HealthLog come dose extra in «{form}».",
     "recordedAsTaken": "{name} registrato come assunto.",
     "confirmed": "{name} confermato.",
     "genericConfirmed": "Confermato.",
@@ -13416,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Sei nella cartella di {name}",
+      "viewing": "Sei nella cartella di {name}.",
       "readOnly": "Puoi leggerla, non modificarla.",
       "canAdd": "Puoi aggiungere qualcosa, ma non modificare né eliminare ciò che c'è.",
       "leave": "Torna alla mia cartella",

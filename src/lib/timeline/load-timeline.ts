@@ -412,6 +412,10 @@ export async function loadTimeline(args: {
     customMetricSeries: withDirections(customMetricSeries, directions),
     availableCustomMetrics,
     // One line per run of extremes, at its peak (`extremeRunPeaks`).
-    notable: extremeRunPeaks(notable).map(({ date, kind }) => ({ date, kind })),
+    notable: extremeRunPeaks(notable).map(({ date, kind, type }) => ({
+      date,
+      kind,
+      type,
+    })),
   };
 }

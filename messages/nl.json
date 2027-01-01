@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: aangebracht, {time}, voor de dosis van {slot}",
       "toastExtra": "{name}: aangebracht, {time}, als extra dosis",
       "alreadyTaken": "{name} was al als aangebracht vastgelegd. Er is niets nieuws opgeslagen.",
+      "alreadyRecorded": "{name} is al als aangebracht vastgelegd, {when}",
       "markAsTaken": "Markeren als aangebracht",
       "takenAt": "Aangebracht {time}",
       "title": "Aanbrengen",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: overgeslagen",
     "intakeToastFailed": "{name} kon niet worden geregistreerd. Probeer het opnieuw",
     "intakeAlreadyTaken": "{name} was al als ingenomen vastgelegd. Er is niets nieuws opgeslagen.",
+    "alreadyRecorded": {
+      "taken": "{name} is al als ingenomen vastgelegd, {when}",
+      "extraHint": "Was dit nog een dosis? Leg die vast als extra dosis onder “{form}”."
+    },
     "intakeUndoFailed": "Ongedaan maken mislukt. Open de geschiedenis om het te corrigeren",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (over {days, plural, one {# dag} other {# dagen}})",
@@ -2905,7 +2910,8 @@
       "timeOnDay": "{time} op {date}",
       "skips": "Slaat de dosis van {time} over.",
       "nothingToSkip": "Geen open dosis gevonden om over te slaan. Kies een andere tijd.",
-      "extraDose": "Telt niet mee voor de therapietrouw.",
+      "extraDose": "Extra dosis, telt niet mee voor de therapietrouw.",
+      "noPlan": "Telt niet mee voor de therapietrouw.",
       "scheduleLoading": "Controleren welke doses die dag gepland zijn…",
       "scheduleUnavailable": "Het schema van die dag kon niet worden gelezen, dus dit wordt vastgelegd als extra dosis.",
       "noMedications": "Voeg eerst een medicijn toe, daarna kun je er innames bij vastleggen."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Slaapmidden ~{clock}"
       },
       "rating": {
-        "label": "Slaapkwaliteit",
         "level5": "Zeer goed",
         "level4": "Goed",
         "level3": "Matig",
@@ -8577,6 +8582,7 @@
         "restoreSkippedToast": "Terugzetten voltooid, maar niet alles kon worden hersteld",
         "restoreSkippedTitle": "Niet alles is hersteld",
         "restoreSkippedDescription": "Wat hier staat, kon niet worden teruggezet. Al het andere is teruggezet. Dezelfde lijst staat in het auditlog.",
+        "restoreLeftUnchanged": "Niet in het bestand, ongewijzigd gebleven",
         "restoreSkippedLinks": "{count, plural, one {# koppeling} other {# koppelingen}}",
         "restoreSkippedCycleSymptom": "Cyclussymptoom",
         "restoreSkippedIllnessSymptom": "Ziektesymptoom",
@@ -9819,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Deze taal is machinaal vertaald, inclusief de veiligheidskritische instructies van de Coach. In CI draait een automatische controle op afwijkingen; meld eventuele regressies in de Coach op GitHub.",
+      "notice": "Automatisch vertaald, ook de veiligheidsinstructies van de Coach. Fout gezien?",
       "cta": "Melden op GitHub",
       "dismiss": "Sluiten"
     }
@@ -9943,6 +9949,7 @@
     "snoozedFor": "{name} uitgesteld met {duration}.",
     "skipped": "{name} overgeslagen.",
     "alreadyRecorded": "{name} was al geregistreerd.",
+    "extraDoseHint": "Was dit nog een dosis? Leg die in HealthLog vast als extra dosis onder “{form}”.",
     "recordedAsTaken": "{name} geregistreerd als ingenomen.",
     "confirmed": "{name} bevestigd.",
     "genericConfirmed": "Bevestigd.",
@@ -13416,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Je bent in het dossier van {name}",
+      "viewing": "Je bent in het dossier van {name}.",
       "readOnly": "Je kunt het lezen, maar niet wijzigen.",
       "canAdd": "Je kunt er iets aan toevoegen, maar niet wijzigen of verwijderen wat er al staat.",
       "leave": "Terug naar mijn dossier",

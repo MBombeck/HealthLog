@@ -240,8 +240,8 @@ x-healthlog-env: &healthlog_env
   # in days (default 7). Raise it for a longer trend, lower it on a small
   # disk.
   HOST_METRIC_RETENTION_DAYS: "${HOST_METRIC_RETENTION_DAYS:-}"
-  # Folding of raw intraday heart rate, SpO2 and HRV samples into hourly
-  # means after the window set under Admin > System status. "false" keeps
+  # Folding of raw intraday heart rate, SpO2, HRV and respiratory rate samples
+  # into hourly means after the window set under Admin > System status. "false" keeps
   # every raw sample forever, whatever the admin setting says.
   DENSE_INTRADAY_RETENTION_ENABLED: "${DENSE_INTRADAY_RETENTION_ENABLED:-}"
   # Consecutive failures before an integration is reported as persistently

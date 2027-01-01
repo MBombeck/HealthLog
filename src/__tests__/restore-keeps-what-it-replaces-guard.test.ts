@@ -14,6 +14,13 @@
  * restore, and so did the documents of a share link. So the tables the
  * deletes reach are derived from the schema, and each one no copy holds is
  * either kept through the restore or let go with a written reason.
+ *
+ * "A copy" is not one thing. The server's own copies hold every model, and a
+ * guard that asked only those was green while a person's own export, which
+ * leaves the questionnaires and the consents out, emptied both tables. So
+ * every table a restore empties names the part of the file that refills it
+ * (`backup-section-models.ts`), and a file without that part, the personal
+ * one or an older one, leaves the table alone.
  */
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -23,12 +30,28 @@ import {
   TWO_ENDED_MODELS,
 } from "@/lib/export/backup-plan";
 import {
+  ALWAYS_NESTED,
+  KEYS_WITHOUT_ROWS,
+  NESTED_SECTIONS,
+  SECTION_MODELS,
+  SECTION_TABLES,
+  type SectionKey,
+  type SectionModel,
+} from "@/lib/export/backup-section-models";
+import {
+  omittedParts,
+  sparedModels,
+  sparing,
+} from "@/lib/export/restore-omitted";
+import { backupPayloadSchema } from "@/lib/validations/backup";
+import {
   KEPT_THROUGH_RESTORE,
   LET_GO_BY_RESTORE,
 } from "@/lib/export/restore-set-aside";
 
 import { readDeclaredSchema } from "./helpers/prisma-schema-names";
 import {
+  readSource,
   readSourceText,
   stripComments,
   walkSourceFiles,
@@ -185,6 +208,137 @@ describe("what a restore removes", () => {
       expect(onDeleteOf(relation!) === "SetNull").toBe(
         rows.relinkOnly === true,
       );
+    }
+  });
+});
+
+describe("what a file does not hold", () => {
+  const sections = Object.keys(SECTION_MODELS) as SectionKey[];
+  const rooted = new Map<SectionModel, SectionKey>(
+    sections.flatMap((key) =>
+      SECTION_MODELS[key].map((model) => [model, key] as const),
+    ),
+  );
+  /** What the personal file says about itself, and nothing else in it. */
+  const PERSONAL = {
+    ...Object.fromEntries(sections.map((key) => [key, []])),
+    accountSettings: {},
+    manifest: {
+      documents: { included: "metadata-only" },
+      workouts: { included: "summary-only" },
+      mentalHealth: { included: "omitted" },
+      consent: { included: "omitted" },
+    },
+  };
+
+  it("has a part of the file behind every table a restore empties", () => {
+    const { removed } = modelsDeletedByName();
+    expect([...removed].filter((m) => !rooted.has(m as SectionModel))).toEqual(
+      [],
+    );
+    expect(
+      TWO_ENDED_MODELS.filter(
+        (m) =>
+          !rooted.has(m as SectionModel) &&
+          !["CycleSymptom", "MoodTag", "MoodTagCategory"].includes(m),
+      ),
+    ).toEqual([]);
+  });
+
+  it("knows every key of the payload, as rows or as none", () => {
+    expect(Object.keys(backupPayloadSchema.shape).sort()).toEqual(
+      [...sections, ...Object.keys(KEYS_WITHOUT_ROWS)].sort(),
+    );
+  });
+
+  it("names the table the schema gives each model", () => {
+    const declared = new Map(
+      readDeclaredSchema().models.map((m) => [m.name, m.physicalName]),
+    );
+    for (const [model, table] of Object.entries(SECTION_TABLES)) {
+      expect(declared.get(model), model).toBe(table);
+    }
+  });
+
+  it("says of every table written inside another part's entries whether files lack it", () => {
+    const nested = new Set<string>([
+      ...NESTED_SECTIONS.map(({ model }) => model),
+      ...Object.keys(ALWAYS_NESTED),
+    ]);
+    const inside = sections.flatMap((key) => SECTION_MODELS[key].slice(1));
+    expect(inside.filter((model) => !nested.has(model))).toEqual([]);
+    for (const { section, model } of NESTED_SECTIONS) {
+      expect(SECTION_MODELS[section] as readonly string[]).toContain(model);
+    }
+  });
+
+  it("leaves the tables alone the personal file declares as left out", () => {
+    expect([...sparedModels(omittedParts(PERSONAL))].sort()).toEqual(
+      [
+        "ConsentReceipt",
+        "DocumentConditionLink",
+        "DocumentContentIndex",
+        "DocumentImportKey",
+        "EncounterDocumentLink",
+        "ExtractedFact",
+        "ImagingExamDocumentLink",
+        "InboundDocument",
+        "LabResultDocumentLink",
+        "MedicationDocumentLink",
+        "MentalHealthAssessment",
+        "VaccinationDocumentLink",
+      ].sort(),
+    );
+  });
+
+  it("empties every table for the server's own copy", () => {
+    const own = {
+      ...PERSONAL,
+      manifest: {
+        documents: { included: "encrypted-content" },
+        mentalHealth: { included: "full" },
+        consent: { included: "full" },
+      },
+    };
+    expect(omittedParts(own)).toEqual([]);
+  });
+
+  it("passes over the delete of a table it leaves alone, and no other", async () => {
+    const deleted: string[] = [];
+    const table = (name: string) => ({
+      deleteMany: async () => {
+        deleted.push(name);
+        return { count: 1 };
+      },
+    });
+    const tx = {
+      consentReceipt: table("consentReceipt"),
+      lifeEvent: table("lifeEvent"),
+    };
+    const spared = sparing(
+      tx as unknown as Parameters<typeof sparing>[0],
+      new Set(["ConsentReceipt"] as const),
+    );
+    expect(await spared.consentReceipt.deleteMany({})).toEqual({ count: 0 });
+    expect(await spared.lifeEvent.deleteMany({})).toEqual({ count: 1 });
+    expect(deleted).toEqual(["lifeEvent"]);
+  });
+
+  it("hands every step of the restore that transaction", () => {
+    readSource("src/lib/export/restore-backup.ts", "tx: sparing(tx, spared)");
+    // A step that deletes through a client of its own would not ask.
+    for (const file of walkSourceFiles(SRC, { floor: 3000 })) {
+      if (
+        !/^lib\/(?:export|cycle)\/[^/]+(?:-backup|-restore|backup)\.ts$/.test(
+          file,
+        )
+      ) {
+        continue;
+      }
+      expect(
+        source(file).match(/\bprisma\s*\.\s*\w+\s*\.\s*delete/g),
+        file,
+      ).toBeNull();
     }
   });
 });
