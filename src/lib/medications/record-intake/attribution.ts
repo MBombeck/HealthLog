@@ -26,13 +26,11 @@ import {
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
-import {
-  resolveForcedSlotForWrite,
-  resolveSlotForWriteByBand,
-} from "@/lib/medications/scheduling/slot-upsert";
+import { resolveSlotForWriteByBand } from "@/lib/medications/scheduling/slot-upsert";
 import {
   bindNamedTake,
   pinnedOpenRollingDose,
+  slotOfPin,
 } from "@/lib/medications/scheduling/named-slot";
 
 /** A coded 422 refusal the route answers with `apiError`. */
@@ -88,7 +86,7 @@ async function attributePin(
   forceSlotInstant: Date,
 ): Promise<IntakeAttribution | IntakeWriteRefusal> {
   const { user, medicationId: id, resolvedTakenAt } = input;
-  const canonicalSlot = await resolveForcedSlotForWrite({
+  const canonicalSlot = await slotOfPin({
     userId: user.id,
     medicationId: id,
     userTz: user.timezone,

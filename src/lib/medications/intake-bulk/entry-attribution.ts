@@ -15,10 +15,7 @@ import {
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
-import {
-  resolveForcedSlotForWrite,
-  resolveSlotForWriteByBand,
-} from "@/lib/medications/scheduling/slot-upsert";
+import { resolveSlotForWriteByBand } from "@/lib/medications/scheduling/slot-upsert";
 import {
   slotHeldByAnotherDose,
   takeRepeatedBy,
@@ -27,6 +24,7 @@ import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import {
   bindNamedTake,
   pinnedOpenRollingDose,
+  slotOfPin,
 } from "@/lib/medications/scheduling/named-slot";
 import type { BulkIntakeEntry } from "./batch-state";
 
@@ -65,7 +63,7 @@ async function attributePin(
   forceSlotInstant: Date,
 ): Promise<EntryAttribution | EntryRefusal> {
   const { user, entry } = ctx;
-  const canonicalSlot = await resolveForcedSlotForWrite({
+  const canonicalSlot = await slotOfPin({
     userId: user.id,
     medicationId: entry.medicationId,
     userTz: user.timezone,

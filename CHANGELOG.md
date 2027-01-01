@@ -231,6 +231,7 @@
 - A dose you took before changing the plan and entered only afterwards counts for the dose of that day. Taken at 08:00, with the plan moved to 20:00 at noon, it was stored as an additional one and asked for again in the evening.
 - Two taps within a minute are one dose of a medication taken as needed, wherever they come from. Two taps in Telegram, in the app or arriving at the same moment could store it twice. From a minute apart they stay two doses.
 - Today no longer offers a dose you have just imported as taken.
+- A dose counted from the last one that you ticked early in the browser is the same dose when the phone sends it too, and the phone hears when it was taken. Its take was refused as naming no dose of the plan.
 - Two changes of a plan on one day, or on different days, no longer lose the dose that is due. A dose you skipped stays skipped when you change the interval and the time of its plan afterwards.
 - A dose ticked in the app counts for the dose on that line up to six hours ahead. The 20:00 dose ticked at 17:00 was stored as an additional one and asked for again at 20:00, and the 14:00 dose ticked at 11:00 was refused.
 - A late dose sent by an app or taken from Telegram without naming its time counts for the open dose, as it does on the web. An 08:00 dose taken at 12:30 was stored as an additional one, and 08:00 was reminded on.

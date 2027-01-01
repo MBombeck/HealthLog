@@ -62,6 +62,7 @@ import {
   findSlotRows,
   loadAttributeMedication,
   resolveForcedSlotBandForWrite,
+  resolveForcedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 
@@ -476,6 +477,26 @@ async function bindPassedRollingDose(
   }
   return heldAt || (input.pinned && rows.length > 0)
     ? { canonicalSlot: named, attributionSource: "AUTO" }
+    : null;
+}
+
+/**
+ * The slot a pin of a new take names, or null: one of the plan, or one that
+ * holds a take. Taken early, the dose of a plan counted from the last one is no
+ * slot of it any more, and the phone's queue still pins the same dose there.
+ */
+export async function slotOfPin(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  slotInstant: Date;
+}): Promise<Date | null> {
+  const slot = await resolveForcedSlotForWrite(input);
+  if (slot) return slot;
+  const { userId, medicationId, slotInstant } = input;
+  const rows = await findSlotRows(prisma, userId, medicationId, slotInstant);
+  return rows.some((row) => holdsTake(row) && +row.takenAt! !== +slotInstant)
+    ? slotInstant
     : null;
 }
 
