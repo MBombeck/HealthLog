@@ -295,11 +295,14 @@ function openOfPlanBefore(
 ): OpenOnLedger["ofPlanBefore"] {
   const revisions = medication.scheduleRevisions ?? [];
   if (revisions.length === 0) return [];
+  // One missed before the change had its last word then.
+  const changedAt = Math.max(...revisions.map((r) => +r.validUntil));
   const live = medication.schedules.map(buildCanonicalSchedule);
   const doses = plannedDosesOf(
     erasOfPlan(revisions, live, { oneShot: medication.oneShot }),
   ).flat();
   return open.flatMap((band) => {
+    if (+band.overdueEnd <= changedAt) return [];
     const clock = clockAt(band.at, timeZone);
     let dose = doses.find(
       (d) => d.scheduleId === band.scheduleId && d.clock === clock,

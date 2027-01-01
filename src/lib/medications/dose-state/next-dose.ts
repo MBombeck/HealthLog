@@ -197,7 +197,7 @@ function nextBeyondLedger(
     lastIntakeAt,
     // An occurrence already answered (taken, skipped or closed by the
     // auto-miss pass) is nobody's next dose: the search walks past it.
-    resolvedSlots: ledger.intakes
+    resolvedSlots: [...ledger.intakes, ...ledger.intakesAhead]
       .filter((i) => i.takenAt !== null || i.skipped || i.autoMissed)
       .map(toResolvedSlotMark),
     eraStart: liveEraStart(medication.scheduleRevisions),

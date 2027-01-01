@@ -141,6 +141,32 @@ describe("a dose nobody recorded", () => {
   });
 });
 
+describe("a change of the time", () => {
+  it.each([
+    ["8 08:30", "07:00", 1],
+    ["8 11:00", "07:00", 1],
+    // Missed before: it had its last word then.
+    ["8 12:30", "07:00", 0],
+    ["8 12:30", "09:00", 0],
+  ])(
+    "at %s to %s: a dose still open is reminded of again",
+    async (when, to, atLeast) => {
+      const j = await start([daily("08:00")], run("08:00", 1, 7));
+      await sent("8 07:45", when);
+      await j.change(when, [daily(to)]);
+      const lines = first(
+        await sent(when.replace(/:.*/, ":45"), "8 23:45"),
+        `8 ${to}`,
+      );
+      expect(lines.length).toBeGreaterThanOrEqual(atLeast);
+      if (atLeast === 0) expect(lines).toEqual([]);
+      // Each phase once, the last word when the dose would have been missed.
+      expect(new Set(lines).size).toBe(lines.length);
+      if (atLeast > 0) expect(lines.at(-1)).toBe(`8 12:15 RED for 8 ${to}`);
+    },
+  );
+});
+
 describe("a change of the rhythm", () => {
   it.each([
     [14, 7],

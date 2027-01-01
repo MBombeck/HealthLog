@@ -558,10 +558,10 @@ describe("the live era floors every slot minted from the live schedule", () => {
     expect(block.scheduledToday).toBe(1);
     expect((block.dueCandidates ?? []).every((c) => !c.overdue)).toBe(true);
     expect(await pendingFor(medicationId)).toEqual([
-      { scheduledFor: new Date("2026-06-10T07:00:00.000Z"), autoMissed: false },
+      { scheduledFor: new Date("2026-06-10T06:00:00.000Z"), autoMissed: false },
     ]);
 
-    // The worker does not remind the 09:00 slot either.
+    // The worker reminds neither of it nor of a dose at 09:00.
     await handleReminderCheck([]);
     expect(dispatchedFor(medicationId)).toBe(0);
   });

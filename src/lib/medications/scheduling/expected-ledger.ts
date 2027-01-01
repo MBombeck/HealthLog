@@ -28,6 +28,7 @@ import {
   type ScheduleBandGroup,
 } from "@/lib/medications/scheduling/band-minter";
 import {
+  ANCHOR_EPSILON_MS,
   nearestAnchorBand,
   reconstructDoseHistory,
   type DoseHistoryRow,
@@ -465,7 +466,7 @@ function stillOpenRollingDoses(
 const isForAnotherDose = ({ at, intake }: DoseHistoryRow): boolean =>
   Boolean(intake?.takenAt) &&
   +intake!.scheduledFor !== +intake!.takenAt! &&
-  nearestAnchorBand(intake!.scheduledFor, [{ at }]) === null;
+  Math.abs(+intake!.scheduledFor - +at) > ANCHOR_EPSILON_MS;
 
 /**
  * The open doses of the plans counted from the last dose: a skip or a
