@@ -42,6 +42,7 @@ import { metricFractionDigits } from "@/lib/measurements/value-domain";
 
 import type { DashboardTileContext } from "./tile-context";
 import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
+import { measureTileName } from "@/lib/dashboard/tile-names";
 
 /** One card in the tile strip, positioned by `order`. */
 export interface StripEntry {
@@ -81,6 +82,13 @@ function pulseSource(ctx: DashboardTileContext) {
     summary: ctx.summaries?.[type],
     type,
   };
+}
+
+/** The name of a tile that shows one of two measures. */
+function tileName(widget: "pulse" | "hrv", ctx: DashboardTileContext) {
+  const restingCount = countOf(ctx.summaries?.RESTING_HEART_RATE);
+  const reads = { restingCount, hrvMeasure: ctx.hrv.type };
+  return measureTileName(widget, reads, ctx.t);
 }
 
 type Summary = NonNullable<DashboardTileContext["summaries"]>[string];
@@ -297,9 +305,7 @@ export const STRIP_TILES: readonly StripTile[] = [
       return metricCard(ctx, "pulse", {
         type,
         summary,
-        label: hasRestingHr
-          ? metricName("RESTING_HEART_RATE", ctx.t)
-          : ctx.t("dashboard.pulseShort"),
+        label: tileName("pulse", ctx),
         unit: "bpm",
         icon: TrendingUp,
         range: hasRestingHr ? ctx.pulseDisplayRange : null,
@@ -381,7 +387,7 @@ export const STRIP_TILES: readonly StripTile[] = [
       metricCard(ctx, "hrv", {
         type: ctx.hrv.type,
         summary: ctx.hrv.summary,
-        label: metricName(ctx.hrv.type, ctx.t),
+        label: tileName("hrv", ctx),
         unit: "ms",
         icon: HeartPulse,
       }),
