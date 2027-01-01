@@ -10,6 +10,7 @@ import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { POST as postCycle } from "@/app/api/cycle/day-logs/bulk/route";
 import { POST as postEcg } from "@/app/api/insights/ecg/route";
+import { POST as postOpenscale } from "@/app/api/ingest/openscale/route";
 import { POST as postLabs } from "@/app/api/labs/fhir-batch/route";
 import { POST as postMeasurements } from "@/app/api/measurements/batch/route";
 import { POST as postIntakes } from "@/app/api/medications/intake/bulk/route";
@@ -22,7 +23,7 @@ import type { User } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 import { anonymous, callRoute, type RouteAuth } from "../kit/call-route";
-import { makeMedication, makeSession } from "../kit/factories";
+import { makeMedication, makeSession, makeToken } from "../kit/factories";
 
 type Handler = Parameters<typeof callRoute>[0];
 
@@ -41,6 +42,7 @@ export interface PhoneBatchCase {
   /** Entries a request holds. */
   entries: number;
   auth?: (user: User) => Promise<RouteAuth>;
+  query?: Record<string, number>;
   body: (user: User) => Promise<unknown> | unknown;
   /** True, in SQL on `NEW`, for the row of entry 1 alone. */
   isEntryOne: string;
@@ -216,6 +218,38 @@ export const PHONE_BATCH_CASES: PhoneBatchCase[] = [
     answers: entriesOf,
     stored: (userId) => prisma.measurement.count({ where: { userId } }),
     transient: { status: "failed" },
+    refused: { status: "skipped", reason: "unwritable" },
+  },
+  // openScale-sync, whose source (0.6.5, `ServiceInterface.submit`) keeps a
+  // weigh-in after any answer but a 2xx, sends it at the next start or
+  // weigh-in, and never gives up on it. It reads no body, so the answer
+  // counts what was left out instead of naming the entry.
+  {
+    name: "ingest/openscale",
+    route: "/api/ingest/openscale",
+    handler: postOpenscale,
+    table: "measurements",
+    entries: 4,
+    auth: (user) => makeToken(user, { permissions: ["measurements:write"] }),
+    query: { user: 1 },
+    body: () => ({
+      event: "insert",
+      measurements: range(4).map((n) => ({
+        id: n + 1,
+        userId: 1,
+        date: at(n),
+        weight: 70 + n,
+      })),
+    }),
+    isEntryOne: "NEW.value = 71",
+    answers: (data: { skippedByReason: Record<string, number> }) =>
+      range(4).map((index) =>
+        index === 1 && data.skippedByReason.unwritable === 1
+          ? { index, status: "skipped", reason: "unwritable" }
+          : { index, status: "stored" },
+      ),
+    stored: (userId) => prisma.measurement.count({ where: { userId } }),
+    transient: "5xx",
     refused: { status: "skipped", reason: "unwritable" },
   },
   {

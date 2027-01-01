@@ -4,6 +4,10 @@ import { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { isCodexOAuthConfigured } from "@/lib/ai/codex-oauth";
+import {
+  codexCredentialKey,
+  codexModelToShow,
+} from "@/lib/ai/codex-slug-cache";
 import { INSIGHTS_CACHE_CLEARED } from "@/lib/insights/cached-text-cipher";
 
 export const GET = apiHandler(async () => {
@@ -45,6 +49,10 @@ export const GET = apiHandler(async () => {
   return apiSuccess({
     codexStatus: dbUser?.codexConnectionStatus ?? "disconnected",
     codexConnectedAt: dbUser?.codexConnectedAt ?? null,
+    codexModel:
+      dbUser?.codexConnectionStatus === "connected"
+        ? codexModelToShow(codexCredentialKey.user(user.id))
+        : null,
     hasAdminKey: !!settings?.adminAiKeyEncrypted,
     // v1.4.3: surface whether the operator has a `CODEX_OAUTH_CLIENT_ID`
     // configured. Without it the Connect-with-ChatGPT flow is dead, so

@@ -68,4 +68,33 @@ describe("EmergencyCardSheet", () => {
     );
     expect(html).not.toContain("<a ");
   });
+
+  it("makes each contact's number a call, with and without targets", () => {
+    const withContacts: EmergencyCardView = {
+      ...view,
+      fields: ["CONTACTS", "NOTE"],
+      contacts: "Sam (brother), +49 170 0000000\nRiver, born 01.02.1980",
+      note: "0301234567",
+    };
+    const targets = emergencyCardTargets({
+      conditionEpisodeIds: [],
+      medicationIds: [],
+      modules: { illness: true, medications: true },
+    });
+    for (const owner of [targets, undefined]) {
+      const html = renderToStaticMarkup(
+        <EmergencyCardSheet
+          view={withContacts}
+          t={t}
+          locale="en"
+          targets={owner}
+        />,
+      );
+      expect(html.match(/href="tel:[^"]*"/g)).toEqual([
+        'href="tel:+491700000000"',
+      ]);
+      // A link never stands inside another.
+      expect(html).not.toMatch(/<a [^>]*>(?:(?!<\/a>).)*<a /);
+    }
+  });
 });

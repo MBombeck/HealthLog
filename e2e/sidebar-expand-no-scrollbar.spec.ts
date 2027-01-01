@@ -64,8 +64,6 @@ test.describe("sidebar width transition", () => {
           ).__navSamples,
       );
       const heightAfter = await nav.evaluate((el) => el.scrollHeight);
-      // Expanded rows are taller than rail rows, so the list may legitimately
-      // be either rest height while the width moves, never more.
       return { samples, restHeight: Math.max(heightBefore, heightAfter) };
     }
 
@@ -85,6 +83,76 @@ test.describe("sidebar width transition", () => {
       const tallest = Math.max(...samples.map((s) => s.sh));
       expect(tallest).toBeLessThanOrEqual(restHeight + 1);
     }
+  });
+
+  test("folding moves the edge only: icons and lines stay where they are", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      if (localStorage.getItem("healthlog-sidebar-collapsed") === null)
+        localStorage.setItem("healthlog-sidebar-collapsed", "false");
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const toggle = page.locator('[data-slot="sidebar-collapse-toggle"]');
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // The Admin row lands once the session resolves.
+    await expect(
+      page.locator('aside a[data-slot="nav-settings-link"]'),
+    ).toBeVisible();
+
+    for (const direction of ["fold", "open"]) {
+      const frames = await page.evaluate(async () => {
+        const rail = document.querySelector("aside")!;
+        const read = () => ({
+          width: rail.getBoundingClientRect().width,
+          // Each icon's place, and each label's height in lines.
+          icons: [...rail.querySelectorAll("a > svg, button > svg")]
+            .filter((el) => getComputedStyle(el).visibility === "visible")
+            .map((el) => {
+              const box = el.getBoundingClientRect();
+              return [Math.round(box.left), Math.round(box.top)];
+            }),
+          lines: [
+            ...rail.querySelectorAll("a[href] > [data-slot=rail-label]"),
+          ].map((el) => Math.round(el.getBoundingClientRect().height)),
+        });
+        // The kebab hides with the fold; compare against the rows only.
+        const out = [read()];
+        rail
+          .querySelector<HTMLElement>("[data-slot=sidebar-collapse-toggle]")!
+          .click();
+        const t0 = performance.now();
+        while (performance.now() - t0 < 350) {
+          await new Promise(requestAnimationFrame);
+          out.push(read());
+        }
+        return out;
+      });
+      const widths = frames.map((f) => Math.round(f.width));
+      expect(widths[0]).toBe(direction === "fold" ? 256 : 64);
+      expect(widths.at(-1)).toBe(direction === "fold" ? 64 : 256);
+      const rows = Math.min(...frames.map((f) => f.icons.length));
+      expect(rows).toBeGreaterThan(5);
+      for (const frame of frames) {
+        for (let i = 0; i < rows; i++) {
+          const [x, y] = frame.icons[i];
+          expect(Math.abs(x - frames[0].icons[i][0])).toBeLessThanOrEqual(1);
+          expect(Math.abs(y - frames[0].icons[i][1])).toBeLessThanOrEqual(1);
+        }
+        expect(frame.lines).toEqual(frames[0].lines);
+      }
+    }
+
+    // Pressed again mid-slide it turns round, and a reload opens folded.
+    await toggle.click();
+    await toggle.click();
+    await toggle.click();
+    await expect
+      .poll(() => page.locator("aside").evaluate((el) => el.clientWidth))
+      .toBeLessThan(65);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("aside")).toHaveCSS("width", "64px");
   });
 
   test("on a short window the list scrolls behind a visible edge, never under the footer", async ({

@@ -1604,7 +1604,7 @@ export const analyticsRangeResponse = z
     trend: z
       .enum(["up", "down", "flat", "unknown"])
       .describe(
-        "v1.48.0 — the direction of `delta`: `flat` under 0.05 in the metric's own unit, `unknown` when `delta` is null. The dashboard summary's metric card takes its `trend` from this same comparison over `30d` (its `trendWindowDays` is then 30), so the arrow on the card and on the metric page agree.",
+        "v1.48.0 — the direction of `delta`: `unknown` when `delta` is null. Since v1.51.0 `up` and `down` need a change larger than what the metric does from day to day and seven measured days in either window, the rule the timeline's `direction` follows; anything less is `flat`. The dashboard summary's metric card takes its `trend` from this same comparison over `30d` (its `trendWindowDays` is then 30), so the arrow on the card and on the metric page agree.",
       ),
     unit: z
       .string()
@@ -2700,6 +2700,27 @@ export const rhythmEventsResponse = z
       .describe(
         "False for an account with no event rows — the client un-mounts the whole surface (data-availability floor).",
       ),
+    card: z
+      .object({
+        days: z
+          .number()
+          .int()
+          .describe("How many days after it happened a notice counts as new."),
+        eventIds: z
+          .array(z.string())
+          .describe(
+            "The ids from `events` a notice card shows, newest first: those of the last `days` days that the caller has not put away. Empty means no card.",
+          ),
+        putAwayId: z
+          .string()
+          .nullable()
+          .describe(
+            "Send it as `dismiss` to `PATCH /api/auth/me/dismissed-hints` to put the card away on every device. It covers exactly the notices in `eventIds`; one that reaches the server later brings the card back. Null without a card.",
+          ),
+      })
+      .describe(
+        "What a notice card shows, resolved on the server (since v1.51). `events` stays the whole history.",
+      ),
   })
   .meta({
     id: "RhythmEventsResponse",
@@ -3431,6 +3452,13 @@ export const insightsSettingsResponse = z
     codexConnectedAt: isoDateTime()
       .nullable()
       .describe("When that connection was made; null when never connected."),
+    codexModel: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "The model that last answered on that connection, while the server remembers it. Null without a connection, and until a first answer after a restart. Absent on servers before 1.51.",
+      ),
     hasAdminKey: z
       .boolean()
       .describe(

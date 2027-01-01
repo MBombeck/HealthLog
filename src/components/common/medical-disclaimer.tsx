@@ -18,10 +18,9 @@ import { useTranslations } from "@/lib/i18n/context";
  * - `notDiagnosis` — HealthLog describes data and does not diagnose.
  * - `notCause` — a pattern or a correlation is not a cause.
  *
- * `notDiagnosis` and `notCause` are said once for the whole app, in
- * the About page (/about), and in the user docs. They used to close every Insights
- * page, sixty-five times over; no page, tile, caption or explainer repeats
- * them now, nor grows a sentence of its own ("…, not a diagnosis."). The
+ * Both are said once for the whole app, in the About page (/about), and in the
+ * user docs. They used to close every Insights page, sixty-five times over; no
+ * page, tile, caption or explainer repeats them now, nor grows a sentence of its own ("…, not a diagnosis."). The
  * guard is `src/__tests__/disclaimer-central-guard.test.ts`.
  *
  * What stays in context on purpose, because it is safety or consent rather

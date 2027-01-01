@@ -5,9 +5,10 @@
  * the list under its group headings (`NAV_GROUPS`, #1113).
  *
  * Expanded, each group but the top one has a plain heading, never a control.
- * Collapsed, a hairline stands where the heading was and the heading stays
- * for screen readers; every icon keeps its tooltip and accessible name. A
- * group whose entries are all switched off is not drawn at all.
+ * Collapsed, a hairline takes the heading's place at the same height and the
+ * heading stays for screen readers, so no icon moves; every icon keeps its
+ * tooltip and accessible name. A group whose entries are all switched off is
+ * not drawn at all.
  */
 import Link from "next/link";
 import { useId } from "react";
@@ -17,11 +18,7 @@ import {
   isNavDestinationActive,
   type NavDestination,
 } from "@/components/layout/nav-model";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { RailLabel, RailTip } from "@/components/layout/rail-label";
 import { useTranslations } from "@/lib/i18n/context";
 import type { medicationsPrefetchIntentProps } from "@/lib/queries/prefetch-medications";
 import { cn } from "@/lib/utils";
@@ -72,14 +69,17 @@ const RAIL_HEADING_PB = "pb-1 [@media(height<=780px)]:pb-0";
 export const RAIL_LIST_GAP = "space-y-1 [@media(max-height:940px)]:space-y-0";
 export const RAIL_SHORT_PY = "[@media(max-height:940px)]:py-1.5";
 
-/** Rail row, collapsed (icon only) or expanded (icon + label). */
+/**
+ * Rail row: the icon, then the label (`RailLabel`), which the folded rail
+ * clips. The icon stands 1.5rem from the rail's edge either way: folded, the
+ * row takes on the 6 px its list gives up.
+ */
 export function railRowClass(collapsed: boolean): string {
   return cn(
-    "flex items-center rounded-lg transition-colors",
+    "flex items-center gap-3 overflow-hidden rounded-lg text-sm font-medium transition-[padding,color,background-color] duration-200 motion-reduce:transition-none",
     RAIL_ROW_HEIGHT,
-    collapsed
-      ? "justify-center px-2.5"
-      : cn("gap-3 px-3 text-sm font-medium", RAIL_ROW_PY),
+    RAIL_ROW_PY,
+    collapsed ? "px-4.5" : "px-3",
   );
 }
 
@@ -110,47 +110,49 @@ function RailNavLink({
 }) {
   const { t } = useTranslations();
   const name = count > 0 ? t("nav.dueCount", { label, count }) : label;
-  const link = (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      aria-label={collapsed || count > 0 ? name : undefined}
-      data-tour-id={tourId}
-      {...intent}
-      className={cn(
-        railRowClass(collapsed),
-        "relative",
-        active
-          ? "bg-primary/10 text-primary"
-          : "text-foreground hover:bg-accent",
-      )}
-    >
-      <Icon aria-hidden="true" className="h-4 w-4" />
-      {collapsed ? null : label}
-      {count > 0 ? (
-        <span
-          aria-hidden="true"
-          data-slot="nav-count"
-          className={cn(
-            "bg-primary text-primary-foreground text-2xs h-4 min-w-4 rounded-full px-1 text-center leading-4 font-semibold tabular-nums",
-            collapsed
-              ? "ring-sidebar absolute top-0.5 right-1.5 ring-2"
-              : "ml-auto",
-          )}
-        >
-          {count}
-        </span>
-      ) : null}
-    </Link>
-  );
-  if (!collapsed) return link;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent side="right" sideOffset={8}>
-        {name}
-      </TooltipContent>
-    </Tooltip>
+    <RailTip collapsed={collapsed} label={name}>
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        aria-label={collapsed || count > 0 ? name : undefined}
+        data-tour-id={tourId}
+        {...intent}
+        className={cn(
+          railRowClass(collapsed),
+          "relative",
+          active
+            ? "bg-primary/10 text-primary"
+            : "text-foreground hover:bg-accent",
+        )}
+      >
+        <Icon aria-hidden="true" className="size-4 shrink-0" />
+        {/* Nothing stands after it: a long name may use the row's padding. */}
+        <RailLabel
+          collapsed={collapsed}
+          className={count > 0 ? undefined : "-mr-2"}
+        >
+          {label}
+        </RailLabel>
+        {count > 0 ? (
+          <span
+            // It changes its place, not its position: it appears at the icon
+            // (or at the row's end) instead of crossing the rail.
+            key={collapsed ? "icon" : "row"}
+            aria-hidden="true"
+            data-slot="nav-count"
+            className={cn(
+              "bg-primary text-primary-foreground text-2xs motion-safe:animate-in motion-safe:fade-in h-4 min-w-4 shrink-0 rounded-full px-1 text-center leading-4 font-semibold tabular-nums",
+              collapsed
+                ? "ring-sidebar absolute top-0.5 left-7.5 ring-2"
+                : undefined,
+            )}
+          >
+            {count}
+          </span>
+        ) : null}
+      </Link>
+    </RailTip>
   );
 }
 
@@ -181,28 +183,26 @@ export function RailNavGroups({
             aria-labelledby={group.labelKey ? headingId : undefined}
             data-slot="nav-group"
             data-group={group.id}
-            className={cn(
-              RAIL_LIST_GAP,
-              index > 0 &&
-                (collapsed
-                  ? "before:bg-sidebar-border relative mt-2 pt-2 before:absolute before:inset-x-2.5 before:top-0 before:h-px"
-                  : RAIL_GROUP_GAP),
-            )}
+            className={cn(RAIL_LIST_GAP, index > 0 && RAIL_GROUP_GAP)}
           >
             {group.labelKey ? (
               <div
                 id={headingId}
                 data-slot="nav-group-heading"
-                className={
-                  collapsed
-                    ? "sr-only"
-                    : cn(
-                        "text-muted-foreground px-3 text-xs font-medium tracking-wide uppercase",
-                        RAIL_HEADING_PB,
-                      )
-                }
+                className={cn(
+                  "text-muted-foreground relative flex px-3 text-xs font-medium tracking-wide uppercase",
+                  RAIL_HEADING_PB,
+                )}
               >
-                {t(group.labelKey)}
+                <RailLabel collapsed={collapsed}>{t(group.labelKey)}</RailLabel>
+                <span
+                  aria-hidden="true"
+                  data-slot="nav-group-line"
+                  className={cn(
+                    "bg-sidebar-border absolute inset-x-2.5 top-2 h-px transition-opacity duration-200 motion-reduce:transition-none",
+                    !collapsed && "opacity-0",
+                  )}
+                />
               </div>
             ) : null}
             {group.items.map((item) => (

@@ -332,25 +332,20 @@ export const NAV_DESTINATIONS: ReadonlyArray<NavDestination> = [
 /**
  * v1.17.1 (F-1 residue) — the shared UTILITY tail.
  *
- * Settings and Notifications are account utilities, not feature destinations:
- * on desktop they live in the sidebar footer + avatar menu, on mobile in the
- * top-bar user menu (ui-standards.md §10; the More hub carries features only).
- * They used to be a second hand-curated list on each bar — the exact drift the
- * one-model contract above set out to kill, just pushed down a level. This
- * list is the single source both bars consume, so the two surfaces can no
- * longer disagree on which utility links exist or in which order.
+ * Settings is an account utility, not a feature destination: on desktop it
+ * lives in the sidebar footer + avatar menu, on mobile in the top-bar user menu (ui-standards.md §10; the More hub carries features only).
+ * This list is the single source both bars consume, so the two surfaces
+ * cannot disagree on which utility links exist or in which order.
  *
- * Order is the footer/menu order: Settings → Notifications.
- *
- * Notifications is one place: Settings > Notifications, under the same name
- * and bell as its Settings row. The per-channel matrix is that page's last
- * group (`#per-channel`); `/notifications` forwards there.
+ * Notifications has no entry: there is no inbox, only the page that decides
+ * what is sent and how, and that is a Settings row like any other. In the
+ * menu the word read as messages waiting. `/notifications` forwards there.
  *
  * Admin is intentionally NOT here: it is a role-gated surface that never
  * appears under a switch, so it stays local to each bar.
  */
 export interface NavUtilityDestination {
-  id: "settings" | "notifications";
+  id: "settings";
   href: string;
   /** i18n key under the `nav.*` namespace. */
   tKey: string;
@@ -364,20 +359,7 @@ export const NAV_UTILITY_DESTINATIONS: ReadonlyArray<NavUtilityDestination> = [
     tKey: "nav.settings",
     icon: ICON.settings,
   },
-  {
-    id: "notifications",
-    href: "/settings/notifications",
-    tKey: "nav.notifications",
-    icon: ICON.notifications,
-  },
 ];
-
-/** Is this utility entry the Settings door, wherever it lands. */
-export function isSettingsUtilityDestination(
-  d: Pick<NavUtilityDestination, "id">,
-): boolean {
-  return d.id === "settings";
-}
 
 /**
  * The utility tail visible to this session. Both bars consume it, so the
@@ -386,8 +368,7 @@ export function isSettingsUtilityDestination(
  * `record` is the shared record the browser is acting on, as its
  * server-resolved kind and grant level; absent or null is one's own record.
  *
- * Under a switch, Notifications is never offered: it is the delegate's own
- * device business, and its routes refuse. Settings is offered exactly when
+ * Under a switch, Settings is offered exactly when
  * the Settings shell would list at least one section for that record, and
  * it lands on the first section the shell lists — a managed profile at MANAGE
  * opens on its profile card, an adult share at MANAGE on the anamnesis page.
@@ -404,9 +385,10 @@ export function visibleUtilityDestinations(
   if (record === null) return [...NAV_UTILITY_DESTINATIONS];
   const landing = recordSettingsLandingDestination(record);
   if (landing === null) return [];
-  return NAV_UTILITY_DESTINATIONS.filter(isSettingsUtilityDestination).map(
-    (d) => ({ ...d, href: `/settings/${landing}` }),
-  );
+  return NAV_UTILITY_DESTINATIONS.map((d) => ({
+    ...d,
+    href: `/settings/${landing}`,
+  }));
 }
 
 /**

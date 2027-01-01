@@ -48,19 +48,22 @@ import {
   type ImportedMeasurement,
 } from "@/lib/import/file-import/write-measurements";
 import { importZone } from "@/lib/import/import-zone";
-import { importValue } from "@/lib/integrations/import-value";
 import {
   openscaleLayout,
   type OpenscaleLayout,
 } from "@/lib/import/openscale-layout";
 import {
+  openscaleExternalId,
+  openscaleValue,
+  SAME_READING_WINDOW_MS,
+  sameOpenscaleValue as sameValue,
+} from "@/lib/import/openscale-reading";
+import {
   RecordImportRefusal,
   RecordImportReport,
 } from "@/lib/import/record-import-report";
-import {
-  expectedRange,
-  validateMeasurementRange,
-} from "@/lib/measurements/value-ranges";
+import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
+import { expectedRange } from "@/lib/measurements/value-ranges";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
 import { importRevives } from "@/lib/sync/tombstone-repost";
 import type {
@@ -69,9 +72,6 @@ import type {
 } from "@/lib/validations/record-import";
 
 export const OPENSCALE_CSV_MAX_ROWS = 20_000;
-
-/** Two readings of one metric this close and equal are the same weigh-in. */
-export const SAME_READING_WINDOW_MS = 60_000;
 
 const LOOKUP_CHUNK = 200;
 
@@ -223,20 +223,24 @@ export function readOpenscaleRow(
       refusals.push({ reason: read, field: column.type });
       continue;
     }
-    let value = read;
-    if (column.percentOfWeight) {
-      if (weight === null) {
-        // An unreadable weight is refused on its own column already.
-        refusals.push(
-          typeof weightCell === "string"
-            ? { reason: weightCell, field: "WEIGHT" }
-            : { reason: "missing_weight", field: column.type },
-        );
-        continue;
-      }
-      value = importValue((read * weight) / 100);
+    const stored = openscaleValue(
+      {
+        type: column.type,
+        ...(column.percentOfWeight ? { percentOfWeight: true } : {}),
+      },
+      read,
+      weight,
+    );
+    if (!stored.ok && stored.reason === "missing_weight") {
+      // An unreadable weight is refused on its own column already.
+      refusals.push(
+        typeof weightCell === "string"
+          ? { reason: weightCell, field: "WEIGHT" }
+          : { reason: "missing_weight", field: column.type },
+      );
+      continue;
     }
-    if (validateMeasurementRange(column.type, value) !== null) {
+    if (!stored.ok) {
       const range = expectedRange(column.type);
       refusals.push({
         reason: "out_of_range",
@@ -247,9 +251,9 @@ export function readOpenscaleRow(
     values.push({
       line: record.line,
       type: column.type,
-      value,
+      value: stored.value,
       measuredAt,
-      externalId: `openscale:${column.type}:${stamp}`,
+      externalId: openscaleExternalId(column.type, stamp),
     });
   }
   if (values.length === 0 && refusals.length === 0) {
@@ -265,15 +269,11 @@ export function readOpenscaleRow(
   };
 }
 
-/** Equal as two exports of one reading are: the same to two decimals. */
-function sameValue(a: number, b: number): boolean {
-  return Math.abs(a - b) < 0.005 + Math.abs(a) * 1e-6;
-}
-
 /**
- * The values this import would repeat: its own earlier import (live), or a
- * reading of the same metric, the same value, within a minute, from any other
- * source. A row of this import's identity that was deleted is not repeated:
+ * The values this import would repeat: its own earlier import (live), the same
+ * weigh-in the phone posted (live, whatever it says now: the person may have
+ * corrected it), or a reading of the same metric, the same value, within a
+ * minute, from any other source. A row of this import's identity that was deleted is not repeated:
  * the file brings it back.
  */
 async function alreadyHeld(
@@ -286,7 +286,7 @@ async function alreadyHeld(
     const own = await prisma.measurement.findMany({
       where: {
         userId,
-        source: "IMPORT",
+        source: { in: ["IMPORT", EXTERNAL_SOURCE] },
         externalId: { in: chunk.map((v) => v.externalId) },
       },
       select: { type: true, externalId: true, deletedAt: true },

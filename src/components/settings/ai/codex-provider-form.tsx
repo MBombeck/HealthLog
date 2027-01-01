@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
 
-import { StatusChip } from "@/components/ui/status-chip";
+import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Button } from "@/components/ui/button";
 import { SettingsCardActions } from "@/components/settings/_card-actions";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -26,7 +26,7 @@ export function CodexProviderForm({
 }: {
   settings: InsightsSettings | null | undefined;
 }) {
-  const [{ t }, fmt] = [useTranslations(), useFormatters()];
+  const { t } = useTranslations();
   const queryClient = useQueryClient();
 
   const [msg, setMsg] = useState<string | null>(null);
@@ -157,28 +157,14 @@ export function CodexProviderForm({
 
   return (
     <div data-testid="ai-provider-config-codex" className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">
-          {t("settings.ai.codex.modelSlugLabel")}
-        </span>
-        <StatusChip
-          tone={isConnected ? "active" : status === "expired" ? "error" : "off"}
+      {isConnected || status === "expired" ? (
+        <CodexConnectionRow
+          settings={settings}
+          connected={isConnected}
+          disconnecting={disconnecting}
+          onDisconnect={handleDisconnect}
         />
-      </div>
-      {settings?.lastInsightAt && (
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.codex.lastInsight", {
-            when: fmt.dateTime(settings.lastInsightAt),
-          })}
-        </p>
-      )}
-      {settings?.codexConnectedAt && isConnected && (
-        <p className="text-muted-foreground text-xs">
-          {t("settings.ai.connectedSince", {
-            when: fmt.dateTime(settings.codexConnectedAt),
-          })}
-        </p>
-      )}
+      ) : null}
 
       {msg && (
         <p
@@ -193,22 +179,7 @@ export function CodexProviderForm({
         <p className="text-muted-foreground text-xs italic">
           {t("settings.ai.oauthNotConfigured")}
         </p>
-      ) : isConnected ? (
-        <ConfirmButton
-          slot="settings-codex-disconnect"
-          destructive
-          variant="outline"
-          size="sm"
-          className="text-destructive shrink-0"
-          icon={<Trash2 className="h-4 w-4" />}
-          label={t("settings.ai.codex.disconnectButton")}
-          title={t("settings.ai.codex.disconnectTitle")}
-          body={t("settings.ai.codex.disconnectBody")}
-          confirmLabel={t("settings.ai.codex.disconnectConfirm")}
-          pending={disconnecting}
-          onConfirm={handleDisconnect}
-        />
-      ) : deviceCode ? (
+      ) : isConnected ? null : deviceCode ? (
         <div className="space-y-3">
           <p className="text-sm font-medium">
             {t("settings.ai.deviceCodeHeading")}
@@ -276,5 +247,64 @@ export function CodexProviderForm({
         </SettingsCardActions>
       )}
     </div>
+  );
+}
+
+/**
+ * Since when the account is connected and, once one has answered, on which
+ * model; whether it works is the card's chip to say. An expired sign-in asks
+ * for a new one.
+ */
+function CodexConnectionRow({
+  settings,
+  connected,
+  disconnecting,
+  onDisconnect,
+}: {
+  settings: InsightsSettings | null | undefined;
+  connected: boolean;
+  disconnecting: boolean;
+  onDisconnect: () => void;
+}) {
+  const { t } = useTranslations();
+  const fmt = useFormatters();
+  let label = t("settings.integrationList.reason.reauthRequired");
+  if (connected) {
+    label = settings?.codexConnectedAt
+      ? t("settings.ai.connectedSince", {
+          when: fmt.dateTime(settings.codexConnectedAt),
+        })
+      : t("setup.person.sources.connected");
+  }
+  return (
+    <SettingRows>
+      <SettingRow
+        data-slot="codex-connection"
+        label={label}
+        meta={
+          connected && settings?.codexModel
+            ? t("settings.ai.codex.modelInUse", { model: settings.codexModel })
+            : undefined
+        }
+        trailing={
+          connected ? (
+            <ConfirmButton
+              slot="settings-codex-disconnect"
+              destructive
+              variant="outline"
+              size="sm"
+              className="text-destructive shrink-0"
+              icon={<Trash2 className="h-4 w-4" />}
+              label={t("settings.ai.codex.disconnectButton")}
+              title={t("settings.ai.codex.disconnectTitle")}
+              body={t("settings.ai.codex.disconnectBody")}
+              confirmLabel={t("settings.ai.codex.disconnectConfirm")}
+              pending={disconnecting}
+              onConfirm={onDisconnect}
+            />
+          ) : undefined
+        }
+      />
+    </SettingRows>
   );
 }

@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2690,
-  "total": 7957,
+  "total": 7955,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -927,7 +927,7 @@
     "components/insights/glucose/glucose-tir-bar.tsx": 1,
     "components/insights/health-status-card.tsx": 1,
     "components/insights/healthkit-metric-page.tsx": 15,
-    "components/insights/insight-status-card.tsx": 10,
+    "components/insights/insight-status-card.tsx": 8,
     "components/insights/insights-edit-mode.tsx": 2,
     "components/insights/insights-layout-shell.tsx": 3,
     "components/insights/insights-tab-strip.tsx": 20,

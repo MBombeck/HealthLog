@@ -81,6 +81,7 @@ const BEARER_ONLY: Readonly<Record<string, readonly Method[]>> = {
   "/api/health-connect/batch": ["post"],
   "/api/health-connect/state": ["get"],
   "/api/ingest/medication": ["post"],
+  "/api/ingest/openscale": ["post"],
 };
 
 const COOKIE_SECURITY = [{ cookieAuth: [] }];

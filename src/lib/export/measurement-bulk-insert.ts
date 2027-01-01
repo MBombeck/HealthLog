@@ -319,6 +319,7 @@ export async function insertNewMeasurementRows(
     rhythmClassification: row.rhythmClassification ?? null,
     deviceType: row.deviceType,
     recordingMethod: row.recordingMethod ?? null,
+    ingestTokenId: row.ingestTokenId ?? null,
     timeZone: row.timeZone ?? null,
     syncVersion: 1,
     deletedAt: null,
