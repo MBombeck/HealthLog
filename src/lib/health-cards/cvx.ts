@@ -16,6 +16,7 @@ export const ATC_SYSTEM = "http://www.whocc.no/atc";
 
 export const CVX_BY_SLUG: Readonly<Record<string, string>> = {
   tetanus: "112",
+  pertussis: "11",
   polio: "89",
   "hepatitis-b": "45",
   "covid-19": "213",
@@ -45,11 +46,53 @@ export const CVX_BY_SLUG: Readonly<Record<string, string>> = {
   td: "139",
   tdap: "115",
   "dtap-ipv": "130",
-  hexavalent: "146",
+  // Not 146, whose definition names the carrier protein of one Hib conjugate.
+  hexavalent: "132",
   mmr: "03",
   mmrv: "94",
   "hepa-hepb": "104",
 };
+
+/**
+ * Entries whose ATC code says more than the record does. ATC has no code for
+ * "a vaccine against this, type unknown" and lists one per type instead: the
+ * one in the catalogue stands for the whole group there, but sent out it
+ * would claim an RNA-based COVID-19 vaccine, or the inactivated polio one,
+ * for a dose nobody described. These go out with their CVX code alone.
+ */
+const ATC_NAMES_A_TYPE: ReadonlySet<string> = new Set([
+  "pertussis",
+  "polio",
+  "covid-19",
+  "influenza",
+  "pneumococcal",
+  "herpes-zoster",
+  "rotavirus",
+  "hpv",
+  "meningococcal-acwy",
+  "meningococcal-b",
+  "typhoid",
+  "japanese-encephalitis",
+  "cholera",
+  "tdap",
+]);
+
+/**
+ * The published codes of a catalogue vaccine, CVX first. None of them names a
+ * type, a technology or a strain count the slug does not.
+ */
+export function publishedVaccineCodes(entry: {
+  slug: string;
+  atc: string;
+}): Array<{ system: string; code: string }> {
+  const cvx = cvxForSlug(entry.slug);
+  return [
+    ...(cvx ? [{ system: CVX_SYSTEM, code: cvx }] : []),
+    ...(ATC_NAMES_A_TYPE.has(entry.slug)
+      ? []
+      : [{ system: ATC_SYSTEM, code: entry.atc }]),
+  ];
+}
 
 export function cvxForSlug(slug: string | null | undefined): string | null {
   if (!slug) return null;

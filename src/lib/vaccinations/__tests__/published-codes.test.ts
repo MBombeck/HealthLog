@@ -6,12 +6,18 @@
  * every file, card and interface that carries it, and its shape gives nothing
  * away: tick-borne and Japanese encephalitis once stood swapped.
  *
- * Two checks: the catalogue has the code the source lists, and the name the
- * source gives that code speaks of this entry's antigens and of no other.
+ * Three checks: the catalogue has the code the source lists; the name the
+ * source gives that code speaks of this entry's antigens and of no other; and
+ * no code that names a type leaves for an entry that does not say the type.
  */
 import { describe, expect, it } from "vitest";
 
-import { CVX_BY_SLUG } from "@/lib/health-cards/cvx";
+import {
+  ATC_SYSTEM,
+  CVX_BY_SLUG,
+  CVX_SYSTEM,
+  publishedVaccineCodes,
+} from "@/lib/health-cards/cvx";
 
 import {
   ANTIGEN_SLUGS,
@@ -27,7 +33,10 @@ const PUBLISHED: Record<string, { atc: Published; cvx: Published | null }> = {
     cvx: ["112", "tetanus toxoid, unspecified formulation"],
   },
   diphtheria: { atc: ["J07AF01", "diphtheria toxoid"], cvx: null },
-  pertussis: { atc: ["J07AJ02", "pertussis, purified antigen"], cvx: null },
+  pertussis: {
+    atc: ["J07AJ02", "pertussis, purified antigen"],
+    cvx: ["11", "pertussis"],
+  },
   polio: {
     atc: ["J07BF03", "poliomyelitis, trivalent, inactivated, whole virus"],
     cvx: ["89", "polio, unspecified formulation"],
@@ -159,7 +168,7 @@ const PUBLISHED: Record<string, { atc: Published; cvx: Published | null }> = {
       "J07CA09",
       "diphtheria-haemophilus influenzae B-pertussis-poliomyelitis-tetanus-hepatitis B",
     ],
-    cvx: ["146", "DTaP,IPV,Hib,HepB"],
+    cvx: ["132", "DTaP-IPV-HIB-HEP B, historical"],
   },
   mmr: {
     atc: [
@@ -215,6 +224,119 @@ const SPOKEN: Record<AntigenSlug, RegExp> = {
   mpox: /mpox|monkeypox/i,
 };
 
+/** The whole J07 group: every vaccine code the WHO lists, by name. */
+const WHO_J07: Record<string, string> = {
+  J07AE01: "cholera, inactivated, whole cell",
+  J07AE02: "cholera, live attenuated",
+  J07AE51:
+    "cholera, combinations with typhoid vaccine, inactivated, whole cell",
+  J07AF01: "diphtheria toxoid",
+  J07AG01: "haemophilus influenzae B, purified antigen conjugated",
+  J07AG51: "haemophilus influenzae B, combinations with toxoids",
+  J07AG52: "haemophilus influenzae B, combinations with pertussis and toxoids",
+  J07AG53:
+    "haemophilus influenzae B, combinations with meningococcus C, conjugated",
+  J07AG54:
+    "haemophilus influenza B, combinations with meningococcus C,Y, conjugated",
+  J07AH01: "meningococcus A, purified polysaccharides antigen",
+  J07AH02: "other meningococcal monovalent purified polysaccharides antigen",
+  J07AH03: "meningococcus A,C, bivalent purified polysaccharides antigen",
+  J07AH04:
+    "meningococcus A,C,Y,W-135, tetravalent purified polysaccharides antigen",
+  J07AH05: "other meningococcal polyvalent purified polysaccharides antigen",
+  J07AH06: "meningococcus B, outer membrane vesicle vaccine",
+  J07AH07: "meningococcus C, purified polysaccharides antigen conjugated",
+  J07AH08:
+    "meningococcus A,C,Y,W-135, tetravalent purified polysaccharides antigen conjugated",
+  J07AH09: "meningococcus B, multicomponent vaccine",
+  J07AH10: "meningococcus A, purified polysaccharides antigen conjugated",
+  J07AH11:
+    "meningococcus A,B,C,Y,W-135, pentavalent purified polysaccharides antigen conjugated and factor H binding protein",
+  J07AH12:
+    "meningococcus A, C, Y, W-135, X, pentavalent purified polysaccharides antigen conjugated",
+  J07AJ01: "pertussis, inactivated, whole cell",
+  J07AJ02: "pertussis, purified antigen",
+  J07AJ51: "pertussis, inactivated, whole cell, combinations with toxoids",
+  J07AJ52: "pertussis, purified antigen, combinations with toxoids",
+  J07AL01: "pneumococcus, purified polysaccharides antigen",
+  J07AL02: "pneumococcus, purified polysaccharides antigen conjugated",
+  J07AL52:
+    "pneumococcus purified polysaccharides antigen and haemophilus influenzae, conjugated",
+  J07AM01: "tetanus toxoid",
+  J07AM51: "tetanus toxoid, combinations with diphtheria toxoid",
+  J07AM52: "tetanus toxoid, combinations with tetanus immunoglobulin",
+  J07AN01: "tuberculosis, live attenuated",
+  J07AP01: "typhoid, oral, live attenuated",
+  J07AP02: "typhoid, inactivated, whole cell",
+  J07AP03: "typhoid, purified polysaccharide antigen",
+  J07AP10: "typhoid, combinations with paratyphi types",
+  J07BA01: "encephalitis, tick borne, inactivated, whole virus",
+  J07BA02: "encephalitis, Japanese, inactivated, whole virus",
+  J07BA03: "encephalitis, Japanese, live attenuated",
+  J07BB01: "influenza, inactivated, whole virus",
+  J07BB02: "influenza, inactivated, split virus or surface antigen",
+  J07BB03: "influenza, live attenuated",
+  J07BB04: "influenza, virus like particles",
+  J07BB05: "influenza, RNA-based vaccine",
+  J07BB55: "influenza and covid-19, RNA-based vaccine",
+  J07BC01: "hepatitis B, purified antigen",
+  J07BC02: "hepatitis A, inactivated, whole virus",
+  J07BC20: "combinations",
+  J07BD01: "measles, live attenuated",
+  J07BD51: "measles, combinations with mumps, live attenuated",
+  J07BD52: "measles, combinations with mumps and rubella, live attenuated",
+  J07BD53: "measles, combinations with rubella, live attenuated",
+  J07BD54:
+    "measles, combinations with mumps, rubella and varicella, live attenuated",
+  J07BE01: "mumps, live attenuated",
+  J07BF01: "poliomyelitis oral, monovalent, live attenuated",
+  J07BF02: "poliomyelitis oral, trivalent, live attenuated",
+  J07BF03: "poliomyelitis, trivalent, inactivated, whole virus",
+  J07BF04: "poliomyelitis oral, bivalent, live attenuated",
+  J07BG01: "rabies, inactivated, whole virus",
+  J07BH01: "rota virus, live attenuated",
+  J07BH02: "rota virus, pentavalent, live, reassorted",
+  J07BJ01: "rubella, live attenuated",
+  J07BJ51: "rubella, combinations with mumps, live attenuated",
+  J07BK01: "varicella, live attenuated",
+  J07BK02: "zoster, live attenuated",
+  J07BK03: "zoster, purified antigen",
+  J07BL01: "yellow fever, live attenuated",
+  J07BM01: "papillomavirus (human types 6, 11, 16, 18)",
+  J07BM02: "papillomavirus (human types 16, 18)",
+  J07BM03: "papillomavirus (human types 6, 11, 16, 18, 31, 33, 45, 52, 58)",
+  J07BN01: "covid-19, RNA-based vaccine",
+  J07BN02: "covid-19, viral vector, non-replicating",
+  J07BN03: "covid-19, inactivated virus",
+  J07BN04: "covid-19, protein subunit",
+  J07BN05: "covid-19, virus-like particles",
+  J07BX01: "smallpox and mpox vaccines",
+  J07BX02: "ebola vaccines",
+  J07BX04: "dengue virus vaccines",
+  J07BX05: "respiratory syncytial virus vaccines",
+  J07BX06: "enterovirus 71 vaccines",
+  J07CA01: "diphtheria-poliomyelitis-tetanus",
+  J07CA02: "diphtheria-pertussis-poliomyelitis-tetanus",
+  J07CA03: "diphtheria-rubella-tetanus",
+  J07CA04: "haemophilus influenzae B and poliomyelitis",
+  J07CA05: "diphtheria-hepatitis B-pertussis-tetanus",
+  J07CA06:
+    "diphtheria-haemophilus influenzae B-pertussis-poliomyelitis-tetanus",
+  J07CA07: "diphtheria-hepatitis B-tetanus",
+  J07CA08: "haemophilus influenzae B and hepatitis B",
+  J07CA09:
+    "diphtheria-haemophilus influenzae B-pertussis-poliomyelitis-tetanus-hepatitis B",
+  J07CA10: "typhoid-hepatitis A",
+  J07CA11: "diphtheria-haemophilus influenzae B-pertussis-tetanus-hepatitis B",
+  J07CA12: "diphtheria-pertussis-poliomyelitis-tetanus-hepatitis B",
+  J07CA13:
+    "diphtheria-haemophilus influenzae B-pertussis-tetanus-hepatitis B-meningococcus A + C",
+};
+
+/** What a CDC name says when it means one type and not the disease alone. */
+const TYPED_CVX =
+  /live|inactivated|recombinant|mRNA|subunit|conjugate|polysaccharide|PCV|PPSV|valent|oral|whole|acellular/i;
+
 const antigensIn = (name: string) =>
   ANTIGEN_SLUGS.filter((slug) => SPOKEN[slug].test(name));
 
@@ -237,6 +359,36 @@ describe("published vaccine codes", () => {
       );
       expect(antigensIn(atc[1]), atc[1]).toEqual(antigens);
       if (cvx) expect(antigensIn(cvx[1]), cvx[1]).toEqual(antigens);
+    },
+  );
+
+  it.each(VACCINE_CATALOG.map((entry) => [entry.slug, entry] as const))(
+    "%s goes out under no code that names a type",
+    (slug, entry) => {
+      const sent = publishedVaccineCodes(entry);
+      expect(sent, "a catalogue vaccine without any code").not.toEqual([]);
+
+      const antigens = ANTIGEN_SLUGS.filter((a) =>
+        entry.components.includes(a),
+      );
+      // Where the WHO lists several codes for the same antigens, each of them
+      // is one type. Combinations with something the catalogue has no antigen
+      // for are other products.
+      const siblings = Object.entries(WHO_J07).filter(
+        ([, name]) =>
+          !/immunoglobulin|with meningococcus C/.test(name) &&
+          String(antigensIn(name)) === String(antigens),
+      );
+      expect(siblings.map(([code]) => code)).toContain(entry.atc);
+      expect(sent.some((c) => c.system === ATC_SYSTEM)).toBe(
+        siblings.length === 1,
+      );
+
+      const cvx = PUBLISHED[slug]!.cvx;
+      if (cvx) {
+        expect(sent[0]).toEqual({ system: CVX_SYSTEM, code: cvx[0] });
+        expect(cvx[1]).not.toMatch(TYPED_CVX);
+      }
     },
   );
 });

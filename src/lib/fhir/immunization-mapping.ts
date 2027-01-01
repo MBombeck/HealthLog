@@ -7,7 +7,7 @@
  */
 import { createHash } from "node:crypto";
 
-import { ATC_SYSTEM, CVX_SYSTEM, cvxForSlug } from "@/lib/health-cards/cvx";
+import { publishedVaccineCodes } from "@/lib/health-cards/cvx";
 import { ownValue } from "@/lib/own-key";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { resolveCatalogEntry } from "@/lib/vaccinations/vaccine-catalog";
@@ -29,12 +29,7 @@ export function vaccineCodings(
   slug: string | null,
 ): Array<{ system: string; code: string }> {
   const entry = resolveCatalogEntry(slug);
-  if (!entry) return [];
-  const cvx = cvxForSlug(entry.slug);
-  return [
-    ...(cvx ? [{ system: CVX_SYSTEM, code: cvx }] : []),
-    { system: ATC_SYSTEM, code: entry.atc },
-  ];
+  return entry ? publishedVaccineCodes(entry) : [];
 }
 
 /** What every surface states about a dose that was given. */

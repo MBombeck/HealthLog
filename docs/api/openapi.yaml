@@ -2802,10 +2802,11 @@ paths:
         - FHIR
       summary: FHIR R4 Immunization search
       description: "Read-only `searchset` Bundle of the caller's own vaccinations, every dose given and not only those of the
-        last 90 days: CVX and ATC codes for a vaccine from the catalogue, the person's wording as text, the day, the lot
-        number and its `expirationDate`, the dose number, the site, and the doctor or practice by name. Empty while the
-        saved report selection leaves the vaccinations out or their module is off; the private note is never carried.
-        Auth: `fhir:read` scope. Offset paging via `_count` (≤200) / `_offset`."
+        last 90 days: the CVX code for a vaccine from the catalogue, and its ATC code where that names no type the
+        record does not state (a COVID-19 dose is never sent as RNA-based), the person's wording as text, the day, the
+        lot number and its `expirationDate`, the dose number, the site, and the doctor or practice by name. Empty while
+        the saved report selection leaves the vaccinations out or their module is off; the private note is never
+        carried. Auth: `fhir:read` scope. Offset paging via `_count` (≤200) / `_offset`."
       parameters:
         - in: query
           name: _count
