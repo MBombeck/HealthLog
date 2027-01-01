@@ -231,21 +231,31 @@ describe.each(PHONE_BATCH_CASES)("$name", (c) => {
     }
   });
 
-  it.runIf(c.table in DELETES)(
-    "doubles nothing when an older file is tried first, then the newer one",
-    async () => {
-      const user = await person();
-      const send = await phone(c, user);
-      const older = await downloadFile(user);
-      await send();
-      const newer = await downloadFile(user);
-      await restore(older, user.id);
-      expect(await alive(c.table, user.id)).toHaveLength(0);
-      await restore(newer, user.id);
-      await send();
-      expect(await alive(c.table, user.id)).toHaveLength(c.entries);
-    },
-  );
+  it("doubles nothing when an older file is tried first, then the newer one", async () => {
+    // What the older file took out comes back without the phone's own ids,
+    // which a personal file does not hold.
+    const said = async () =>
+      (await entries(c.table, user.id))
+        .map((entry) => JSON.stringify(JSON.parse(entry).slice(3)))
+        .sort();
+    const user = await person();
+    const send = await phone(c, user);
+    const before = await said();
+    const older = await downloadFile(user);
+    await send();
+    const sent = await said();
+    expect(sent).toHaveLength(c.entries);
+    const newer = await downloadFile(user);
+    await restore(older, user.id);
+    // A personal file leaves questionnaires out, so they are left alone.
+    expect(await said()).toEqual(
+      c.table === "mental_health_assessments" ? sent : before,
+    );
+    await restore(newer, user.id);
+    expect(await said()).toEqual(sent);
+    await send();
+    expect(await said()).toEqual(sent);
+  });
 
   it.runIf(c.table in DELETES)(
     "keeps a deletion from after the download, unless the file has the entry",
