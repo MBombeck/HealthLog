@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "未知的测量类型",
             "reasonInvalidValue": "值不是数字",
             "reasonValueOutOfRange": "值超出合理范围",
+            "reasonDeletedHere": "已在此处删除",
             "reasonUnknownUnit": "该类型不识别这个单位",
             "reasonMissingTimezoneOffset": "时间戳没有时区偏移",
             "reasonInvalidTimestamp": "无法读取时间戳",

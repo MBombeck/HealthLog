@@ -125,8 +125,10 @@ export async function writeFhirLabReadings(args: {
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();
 
-  const duplicate = (at: number) => {
-    statuses[at] = { status: "duplicate" };
+  const duplicate = (at: number, deleted = false) => {
+    statuses[at] = deleted
+      ? { status: "duplicate", deleted }
+      : { status: "duplicate" };
     result.duplicate += 1;
   };
   const failed = (at: number, reason: FhirLabFailureReason) => {
@@ -157,8 +159,9 @@ export async function writeFhirLabReadings(args: {
     //    another spelling of its unit counts as a duplicate.
     const planned: Pending[] = [];
     for (const { at, reading } of fresh) {
-      if (held.has(reading.externalId)) {
-        duplicate(at);
+      const deleted = held.get(reading.externalId);
+      if (deleted !== undefined) {
+        duplicate(at, deleted);
         continue;
       }
       const hit = resolveInIndex(index, reading.analyte, reading.unit, {
@@ -293,14 +296,16 @@ async function heldIdentities(
   userId: string,
   source: string,
   ids: string[],
-): Promise<Set<string | null>> {
+): Promise<Map<string | null, boolean>> {
   const rows = await client.labResult.findMany({
     where: { userId, source, externalId: { in: ids } },
-    select: { externalId: true },
+    select: { externalId: true, deletedAt: true },
   });
-  const held = new Set(rows.map((row) => row.externalId));
+  const held = new Map(
+    rows.map((row) => [row.externalId, row.deletedAt !== null]),
+  );
   for (const id of await heldLabImportKeys(client, userId, source, ids)) {
-    held.add(id);
+    if (!held.has(id)) held.set(id, true);
   }
   return held;
 }

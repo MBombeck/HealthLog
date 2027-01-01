@@ -47,8 +47,12 @@ export const RECORD_FILE_IMPORT_PARSER_REVISION: Record<
   number
 > = {
   gadgetbridge: 1,
-  fhir_bundle: 1,
+  // 2: records a second HealthLog file lost come in when it is imported again.
+  fhir_bundle: 2,
 };
+
+/** `source` of the lab results and measurements these imports write. */
+export const RECORD_FILE_IMPORT_SOURCE = "IMPORT";
 
 /** The staged-file prefix per kind; the staging sweep knows these names. */
 export const RECORD_FILE_IMPORT_TMP_PREFIX: Record<

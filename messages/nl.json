@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "onbekend metingtype",
             "reasonInvalidValue": "waarde is geen getal",
             "reasonValueOutOfRange": "waarde buiten het plausibele bereik",
+            "reasonDeletedHere": "hier verwijderd",
             "reasonUnknownUnit": "eenheid niet herkend voor dit type",
             "reasonMissingTimezoneOffset": "tijdstempel heeft geen tijdzoneverschil",
             "reasonInvalidTimestamp": "tijdstempel kon niet worden gelezen",

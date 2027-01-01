@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "bilinmeyen ölçüm türü",
             "reasonInvalidValue": "değer bir sayı değil",
             "reasonValueOutOfRange": "değer olası aralığın dışında",
+            "reasonDeletedHere": "burada silindi",
             "reasonUnknownUnit": "birim bu tür için tanınmıyor",
             "reasonMissingTimezoneOffset": "zaman damgasında saat dilimi farkı yok",
             "reasonInvalidTimestamp": "zaman damgası okunamadı",

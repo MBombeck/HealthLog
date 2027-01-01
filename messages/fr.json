@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "type de mesure inconnu",
             "reasonInvalidValue": "la valeur n'est pas un nombre",
             "reasonValueOutOfRange": "valeur hors de la plage plausible",
+            "reasonDeletedHere": "supprimé ici",
             "reasonUnknownUnit": "unité non reconnue pour ce type",
             "reasonMissingTimezoneOffset": "horodatage sans décalage horaire",
             "reasonInvalidTimestamp": "horodatage illisible",

@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "неизвестный тип измерения",
             "reasonInvalidValue": "значение не является числом",
             "reasonValueOutOfRange": "значение вне допустимого диапазона",
+            "reasonDeletedHere": "удалено здесь",
             "reasonUnknownUnit": "единица не распознана для этого типа",
             "reasonMissingTimezoneOffset": "у отметки времени нет смещения часового пояса",
             "reasonInvalidTimestamp": "не удалось прочитать отметку времени",

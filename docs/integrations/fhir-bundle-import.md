@@ -50,7 +50,8 @@ alone. Importing the same Bundle again, or a newer export from the same
 portal, writes nothing twice. In 1.49.0 a `urn:uuid:` entry was matched by
 the Bundle's own `id`; a record imported that way is still recognised in
 its next export and adopted under the new match. A record you
-deleted in HealthLog is not brought back by a later import. Vital signs
+deleted in HealthLog is not brought back by a later import, and the result
+lists how many entries were left out for that. Vital signs
 are readings, and a reading you deleted comes back when a file you
 import holds it, as with every file import.
 
@@ -60,11 +61,19 @@ in another person's. In a file that names HealthLog as its author such an
 entry is matched by what it says: a medication
 by name, dose and start, a condition by name and onset, a visit by its time,
 kind and reason, a reading by its kind, time and value. Two files with the
-same medication therefore bring it in once. A record changed between two
-exports, a new dose for example, arrives as a second record. Values that
-HealthLog computed for the period of the report, such as the BMI, are no
-readings and are not imported. A single page saved from the FHIR search
-interface does not say who wrote it and is matched by its ids.
+same medication therefore bring it in once; the same thing entered twice in
+one file stays two. A record changed between two
+exports, a new dose for example, arrives as a second record.
+
+Files imported with a version up to 1.50.3 are read once more when you import
+them again. HealthLog recognises the file itself, so each entry finds the
+record it became then, also one you have edited since, and keeps your edit.
+Start with the oldest file. In a later file an old record you edited is
+recognised only by its date: the start day of a course of medication, the
+start of a condition, the time of a visit, the name and time of a lab result.
+If that was edited too, or the medication is taken without a course and so has
+no start day in the file, the later file adds the record a second time unless
+the first file was imported again before.
 
 The list of what was already imported travels in both kinds of backup
 (the portable export and the disaster-recovery copy), so importing the same

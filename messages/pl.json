@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "nieznany typ pomiaru",
             "reasonInvalidValue": "wartość nie jest liczbą",
             "reasonValueOutOfRange": "wartość poza wiarygodnym zakresem",
+            "reasonDeletedHere": "usunięto tutaj",
             "reasonUnknownUnit": "jednostka nierozpoznana dla tego typu",
             "reasonMissingTimezoneOffset": "znacznik czasu bez przesunięcia strefy czasowej",
             "reasonInvalidTimestamp": "nie udało się odczytać znacznika czasu",

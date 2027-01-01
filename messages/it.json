@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "tipo di misurazione sconosciuto",
             "reasonInvalidValue": "il valore non è un numero",
             "reasonValueOutOfRange": "valore fuori dall'intervallo plausibile",
+            "reasonDeletedHere": "eliminato qui",
             "reasonUnknownUnit": "unità non riconosciuta per questo tipo",
             "reasonMissingTimezoneOffset": "marca temporale senza offset del fuso orario",
             "reasonInvalidTimestamp": "marca temporale illeggibile",

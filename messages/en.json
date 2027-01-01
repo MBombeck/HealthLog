@@ -5965,6 +5965,7 @@
             "reasonUnknownType": "unknown measurement type",
             "reasonInvalidValue": "value is not a number",
             "reasonValueOutOfRange": "value outside the plausible range",
+            "reasonDeletedHere": "deleted here",
             "reasonUnknownUnit": "unit not recognized for this type",
             "reasonMissingTimezoneOffset": "timestamp has no timezone offset",
             "reasonInvalidTimestamp": "timestamp could not be read",
