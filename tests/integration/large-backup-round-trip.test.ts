@@ -131,7 +131,8 @@ async function restore(id: string) {
 describe("large backups round-trip through the streamed paths (#1031)", () => {
   it("export → gzip upload → restore gives back every live measurement", async () => {
     const user = await seedAccount();
-    const live = (await measurementsOf(user.id)).filter((m) => !m.deletedAt);
+    const before = await measurementsOf(user.id);
+    const live = before.filter((m) => !m.deletedAt);
 
     const { GET } = await import("@/app/api/export/full-backup/route");
     const exported = await GET(
@@ -171,7 +172,14 @@ describe("large backups round-trip through the streamed paths (#1031)", () => {
         measuredAt: m.measuredAt.toISOString(),
         source: m.source,
       }));
-    expect(readable(restored)).toEqual(readable(live));
+    expect(readable(restored.filter((m) => !m.deletedAt))).toEqual(
+      readable(live),
+    );
+    // Back in the account it came from, what was deleted stays as it was,
+    // deletion and sync ids included, so no sync brings it back.
+    const deleted = (rows: typeof restored) => rows.filter((m) => m.deletedAt);
+    expect(deleted(before).length).toBeGreaterThan(0);
+    expect(deleted(restored)).toEqual(deleted(before));
   });
 
   it("a weekly backup restores every column, and a record's pointer survives", async () => {

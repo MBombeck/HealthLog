@@ -1,9 +1,10 @@
 /**
  * The five relation link tables survive a PORTABLE export and restore.
  *
- * A portable file carries no row id for a medication or a lab result: the
- * restore mints fresh ones, because the file may land on another instance or
- * another account where the original ids mean nothing. The link tables name
+ * A portable file carries no row id for a medication or a lab result: the file
+ * may land on another instance or another account, where the original ids mean
+ * nothing and the restore mints fresh ones. Back in the account it came from,
+ * a row the account still holds keeps its id. The link tables name
  * both of their ends by id, so a link that rode the file under the OLD id of
  * either end used to point at nothing after the restore, and the restore's
  * own placement check dropped it as "end is gone". Four of the five tables
@@ -159,69 +160,103 @@ async function seed() {
 }
 
 describe("a portable restore of the five relation link tables", () => {
-  it("brings every link back, bound to the records the restore wrote", async () => {
-    const prisma = getPrismaClient();
-    const { userId, medication, labResult } = await seed();
+  it.each(["the same account", "another account"])(
+    "brings every link back in %s, bound to the records the restore wrote",
+    async (into) => {
+      const prisma = getPrismaClient();
+      const { userId: ownerId, medication, labResult } = await seed();
+      const elsewhere = into === "another account";
 
-    const portable = parseBackupPayload(
-      JSON.stringify((await buildFullBackupPayload(prisma, userId)).payload),
-    );
-    const dr = parseBackupPayload(
-      JSON.stringify(
-        (
-          await buildFullBackupPayload(prisma, userId, {
-            purpose: "disaster-recovery",
-          })
-        ).payload,
-      ),
-    );
-    // The premise: the portable file names no medication or lab result id.
-    expect(portable.medications.every((m) => m.id === undefined)).toBe(true);
-    expect(portable.labResults.every((l) => l.id === undefined)).toBe(true);
+      const portable = parseBackupPayload(
+        JSON.stringify((await buildFullBackupPayload(prisma, ownerId)).payload),
+      );
+      const dr = parseBackupPayload(
+        JSON.stringify(
+          (
+            await buildFullBackupPayload(prisma, ownerId, {
+              purpose: "disaster-recovery",
+            })
+          ).payload,
+        ),
+      );
+      // The premise: the portable file names no medication or lab result id.
+      expect(portable.medications.every((m) => m.id === undefined)).toBe(true);
+      expect(portable.labResults.every((l) => l.id === undefined)).toBe(true);
 
-    const file = parseBackupPayload(
-      JSON.stringify({ ...portable, documents: dr.documents }),
-    );
-    const backup = await prisma.dataBackup.create({
-      data: {
-        userId,
-        type: "PORTABLE_LINKS_RESTORE",
-        data: encrypt(JSON.stringify(file)),
-      },
-    });
+      let userId = ownerId;
+      if (elsewhere) {
+        // Apart from medications and lab results the entries carry their row
+        // ids, and a file whose ids another account holds is refused. The first
+        // account gives those up; its medication and its lab result stay.
+        const where = { userId: ownerId };
+        await prisma.inboundDocument.deleteMany({ where });
+        await prisma.encounter.deleteMany({ where });
+        await prisma.vaccinationRecord.deleteMany({ where });
+        await prisma.illnessEpisode.deleteMany({ where });
+        const other = await prisma.user.create({
+          data: {
+            username: "portable-links-other",
+            email: "portable-links-other@example.test",
+          },
+        });
+        userId = other.id;
+      }
 
-    const response = await POST(
-      new Request(`http://localhost/api/admin/backups/${backup.id}/restore`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ confirm: "RESTORE" }),
-      }) as unknown as Parameters<typeof POST>[0],
-      { params: Promise.resolve({ id: backup.id }) },
-    );
-    expect(response.status, await response.clone().text()).toBe(200);
+      const file = parseBackupPayload(
+        JSON.stringify({ ...portable, userId, documents: dr.documents }),
+      );
+      const backup = await prisma.dataBackup.create({
+        data: {
+          userId,
+          type: elsewhere
+            ? "RETARGETED_UPLOAD_LINKS"
+            : "PORTABLE_LINKS_RESTORE",
+          data: encrypt(JSON.stringify(file)),
+        },
+      });
 
-    // The ends were re-minted, so the old ids are gone.
-    const restoredMed = await prisma.medication.findFirstOrThrow({
-      where: { userId, name: "Levothyroxine" },
-    });
-    const restoredLab = await prisma.labResult.findFirstOrThrow({
-      where: { userId, analyte: "TSH" },
-    });
-    expect(restoredMed.id).not.toBe(medication.id);
-    expect(restoredLab.id).not.toBe(labResult.id);
+      const response = await POST(
+        new Request(`http://localhost/api/admin/backups/${backup.id}/restore`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ confirm: "RESTORE" }),
+        }) as unknown as Parameters<typeof POST>[0],
+        { params: Promise.resolve({ id: backup.id }) },
+      );
+      expect(response.status, await response.clone().text()).toBe(200);
 
-    const where = { userId };
-    const [labDocs, encMeds, encDoses, medDocs, medConds] = await Promise.all([
-      prisma.labResultDocumentLink.findMany({ where }),
-      prisma.encounterMedicationLink.findMany({ where }),
-      prisma.encounterVaccinationLink.findMany({ where }),
-      prisma.medicationDocumentLink.findMany({ where }),
-      prisma.medicationConditionLink.findMany({ where }),
-    ]);
-    expect(labDocs.map((r) => r.labResultId)).toEqual([restoredLab.id]);
-    expect(encMeds.map((r) => r.medicationId)).toEqual([restoredMed.id]);
-    expect(encDoses).toHaveLength(1);
-    expect(medDocs.map((r) => r.medicationId)).toEqual([restoredMed.id]);
-    expect(medConds.map((r) => r.medicationId)).toEqual([restoredMed.id]);
-  });
+      const restoredMed = await prisma.medication.findFirstOrThrow({
+        where: { userId, name: "Levothyroxine" },
+      });
+      const restoredLab = await prisma.labResult.findFirstOrThrow({
+        where: { userId, analyte: "TSH" },
+      });
+      // The account the rows came from keeps their ids. Another one gets new
+      // ids, and the first account keeps its rows.
+      expect(restoredMed.id === medication.id).toBe(!elsewhere);
+      expect(restoredLab.id === labResult.id).toBe(!elsewhere);
+      await prisma.medication.findFirstOrThrow({
+        where: { id: medication.id, userId: ownerId },
+      });
+      await prisma.labResult.findFirstOrThrow({
+        where: { id: labResult.id, userId: ownerId },
+      });
+
+      const where = { userId };
+      const [labDocs, encMeds, encDoses, medDocs, medConds] = await Promise.all(
+        [
+          prisma.labResultDocumentLink.findMany({ where }),
+          prisma.encounterMedicationLink.findMany({ where }),
+          prisma.encounterVaccinationLink.findMany({ where }),
+          prisma.medicationDocumentLink.findMany({ where }),
+          prisma.medicationConditionLink.findMany({ where }),
+        ],
+      );
+      expect(labDocs.map((r) => r.labResultId)).toEqual([restoredLab.id]);
+      expect(encMeds.map((r) => r.medicationId)).toEqual([restoredMed.id]);
+      expect(encDoses).toHaveLength(1);
+      expect(medDocs.map((r) => r.medicationId)).toEqual([restoredMed.id]);
+      expect(medConds.map((r) => r.medicationId)).toEqual([restoredMed.id]);
+    },
+  );
 });

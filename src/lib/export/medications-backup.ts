@@ -100,8 +100,18 @@ function serialiseMedicationRow(
             m.categoryAssignment?.updatedAt.toISOString() ?? null,
         }
       : // No id: a portable restore mints a fresh one. The relation links
-        // still name this drug, so the file says which row they mean.
-        { ref: m.id }),
+        // still name this drug, so the file says which row they mean. What
+        // Apple Health knows it by counts only back in this account.
+        {
+          ref: m.id,
+          ...(m.externalSource &&
+            m.externalId && {
+              syncIds: {
+                externalSource: m.externalSource,
+                externalId: m.externalId,
+              },
+            }),
+        }),
     // What the drug is and how the person set it up, so both purposes: a
     // portable restore without them brought an injection back as a tablet,
     // an as-needed drug back as a scheduled one, and every reminder switch
@@ -443,8 +453,18 @@ function serialiseIntakeEvent(e: BackupIntakeEvent, disasterRecovery: boolean) {
       : // No ids: a portable restore mints fresh ones. The source ids still
         // travel as references, because a medication name is not unique on
         // an account (one drug in two strengths), and a seizure rescue dose
-        // names the intake it wrote.
-        { ref: e.id, medicationRef: e.medicationId }),
+        // names the intake it wrote. What a phone knows the dose by counts
+        // only back in this account.
+        {
+          ref: e.id,
+          medicationRef: e.medicationId,
+          ...((e.externalId || e.idempotencyKey) && {
+            syncIds: {
+              ...(e.externalId && { externalId: e.externalId }),
+              ...(e.idempotencyKey && { idempotencyKey: e.idempotencyKey }),
+            },
+          }),
+        }),
     // The name stays beside the reference: an older reader and a person
     // reading the file both resolve a dose by it.
     medication: e.medication.name,

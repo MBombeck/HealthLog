@@ -639,7 +639,7 @@ describe("screen time over the Android sync", () => {
     }
   });
 
-  it("keeps the days after a portable restore drops the figures' ids, in the view and the next export", async () => {
+  it("keeps the days when a portable restore drops the figures' ids, in the view and the next export", async () => {
     const p = await pairDevice();
     const yesterday = shiftDateKey(today(), -1);
     await send(p, [day(yesterday)]);
@@ -656,6 +656,11 @@ describe("screen time over the Android sync", () => {
       return json;
     };
     const json = await exportOf();
+    // A figure the account still holds keeps its id. Gone from the account,
+    // it comes back from the file alone, which carries none.
+    await getPrismaClient().measurement.deleteMany({
+      where: { userId: p.userId },
+    });
     const backup = await getPrismaClient().dataBackup.create({
       data: {
         userId: p.userId,

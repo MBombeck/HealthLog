@@ -16,6 +16,9 @@
  * the database would take them or cut their link, so a copy of them waits in
  * a temporary table, inside the restore's transaction, and fills in what is
  * missing once the others are back.
+ *
+ * The deletion marks of an account that gets its own export back wait the
+ * same way (`restore-same-account.ts`).
  */
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -25,6 +28,10 @@ import {
   type SectionKey,
   type SectionModel,
 } from "@/lib/export/backup-section-models";
+import {
+  isOwnExportInPlace,
+  markedTables,
+} from "@/lib/export/restore-same-account";
 import type { RestoreSkipLog } from "@/lib/export/restore-skips";
 import {
   listForeignKeys,
@@ -173,7 +180,12 @@ export function sparing(tx: Tx, spared: ReadonlySet<SectionModel>): Tx {
 
 /** A table whose rows wait in a temporary copy. */
 interface WaitingTable {
-  part: string;
+  /** The part the file lacks; null for deletion marks, which nobody misses. */
+  part: string | null;
+  /** Which of the account's rows wait, seen as `c`. All, when absent. */
+  rows?: string;
+  /** Not put back when this holds once the file is written. */
+  unless?: string;
   table: string;
   owned: string;
   /** Its references to rows the restore replaces. */
@@ -209,6 +221,7 @@ async function readColumns(tx: Tx, tables: readonly string[]) {
   return (table: string) => {
     const own = rows.filter((row) => row.table === table);
     return {
+      names: new Set(own.map((row) => row.column)),
       key: own.filter((row) => row.key).map((row) => row.column),
       nullable: new Set(
         own.filter((row) => row.nullable).map((row) => row.column),
@@ -274,21 +287,27 @@ export async function setAsideOmittedRows(
   ownerId: string,
   parts: readonly OmittedPart[],
   raw: Raw,
+  retargeted: boolean,
 ): Promise<OmittedRows> {
-  if (parts.length === 0) return { parts: [], waiting: [], byName: [] };
+  const inPlace = isOwnExportInPlace(raw, retargeted);
+  if (parts.length === 0 && !inPlace) {
+    return { parts: [], waiting: [], byName: [] };
+  }
   const foreignKeys = await listForeignKeys(tx);
   const staying = tablesOf(sparedModels(parts));
   // Only what a restore empties can take a row along or cut its link.
   const emptied = new Set<string>(
     Object.values(SECTION_TABLES).filter((table) => !staying.has(table)),
   );
-  const columns = await readColumns(
-    tx,
-    parts.flatMap((part) => part.models.map((model) => SECTION_TABLES[model])),
-  );
+  const columns = await readColumns(tx, Object.values(SECTION_TABLES));
   const describe = (table: string) => {
-    const own = columns(table);
-    return { table, ...own, owned: ownedBy(table, foreignKeys, own.nullable) };
+    const { key, nullable } = columns(table);
+    return {
+      table,
+      key,
+      nullable,
+      owned: ownedBy(table, foreignKeys, nullable),
+    };
   };
   const found = parts.flatMap((part) =>
     part.models.flatMap((model) => {
@@ -302,13 +321,25 @@ export async function setAsideOmittedRows(
         : [];
     }),
   );
-  const waiting = parentsFirst(found);
-  for (const { table, owned } of waiting) {
+  const marks = inPlace
+    ? markedTables(emptied, (table) => columns(table).names)
+        .filter(({ table }) => !found.some((entry) => entry.table === table))
+        .map((marked) => ({
+          part: null,
+          ...marked,
+          ...describe(marked.table),
+          replaced: foreignKeys.filter(
+            (fk) => fk.child === marked.table && emptied.has(fk.parent),
+          ),
+        }))
+    : [];
+  const waiting = parentsFirst([...found, ...marks]);
+  for (const { table, owned, rows = "true" } of waiting) {
     await tx.$executeRawUnsafe(
       `CREATE TEMP TABLE ${copyOf(table)} (LIKE ${table}) ON COMMIT DROP`,
     );
     await tx.$executeRawUnsafe(
-      `INSERT INTO ${copyOf(table)} SELECT c.* FROM ${table} c WHERE ${owned} FOR UPDATE OF c`,
+      `INSERT INTO ${copyOf(table)} SELECT c.* FROM ${table} c WHERE ${owned} AND ${rows} FOR UPDATE OF c`,
       ownerId,
     );
   }
@@ -376,7 +407,7 @@ export async function putBackOmittedRows(
   for (const table of byName) await followNames(tx, ownerId, table);
   for (const entry of waiting) {
     const lost = await putBack(tx, entry);
-    if (lost > 0) {
+    if (lost > 0 && entry.part !== null) {
       log.push({ catalogue: "relationLink", key: entry.part, links: lost });
     }
   }
@@ -393,7 +424,7 @@ export async function putBackOmittedRows(
 
 /** Fill in one table's rows and links; answers how many found no place. */
 async function putBack(tx: Tx, entry: WaitingTable): Promise<number> {
-  const { table, replaced, nullable } = entry;
+  const { table, replaced, nullable, unless } = entry;
   const copy = copyOf(table);
   const required = replaced.filter((fk) => !nullable.has(fk.child_col));
   const optional = replaced.filter((fk) => nullable.has(fk.child_col));
@@ -413,8 +444,11 @@ async function putBack(tx: Tx, entry: WaitingTable): Promise<number> {
     `INSERT INTO ${table} SELECT c.* FROM ${copy} c WHERE ${[
       `NOT EXISTS (SELECT 1 FROM ${table} t WHERE ${sameRow(entry)})`,
       ...required.map(parentThere),
+      ...(unless ? [`NOT ${unless}`] : []),
     ].join(" AND ")} ON CONFLICT DO NOTHING`,
   );
+  // An entry the file brings back is as the file has it, links included.
+  if (entry.part === null) return 0;
   for (const fk of optional) {
     await tx.$executeRawUnsafe(
       `UPDATE ${table} t SET ${fk.child_col} = c.${fk.child_col} FROM ${copy} c WHERE ${sameRow(entry)} AND t.${fk.child_col} IS NULL AND c.${fk.child_col} IS NOT NULL`,

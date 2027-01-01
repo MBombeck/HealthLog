@@ -8605,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Analit docelowy leku",
         "restoreSkippedScheduleRevisionLink": "Następstwo okresów schematu",
         "restoreSkippedAccountSetting": "Ustawienie konta",
+        "restoreSkippedMirroredMedication": "Leki z Apple Health, których powiązania nie ma w pliku: następna synchronizacja iPhone’a może dodać je lub policzone tu dawki drugi raz",
         "restoreLostWorkoutRoute": "Trasy GPS bez pasującego treningu",
         "restoreLostWorkoutSamples": "Próbki bez pasującego treningu",
         "restoreLostWorkoutInsight": "Napisane akapity bez pasującego treningu",

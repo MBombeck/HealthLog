@@ -8605,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Medication target analyte",
         "restoreSkippedScheduleRevisionLink": "Schedule era succession",
         "restoreSkippedAccountSetting": "Account setting",
+        "restoreSkippedMirroredMedication": "Medications from Apple Health whose link is not in the file: the next iPhone sync can add them, or the doses counted here, a second time",
         "restoreLostWorkoutRoute": "GPS routes without a matching workout",
         "restoreLostWorkoutSamples": "Sample data without a matching workout",
         "restoreLostWorkoutInsight": "Written paragraphs without a matching workout",
