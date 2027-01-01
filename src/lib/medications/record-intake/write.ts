@@ -84,8 +84,9 @@ type ReplayedIntake = Extract<
  * behind a success. An extra dose repeats only an extra dose, a plain take
  * only a plain take, and either only a row on its own instant (no slot).
  *
- * A dose taken when needed repeats none: only its key says it was sent twice
- * (`isTakenAsNeeded`). The button is locked while a request runs.
+ * A dose taken when needed repeats none recorded here: only its key says it was
+ * sent twice (`isTakenAsNeeded`), and the button is locked while a request runs.
+ * One Apple Health recorded in that minute is the same dose from there.
  *
  * A repeated take answers `alreadyTaken`, like a repeat the slot write or the
  * new-take rule finds, and only while it is there (`claimTake`).
@@ -116,14 +117,16 @@ export async function findReplayedIntake(
     return skip ? { kind: "existing", row: skip, slotInstant: null } : null;
   }
   const takenAt = write.resolvedTakenAt;
-  if (takenAt === null || (await isTakenAsNeeded(userId, id))) return null;
+  if (takenAt === null) return null;
   const extra = write.attributionSource === "USER_PIN";
+  const isAsNeeded = await isTakenAsNeeded(userId, id);
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       medicationId: id,
       deletedAt: null,
       skipped: false,
+      ...(isAsNeeded && { takenVia: "APPLE_HEALTH" as const }),
       takenAt: {
         gte: new Date(takenAt.getTime() - REPEAT_TAP_MS),
         lte: new Date(takenAt.getTime() + REPEAT_TAP_MS),

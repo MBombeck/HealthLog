@@ -211,11 +211,12 @@ describe("a take answered 2xx is stored", () => {
   });
 
   it("a double tap is one dose, and the second answer says so", async () => {
-    const { medId } = await setup("prn");
-    const first = await answer(await perMedPost(medId, { skipped: false }));
+    const { medId } = await setup(["19:00"]);
+    const extra = { skipped: false, extraDose: true };
+    const first = await answer(await perMedPost(medId, extra));
     expect(first.status).toBe(201);
     vi.setSystemTime(new Date(NOW.getTime() + 2_000));
-    const second = await answer(await perMedPost(medId, { skipped: false }));
+    const second = await answer(await perMedPost(medId, extra));
     expect(second.status).toBe(200);
     expect(second.data).toMatchObject({
       id: first.data.id,
@@ -223,6 +224,17 @@ describe("a take answered 2xx is stored", () => {
     });
     await expectHonest(second);
     expect(await takes(medId)).toHaveLength(1);
+  });
+
+  it("two doses taken when needed are two, seconds apart", async () => {
+    const { medId } = await setup("prn");
+    for (const seconds of [0, 2]) {
+      vi.setSystemTime(new Date(NOW.getTime() + seconds * 1_000));
+      const stored = await answer(await perMedPost(medId, { skipped: false }));
+      expect(stored.status).toBe(201);
+      await expectHonest(stored);
+    }
+    expect(await takes(medId)).toHaveLength(2);
   });
 
   it("an extra dose is not a repeat of a plain take a moment earlier", async () => {
