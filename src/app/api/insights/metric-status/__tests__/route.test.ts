@@ -70,6 +70,7 @@ import { GET } from "../route";
 import { getSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { requireModuleEnabled } from "@/lib/modules/gate";
+import { moduleForMeasurementType } from "@/lib/modules/measurement-scope";
 import { generateMetricStatus } from "@/lib/insights/metric-status";
 import { aiCapabilityToServe } from "@/lib/ai/capabilities/gate";
 
@@ -82,6 +83,9 @@ const SESSION_OK = {
     locale: "en",
   },
 };
+
+const signIn = () =>
+  vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
 
 const callGet = GET as unknown as (req: NextRequest) => Promise<Response>;
 function makeReq(metric?: string): NextRequest {
@@ -103,7 +107,7 @@ beforeEach(() => {
 
 describe("GET /api/insights/metric-status", () => {
   it("returns 200 + envelope for a valid registered metric", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     const res = await callGet(makeReq("RESTING_HEART_RATE"));
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
@@ -121,22 +125,37 @@ describe("GET /api/insights/metric-status", () => {
     );
   });
 
+  it.each([
+    "DAY_STRAIN",
+    "WORKOUT_STRAIN",
+    "CARDIO_LOAD",
+    "ACUTE_TRAINING_LOAD",
+  ] as const)("asks the workouts module about %s", async (metric) => {
+    signIn();
+    await callGet(makeReq(metric));
+    expect(requireModuleEnabled).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      "workouts",
+    );
+    expect(moduleForMeasurementType(metric)).toBe("workouts");
+  });
+
   it("422s on an unknown metric without calling the generator", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     const res = await callGet(makeReq("NOT_A_METRIC"));
     expect(res.status).toBe(422);
     expect(generateMetricStatus).not.toHaveBeenCalled();
   });
 
   it("422s on a missing metric param", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     const res = await callGet(makeReq());
     expect(res.status).toBe(422);
     expect(generateMetricStatus).not.toHaveBeenCalled();
   });
 
   it("422s when a specialised metric is requested through the generic route", async () => {
-    vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+    signIn();
     const res = await callGet(makeReq("WEIGHT"));
     expect(res.status).toBe(422);
     expect(generateMetricStatus).not.toHaveBeenCalled();
@@ -154,7 +173,7 @@ describe("GET /api/insights/metric-status", () => {
   ] as const)(
     "answers 200 with no note while statusText is unavailable (%i readings → insufficient %s)",
     async (readings, insufficient) => {
-      vi.mocked(getSession).mockResolvedValue(SESSION_OK as never);
+      signIn();
       vi.mocked(aiCapabilityToServe).mockResolvedValue({
         available: false,
         reason: "operator_disabled",
