@@ -113,7 +113,7 @@ describe("emergencyHelp", () => {
   it.each([
     ["en", "en-GB", "112"],
     ["en", "en-AU", null],
-    ["de", "de-AT", "112"],
+    ["de", "de-AT", "144"],
     ["en", "en-US", "911"],
   ] as const)(
     "%s with %s keeps its region on a journey",

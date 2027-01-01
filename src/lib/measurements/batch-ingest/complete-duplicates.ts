@@ -12,12 +12,20 @@
  * the reading states, so it raises the version, and it is only written to a
  * row nobody has touched since it arrived (version 1): a person who cleared
  * the context meant it.
+ *
+ * The verdict of an alert is the one column that is replaced: it is the
+ * device's, nobody edits it in HealthLog, and the sample states it again. A
+ * walking steadiness warning stored under the wrong severity gets the right
+ * one that way. A sample that names no verdict changes nothing.
  */
 import type {
+  MeasurementType,
   Prisma,
   PrismaClient,
   RecordingMethod,
+  RhythmClassification,
 } from "@/generated/prisma/client";
+import { statedEventVerdict } from "@/lib/measurements/apple-health-mapping";
 import { underMeasurementLock } from "@/lib/export/restore-lock";
 import {
   externalKeyOf,
@@ -35,18 +43,23 @@ import {
   type PreparedEntry,
 } from "./entries";
 
-/** Fill the rows behind this batch's duplicates; whether a context landed. */
+/**
+ * Fill the rows behind this batch's duplicates. Answers the types whose
+ * readings now state something else, for the caches built on them.
+ */
 export async function completeDuplicates(
   db: Pick<PrismaClient, "$transaction">,
   userId: string,
   prepared: readonly PreparedEntry[],
   results: readonly EntryResult[],
   stored: ReadonlyMap<string, StoredSampleIdentity>,
-): Promise<{ contextsFilled: number }> {
+): Promise<{ restatedTypes: MeasurementType[] }> {
   const origins = new OriginCompletions(completedAppleHealthOrigin);
   const methods: Array<{ id: string; method: RecordingMethod }> = [];
   const contexts: string[] = [];
-  for (const { index, row } of prepared) {
+  const verdicts = new Map<RhythmClassification, string[]>();
+  const restatedTypes = new Set<MeasurementType>();
+  for (const { index, row, entry } of prepared) {
     if (results[index]?.status !== "duplicate") continue;
     if (isStatsExternalId(row.externalId)) continue;
     const prior = stored.get(
@@ -62,6 +75,16 @@ export async function completeDuplicates(
       if (row.recordingMethod && prior.recordingMethod === null) {
         methods.push({ id: prior.id, method: row.recordingMethod });
       }
+    }
+    const verdict = statedEventVerdict(entry);
+    if (
+      verdict !== null &&
+      prior.rhythmClassification !== verdict &&
+      // Another bridge's row stays that bridge's.
+      prior.ingestTokenId === (row.ingestTokenId ?? null)
+    ) {
+      verdicts.set(verdict, [...(verdicts.get(verdict) ?? []), prior.id]);
+      restatedTypes.add(row.type);
     }
     if (
       row.glucoseContext &&
@@ -83,7 +106,18 @@ export async function completeDuplicates(
       fillRecordingMethods(tx, methods),
     );
   }
-  if (contexts.length === 0) return { contextsFilled: 0 };
+  for (const [verdict, ids] of verdicts) {
+    await underMeasurementLock(db, userId, (tx) =>
+      tx.measurement.updateMany({
+        where: { id: { in: ids }, deletedAt: null },
+        data: {
+          rhythmClassification: verdict,
+          syncVersion: { increment: 1 },
+        },
+      }),
+    );
+  }
+  if (contexts.length === 0) return { restatedTypes: [...restatedTypes] };
   const filled = await underMeasurementLock(db, userId, (tx) =>
     tx.measurement.updateMany({
       where: {
@@ -95,5 +129,6 @@ export async function completeDuplicates(
       data: { glucoseContext: "POSTPRANDIAL", syncVersion: { increment: 1 } },
     }),
   );
-  return { contextsFilled: filled.count };
+  if (filled.count > 0) restatedTypes.add("BLOOD_GLUCOSE");
+  return { restatedTypes: [...restatedTypes] };
 }

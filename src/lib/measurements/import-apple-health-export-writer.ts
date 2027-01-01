@@ -12,7 +12,11 @@ import {
   type RecordWriteOrigin,
 } from "@/lib/sync/tombstone-repost";
 import { Prisma } from "@/generated/prisma/client";
-import type { MeasurementType, PrismaClient } from "@/generated/prisma/client";
+import type {
+  MeasurementType,
+  PrismaClient,
+  RhythmClassification,
+} from "@/generated/prisma/client";
 import {
   APPLE_HEALTH_TYPE_MAP,
   dailyStatsExternalId,
@@ -44,6 +48,7 @@ import {
 import {
   adoptNaturalKeyTwin,
   readStoredImportRows,
+  statedVerdictColumn,
 } from "@/lib/measurements/import-unchanged-rows";
 import { keptAppleHealthOrigin } from "@/lib/measurements/reading-origin";
 import { emitInsertedMeasurementArrivals } from "@/lib/arrivals/measurement-emit";
@@ -89,6 +94,10 @@ export interface PreparedMeasurement {
   externalId: string;
   externalSourceVersion: string | null;
   sleepStage: Prisma.MeasurementCreateInput["sleepStage"];
+  /** The device's verdict on an alert event; null on every other reading. */
+  rhythmClassification: RhythmClassification | null;
+  /** That verdict where the sample names it; it corrects a stored row's. */
+  statedVerdict: RhythmClassification | null;
   deviceType: string | null;
 }
 
@@ -408,6 +417,7 @@ export class ExportImportWriter {
       externalId: row.externalId,
       externalSourceVersion: row.externalSourceVersion,
       sleepStage: row.sleepStage ?? null,
+      rhythmClassification: row.rhythmClassification,
       deviceType: row.deviceType,
     }));
     const insertStartedAt = Date.now();
@@ -527,6 +537,7 @@ export class ExportImportWriter {
             row.externalSourceVersion,
           ),
           sleepStage: row.sleepStage ?? null,
+          ...statedVerdictColumn(row),
           deviceType: row.deviceType,
           // The person's own export brings a reading they deleted back
           // (`personDeletionHolds`); on a live row this changes nothing.

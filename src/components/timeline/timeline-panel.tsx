@@ -105,6 +105,7 @@ export function TimelinePanel({
               ? { key: usual.key, day: point.day, ...usual.band }
               : null
           }
+          held={held}
           onHold={setHeld}
           {...lines}
           onSelect={(date) => {
