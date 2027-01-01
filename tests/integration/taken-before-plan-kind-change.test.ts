@@ -276,6 +276,52 @@ describe.each([2, 3, 7])("every %i days", (every) => {
   });
 });
 
+describe.each([
+  ["every 7 days", fromLast(7, "08:00"), "1 08:00"],
+  ["every 3 days", fromLast(3, "08:00"), "5 08:00"],
+  ["every 2 days", fromLast(2, "08:00"), "6 08:00"],
+  ["on Wednesdays", onDays("WE", "08:00"), "1 08:00"],
+])("%s, left open on Wednesday and changed to daily", (_name, plan, last) => {
+  it.each([
+    ["07:00", "alone", []],
+    ["08:00", "alone", []],
+    ["08:00", "beside a daily plan", [daily("21:00")]],
+  ] as Array<[string, string, Plan[]]>)(
+    "at %s, %s: Thursday asks for Thursday's alone",
+    async (time, _where, beside) => {
+      const evenings = beside.length > 0 ? run("21:00", 1, 7) : [];
+      const j = await start([plan, ...beside], [last, ...evenings]);
+      await j.asked("8 07:30");
+      await j.change("8 11:40", [daily(time), ...beside]);
+      // Without the evening plan and the doses of the next day.
+      const own = (asked: Asked, day: number) =>
+        [asked.list, asked.card, asked.today, asked.reminders, asked.slots].map(
+          (doses) =>
+            [doses ?? []]
+              .flat()
+              .filter((d) => !d.endsWith("21:00") && parseInt(d) <= day),
+        );
+      // Asked for all of Wednesday.
+      const open = own(await j.asked("8 11:41"), 8);
+      expect(new Set(open.flat()).size).toBe(1);
+      expect(open.every((doses) => doses.length === 1)).toBe(true);
+      for (const now of ["9 07:59", "9 08:05", "9 11:00"]) {
+        const [list, , today, reminders, slots] = own(await j.asked(now), 9);
+        const isDue = now >= `9 ${time}`;
+        expect([list, today, slots], now).toEqual(Array(3).fill([`9 ${time}`]));
+        expect(reminders, now).toEqual(isDue ? [`9 ${time}`] : []);
+      }
+      expect((await j.take("page", "9 11:10")).stored).toBe(`9 ${time}`);
+      const after = own(await j.asked("9 11:11"), 9).flat();
+      expect(after).toEqual([]);
+      const { rows } = await j.history("9 11:12");
+      const ofDay = rows.filter((r) => clockOf(r.at) === `9 ${time}`);
+      expect(ofDay.map((r) => clockOf(r.intake!.takenAt))).toEqual(["9 11:10"]);
+    },
+  );
+});
+type Asked = Awaited<ReturnType<Journey["asked"]>>;
+
 async function exported(j: Journey): Promise<string> {
   const res = await callRoute(exportGET, {
     method: "GET",

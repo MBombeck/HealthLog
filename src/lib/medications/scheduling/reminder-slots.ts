@@ -431,11 +431,14 @@ export async function loadReminderSlots(
       // A dose of an earlier day is still today's business when it was not
       // overdue as the day began, or when its windows are counted in days.
       // Yesterday evening's missed tablet stays quiet overnight.
+      // Nor is one of a longer window before the plan became daily: it ended
+      // where today's dose began, and only that one is asked for.
       if (
         band.at.getTime() <= todayEnd.getTime() &&
         (family !== "daily" ||
           slot.repeatAt !== undefined ||
-          ["pending", "due"].includes(openDoseStateAt(slot, todayStart)))
+          (["pending", "due"].includes(openDoseStateAt(slot, todayStart)) &&
+            !(band.at < todayStart && slot.missedAfter <= now)))
       ) {
         ofToday.add(slot);
       }
