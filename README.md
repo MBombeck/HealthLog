@@ -133,7 +133,7 @@ If you only want background Health Connect syncing while keeping everything else
 
 ### Help us get HealthLog on Google Play
 
-Google wants at least 12 testers for 14 days before an app can go public. If you have an Android phone, please join the [test group](https://groups.google.com/g/healthlog-android-beta) with the Google account you use in the Play Store. HealthLog Sync comes first. I'll post the install link in the group as soon as Google has approved the test. Until then you can use the APK from the releases page of [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync/releases/latest) or [HealthLog for Android](https://github.com/MBombeck/healthlog-android/releases/latest).
+Google wants at least 12 testers for 14 days before an app can go public. If you have an Android phone, please join the [test group](https://groups.google.com/g/healthlog-android-beta) with the Google account you use in the Play Store. HealthLog Sync comes first. I'll post the install link in the group as soon as Google has approved the test. Until then you can use the APK from the releases page of [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync/releases/latest) or [HealthLog for Android](https://github.com/MBombeck/healthlog-android/releases).
 
 ## Help and contributing
 

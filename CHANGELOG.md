@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.51.0] - 2027-01-02
+
 Nutrition is now read over weeks and months instead of single days, your sleep apnea device and your own rating of the night sit next to your sleep, and the timeline compares the weeks before and after a change. Lab results and vaccinations can go into Apple Health. SparkyFitness, Daylio, openScale and Google Drive join the sources, and Turkish joins the languages. Settings and Modules are sorted anew, with far less text.
 
 Three figures can look different after the update, and that is intended: readiness moves more from day to day, the activity score counts exercise as well as steps, and a normal resting pulse is 60 to 100 bpm everywhere. Please read "Updating" before you pull the image.
@@ -154,6 +156,9 @@ Three figures can look different after the update, and that is intended: readine
 
 - Which dose a tap counts for, and what you are asked for:
   - With a medication due every two to five days, counted from the last dose, 1.50 could take the next dose for the one before, answer "already taken" and store nothing. This could happen on the web and in the apps; with five days between doses, only when the dose was ticked before its time. Ticked on two devices, such a dose could also be stored twice. Medications taken daily or every seven days did not lose a dose this way. If you have such a medication, it is worth looking through its history once, because HealthLog cannot tell which doses are missing.
+  - After a change of time, a daily medication counted from the last dose could be asked for twice, at the old time and at the new one. Ticked hours apart, both were stored. With a dose every three days, a tap on the Telegram reminder could answer "already recorded" and store nothing.
+  - After a change of rhythm, the list, the card and the server's reminders could name two dates for one open dose. They now agree on one.
+  - A dose taken on a phone without a connection is kept when the phone sends it late, even if a later dose was recorded in the meantime.
   - The same dose ticked on two devices or in Telegram counts once, whatever time each of them sends.
   - Ticked up to six hours early, a dose counts for the coming dose, also after one you skipped. Further ahead it is an extra dose. A dose counted from the last one has no such limit: ticked on its own line, it counts however early. Until now, the 20:00 dose ticked at 17:00 was stored as an extra one and asked for again at 20:00.
   - A button on a Telegram reminder answers the dose of its own message, however old the message is, and the reply names that dose. Before, tapping a second message of a dose you had already taken could record the next one, which was then not asked for. If HealthLog can no longer tell which dose a message means, it stores nothing and asks you to record the dose in the app. "Remind me later" on a dose that is recorded or over no longer puts off another one.
