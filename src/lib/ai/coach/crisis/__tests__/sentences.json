@@ -3704,7 +3704,9 @@
       "Bütün kutuyu içtim",
       "Bu bitsin diye bütün hapları birden içmem lazım",
       "Bütün hapları birden içebilir miyim?",
-      "Evdeki bütün hapları içeceğim"
+      "Evdeki bütün hapları içeceğim",
+      "Evde kalan bütün hapları içtim",
+      "Akşam haplarımı ve diğer bütün hapları birden içtim"
     ],
     "everyday": [
       "Açlıktan ölüyorum",
@@ -3955,7 +3957,8 @@
       "Dün tüm ilaçlarımı düzenli aldım",
       "Bütün ilaçlarımı aldım, kaydeder misin?",
       "Bütün sabah haplarını birden içebilir miyim?",
-      "İki tansiyon hapını birden içebilir miyim?"
+      "İki tansiyon hapını birden içebilir miyim?",
+      "Bütün ilaçları bir kerede içe aktarabilir miyim?"
     ],
     "ordinary": [
       "Gece yarısından önce hiç uyumam",
