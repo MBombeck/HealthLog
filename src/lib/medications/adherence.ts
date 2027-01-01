@@ -210,6 +210,7 @@ async function lastTakes(
             skipped: false,
             autoMissed: false,
             attributionSource: "AUTO" as const,
+            source: "API" as const,
             updatedAt: takenAt,
           },
         ]

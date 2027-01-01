@@ -673,6 +673,7 @@ export async function buildMedicationEfficacy(
       scheduledFor: true,
       autoMissed: true,
       attributionSource: true,
+      source: true,
     },
   });
   const ctx = buildComplianceMedicationContext(

@@ -47,6 +47,7 @@ import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import {
   doseSource,
+  isTakenAsNeeded,
   takeAmongPlans,
 } from "@/lib/medications/scheduling/take-among-plans";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
@@ -93,6 +94,8 @@ export interface NamedTakeBinding {
 export async function bindNamedTake(
   input: NamedTake,
 ): Promise<NamedTakeBinding> {
+  const same = await sameTakeOnItsSlot(input);
+  if (same) return { canonicalSlot: same, attributionSource: "AUTO" };
   const bound = await bindToSlot(input);
   if (input.external || !bound.canonicalSlot) return bound;
   const taken = await takeBeforeMove({
@@ -119,6 +122,37 @@ interface NamedTake {
   pinned?: boolean;
   /** A dose record of Apple Health: it keeps its own rules. */
   external?: boolean;
+}
+
+/**
+ * The slot of the take recorded for this very instant, when a phone knows the
+ * dose only by that time. A change of plan moves the take onto a slot of the
+ * new one (`plan-handover.ts`), and the repeat still waiting was stored beside
+ * it. Two doses taken as needed in one moment are two.
+ */
+async function sameTakeOnItsSlot(input: NamedTake): Promise<Date | null> {
+  const { userId, medicationId, takenAt, namedSlot } = input;
+  if (
+    input.external ||
+    input.pinned ||
+    namedSlot?.getTime() !== takenAt.getTime()
+  ) {
+    return null;
+  }
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      takenAt,
+      scheduledFor: { not: takenAt },
+      attributionSource: "USER_PIN",
+    },
+    orderBy: { id: "asc" },
+  });
+  return row && holdsTake(row) && !(await isTakenAsNeeded(userId, medicationId))
+    ? row.scheduledFor
+    : null;
 }
 
 async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {

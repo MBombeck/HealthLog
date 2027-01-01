@@ -22,6 +22,8 @@ export interface IntakeEvent {
    * left either out counted a taken dose as missed.
    */
   attributionSource: "AUTO" | "USER_PIN";
+  /** `IMPORT` for a row from a file, whose times are no plan's. */
+  source?: string;
   /** When the row was last written; a skip counts from that day. */
   updatedAt?: Date;
 }
@@ -158,6 +160,8 @@ export const COMPLIANCE_EVENT_SELECT = {
   scheduledFor: true,
   autoMissed: true,
   attributionSource: true,
+  // A row from a file says nothing about the times of a plan.
+  source: true,
   // When a skip was decided: a rolling plan goes on from that day.
   updatedAt: true,
 } as const;
@@ -361,6 +365,10 @@ export interface ComplianceIntakeInstant {
    * is excluded from the open-dose search the same way a take / skip is.
    */
   autoMissed?: boolean;
+  /** `USER_PIN` on the row's own time is an extra dose. */
+  attributionSource?: string;
+  /** `IMPORT` for a row from a file, whose times are no plan's. */
+  source?: string;
   /** When the row was last written; a skip counts from that day. */
   updatedAt?: Date;
 }

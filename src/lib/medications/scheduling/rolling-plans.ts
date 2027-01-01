@@ -59,6 +59,8 @@ export interface PlanRow {
   updatedAt?: Date;
   /** Read from Apple Health, where a dose recorded here can come again. */
   externalId?: string | null;
+  /** `IMPORT` for a row from a file. */
+  source?: string;
 }
 
 /** One plan through its edits: the weekly one stays itself at a new time. */
@@ -70,6 +72,8 @@ interface Line {
   skips: RollingSkip[];
   /** Every dose skipped. */
   skipped: Date[];
+  /** Every answer of this plan, oldest first. */
+  rows: PlanRow[];
   /** The planned time of the dose last answered, whenever that was. */
   answered?: number;
   /** Where the plan stands without a take of its own; null: at the course. */
@@ -166,9 +170,10 @@ export function rollingPlansOf(input: {
         : openingOf(
             plan,
             era.from,
-            rowsOfFixedDose(
+            rowsBefore(
               doses[index]!.find((dose) => dose.scheduleId === plan.id),
               answers.slice(0, next),
+              all,
               { eras, doses, clockOf: rowCtx.clockOf },
             ),
             ctx,
@@ -201,6 +206,7 @@ export function rollingPlansOf(input: {
         ? lines.filter((line) => line.plan.id === heir.scheduleId)
         : ownersOf(row, era, lines, fixed, rowCtx);
       for (const line of owners) {
+        line.rows.push(row);
         if (row.takenAt) {
           line.takes.push(row.takenAt);
           line.skips = [];
@@ -283,20 +289,27 @@ interface History {
   doses: readonly PlannedDose[][];
 }
 
-/** The answers of the fixed dose a plan went over from, oldest first. */
-function rowsOfFixedDose(
+/**
+ * The answers of the fixed dose a plan went over from, oldest first, after
+ * those of the plan counted from the last dose it was before that: changed to
+ * fixed days by mistake and back at once, it asked for the dose just taken.
+ */
+function rowsBefore(
   dose: PlannedDose | undefined,
   answers: readonly { row: PlanRow; at: number }[],
+  lines: readonly Line[],
   { eras, doses, clockOf }: History & { clockOf: (at: number) => string },
 ): PlanRow[] {
   const clocks = new Map<ScheduleEra, string>();
-  for (let d = dose?.previous; d && !d.rolling; d = d.previous) {
+  let d = dose?.previous;
+  for (; d && !d.rolling; d = d.previous) {
     const { clock } = d;
-    const era = eras[doses.findIndex((of) => of.includes(d))];
+    const era = eras[doses.findIndex((of) => of.includes(d!))];
     if (era) clocks.set(era, clock);
   }
   if (clocks.size === 0) return [];
-  return answers.flatMap(({ row, at }) => {
+  const origin = d && lines.find((line) => line.ids.includes(d.scheduleId));
+  const since = answers.flatMap(({ row, at }) => {
     const era = eras.find((e) => at <= e.to.getTime());
     const isOfDose =
       era !== undefined &&
@@ -304,6 +317,7 @@ function rowsOfFixedDose(
       clocks.get(era) === clockOf(row.scheduledFor.getTime());
     return isOfDose ? [row] : [];
   });
+  return [...(origin?.rows ?? []), ...since];
 }
 
 /**
@@ -328,7 +342,10 @@ function openingOf(
     }));
   const due =
     takes.length > 0 &&
-    dueOf({ plan, ids: [], takes, skips, skipped: [], start: null }, ctx);
+    dueOf(
+      { plan, ids: [], takes, skips, skipped: [], rows: [], start: null },
+      ctx,
+    );
   return due && due >= from.getTime()
     ? { takes, skips, start: null }
     : {
@@ -407,6 +424,7 @@ function linesOf(
         plan,
         ids: [plan.id],
         skipped: [],
+        rows: [],
         ...opening(plan),
       },
   );
@@ -479,6 +497,10 @@ function minutesFrom(from: string, to: string): number {
 function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
   /** The planned times of all rows, ascending, with the time of day of each. */
   const slots = answers
+    // A list from another app has the times it was taken at, none of a plan:
+    // two at 08:25 read as a plan kept elsewhere, and the daily tablet then
+    // answered the weekly dose. Recorded here, on its minute, it is a plan's.
+    .filter(({ row }) => row.source !== "IMPORT" || !isOnOwnTime(row))
     .map(({ row }) => row.scheduledFor.getTime())
     .sort((a, b) => a - b);
   const clocks = new Map<number, string>();

@@ -50,6 +50,7 @@ export async function loadPlanRows(
       attributionSource: true,
       updatedAt: true,
       externalId: true,
+      source: true,
     },
   });
   const out = new Map<string, PlanRow[]>(ids.map((id) => [id, []]));
@@ -92,7 +93,12 @@ export function isTakeOfRollingPlan(
   rows: readonly PlanRow[],
   at: Date,
 ): boolean {
-  const take = { scheduledFor: at, takenAt: at, skipped: false };
+  const take = {
+    scheduledFor: at,
+    takenAt: at,
+    skipped: false,
+    source: "API",
+  };
   const plans = plansOfRows(medication, userTz, [...rows, take]);
   return [...(plans?.values() ?? [])].some((p) => p.takes.includes(at));
 }

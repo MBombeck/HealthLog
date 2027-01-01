@@ -180,6 +180,7 @@ async function loadTakenSlots(
       scheduledFor: true,
       takenAt: true,
       attributionSource: true,
+      source: true,
     },
   });
 }

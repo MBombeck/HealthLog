@@ -237,6 +237,7 @@ async function readComplianceMedications(userId: string, cutoff: Date) {
           skipped: true,
           autoMissed: true,
           attributionSource: true,
+          source: true,
           updatedAt: true,
         },
       },
