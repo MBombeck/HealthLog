@@ -189,20 +189,6 @@ describe("a night typed in", () => {
     expect((await rows()).map((r) => r.value)).toEqual([2.6]);
   });
 
-  it("says per figure whether another value was there before", async () => {
-    // The entry form offers Undo, which deletes, only for a save without one.
-    const at = "2026-12-20T07:00:00Z";
-    const versions = (answer: { data: unknown }) =>
-      (answer.data as Array<{ syncVersion: number }>).map(
-        (row) => row.syncVersion,
-      );
-    const [usage, ...rest] = night(at, 400);
-    expect(versions(await post(web, [usage]))).toEqual([1]);
-    expect(versions(await post(web, [usage, ...rest]))).toEqual([1, 1, 1, 1]);
-    // The version counts changes: the same value again is none.
-    expect(versions(await post(web, night(at, 430)))).toEqual([2, 1, 1, 1]);
-  });
-
   it("moves to the night its edited time names, unless that one is taken", async () => {
     const a = await post(web, {
       type: "PAP_AHI",

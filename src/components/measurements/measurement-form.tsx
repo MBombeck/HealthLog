@@ -97,7 +97,6 @@ interface MeasurementFormProps {
   autoFocus?: boolean;
 }
 
-/** What the create route answers: the stored row, or the rows of a batch. */
 /**
  * Why a save failed. `nightOf` names the record of a refused night: a value
  * its owner deleted cannot be seen from the form, only refused.
@@ -114,8 +113,8 @@ function saveErrorText(
     : localizedApiError(err, t, "measurements.saveError");
 }
 
-type SavedRow = { id: string; syncVersion?: number };
-type SavedRows = SavedRow | SavedRow[];
+/** What the create route answers: the stored row, or the rows of a batch. */
+type SavedRows = { id: string } | Array<{ id: string }>;
 
 /**
  * The instant an entry is saved at. The field knows minutes only; an entry
@@ -337,10 +336,9 @@ export function MeasurementForm({
         : isBpMode
           ? `${sysBp}/${diaBp} mmHg`
           : `${value.trim()} ${valueUnit}`.trim();
-      const saved = Array.isArray(created) ? created : [created];
-      const ids = saved.map((row) => row.id);
-      // A later version than the first: another value was there before.
-      const replaced = saved.some((row) => (row.syncVersion ?? 1) > 1);
+      const ids = (Array.isArray(created) ? created : [created]).map(
+        (row) => row.id,
+      );
       clearEntry();
       // v1.36.x — a delegate's receipt names the record.
       showEntrySavedToast({
@@ -353,18 +351,19 @@ export function MeasurementForm({
         value: savedValue,
         recordName,
         // Undo removes what was just written through the list's own bulk
-        // delete; a delegate who may write but not delete gets no Undo, and
-        // neither does a replaced night: deleting is not the value before.
+        // delete; a delegate who may write but not delete gets no Undo. Nor
+        // does a night: its rows may have been there before, from another
+        // device too, and the answer does not say which.
         undo:
-          canManageDomain("measurements") && !replaced
+          canManageDomain("measurements") && !isNightMode
             ? async () => {
                 await removeSavedMeasurements(ids);
                 void invalidateKeys(queryClient, measurementDependentKeys);
                 void refetchInactiveDailyReads(queryClient);
               }
             : undefined,
-        // BP: systolic. A night of several figures is edited in this form.
-        edit: { kind: "measurement", ids: isNightMode ? ids : ids.slice(0, 1) },
+        // BP: systolic
+        edit: { kind: "measurement", ids: ids.slice(0, 1) },
       });
       if (goOn && nextType) {
         setType(nextType);

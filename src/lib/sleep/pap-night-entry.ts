@@ -21,7 +21,7 @@ import {
 import { validateMeasurementRange } from "@/lib/measurements/value-ranges";
 import { resolvePapNight } from "@/lib/sleep/pap-night-resolve";
 import { PAP_TYPES } from "@/lib/sleep/pap-nights";
-import { formatInUserTz, userDayKey } from "@/lib/tz/format";
+import { userDayKey } from "@/lib/tz/format";
 import { instantFromField } from "@/lib/tz/instant-field";
 import { readingDayKey } from "@/lib/tz/reading-zone";
 
@@ -133,10 +133,8 @@ export function readPapField(
  * The instant a figure is saved at, checked against the server's own rule
  * (`resolvePapNight`): the figure has to land on the picked date, on the value
  * shown for it or on none. A value on this night offers its own instant, then
- * the other figures of the night theirs, then the time of day of now. After a
- * journey that can lie on the neighbouring night of the old zone; the day's
- * other half hours are tried then, first those that are this date in every
- * zone stored nearby. Right after a journey east none may be left: then the
+ * the other figures of the night theirs, then now, then the half hours of the
+ * day, first those that are this date in every zone stored nearby. Right after a journey east none may be left: then the
  * date of the stored night a figure would meet.
  */
 function papNightInstant(
@@ -168,15 +166,14 @@ function papNightInstant(
     );
   };
 
-  const [today, time] = formatInUserTz(now, timeZone, "datetime").split(" ");
-  const wallClock = (clock: string) =>
-    instantFromField(`${date}T${clock}`, timeZone);
   const known = [own, ...PAP_TYPES.map((other) => night[other])].flatMap(
     (row) => (row ? [new Date(row.measuredAt)] : []),
   );
   const onTheDay = [
-    today === date ? now.toISOString() : wallClock(time),
-    ...HALF_HOURS.map(wallClock),
+    userDayKey(now, timeZone) === date ? now.toISOString() : null,
+    ...HALF_HOURS.map((clock) =>
+      instantFromField(`${date}T${clock}`, timeZone),
+    ),
   ].flatMap((iso) => (iso && Date.parse(iso) <= +now ? [new Date(iso)] : []));
   const zones = new Set(nights.map((row) => row.timeZone ?? timeZone));
   const sameDateEverywhere = (at: Date) =>
@@ -191,9 +188,13 @@ function papNightInstant(
   return { meets: userDayKey(first, target(first).timeZone) };
 }
 
-/** Every half hour of a day, from seven in the morning on. */
+/**
+ * Every half hour of a day, from noon on: noon is the same date in every zone
+ * less than twelve hours away, so a neighbouring night the form cannot see,
+ * a deleted one, is not met either.
+ */
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => {
-  const minutes = (7 * 60 + i * 30) % (24 * 60);
+  const minutes = (12 * 60 + i * 30) % (24 * 60);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 });

@@ -178,7 +178,7 @@ describe("what a save sends", () => {
     expect(
       read({ PAP_AHI: "2" }, [], { ...zone, date: "2026-12-10" }).rows[0]
         ?.measuredAt,
-    ).toBe("2026-12-09T18:15:00.000Z");
+    ).toBe("2026-12-09T23:00:00.000Z");
   });
 
   it("names every field that does not read", () => {
@@ -283,12 +283,53 @@ describe("a save after a change of time zone", () => {
     });
   }
 
+  it("meets no deleted neighbour on a past date, which it cannot see", async () => {
+    const wrong: string[] = [];
+    for (const from of ZONES)
+      for (const to of ZONES) {
+        const noon = (zone: string) =>
+          Date.parse(instantFromField("2026-12-29T12:00", zone)!);
+        if (Math.abs(noon(from) - noon(to)) >= 12 * HOUR) continue;
+        const deleted = [28, 30].map((day) => ({
+          ...row("PAP_USAGE", 400, { timeZone: from }),
+          externalId: `pap-night:2026-12-${day}`,
+          measuredAt: instantFromField(`2026-12-${day}T07:00`, from)!,
+        }));
+        for (let hour = 0; hour < 24; hour++) {
+          const now = new Date(START + hour * HOUR);
+          const { rows } = read({ PAP_USAGE: "5:00" }, [], {
+            date: "2026-12-29",
+            timeZone: to,
+            now,
+          });
+          const reading = {
+            type: "PAP_USAGE",
+            source: "MANUAL",
+            measuredAt: new Date(rows[0]!.measuredAt),
+          };
+          const nights = await PapNights.load(
+            serverHolding(deleted, now),
+            "user",
+            to,
+            [reading],
+          );
+          if (nights.resolve(reading).externalId !== "pap-night:2026-12-29") {
+            wrong.push(`${from} to ${to}, ${now.toISOString()}`);
+          }
+        }
+      }
+    expect(wrong).toEqual([]);
+  });
+
   /** The one read `PapNights.load` makes. */
-  function serverHolding(rows: StoredPapReading[]) {
+  function serverHolding(
+    rows: StoredPapReading[],
+    deletedAt: Date | null = null,
+  ) {
     const stored = rows.map((r) => ({
       ...r,
       measuredAt: new Date(r.measuredAt),
-      deletedAt: null,
+      deletedAt,
       recordingMethod: null,
     }));
     return {

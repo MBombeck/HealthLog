@@ -33,7 +33,7 @@ beforeEach(() => {
   api = stubFetch()
     .on("POST", "/api/measurements", {
       status: 201,
-      data: [{ id: "m1", syncVersion: 1 }],
+      data: [{ id: "m1" }],
     })
     .on("GET", "/api/measurements/blood-pressure/time-of-day", () => ({
       data: { timeZone: recordZone },
@@ -58,13 +58,6 @@ beforeEach(() => {
       };
     });
 });
-
-/** The server's answer: a row above its first version was there before. */
-const answerSave = (syncVersion: number) =>
-  api.on("POST", "/api/measurements", {
-    status: syncVersion > 1 ? 200 : 201,
-    data: [{ id: "m1", syncVersion }],
-  });
 
 const reading = (type: string, value: number, over = {}) => ({
   id: `${type}-1`,
@@ -156,10 +149,9 @@ describe("a night typed in at once", () => {
         { type: "PAP_PRESSURE", value: 9.8, measuredAt: NOW },
       ],
     ]);
-    expect(receipt()).toMatchObject({
-      title: "Sleep apnea therapy saved",
-      action: { label: "Undo" },
-    });
+    // No Undo: it deletes, and the answer does not say what was there before.
+    expect(receipt()).toMatchObject({ title: "Sleep apnea therapy saved" });
+    expect(receipt()).not.toHaveProperty("action");
   });
 
   it("takes a decimal comma and leaves empty fields out", async () => {
@@ -242,7 +234,7 @@ describe("a night typed in at once", () => {
     await form.save.click();
     await expect.poll(() => posted().length).toBe(1);
     expect(posted()[0]).toEqual([
-      { type: "PAP_AHI", value: 2, measuredAt: "2026-12-18T06:15:00.000Z" },
+      { type: "PAP_AHI", value: 2, measuredAt: "2026-12-18T11:00:00.000Z" },
     ]);
   });
 });
@@ -250,7 +242,6 @@ describe("a night typed in at once", () => {
 describe("a night that has values", () => {
   it("shows them and sends only the changed one, on the night's own time", async () => {
     stored = [reading("PAP_USAGE", 432), reading("PAP_AHI", 1.8)];
-    answerSave(2);
     const form = await mount();
     await expect.element(form.usage).toHaveValue("7:12");
     await expect.element(form.ahi).toHaveValue("1.8");
@@ -262,9 +253,6 @@ describe("a night that has values", () => {
     expect(posted()).toEqual([
       [{ type: "PAP_AHI", value: 2.1, measuredAt: SEEN }],
     ]);
-    // Undo deletes, which is not the value before.
-    expect(receipt()).toMatchObject({ title: "Sleep apnea therapy saved" });
-    expect(receipt()).not.toHaveProperty("action");
   });
 
   it("says that a cleared value stays, and does not send it", async () => {
@@ -291,15 +279,6 @@ describe("a night that has values", () => {
     await expect
       .element(form.screen.getByText("Stored: 12 L/min (Import)"))
       .toBeVisible();
-  });
-
-  it("offers no Undo when another device saved the night meanwhile", async () => {
-    answerSave(2);
-    const form = await mount();
-    await form.ahi.fill("2.1");
-    await form.save.click();
-    await expect.poll(() => form.onSuccess.mock.calls.length).toBe(1);
-    expect(receipt()).not.toHaveProperty("action");
   });
 
   it("shows the source the person's order puts first, as the pages do", async () => {
@@ -330,7 +309,7 @@ describe("a night that has values", () => {
     await expect.poll(() => posted().length).toBe(1);
     // Still 30 December in Berlin too, where the stored night was filed.
     expect(posted()[0]).toEqual([
-      { type: "PAP_USAGE", value: 300, measuredAt: "2026-12-30T12:00:00.000Z" },
+      { type: "PAP_USAGE", value: 300, measuredAt: "2026-12-30T17:00:00.000Z" },
     ]);
   });
 
