@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 
+import { Calendar } from "@/components/ui/calendar";
 import { NativeSelect } from "@/components/ui/native-select";
 import { RowValueSelect } from "@/components/ui/row-value";
 import {
@@ -73,4 +74,13 @@ describe("a chosen value too long for its box", () => {
     expect(long.width).toBeLessThanOrEqual(200);
     expect(long.cut).toBeLessThanOrEqual(1);
   });
+});
+
+it("keeps the calendar's month and year selects at their compact 32 px", async () => {
+  await page.viewport(1280, 800);
+  await renderWithApp(<Calendar captionLayout="dropdown" />);
+  const heights = [...document.querySelectorAll("select")].map(
+    (select) => select.getBoundingClientRect().height,
+  );
+  expect(heights).toEqual([32, 32]);
 });
