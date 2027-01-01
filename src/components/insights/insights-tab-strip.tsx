@@ -28,6 +28,7 @@ import { useActivePillInView } from "@/components/ui/use-active-pill-in-view";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { withSettingsOrigin } from "@/lib/navigation/settings-origin";
 import { prefersReducedMotion } from "@/lib/charts/reduced-motion";
 import {
   INSIGHTS_OVERVIEW_PATH,
@@ -494,8 +495,8 @@ function InsightsTabStripImpl({
   //     passive at the root, so `preventDefault()` must bind natively);
   //   • the row's own edge fade (`SubNavRow`) is the signal on every width.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
   useActivePillInView(scrollerRef, `${pathname} ${tabs.length}`);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const updateScrollAffordance = useCallback(() => {
@@ -719,7 +720,7 @@ function InsightsTabStripImpl({
             point. */}
         {onRegenerate && (
           <Link
-            href="/settings/layout/insights"
+            href={withSettingsOrigin("/settings/layout/insights", pathname)}
             aria-label={customizeLabel}
             title={customizeLabel}
             data-slot="insights-tab-strip-customize"

@@ -31,7 +31,9 @@ import { AiConsentRequest } from "@/components/ai/ai-consent-request";
 import { AiSetupHint } from "@/components/insights/ai-setup-hint";
 import { DeferUntilNear } from "@/components/insights/defer-until-near";
 import { OverviewSectionBoundary } from "@/components/insights/overview-section-boundary";
+import { INSIGHTS_OVERVIEW_PATH } from "@/lib/insights/sub-page-metric";
 import { isSurfaceVisible } from "@/lib/modules/surface";
+import { withSettingsOrigin } from "@/lib/navigation/settings-origin";
 import { useInsightsAdvisorQuery } from "@/components/insights/use-insights-advisor";
 import { useAnalyticsQuery } from "@/lib/queries/use-analytics-query";
 import { useDashboardSnapshot } from "@/lib/queries/use-dashboard-snapshot";
@@ -542,7 +544,12 @@ export default function InsightsPageClient() {
           title={t("insights.editMode.emptyTitle")}
           action={
             <Button size="sm" asChild>
-              <Link href="/settings/layout/insights">
+              <Link
+                href={withSettingsOrigin(
+                  "/settings/layout/insights",
+                  INSIGHTS_OVERVIEW_PATH,
+                )}
+              >
                 {t("insights.customize")}
               </Link>
             </Button>
