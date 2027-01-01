@@ -4051,7 +4051,6 @@
         "midpointHeadline": "睡眠中点 ~{clock}"
       },
       "rating": {
-        "label": "睡眠质量",
         "level5": "很好",
         "level4": "好",
         "level3": "一般",

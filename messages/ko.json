@@ -4051,7 +4051,6 @@
         "midpointHeadline": "수면 중간 시각 ~{clock}"
       },
       "rating": {
-        "label": "수면의 질",
         "level5": "매우 좋음",
         "level4": "좋음",
         "level3": "보통",

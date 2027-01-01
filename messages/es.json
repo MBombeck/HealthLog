@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Punto medio del sueño ~{clock}"
       },
       "rating": {
-        "label": "Calidad del sueño",
         "level5": "Muy buena",
         "level4": "Buena",
         "level3": "Regular",

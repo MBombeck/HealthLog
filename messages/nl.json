@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Slaapmidden ~{clock}"
       },
       "rating": {
-        "label": "Slaapkwaliteit",
         "level5": "Zeer goed",
         "level4": "Goed",
         "level3": "Matig",

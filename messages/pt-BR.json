@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Ponto médio do sono ~{clock}"
       },
       "rating": {
-        "label": "Qualidade do sono",
         "level5": "Muito boa",
         "level4": "Boa",
         "level3": "Regular",

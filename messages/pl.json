@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Środek snu ~{clock}"
       },
       "rating": {
-        "label": "Jakość snu",
         "level5": "Bardzo dobra",
         "level4": "Dobra",
         "level3": "Przeciętna",

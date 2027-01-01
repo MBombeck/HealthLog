@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Schlafmitte ~{clock}"
       },
       "rating": {
-        "label": "Schlafqualität",
         "level5": "Sehr gut",
         "level4": "Gut",
         "level3": "Mittelmäßig",

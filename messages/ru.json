@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Середина сна ~{clock}"
       },
       "rating": {
-        "label": "Качество сна",
         "level5": "Очень хорошее",
         "level4": "Хорошее",
         "level3": "Среднее",

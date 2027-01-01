@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Milieu du sommeil ~{clock}"
       },
       "rating": {
-        "label": "Qualité du sommeil",
         "level5": "Très bonne",
         "level4": "Bonne",
         "level3": "Moyenne",

@@ -4051,7 +4051,6 @@
         "midpointHeadline": "Sleep midpoint ~{clock}"
       },
       "rating": {
-        "label": "Sleep quality",
         "level5": "Very good",
         "level4": "Good",
         "level3": "Fair",

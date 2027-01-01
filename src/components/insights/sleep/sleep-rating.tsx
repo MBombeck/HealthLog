@@ -6,7 +6,8 @@
  * tired rather than angry. One tap saves
  * (`PUT /api/sleep/rating`); tapping the chosen face again keeps it. No
  * words on the faces: each face carries its level as its
- * accessible name and tooltip, and the chosen one is the value.
+ * accessible name and tooltip, and the night card says the chosen one in
+ * words beside its heading.
  *
  * Two places use it, both from the same server fields: the night card of
  * the sleep page (`SleepNightCard`, any night stepped to) and the sheet the
@@ -158,14 +159,20 @@ export function SleepNightRating({
     save.isPending && save.variables?.date === night
       ? save.variables.rating
       : rating;
+  const chosen = SLEEP_RATING_LEVELS.find((level) => level === shown);
   return (
     <div
       data-slot="sleep-night-rating"
       className="border-border/70 -mx-4 mt-4 border-t px-4 pt-4 md:-mx-6 md:px-6"
     >
-      <p id={headingId} className="mb-2 text-sm font-medium">
-        {t("insights.sleep.rating.label")}
-      </p>
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+        <p id={headingId} className="font-medium">
+          {t("measurements.shortTypeSleepQualitySelf")}
+        </p>
+        {chosen === undefined ? null : (
+          <p data-slot="sleep-rating-word">{t(sleepRatingLabelKey(chosen))}</p>
+        )}
+      </div>
       <SleepRatingFaces
         value={shown}
         labelledBy={headingId}
