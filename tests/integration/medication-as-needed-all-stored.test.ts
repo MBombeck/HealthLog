@@ -1,7 +1,7 @@
 /**
  * Every dose taken when needed is recorded, on a medication for as needed and
- * beside a plan. A second one a minute later was answered with the first, and
- * one beside a weekly plan with the weekly dose: neither was stored.
+ * beside a plan. One beside a weekly plan was answered with the weekly dose and
+ * not stored. Two taps within a minute are one (`as-needed-doses-stored`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -51,7 +51,7 @@ describe("a medication for as needed", () => {
     return j;
   };
 
-  it.each(each)("two doses a minute apart, %s", async (_name, plans) => {
+  it.each(each)("doses minutes apart, %s", async (_name, plans) => {
     const j = await journey(plans);
     let count = 0;
     for (const [day, dose] of [
@@ -60,7 +60,7 @@ describe("a medication for as needed", () => {
       [3, (when: string) => j.take("page", when, when)],
       [4, (when: string) => j.extra(when)],
     ] as const) {
-      for (const time of ["14:00", "14:01", "14:04"]) {
+      for (const time of ["14:00", "14:02", "14:04"]) {
         expect(await dose(`${day} ${time}`)).toMatchObject({
           alreadyTaken: false,
         });
@@ -88,7 +88,7 @@ describe.each([
     const j = await start([plan, asNeeded], []);
     await j.take("page", "1 08:02", "1 08:00");
     let count = 1;
-    for (const when of ["1 09:10", "1 14:00", "1 14:04", "1 14:05"]) {
+    for (const when of ["1 09:10", "1 14:00", "1 14:04", "1 14:06"]) {
       expect(await j.take(way, when)).toMatchObject({ alreadyTaken: false });
       expect(await taken()).toBe(++count);
     }

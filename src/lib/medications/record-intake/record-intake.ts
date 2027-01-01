@@ -264,6 +264,7 @@ async function bindUnnamedTake(
     takenAt: data.takenAt ?? new Date(),
     bandSlot: attribution.canonicalSlot,
     takenVia: takenViaOf(ctx.intakeSource),
+    isKeyless: !data.idempotencyKey,
   });
   if (resolution.kind === "alreadyTaken") {
     return {
@@ -352,6 +353,7 @@ async function recordNewIntake(
     extraDose: data.extraDose,
     resolvedTakenAt,
     incomingScheduledFor,
+    isKeyless: !idempotencyKey,
   });
   if (attribution.kind === "refused") return attribution;
   const bound = await bindUnnamedTake(ctx, data, attribution);

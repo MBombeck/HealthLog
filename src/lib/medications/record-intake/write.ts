@@ -5,7 +5,10 @@
  * settles the stock of the dose with the row.
  */
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
-import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
+import {
+  isTakenAsNeeded,
+  REPEAT_TAP_MS,
+} from "@/lib/medications/scheduling/as-needed-take";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
@@ -61,9 +64,6 @@ export type IntakeWriteResult =
 export const takenViaOf = (source: IntakeWrite["intakeSource"]) =>
   source === "WEB" ? "WEB" : "APP";
 
-/** How close to a recorded dose a second one is the same tap: a minute. */
-const REPEAT_TAP_MS = 60_000;
-
 type ReplayedIntake = Extract<
   IntakeWriteResult,
   { kind: "existing" } | { kind: "alreadyTaken" }
@@ -113,7 +113,6 @@ export async function findReplayedIntake(
   }
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;
-  if (await isTakenAsNeeded({ userId, medicationId: id })) return null;
   const extra = write.attributionSource === "USER_PIN";
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {

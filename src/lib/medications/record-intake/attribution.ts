@@ -69,6 +69,8 @@ interface AttributionInput {
   extraDose?: boolean;
   resolvedTakenAt: Date | null;
   incomingScheduledFor: Date;
+  /** No key in the request (`as-needed-take.ts`). */
+  isKeyless?: boolean;
 }
 
 async function attributeSkip(input: AttributionInput): Promise<Date | null> {
@@ -179,6 +181,7 @@ async function attributeTake(
     namedSlot:
       pin ?? (scheduledFor === undefined ? undefined : incomingScheduledFor),
     pinned: pin !== undefined,
+    isKeyless: input.isKeyless,
   });
   return { kind: "attributed", ...bound };
 }

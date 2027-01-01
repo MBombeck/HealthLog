@@ -549,7 +549,7 @@ describe("a dose deleted in Apple Health", () => {
     ]);
   });
 
-  it("leaves the as-needed dose logged here within the same minute", async () => {
+  it("stays when an as-needed dose was logged here within the same minute", async () => {
     const med = await medication();
     await prisma().medicationSchedule.deleteMany();
     await prisma().medication.update({
@@ -564,11 +564,10 @@ describe("a dose deleted in Apple Health", () => {
       }),
       { params: Promise.resolve({ id: med }) },
     );
-    // Every dose taken when needed is one of its own.
-    expect(await liveRows(med)).toHaveLength(2);
+    expect(await liveRows(med)).toHaveLength(1);
 
-    expect(await deleteInHealth(["hk-1"])).toBe(1);
-    expect(await liveRows(med)).toMatchObject([{ externalId: null }]);
+    expect(await deleteInHealth(["hk-1"])).toBe(0);
+    expect(await liveRows(med)).toHaveLength(1);
     expect(await unitsLeft(med)).toBe(STOCK - 1);
   });
 

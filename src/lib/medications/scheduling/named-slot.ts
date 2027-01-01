@@ -105,6 +105,8 @@ export async function bindNamedTake(input: {
   external?: boolean;
   /** The id of that record. */
   externalId?: string;
+  /** No key in the request: a second tap within a minute repeats the first. */
+  isKeyless?: boolean;
 }): Promise<NamedTakeBinding> {
   const byBand: NamedTakeBinding = {
     canonicalSlot: input.bandSlot,

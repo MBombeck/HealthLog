@@ -160,6 +160,8 @@ type NewTake = {
   bandSlot: Date | null;
   /** Where the take comes from, for a dose only Apple Health had recorded. */
   takenVia: IntakeTakenVia;
+  /** Only the minute tells a second tap (`as-needed-take.ts`). */
+  isKeyless?: boolean;
 };
 
 /** The binding of a new take that names no slot, by the rules above. */
