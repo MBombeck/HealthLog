@@ -19,7 +19,7 @@ import { prisma } from "@/lib/db";
 import { invalidateUserHealthContext } from "@/lib/cache/invalidate";
 import { takeBackSample } from "@/lib/cycle/apple-health-day";
 import { sampleMark } from "@/lib/cycle/apple-health-marks";
-import { removeCycleStartedOn } from "@/lib/cycle/cycle-boundaries";
+import { removeCycleOfDay } from "@/lib/cycle/cycle-boundaries";
 import { dayLogSymptomInclude } from "@/lib/cycle/dto";
 import { APP_MINTED_SOURCE } from "@/lib/sync/external-id-delete";
 import { withUserRowLock } from "@/lib/user-row-lock";
@@ -94,7 +94,7 @@ export async function tombstoneCycleDayLogs(
         data: { ...deletion(), syncVersion: { increment: 1 } },
       });
       if (count === 0) return { count, cycle: null };
-      return { count, cycle: await removeCycleStartedOn(db, userId, row.date) };
+      return { count, cycle: await removeCycleOfDay(db, userId, row.date) };
     });
     deleted += removed.count;
     if (removed.cycle) removedCycles += 1;

@@ -8,7 +8,9 @@
  * stamps the current cycle's `periodEndDate` and writes the boundary
  * day-log. Convenience over §2.A; returns
  * `{ cycle: MenstrualCycleDTO, dayLog: CycleDayLogDTO, absorbed }`, where
- * `absorbed` names a later start this one folded in (v1.43, null otherwise).
+ * `absorbed` names the later of two starts within one period, which is no start
+ * of its own (v1.43, null otherwise): one this start folded in, or this one.
+ * `cycle.startDate` is then the start that stands.
  */
 import { NextRequest } from "next/server";
 
@@ -96,10 +98,16 @@ async function postPeriod(request: NextRequest): Promise<Response> {
         // neighbour when the start is back-filled between two existing cycles.
         // The same helper runs when a first bleeding day is captured as flow, so
         // a period start means one thing however it was entered.
-        const { cycleId, moved } = await openCycleAt(db, user.id, date, tz);
+        const { cycleId, moved, foldedInto } = await openCycleAt(
+          db,
+          user.id,
+          date,
+          tz,
+        );
         return {
           cycleId: cycleId as string | null,
           moved: moved as PeriodMovedAnchors,
+          foldedInto,
         };
       }
 
@@ -186,6 +194,8 @@ async function postPeriod(request: NextRequest): Promise<Response> {
       action,
       date,
       cycleId,
+      // This start lies within a period that began earlier.
+      ...(txResult.foldedInto ? { foldedInto: txResult.foldedInto } : {}),
       ...(txResult.moved.priorCycleId
         ? { priorCycleId: txResult.moved.priorCycleId }
         : {}),
@@ -233,8 +243,9 @@ async function postPeriod(request: NextRequest): Promise<Response> {
     // v1.43 (ios #116 item 9) — a later start inside the same period that
     // this start folded in, so the client can say which date stopped being a
     // start. Null when nothing was folded; present on every `start`.
-    absorbed:
-      txResult.moved.absorbedCycleId && txResult.moved.absorbedStartDate
+    absorbed: txResult.foldedInto
+      ? { cycleId, startDate: date }
+      : txResult.moved.absorbedCycleId && txResult.moved.absorbedStartDate
         ? {
             cycleId: txResult.moved.absorbedCycleId,
             startDate: txResult.moved.absorbedStartDate,

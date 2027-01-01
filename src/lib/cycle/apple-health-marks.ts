@@ -178,19 +178,22 @@ export function afterPerson(
       ? before.externalId
       : null;
   if (unmarked) next.add(sampleMark(unmarked));
+  const sample = [...next].find(
+    (ref) => ref === mark("sample", "", keyOf(ref)),
+  );
   for (const field of DAY_FIELDS) {
     if (was[field] === is[field] && !said.includes(field)) continue;
     const emptied = isEmptyValue(is[field]) && !isEmptyValue(was[field]);
+    // Without a filled mark the value emptied was the person's own, typed
+    // over the sample's: that stays empty as well.
+    let from = sample;
     for (const ref of [...next]) {
       if (ref !== mark("filled", field, keyOf(ref))) continue;
       next.delete(ref);
-      if (emptied) next.add(mark("emptied", field, keyOf(ref)));
+      from = ref;
     }
-    if (unmarked && emptied) {
-      next.add(mark("emptied", field, sampleKey(unmarked)));
-    }
+    if (emptied && from) next.add(mark("emptied", field, keyOf(from)));
   }
-  const [sample] = next;
   const kept = new Set((after.symptomLinks ?? []).map((l) => l.symptom.key));
   for (const link of before.symptomLinks ?? []) {
     if (!sample || link.source !== "APPLE_HEALTH") continue;

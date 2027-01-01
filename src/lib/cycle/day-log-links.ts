@@ -4,7 +4,11 @@
  * (`./day-log-write.ts`) and the PATCH route.
  */
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
-import { afterPerson, type DayField } from "@/lib/cycle/apple-health-marks";
+import {
+  afterPerson,
+  DAY_FIELD_EMPTY,
+  type DayField,
+} from "@/lib/cycle/apple-health-marks";
 import {
   dayLogSymptomInclude,
   toCycleDayLogDTO,
@@ -173,13 +177,25 @@ function dayContent(row: DayLogWithLinks): string {
  * On a day Apple Health wrote to, the marks of the fields the person left
  * alone stay (`apple-health-marks.ts`), so the next send keeps those up to
  * date and a deletion takes those back, and nothing else.
+ *
+ * A deleted day the person writes again is theirs whatever it held: it starts
+ * empty, so nothing the deleted day held counts as emptied by them.
  */
 export async function claimChangedDay(
-  before: DayLogWithLinks,
+  stored: DayLogWithLinks,
   db: LinkDb = prisma,
   said: readonly DayField[] = [],
 ) {
-  const after = await readDayWithLinks(before.id, db);
+  const before = stored.deletedAt
+    ? {
+        ...stored,
+        ...DAY_FIELD_EMPTY,
+        sensitiveEncrypted: null,
+        notesEncrypted: null,
+        symptomLinks: [],
+      }
+    : stored;
+  const after = await readDayWithLinks(stored.id, db);
   const synced =
     after.source === "HEALTH_CONNECT" || after.source === "APPLE_HEALTH";
   if (

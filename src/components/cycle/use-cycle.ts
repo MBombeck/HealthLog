@@ -406,7 +406,10 @@ export function useStartPeriod() {
   const formatDay = useCalendarDate();
   return useMutation({
     mutationFn: async (date: string) => {
-      return apiPost<{ absorbed?: CycleStartRef | null }>("/api/cycle/period", {
+      return apiPost<{
+        cycle?: { startDate: string } | null;
+        absorbed?: CycleStartRef | null;
+      }>("/api/cycle/period", {
         action: "start",
         date,
         loggedAt: new Date().toISOString(),
@@ -419,7 +422,7 @@ export function useStartPeriod() {
         data?.absorbed
           ? t("cycle.startAbsorbed", {
               absorbed: formatDay(data.absorbed.startDate),
-              date: formatDay(date),
+              date: formatDay(data.cycle?.startDate ?? date),
             })
           : t("cycle.periodStartSaved"),
       );

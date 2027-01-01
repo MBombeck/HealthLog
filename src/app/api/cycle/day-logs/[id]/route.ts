@@ -22,7 +22,7 @@ import { parseJsonBody } from "@/lib/api/body";
 import { requireCycleEnabled } from "@/lib/cycle/gate";
 import {
   ensureCycleForBleedingDay,
-  removeCycleStartedOn,
+  removeCycleOfDay,
   stillBleeds,
 } from "@/lib/cycle/cycle-boundaries";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -178,11 +178,7 @@ export const PATCH = apiHandler(
         let removedCycleId: string | null = null;
         let restored: Array<{ cycleId: string; startDate: string }> = [];
         if (!openedCycleId && !stillBleeds(row)) {
-          const removed = await removeCycleStartedOn(
-            tx,
-            user.id,
-            existing.date,
-          );
+          const removed = await removeCycleOfDay(tx, user.id, existing.date);
           removedCycleId = removed?.cycleId ?? null;
           restored = removed?.restored ?? [];
         }
@@ -271,7 +267,7 @@ export const DELETE = apiHandler(
         where: { id },
         data: { deletedAt: new Date(), syncVersion: { increment: 1 } },
       });
-      return removeCycleStartedOn(db, user.id, existing.date);
+      return removeCycleOfDay(db, user.id, existing.date);
     });
 
     await auditLog("cycle.day-log.delete", {
