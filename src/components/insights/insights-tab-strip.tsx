@@ -24,6 +24,7 @@ import {
   SubNavRow,
   subNavItemClass,
 } from "@/components/ui/sub-nav";
+import { useActivePillInView } from "@/components/ui/use-active-pill-in-view";
 import { useMounted } from "@/hooks/use-mounted";
 import { useTranslations } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -75,8 +76,8 @@ import type { AdvisorRegenerateOutcome } from "./use-insights-advisor";
  *     affordance is announced. The button only renders when
  *     `onRegenerate` is wired; the layout shell wires it on every
  *     Insights page while the briefing capability is available.
- *   - `prefers-reduced-motion` honoured at the global level (no
- *     scroll-into-view here — Next.js routing handles focus + scroll).
+ *   - The active pill is brought into the row's view at once, without
+ *     motion (`useActivePillInView`).
  */
 
 export interface InsightsTabStripProps {
@@ -494,6 +495,7 @@ function InsightsTabStripImpl({
   //   • the row's own edge fade (`SubNavRow`) is the signal on every width.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
+  useActivePillInView(scrollerRef, `${pathname} ${tabs.length}`);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const updateScrollAffordance = useCallback(() => {
@@ -708,9 +710,6 @@ function InsightsTabStripImpl({
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
-        {/* v1.18.6 — per-module tour re-entry, travelling with the
-            top-right control cluster. Anchors to this strip's
-            `insights-hero` and opens the Insights tour card on the spot. */}
         {/* v1.15.18 — customise cog. Sits immediately LEFT of the
             regenerate button and links to the Insights settings section
             (overview arrange + pill sort), matching the Dashboard cog
