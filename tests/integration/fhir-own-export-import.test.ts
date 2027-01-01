@@ -436,6 +436,29 @@ describe("HealthLog's own FHIR files, imported one after the other", () => {
       expect((await importFile(target.id, later)).imported).toBe(3);
     });
 
+    it("brings all a later file adds, without the first being read again", async () => {
+      const source = await oneOfEach();
+      const first = await exportFile(source);
+      // Listed before what the first file holds, so every place moves on.
+      await addWeight(source, 2, 79.5);
+      await addLab(source, 2, "Cholesterol", 180);
+      await addMedication(source, "Aspirin", "100 mg");
+      await addIllness(source, "Sinusitis", 40);
+      const later = await exportFile(source);
+      const target = await account();
+      importer.byPlace = byPlace;
+      await importFile(target.id, asRead(first), first);
+      importer.byPlace = false;
+      expect(await importFile(target.id, later)).toMatchObject({ imported: 5 });
+      expect(await held(target.id)).toEqual({
+        weights: [79.5, 81],
+        labs: ["Cholesterol 180", "Ferritin 40"],
+        medications: ["Aspirin 100 mg", "Metformin 500 mg"],
+        illnesses: ["Influenza", "Sinusitis"],
+        visits: 2,
+      });
+    });
+
     it("leaves deleted records out and says so, and brings readings back", async () => {
       const file = await exportFile(await oneOfEach());
       const target = await account();
