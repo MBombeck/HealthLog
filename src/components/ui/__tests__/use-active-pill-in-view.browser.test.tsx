@@ -40,6 +40,12 @@ describe("useActivePillInView", () => {
     expect(right).toBeLessThanOrEqual(width + 8);
   });
 
+  it("leaves the row where it is for a pill that is in view", async () => {
+    await renderWithApp(<Strip current="page-1" />);
+    expect(currentPill().left).toBeGreaterThan(40);
+    expect(currentPill().row.scrollLeft).toBe(0);
+  });
+
   it("leaves the row at its start for a pill that stands there", async () => {
     await renderWithApp(<Strip current="page-0" />);
     expect(currentPill().row.scrollLeft).toBe(0);
