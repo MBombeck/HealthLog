@@ -252,17 +252,19 @@ export function buildExpectedLedger(
   // A plan counted from the last dose has a slot at every take, for that take.
   const slotsOfTakes = new Set<SlotBand>();
   const perPlan = groups.flatMap((g) => {
+    const instants = g.rolling
+      ? (rollingPlans?.get(g.scheduleId)?.takes ?? intakeInstants)
+      : [];
+    const takes = new Set(instants.map((at) => at.getTime()));
+    const isOfTake = (band: SlotBand) => takes.has(band.at.getTime());
+    // Of the takes alone: the daily dose put right to one in the afternoon
+    // silenced the weekly one due at that minute.
     const own = expectedBands([g]).filter(
       (band) =>
-        !(g.rolling && shared.has(band.at.getTime())) && !removed.has(band),
+        !(isOfTake(band) && shared.has(band.at.getTime())) &&
+        !removed.has(band),
     );
-    if (g.rolling) {
-      const instants = rollingPlans?.get(g.scheduleId)?.takes ?? intakeInstants;
-      const takes = new Set(instants.map((at) => at.getTime()));
-      for (const band of own) {
-        if (takes.has(band.at.getTime())) slotsOfTakes.add(band);
-      }
-    }
+    for (const band of own) if (isOfTake(band)) slotsOfTakes.add(band);
     return own;
   });
   const bands = onceAcrossPlans(

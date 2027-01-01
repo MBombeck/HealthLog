@@ -246,18 +246,39 @@ export function erasOfPlan(
 }
 
 /**
- * The archived plans counted from the last dose that went over to fixed days.
- * Their open dose stays open, like one of fixed days: with no slot until it was
- * half a cycle late it vanished at the change and came back days later, and a
- * skip or a take that named it was refused or answered another dose.
+ * What the archived plans counted from the last dose went over to.
+ *
+ * To fixed days: the open dose stays open, like one of fixed days. With no slot
+ * until it was half a cycle late it vanished at the change and came back days
+ * later, and a skip or a take that named it was refused or answered another
+ * dose.
+ *
+ * To another rhythm or time: the open dose is the new plan's
+ * (`anchorAtChange`). Still open here as well it was asked for twice, and once
+ * more after it was taken.
  */
-function rollingGoneFixed(eras: readonly ScheduleEra[]): Set<string> {
-  return new Set(
+function rollingSince(
+  eras: readonly ScheduleEra[],
+): Map<string, "fixed" | "rolling"> {
+  return new Map(
     plannedDosesOf(eras)
       .flat()
-      .filter((dose) => dose.rolling && dose.next && !dose.next.rolling)
-      .map((dose) => dose.scheduleId),
+      .flatMap(({ rolling, next, scheduleId }) =>
+        rolling && next
+          ? [[scheduleId, next.rolling ? "rolling" : "fixed"]]
+          : [],
+      ),
   );
+}
+
+/** The slots a plan went on from, none open past the end of the plan. */
+function closedBy(planEnd: Date, groups: ScheduleBandGroup[]) {
+  return groups.map((group) => ({
+    ...group,
+    bands: group.bands.map((band) =>
+      band.overdueEnd > planEnd ? { ...band, overdueEnd: planEnd } : band,
+    ),
+  }));
 }
 
 /**
@@ -291,14 +312,14 @@ export function buildBandsForSchedulesWithEras(input: {
       oneShot: input.medication.oneShot,
     },
   );
-  const goneFixed = rollingGoneFixed(
+  const since = rollingSince(
     erasOfPlan(input.revisions, input.schedules, {
       oneShot: input.medication.oneShot,
     }),
   );
   return eras.flatMap((era) =>
-    era.schedules.flatMap((schedule) =>
-      buildBandsForSchedules({
+    era.schedules.flatMap((schedule) => {
+      const groups = buildBandsForSchedules({
         medication: input.medication,
         schedules: [schedule],
         ctx: input.ctx,
@@ -308,10 +329,13 @@ export function buildBandsForSchedulesWithEras(input: {
         intakeInstants: input.intakeInstants,
         includeOpenRollingOccurrence: era.live
           ? input.includeOpenRollingOccurrence
-          : goneFixed.has(schedule.id),
+          : since.get(schedule.id) === "fixed",
         planEnd: era.planEnd,
-      }),
-    ),
+      });
+      return era.planEnd && since.get(schedule.id) === "rolling"
+        ? closedBy(era.planEnd, groups)
+        : groups;
+    }),
   );
 }
 
