@@ -75,12 +75,21 @@ it("shows each point the range as of its own day", async () => {
   const range = () =>
     document.querySelector('[data-slot="timeline-usual-range"]')?.textContent;
 
+  // The number at the highest point, the older of the two.
+  const highest = () =>
+    document.querySelector(
+      `[data-slot="timeline-series-extreme"][data-t="${OLD}"]`,
+    );
+
   await expect.poll(() => target(NEW)).not.toBeNull();
   target(NEW)!.focus();
   await expect.poll(range).toMatch(/78.*82/);
   expect(range()).not.toContain("then");
+  expect(highest()).not.toBeNull();
   await userEvent.keyboard("{ArrowLeft}");
   await expect.poll(range).toMatch(/^Your usual range then: 88.*92/);
+  // The held point's ring stands where its number would, and its card says it.
+  expect(highest()).toBeNull();
   expect(
     net
       .calls("GET", "/api/timeline/usual-range")

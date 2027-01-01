@@ -50,6 +50,7 @@ export const TOPICAL_TERM: Readonly<Record<string, string>> = {
   "medications.intakeToastTakenFor": "medications.topical.toastTakenFor",
   "medications.intakeToastExtra": "medications.topical.toastExtra",
   "medications.intakeAlreadyTaken": "medications.topical.alreadyTaken",
+  "medications.alreadyRecorded.taken": "medications.topical.alreadyRecorded",
   "medications.intakeHistoryColTaken": "medications.topical.taken",
   "medications.detail.verlauf.markAsTaken": "medications.topical.markAsTaken",
   "medications.detail.verlauf.empty": "medications.topical.empty",

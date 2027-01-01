@@ -30,6 +30,7 @@
 import { z } from "zod/v4";
 
 import { WEEKDAY_TOKENS } from "@/lib/medications/scheduling/weekday-tokens";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 /** Closed list — matches the design-synthesis dose-unit dropdown. */
 export const DOSE_UNITS = [
@@ -222,18 +223,18 @@ export function applyCitationGuard(
   result: MedicationExtractionResult,
   originalText: string,
 ): MedicationExtractionResult {
-  const haystack = originalText.toLowerCase();
+  const haystack = lowerForMatch(originalText);
   const cleaned: MedicationExtractionResult = { ...result };
 
   if (cleaned.name) {
-    const needle = cleaned.name.trim().toLowerCase();
+    const needle = lowerForMatch(cleaned.name.trim());
     if (needle.length === 0 || !haystack.includes(needle)) {
       delete cleaned.name;
     }
   }
 
   if (cleaned.dose) {
-    const needle = cleaned.dose.trim().toLowerCase();
+    const needle = lowerForMatch(cleaned.dose.trim());
     if (needle.length === 0 || !haystack.includes(needle)) {
       delete cleaned.dose;
       // The unit only makes sense alongside the dose; drop both

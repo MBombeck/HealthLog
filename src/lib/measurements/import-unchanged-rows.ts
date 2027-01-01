@@ -12,6 +12,7 @@
 import type {
   MeasurementType,
   PrismaClient,
+  RhythmClassification,
   SleepStage,
 } from "@/generated/prisma/client";
 import { keptAppleHealthOrigin } from "@/lib/measurements/reading-origin";
@@ -24,7 +25,18 @@ export interface ImportUpdateRow {
   measuredAt: Date;
   externalSourceVersion: string | null;
   sleepStage?: SleepStage | null;
+  statedVerdict?: RhythmClassification | null;
   deviceType: string | null;
+}
+
+/**
+ * The verdict column an update writes: the one the sample names. A sample
+ * that names none leaves the stored verdict, which may say more.
+ */
+export function statedVerdictColumn(
+  row: Pick<ImportUpdateRow, "statedVerdict">,
+): { rhythmClassification?: RhythmClassification } {
+  return row.statedVerdict ? { rhythmClassification: row.statedVerdict } : {};
 }
 
 /**
@@ -69,6 +81,7 @@ export async function readStoredImportRows(
       measuredAt: true,
       externalSourceVersion: true,
       sleepStage: true,
+      rhythmClassification: true,
       deviceType: true,
       deletedAt: true,
     },
@@ -92,6 +105,7 @@ export async function readStoredImportRows(
           row.externalSourceVersion,
         ) &&
       (was.sleepStage ?? null) === (row.sleepStage ?? null) &&
+      (!row.statedVerdict || was.rhythmClassification === row.statedVerdict) &&
       (was.deviceType ?? null) === (row.deviceType ?? null)
     ) {
       unchanged.add(key);
@@ -134,6 +148,7 @@ export async function adoptNaturalKeyTwin(
           twin.externalSourceVersion,
           row.externalSourceVersion,
         ),
+        ...statedVerdictColumn(row),
         deviceType: row.deviceType,
         // An import of the person's own export (`personDeletionHolds`).
         ...revivalColumns("file-import"),

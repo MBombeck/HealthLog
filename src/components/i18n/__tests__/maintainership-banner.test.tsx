@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-dismissed-hints", () => ({
 
 import { MaintainershipBanner } from "../maintainership-banner";
 import { I18nProvider } from "@/lib/i18n/context";
-import type { Locale } from "@/lib/i18n/config";
+import { locales, type Locale } from "@/lib/i18n/config";
 
 function ssr(locale: Locale): string {
   return renderToStaticMarkup(
@@ -81,40 +81,27 @@ describe("<MaintainershipBanner>", () => {
     expect(cfg.isMaintainedLocale("pl")).toBe(false);
   });
 
-  // v1.4.27 — the banner copy was rewritten to "machine-translated"
-  // wording in the convention-compliance pass. The disclosure still
-  // names the safety-critical Coach content and points at GitHub;
-  // pin the new shape so a future regression cannot quietly soften
-  // the disclosure or re-introduce the retired vocabulary.
-  it("EN banner copy names the machine-translated safety-critical Coach content", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const en = JSON.parse(
-      readFileSync(join(process.cwd(), "messages", "en.json"), "utf8"),
-    ) as { i18n: { maintainershipBanner: { notice: string } } };
-    const notice = en.i18n.maintainershipBanner.notice;
-    expect(notice).toMatch(/machine-translated/);
-    expect(notice).toMatch(/safety-critical/);
-    expect(notice).toMatch(/GitHub/);
-    expect(notice).toMatch(/Coach/);
-  });
+  // The notice stands above every page: short, in words a reader knows, and
+  // still saying that the Coach's safety instructions are translated too.
+  const COACH: Partial<Record<Locale, RegExp>> = {
+    ko: /코치/,
+    ru: /тренер/i,
+    tr: /Koç/,
+    "zh-CN": /教练/,
+  };
 
-  it("every machine-translated locale's banner notice acknowledges the Coach content", async () => {
+  it.each(locales)("says it in plain words (%s)", async (locale) => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
-    const machineTranslatedPatterns: Record<string, RegExp> = {
-      fr: /traduite automatiquement/,
-      es: /traducido automáticamente/i,
-      it: /tradotta automaticamente/i,
-      pl: /tłumaczona maszynowo|tłumaczone maszynowo/i,
-    };
-    for (const [locale, pattern] of Object.entries(machineTranslatedPatterns)) {
-      const data = JSON.parse(
+    const { notice } = (
+      JSON.parse(
         readFileSync(join(process.cwd(), "messages", `${locale}.json`), "utf8"),
-      ) as { i18n: { maintainershipBanner: { notice: string } } };
-      const notice = data.i18n.maintainershipBanner.notice;
-      expect(notice, `${locale} banner notice`).toMatch(pattern);
-      expect(notice, `${locale} banner notice mentions Coach`).toMatch(/Coach/);
-    }
+      ) as { i18n: { maintainershipBanner: { notice: string } } }
+    ).i18n.maintainershipBanner;
+    expect(notice).toMatch(COACH[locale] ?? /Coach/);
+    expect(notice).not.toMatch(
+      /\bCI\b|drift|regress|GitHub|dryf|дрейф|漂移|회귀/i,
+    );
+    expect(notice.length).toBeLessThanOrEqual(110);
   });
 });

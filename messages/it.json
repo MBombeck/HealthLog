@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram non riesce a raggiungere questo server: controlla il firewall e il reverse proxy.",
+        "exampleKey": "API_TOKEN_HMAC_KEY contiene ancora il testo di esempio: imposta una chiave propria.",
         "hostUnresolved": "Telegram non riesce a risolvere l'host di APP_URL: controlla il record DNS pubblico.",
         "invalidToken": "Telegram non accetta il token del bot: controllalo in BotFather.",
         "localhost": "APP_URL punta a localhost, che Telegram non può raggiungere.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Questo marcatore ha già dei valori, quindi non puoi cambiarne l'unità. I valori salvati verrebbero mostrati nella nuova unità senza essere convertiti."
+        "locked": "Questo marcatore ha dei valori salvati, quindi non puoi toglierne l'unità.",
+        "moved": "Questo marcatore ha una nuova unità. Ricarica la pagina, poi inserisci di nuovo il numero nella nuova unità.",
+        "notConvertible": "I valori non si possono convertire in questa unità. Rimuovi le altre unità del marcatore e riprova."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes} min",
     "durationInvalid": "Inserisci una durata come 7,5, 7:30 o 7h 30m.",
     "durationTooLong": "Una voce non può superare le 24 ore.",
+    "papWokeOn": "Risveglio il",
+    "papStored": "Salvato: {value}",
+    "papKept": "Resta salvato: {value}",
+    "papNothingNew": "Inserisci almeno un nuovo valore.",
+    "papMeetsNight": "Si sovrappone alla notte salvata del {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Livello di stress",
@@ -1670,7 +1678,7 @@
     "topical": {
       "take": "Applica",
       "takeFor": "Applica {name}",
-      "takeExtra": "Applica una dose extra",
+      "takeExtra": "Dose extra",
       "takeExtraFor": "Applica una dose extra di {name}",
       "taken": "Applicata",
       "takenLate": "Applicata in ritardo",
@@ -1680,6 +1688,7 @@
       "toastTakenFor": "{name}: applicata, {time}, per la dose delle {slot}",
       "toastExtra": "{name}: applicata, {time}, come dose extra",
       "alreadyTaken": "{name} era già registrato come applicato. Non è stato salvato nulla di nuovo.",
+      "alreadyRecorded": "{name} è già registrato come applicato, {when}",
       "markAsTaken": "Segna come applicata",
       "takenAt": "Applicata alle {time}",
       "title": "Applicazione",
@@ -1801,6 +1810,10 @@
     "intakeToastSkipped": "{name}: saltata",
     "intakeToastFailed": "Impossibile registrare {name}; riprova",
     "intakeAlreadyTaken": "{name} era già registrato come assunto. Non è stato salvato nulla di nuovo.",
+    "alreadyRecorded": {
+      "taken": "{name} è già registrato come assunto, {when}",
+      "extraHint": "Era un’altra dose? Registrala come dose extra in «{form}»."
+    },
     "intakeUndoFailed": "Impossibile annullare; correggi nella cronologia",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (tra {days, plural, one {# giorno} other {# giorni}})",
@@ -2864,7 +2877,7 @@
         "undo": "Annulla",
         "takeFor": "Assumi {name}",
         "skipFor": "Salta {name}",
-        "takeExtra": "Assumi una dose extra",
+        "takeExtra": "Dose extra",
         "takeExtraFor": "Assumi una dose extra di {name}"
       },
       "state": {
@@ -2897,7 +2910,8 @@
       "timeOnDay": "{time} del {date}",
       "skips": "Salta la dose delle {time}.",
       "nothingToSkip": "Nessuna dose aperta da saltare. Scegli un altro orario.",
-      "extraDose": "Non conta per l’aderenza.",
+      "extraDose": "Dose extra, non conta per l’aderenza.",
+      "noPlan": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
       "scheduleUnavailable": "Impossibile leggere il programma di quel giorno, quindi viene registrata come dose extra.",
       "noMedications": "Aggiungi prima un farmaco, poi potrai registrarne le assunzioni."
@@ -4051,7 +4065,6 @@
         "midpointHeadline": "Punto medio del sonno ~{clock}"
       },
       "rating": {
-        "label": "Qualità del sonno",
         "level5": "Molto buona",
         "level4": "Buona",
         "level3": "Discreta",
@@ -4597,10 +4610,6 @@
       "logLink": "Registra un umore",
       "heatmapTitle": "Calendario dell'umore",
       "heatmapNoEntry": "Nessun dato",
-      "legendGreat": "Ottimo",
-      "legendGood": "Buono",
-      "legendOkay": "Discreto",
-      "legendLow": "Basso",
       "distributionTitle": "Distribuzione dell'umore",
       "distributionDaysUnit": "giorni",
       "weekdayTitle": "Media per giorno della settimana",
@@ -9817,7 +9826,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Questa lingua è tradotta automaticamente, incluse le istruzioni critiche per la sicurezza del Coach. Un controllo di deriva automatico gira in CI; segnali qualsiasi regressione del Coach su GitHub.",
+      "notice": "Lingua tradotta automaticamente, comprese le istruzioni di sicurezza del Coach. Un errore?",
       "cta": "Segnala su GitHub",
       "dismiss": "Chiudi"
     }
@@ -9941,6 +9950,7 @@
     "snoozedFor": "{name} rinviato di {duration}.",
     "skipped": "{name} saltato.",
     "alreadyRecorded": "{name} era già registrato.",
+    "extraDoseHint": "Era un’altra dose? Registrala in HealthLog come dose extra in «{form}».",
     "recordedAsTaken": "{name} registrato come assunto.",
     "confirmed": "{name} confermato.",
     "genericConfirmed": "Confermato.",
@@ -10799,10 +10809,13 @@
         "namePlaceholder": "es. Colesterolo LDL",
         "unit": "Unità",
         "unitPlaceholder": "es. mg/dL",
-        "unitLockedHint": "L'unità resta fissa quando ci sono valori.",
+        "unitLockedHint": "Cambiando l'unità, i valori salvati vengono convertiti.",
         "unitStampTitle": "Assegnare a questo marcatore l'unità {unit}?",
         "unitStampBody": "{count, plural, one {Anche il # valore già salvato la adotta} other {Anche tutti i # valori già salvati la adottano}}, senza modifiche. Non si può annullare, quindi controlla che l'unità sia corretta.",
         "unitStampConfirm": "Imposta unità",
+        "unitConvertTitle": "Cambiare l'unità in {unit}?",
+        "unitConvertBody": "{count, plural, one {Il # valore salvato viene convertito} other {Tutti i # valori salvati vengono convertiti}}.",
+        "unitConvertConfirm": "Converti",
         "panel": "Panel",
         "panelPlaceholder": "es. Lipidi",
         "lowerBound": "Riferimento minimo",
@@ -11105,7 +11118,8 @@
       }
     },
     "unit": {
-      "none": "Nessuna unità"
+      "none": "Nessuna unità",
+      "missing": "Unità mancante"
     },
     "filter": {
       "searchPlaceholder": "Cerca biomarcatori…",
@@ -13410,7 +13424,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Sei nella cartella di {name}",
+      "viewing": "Sei nella cartella di {name}.",
       "readOnly": "Puoi leggerla, non modificarla.",
       "canAdd": "Puoi aggiungere qualcosa, ma non modificare né eliminare ciò che c'è.",
       "leave": "Torna alla mia cartella",

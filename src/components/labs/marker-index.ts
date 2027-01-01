@@ -45,6 +45,8 @@ export function markerIndexFromList(
       upperBound: m.upperBound,
       panel: m.panel,
       analyteKey: m.analyteKey,
+      // Names and units are all a review matches on.
+      unitChangedAt: null,
       hidden: m.hidden,
       createdAt: new Date(m.createdAt),
       units: m.units ?? [],

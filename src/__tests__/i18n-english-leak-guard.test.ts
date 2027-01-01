@@ -42,6 +42,7 @@ const LEAK_LOCALES = [
   "nl",
   "pt-BR",
   "zh-CN",
+  "tr",
 ] as const;
 
 function flattenValues(
@@ -90,6 +91,7 @@ const LEGIT_IDENTICAL = new Set<string>([
   "medications.slotDose.count.sprays",
   // A number and the SI unit grams per kilogram, the same in every Latin script.
   "nutrients.shares.perKg",
+  "nutrients.meals.protein",
   // The app's name and the file type, the same in every language.
   "recordImport.row.daylio",
   // Telegram calls the field "Chat ID" in Chinese too.
@@ -201,6 +203,16 @@ const LEGIT_IDENTICAL = new Set<string>([
   "settings.whoopClientId",
   "settings.whoopClientSecret",
   "settings.sections.api.title",
+  "settings.googleHealthClientId",
+  "settings.googleHealthClientSecret",
+  "settings.stravaClientId",
+  "settings.stravaClientSecret",
+  "settings.withingsClientId",
+  "settings.withingsClientSecret",
+  // Substances spelled alike in English and Turkish.
+  "labs.catalog.apob",
+  "labs.catalog.lp-a",
+  "nutrients.names.riboflavin",
   // The standard's own name in every language (glossary: smartHealthCard).
   "healthCard.title",
   // Crisis-resource names: services and US brand names (988 / Crisis Text

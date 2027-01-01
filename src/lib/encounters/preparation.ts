@@ -40,6 +40,7 @@
 import type { EncounterKind } from "@/generated/prisma/client";
 import { REPORT_MAX_RANGE_DAYS } from "@/lib/doctor-report-range";
 import { daysBetweenDateKeys, shiftDateKey, userDayKey } from "@/lib/tz/format";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 /** The window when no earlier visit matches the booked one. */
 export const PREPARATION_DEFAULT_DAYS = 90;
@@ -101,12 +102,8 @@ export interface PreparationVisit {
 
 /** A specialty as compared: no case, no outer or doubled spaces. */
 export function specialtyKey(value: string | null | undefined): string | null {
-  const key = value
-    ?.normalize("NFKC")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLocaleLowerCase();
-  return key ? key : null;
+  const key = value?.normalize("NFKC").trim().replace(/\s+/g, " ");
+  return key ? lowerForMatch(key) : null;
 }
 
 /**

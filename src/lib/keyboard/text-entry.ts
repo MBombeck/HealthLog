@@ -21,3 +21,17 @@ export function isComposingKey(event: Omit<KeyPress, "key">): boolean {
 export function isEnterKey(event: KeyPress): boolean {
   return event.key === "Enter" && !isComposingKey(event);
 }
+
+/**
+ * A key handler for the field of a dialog without a form: Enter does what the
+ * dialog's confirming button does. `run` checks what that button checks.
+ */
+export function onEnterKey(
+  run: () => void,
+): (event: KeyPress & { preventDefault: () => void }) => void {
+  return (event) => {
+    if (!isEnterKey(event)) return;
+    event.preventDefault();
+    run();
+  };
+}

@@ -174,6 +174,12 @@ const dayEvent = z
       .describe("Documents filed against the entry."),
     href: z.string().nullable(),
     doseOffset: dayDoseOffsetField,
+    unitMissing: z
+      .boolean()
+      .optional()
+      .describe(
+        "True when `meta` is a lab value stored without a unit though its marker has one; absent otherwise.",
+      ),
   })
   .meta({ id: "DayEvent" });
 
@@ -657,7 +663,7 @@ export const timelineResponseSchema = z
         "Every own metric with an entry, by name, when the caller may see readings.",
       ),
     notable: z.array(
-      z.object({ date: dateKeySchema, kind: z.enum(DAY_NOTABLE_KINDS) }),
+      dayNotable.omit({ params: true }).extend({ date: dateKeySchema }),
     ),
   })
   .meta({ id: "Timeline" });

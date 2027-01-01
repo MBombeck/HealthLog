@@ -25,9 +25,10 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 
+const auth = vi.hoisted(() => ({ active: null as unknown }));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
-    user: { timezone: "UTC" },
+    user: { timezone: "UTC", accountAccess: { active: auth.active } },
     isAuthenticated: true,
   }),
 }));
@@ -188,6 +189,22 @@ describe("<SleepApneaSection>", () => {
     expect(html).toContain("1.8");
     expect(html).toContain("cmH₂O");
     expect(html).not.toContain('data-metric="PAP_LEAK"');
+  });
+
+  it("offers to add a night, except to somebody who may only read", () => {
+    analyticsMock.mockReturnValue(
+      analyticsWith({ PAP_AHI: summary({ count: 1, latest: 2 }) }),
+    );
+    const html = render(<SleepApneaSection />);
+    expect(html).toContain('aria-label="Add: Sleep apnea therapy"');
+    expect(html).toContain(
+      'href="/measurements?add=PAP_USAGE&amp;returnTo=%2Finsights%2Fsleep"',
+    );
+    auth.active = { writableDomains: [], manageableDomains: [] };
+    const readOnly = render(<SleepApneaSection />);
+    auth.active = null;
+    expect(readOnly).toContain("Sleep apnea therapy");
+    expect(readOnly).not.toContain("sleep-apnea-add");
   });
 });
 

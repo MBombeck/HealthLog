@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram이 이 서버에 연결하지 못합니다. 방화벽과 리버스 프록시를 확인하세요.",
+        "exampleKey": "API_TOKEN_HMAC_KEY에 아직 예시 텍스트가 들어 있습니다. 고유한 키를 설정하세요.",
         "hostUnresolved": "Telegram이 APP_URL 호스트를 찾지 못했으니 공개 DNS 레코드를 확인하세요.",
         "invalidToken": "Telegram이 봇 토큰을 받아들이지 않으니 BotFather에서 확인하세요.",
         "localhost": "APP_URL이 localhost를 가리켜 Telegram이 접속할 수 없습니다.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "이 마커에는 이미 기록된 값이 있어서 단위를 바꿀 수 없어요. 저장된 값이 변환되지 않은 채 새 단위로 표시되기 때문이에요."
+        "locked": "이 마커에는 저장된 값이 있어서 단위를 없앨 수 없어요.",
+        "moved": "이 마커의 단위가 바뀌었어요. 페이지를 새로고침한 뒤 새 단위로 숫자를 다시 입력하세요.",
+        "notConvertible": "값을 이 단위로 환산할 수 없어요. 마커의 다른 단위를 삭제한 뒤 다시 시도하세요."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes}분",
     "durationInvalid": "7.5, 7:30, 7h 30m처럼 시간을 입력해 주세요.",
     "durationTooLong": "한 번에 24시간보다 길게 입력할 수 없어요.",
+    "papWokeOn": "기상일",
+    "papStored": "저장된 값: {value}",
+    "papKept": "저장된 값 유지: {value}",
+    "papNothingNew": "새 값을 하나 이상 입력하세요.",
+    "papMeetsNight": "저장된 {date} 밤과 겹칩니다.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "바디 배터리",
     "typeStressLevel": "스트레스 수준",
@@ -1680,6 +1688,7 @@
       "toastTakenFor": "{name}: 바름, {time}, {slot} 분",
       "toastExtra": "{name}: 바름, {time}, 추가로 바름",
       "alreadyTaken": "{name}은(는) 이미 바른 것으로 기록되어 있습니다. 새로 저장된 내용은 없습니다.",
+      "alreadyRecorded": "{name}: 이미 바른 것으로 기록돼 있어요, {when}",
       "markAsTaken": "바름으로 표시",
       "takenAt": "{time}에 바름",
       "title": "바르기",
@@ -1801,6 +1810,10 @@
     "intakeToastSkipped": "{name}: 건너뜀",
     "intakeToastFailed": "기록하지 못했어요: {name}. 다시 시도해 주세요",
     "intakeAlreadyTaken": "{name}은(는) 이미 복용한 것으로 기록되어 있습니다. 새로 저장된 내용은 없습니다.",
+    "alreadyRecorded": {
+      "taken": "{name}: 이미 복용한 것으로 기록돼 있어요, {when}",
+      "extraHint": "한 번 더 사용한 건가요? ‘{form}’에서 추가 복용으로 기록해 주세요."
+    },
     "intakeUndoFailed": "되돌리지 못했어요. 기록에서 수정해 주세요",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} ({days, plural, other {#일}} 후)",
@@ -2897,7 +2910,8 @@
       "timeOnDay": "{date} {time}",
       "skips": "{time} 복용분을 건너뛰어요.",
       "nothingToSkip": "건너뛸 복용분이 없어요. 다른 시간을 선택하세요.",
-      "extraDose": "복약 순응도에 포함되지 않습니다.",
+      "extraDose": "추가 복용이라 복약 순응도에 포함되지 않습니다.",
+      "noPlan": "복약 순응도에 포함되지 않습니다.",
       "scheduleLoading": "그날 예정된 복용을 확인하는 중…",
       "scheduleUnavailable": "그날 일정을 불러오지 못해 추가 복용으로 기록돼요.",
       "noMedications": "약을 먼저 추가하면 복용을 기록할 수 있어요."
@@ -4051,7 +4065,6 @@
         "midpointHeadline": "수면 중간 시각 ~{clock}"
       },
       "rating": {
-        "label": "수면의 질",
         "level5": "매우 좋음",
         "level4": "좋음",
         "level3": "보통",
@@ -4597,10 +4610,6 @@
       "logLink": "기분 기록하기",
       "heatmapTitle": "기분 캘린더",
       "heatmapNoEntry": "기록 없음",
-      "legendGreat": "아주 좋음",
-      "legendGood": "좋음",
-      "legendOkay": "보통",
-      "legendLow": "낮음",
       "distributionTitle": "기분 분포",
       "distributionDaysUnit": "일",
       "weekdayTitle": "요일별 평균",
@@ -9817,7 +9826,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "이 언어는 코치의 안전 관련 지시문까지 기계 번역이에요. CI에서 자동 드리프트 검사를 돌리고 있어요. 코치 동작에 문제가 보이면 GitHub에 알려 주세요.",
+      "notice": "코치의 안전 안내까지 기계 번역이에요. 잘못된 표현이 있나요?",
       "cta": "GitHub에 신고",
       "dismiss": "닫기"
     }
@@ -9941,6 +9950,7 @@
     "snoozedFor": "{name}: {duration} 동안 미뤘어요.",
     "skipped": "{name}: 건너뛰었어요.",
     "alreadyRecorded": "{name}: 이미 기록돼 있어요.",
+    "extraDoseHint": "한 번 더 사용한 건가요? HealthLog의 ‘{form}’에서 추가 복용으로 기록해 주세요.",
     "recordedAsTaken": "{name}: 복용으로 기록했어요.",
     "confirmed": "{name}: 확인했어요.",
     "genericConfirmed": "확인했어요.",
@@ -10799,10 +10809,13 @@
         "namePlaceholder": "예: LDL 콜레스테롤",
         "unit": "단위",
         "unitPlaceholder": "예: mg/dL",
-        "unitLockedHint": "값이 생기면 단위는 고정돼요.",
+        "unitLockedHint": "단위를 바꾸면 저장된 값도 환산돼요.",
         "unitStampTitle": "이 마커의 단위를 {unit}(으)로 정할까요?",
         "unitStampBody": "{count, plural, other {이미 저장된 값 #개도 그대로 이 단위를 갖게 돼요}}. 되돌릴 수 없으니 단위가 맞는지 확인하세요.",
         "unitStampConfirm": "단위 설정",
+        "unitConvertTitle": "단위를 {unit}(으)로 바꿀까요?",
+        "unitConvertBody": "{count, plural, other {저장된 값 #개}}가 환산돼요.",
+        "unitConvertConfirm": "환산",
         "panel": "패널",
         "panelPlaceholder": "예: 지질",
         "lowerBound": "참고 하한",
@@ -11105,7 +11118,8 @@
       }
     },
     "unit": {
-      "none": "단위 없음"
+      "none": "단위 없음",
+      "missing": "단위 누락"
     },
     "filter": {
       "searchPlaceholder": "바이오마커 검색…",
@@ -13410,7 +13424,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "{name} 님의 기록을 보고 있어요",
+      "viewing": "{name} 님의 기록을 보고 있어요.",
       "readOnly": "열람만 할 수 있고 수정은 할 수 없어요.",
       "canAdd": "기록을 추가할 수 있지만, 이미 있는 내용은 수정하거나 삭제할 수 없어요.",
       "leave": "내 기록으로 돌아가기",

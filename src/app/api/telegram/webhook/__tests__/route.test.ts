@@ -293,8 +293,29 @@ describe("Telegram webhook — secret verification", () => {
         }),
       );
     expect((await send("undefined")).status).toBe(401);
-    expect((await send(telegramWebhookSecret())).status).toBe(200);
+    expect((await send(telegramWebhookSecret()!)).status).toBe(200);
     expect(answerTelegramCallbackQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses every update while the instance key is the example file's text", async () => {
+    delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    const { createHmac } = await import("node:crypto");
+    const example = "<generate with: openssl rand -hex 32>";
+    vi.stubEnv("API_TOKEN_HMAC_KEY", example);
+    for (const token of [
+      "null",
+      createHmac("sha256", example)
+        .update("healthlog:telegram-webhook:v1")
+        .digest("hex"),
+    ]) {
+      const res = await POST(
+        tgRequest(callbackUpdate("taken:med-1"), {
+          "x-telegram-bot-api-secret-token": token,
+        }),
+      );
+      expect(res.status).toBe(401);
+    }
+    expect(answerTelegramCallbackQuery).not.toHaveBeenCalled();
   });
 
   it("answers a tap from a chat no account is linked to in the response itself", async () => {
@@ -428,10 +449,19 @@ describe("Telegram webhook — callback dispatch", () => {
     // Second call: existing-row lookup hits → no second write.
     vi.mocked(prisma.medicationIntakeEvent.findUnique).mockResolvedValueOnce({
       id: "intake-existing",
+      scheduledFor: new Date("2026-01-05T07:00:00.000Z"),
+      takenAt: new Date("2026-01-05T07:02:00.000Z"),
+      skipped: false,
+      autoRecorded: false,
+      deletedAt: null,
     } as never);
     const res2 = await POST(tgRequest(callbackUpdate("taken:med-1")));
     expect(res2.status).toBe(200);
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1); // unchanged
+    // The time of the recorded take, on the person's own clock.
+    expect(vi.mocked(answerTelegramCallbackQuery).mock.lastCall?.[2]).toMatch(
+      /^Ramipril is already recorded as taken, .+, 08:02\sAM/,
+    );
   });
 
   it("'snooze:<medId>:60' updates the medication's snoozedUntil and answers with the locale-translated message", async () => {

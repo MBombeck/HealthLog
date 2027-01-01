@@ -13,10 +13,9 @@
  * reader may take the gap for a night without the mask; a device that ran for
  * no time says so with a usage of 0.
  *
- * Pure, no database.
+ * Pure, no database. Every chart loads this module; the night's key and the
+ * rule behind it are in `pap-night-resolve.ts`.
  */
-import { readingDayKey } from "@/lib/tz/reading-zone";
-
 export const PAP_TYPES = [
   "PAP_USAGE",
   "PAP_AHI",
@@ -28,16 +27,4 @@ const PAP_TYPE_SET: ReadonlySet<string> = new Set(PAP_TYPES);
 
 export function isPapType(type: string): boolean {
   return PAP_TYPE_SET.has(type);
-}
-
-/**
- * The external id of a PAP reading, `pap-night:<wake day>`; null for every
- * other type. `tz` is the account's zone, the reading's own wins.
- */
-export function papNightExternalId(
-  reading: { type: string; measuredAt: Date; timeZone?: string | null },
-  tz: string,
-): string | null {
-  if (!isPapType(reading.type)) return null;
-  return `pap-night:${readingDayKey(reading.measuredAt, reading.timeZone, tz)}`;
 }

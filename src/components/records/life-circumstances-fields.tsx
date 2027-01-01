@@ -9,7 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { useDisplayTimezone, useFormatters } from "@/lib/i18n/context";
+import { dateLetters } from "@/lib/date-format";
+import {
+  useDisplayTimezone,
+  useFormatters,
+  useTranslations,
+} from "@/lib/i18n/context";
 import { todayFieldValue } from "@/lib/tz/instant-field";
 
 export type Translate = (
@@ -157,11 +162,13 @@ export function QuitMonthInput({
   onChange: (value: string | null) => void;
   disabled: boolean;
 }) {
+  const { t } = useTranslations();
+  const { year, month } = dateLetters(t);
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <Input
       id={id}
-      placeholder="YYYY-MM"
+      placeholder={`${year}-${month}`}
       inputMode="numeric"
       maxLength={7}
       value={draft ?? value ?? ""}

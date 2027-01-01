@@ -13,7 +13,7 @@ import { MedicationCardHeader } from "@/components/medications/medication-card-h
 import { Card, CardContent } from "@/components/ui/card";
 import { useTranslations } from "@/lib/i18n/context";
 import { labUnitLabel } from "@/lib/labs/dimensionless";
-import { formatLabReading } from "@/lib/labs/format-value";
+import { LabReadingValue } from "@/components/labs/lab-reading-value";
 import { formatReferenceRange } from "@/lib/labs/reference-range";
 import { cn } from "@/lib/utils";
 
@@ -156,6 +156,7 @@ export const LabListSearchContext = createContext("");
 
 /** One marker as a row of the compact table. */
 export function LabListRow({ row }: { row: MarkerRow }) {
+  const { t } = useTranslations();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
   const listSearch = useContext(LabListSearchContext);
@@ -177,7 +178,11 @@ export function LabListRow({ row }: { row: MarkerRow }) {
       </div>
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
         <span className="text-foreground font-semibold tabular-nums">
-          {formatLabReading(row.latest, labNumber)}
+          <LabReadingValue
+            reading={row.latest}
+            formatNumber={labNumber}
+            t={t}
+          />
         </span>
         <span>{labDate(row.latest.takenAt)}</span>
         <LabConvertedNote reading={row.latest} />
@@ -251,7 +256,11 @@ export function LabCard({
           <div className="flex items-end justify-between gap-3">
             <div className="text-muted-foreground flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-sm">
               <span className="text-foreground font-semibold tabular-nums">
-                {formatLabReading(latest, labNumber)}
+                <LabReadingValue
+                  reading={latest}
+                  formatNumber={labNumber}
+                  t={t}
+                />
               </span>
               {latest.value !== null &&
               (latest.referenceLow !== null ||

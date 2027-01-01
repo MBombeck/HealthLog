@@ -157,6 +157,8 @@ export function buildDoctorReportPdfDocument(
   const formatters = makeFormatters(locale, userTz, timeFormat, dateFormat);
   const num = (value: number, decimals = 1) =>
     formatters.number(value, decimals);
+  const percent = (value: number, decimals = 1) =>
+    formatters.percent(value / 100, decimals);
   const fmtDate = (iso: string) => formatters.date(iso);
   const fmtCalendarDate = (iso: string) =>
     formatDate(iso.slice(0, 10), dateFormat, locale);
@@ -201,6 +203,7 @@ export function buildDoctorReportPdfDocument(
     t,
     locale,
     num,
+    percent,
     fmtDate,
     fmtCalendarDate,
     dateShort: formatters.dateShort,

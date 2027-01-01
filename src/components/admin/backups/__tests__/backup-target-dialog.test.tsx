@@ -71,6 +71,7 @@ function render(
       <BackupTargetForm
         draft={draft}
         onChange={() => {}}
+        onSubmit={() => undefined}
         disabled={false}
         users={USERS}
         check={check}

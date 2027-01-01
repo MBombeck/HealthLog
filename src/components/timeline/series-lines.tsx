@@ -10,7 +10,7 @@ import { seriesRowsEnd, type SeriesLayout } from "./series-geometry";
 import { SeriesRowLabel } from "./series-row-label";
 import { EXTREME_FONT_SIZE, extremeLabels } from "./series-extremes";
 import type { layoutTimeline, Scale } from "./timeline-geometry";
-import { UsualBand, type UsualRange } from "./usual-range";
+import { UsualBand, type HeldPoint, type UsualRange } from "./usual-range";
 
 /**
  * The value lines under the lanes, each in its own colour: the swatch beside
@@ -28,6 +28,7 @@ export function SeriesLines({
   fmt,
   compare = null,
   usual = null,
+  held = null,
 }: {
   layout: NonNullable<ReturnType<typeof layoutTimeline>>;
   width: number;
@@ -38,6 +39,8 @@ export function SeriesLines({
   compare?: TimelineCompareResponse | null;
   /** The usual range of the line that is tapped or focused. */
   usual?: UsualRange | null;
+  /** The point that is tapped or focused. */
+  held?: HeldPoint | null;
 }) {
   const { t } = useTranslations();
   const { scale, seriesTop } = layout;
@@ -101,7 +104,12 @@ export function SeriesLines({
               />
             </g>
             {!compare && (
-              <SeriesExtremes series={series} scale={scale} fmt={fmt} />
+              <SeriesExtremes
+                series={series}
+                scale={scale}
+                fmt={fmt}
+                heldDay={held?.key === series.key ? held.day : null}
+              />
             )}
             {compared && (
               <CompareLevels
@@ -185,22 +193,27 @@ function SeriesMarks({
   );
 }
 
-/** The numbers at the line's highest and lowest point. */
+/**
+ * The numbers at the line's highest and lowest point. The point held on
+ * `heldDay` has none: its ring would run through the number its card says.
+ */
 function SeriesExtremes({
   series,
   scale,
   fmt,
+  heldDay,
 }: {
   series: SeriesLayout;
   scale: Scale;
   fmt: SeriesValueFormat;
+  heldDay: string | null;
 }) {
   const labels = extremeLabels(
     series,
     (low, high) => fmt.pair(series.key, low, high, series.unit),
     scale.x0,
     scale.x1,
-  );
+  ).filter((label) => label.t !== heldDay);
   return labels.map((label) => (
     <text
       key={label.which}

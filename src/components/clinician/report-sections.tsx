@@ -101,7 +101,7 @@ export function StatRow({
   emphasise = false,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   emphasise?: boolean;
 }) {
   return (

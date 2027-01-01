@@ -12,6 +12,7 @@ import {
   isBlankDayLog,
   dayLogSaveState,
   sheetDayContext,
+  UNREADABLE_BBT,
   type DayLogFormState,
 } from "../log-day-sheet";
 import type { CalendarDay } from "../types";
@@ -240,6 +241,17 @@ describe("saving a day (#1004)", () => {
     });
     expect(state.canSave).toBe(false);
     expect(state.blankNewEntry).toBe(true);
+  });
+
+  it("does not save while the temperature field holds no number", () => {
+    const save = (bbt: string) =>
+      dayLogSaveState({
+        hydrated: true,
+        rowId: "row-1",
+        form: { ...blank(), bbt },
+      }).canSave;
+    expect(save("36.55")).toBe(true);
+    expect(save(UNREADABLE_BBT)).toBe(false);
   });
 
   it("still saves an emptied existing entry, because clearing is an edit", () => {

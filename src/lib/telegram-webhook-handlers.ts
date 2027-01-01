@@ -1,4 +1,3 @@
-import { textEquals } from "@/lib/db-like";
 import { prisma } from "@/lib/db";
 import { isP2025 } from "@/lib/prisma-errors";
 import {
@@ -37,9 +36,15 @@ import { linkedAccount } from "@/lib/telegram-linked-account";
 import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
 import {
+  INTAKE_KEYWORD,
+  greetingReply,
+  medicationNamed,
+} from "@/lib/telegram-typed-words";
+import {
   markMedicationSkipped,
   markMedicationTaken,
 } from "@/lib/telegram-dose-writes";
+import { alreadyRecordedReply } from "@/lib/telegram-already-recorded";
 
 /**
  * Telegram webhook update handlers, split out of
@@ -265,14 +270,12 @@ export async function handleCallback(update: TelegramUpdate) {
       chatId,
       messageId,
     });
-    const name = medication.name;
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      skip === "alreadyTaken"
-        ? t("telegram.alreadyRecorded", { name })
-        : t("telegram.skipped", { name }),
-    );
+    const { name } = medication;
+    const reply =
+      skip === "skipped"
+        ? t("telegram.skipped", { name })
+        : await alreadyRecordedReply({ user, locale, medication, row: skip });
+    await answerTelegramCallbackQuery(botToken, callback.id, reply);
     if (messageId) await deleteMessage(botToken, chatId, messageId);
     await cleanupReminderTracking(user.id, medicationId);
   } else if (data.startsWith("ack:")) {
@@ -757,7 +760,7 @@ export async function handleTextMessage(update: TelegramUpdate) {
   // Greeting responses (kept locale-independent)
   if (isBareCommandWord(text, GREETING_WORDS)) {
     const userMsgId = message?.message_id;
-    const reply = text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+    const reply = greetingReply(text, locale);
     const resp = await sendTelegramMessage(botToken, chatId, `${reply}! 👋`);
     const toDelete = [userMsgId, resp.messageId].filter(
       (id): id is number => id != null,
@@ -768,19 +771,14 @@ export async function handleTextMessage(update: TelegramUpdate) {
     return;
   }
 
-  // Accept both "genommen <name>" (DE) and "taken <name>" (EN) regardless of
-  // the user's UI locale — keeps backwards compatibility.
-  const intakeKeyword = /^(?:genommen|taken)\b/i;
-  if (!intakeKeyword.test(text)) return;
+  if (!INTAKE_KEYWORD.test(text)) return;
 
   const userMsgId = message?.message_id;
-  const nameInput = text.replace(intakeKeyword, "").trim();
+  const nameInput = text.replace(INTAKE_KEYWORD, "").trim();
 
   let medicationId: string | null = null;
   if (nameInput) {
-    const where = { name: textEquals(nameInput) };
-    const med = await findTelegramDoseMedication(user.id, user.timezone, where);
-    medicationId = med?.id ?? null;
+    medicationId = await medicationNamed(user, nameInput);
   } else {
     const meds = await listTelegramDoseMedications(user.id, user.timezone);
     if (meds.length === 1) {

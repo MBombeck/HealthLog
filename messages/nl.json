@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram komt niet door tot deze server; controleer de firewall en de reverse proxy.",
+        "exampleKey": "API_TOKEN_HMAC_KEY bevat nog de voorbeeldtekst; stel een eigen sleutel in.",
         "hostUnresolved": "Telegram kan de host van APP_URL niet vinden; controleer het publieke DNS-record.",
         "invalidToken": "Telegram accepteert het bottoken niet; controleer het in BotFather.",
         "localhost": "APP_URL wijst naar localhost, dat Telegram niet kan bereiken.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Deze marker heeft al meetwaarden, dus de eenheid kan niet worden gewijzigd. De opgeslagen waarden zouden zonder omrekening in de nieuwe eenheid worden getoond."
+        "locked": "Deze marker heeft opgeslagen waarden, dus de eenheid kan niet worden verwijderd.",
+        "moved": "Deze marker heeft een nieuwe eenheid. Laad de pagina opnieuw en voer het getal dan in de nieuwe eenheid in.",
+        "notConvertible": "De waarden kunnen niet naar deze eenheid worden omgerekend. Verwijder de andere eenheden van de marker en probeer het opnieuw."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes} min",
     "durationInvalid": "Voer een duur in, bijvoorbeeld 7,5, 7:30 of 7h 30m.",
     "durationTooLong": "Eén registratie kan niet langer zijn dan 24 uur.",
+    "papWokeOn": "Wakker geworden op",
+    "papStored": "Opgeslagen: {value}",
+    "papKept": "Blijft opgeslagen: {value}",
+    "papNothingNew": "Vul minstens één nieuwe waarde in.",
+    "papMeetsNight": "Overlapt met de opgeslagen nacht van {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Stressniveau",
@@ -1670,7 +1678,7 @@
     "topical": {
       "take": "Aanbrengen",
       "takeFor": "{name} aanbrengen",
-      "takeExtra": "Extra dosis aanbrengen",
+      "takeExtra": "Extra dosis",
       "takeExtraFor": "Extra dosis {name} aanbrengen",
       "taken": "Aangebracht",
       "takenLate": "Te laat aangebracht",
@@ -1680,6 +1688,7 @@
       "toastTakenFor": "{name}: aangebracht, {time}, voor de dosis van {slot}",
       "toastExtra": "{name}: aangebracht, {time}, als extra dosis",
       "alreadyTaken": "{name} was al als aangebracht vastgelegd. Er is niets nieuws opgeslagen.",
+      "alreadyRecorded": "{name} is al als aangebracht vastgelegd, {when}",
       "markAsTaken": "Markeren als aangebracht",
       "takenAt": "Aangebracht {time}",
       "title": "Aanbrengen",
@@ -1801,6 +1810,10 @@
     "intakeToastSkipped": "{name}: overgeslagen",
     "intakeToastFailed": "{name} kon niet worden geregistreerd. Probeer het opnieuw",
     "intakeAlreadyTaken": "{name} was al als ingenomen vastgelegd. Er is niets nieuws opgeslagen.",
+    "alreadyRecorded": {
+      "taken": "{name} is al als ingenomen vastgelegd, {when}",
+      "extraHint": "Was dit nog een dosis? Leg die vast als extra dosis onder “{form}”."
+    },
     "intakeUndoFailed": "Ongedaan maken mislukt. Open de geschiedenis om het te corrigeren",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (over {days, plural, one {# dag} other {# dagen}})",
@@ -2864,7 +2877,7 @@
         "undo": "Ongedaan maken",
         "takeFor": "{name} innemen",
         "skipFor": "{name} overslaan",
-        "takeExtra": "Extra dosis innemen",
+        "takeExtra": "Extra dosis",
         "takeExtraFor": "Extra dosis {name} innemen"
       },
       "state": {
@@ -2897,7 +2910,8 @@
       "timeOnDay": "{time} op {date}",
       "skips": "Slaat de dosis van {time} over.",
       "nothingToSkip": "Geen open dosis gevonden om over te slaan. Kies een andere tijd.",
-      "extraDose": "Telt niet mee voor de therapietrouw.",
+      "extraDose": "Extra dosis, telt niet mee voor de therapietrouw.",
+      "noPlan": "Telt niet mee voor de therapietrouw.",
       "scheduleLoading": "Controleren welke doses die dag gepland zijn…",
       "scheduleUnavailable": "Het schema van die dag kon niet worden gelezen, dus dit wordt vastgelegd als extra dosis.",
       "noMedications": "Voeg eerst een medicijn toe, daarna kun je er innames bij vastleggen."
@@ -4051,7 +4065,6 @@
         "midpointHeadline": "Slaapmidden ~{clock}"
       },
       "rating": {
-        "label": "Slaapkwaliteit",
         "level5": "Zeer goed",
         "level4": "Goed",
         "level3": "Matig",
@@ -4597,10 +4610,6 @@
       "logLink": "Stemming vastleggen",
       "heatmapTitle": "Stemmingskalender",
       "heatmapNoEntry": "Geen registratie",
-      "legendGreat": "Uitstekend",
-      "legendGood": "Goed",
-      "legendOkay": "Oké",
-      "legendLow": "Somber",
       "distributionTitle": "Stemmingsverdeling",
       "distributionDaysUnit": "dagen",
       "weekdayTitle": "Gemiddelde per weekdag",
@@ -9817,7 +9826,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Deze taal is machinaal vertaald, inclusief de veiligheidskritische instructies van de Coach. In CI draait een automatische controle op afwijkingen; meld eventuele regressies in de Coach op GitHub.",
+      "notice": "Automatisch vertaald, ook de veiligheidsinstructies van de Coach. Fout gezien?",
       "cta": "Melden op GitHub",
       "dismiss": "Sluiten"
     }
@@ -9941,6 +9950,7 @@
     "snoozedFor": "{name} uitgesteld met {duration}.",
     "skipped": "{name} overgeslagen.",
     "alreadyRecorded": "{name} was al geregistreerd.",
+    "extraDoseHint": "Was dit nog een dosis? Leg die in HealthLog vast als extra dosis onder “{form}”.",
     "recordedAsTaken": "{name} geregistreerd als ingenomen.",
     "confirmed": "{name} bevestigd.",
     "genericConfirmed": "Bevestigd.",
@@ -10799,10 +10809,13 @@
         "namePlaceholder": "bijv. LDL-cholesterol",
         "unit": "Eenheid",
         "unitPlaceholder": "bijv. mg/dL",
-        "unitLockedHint": "De eenheid ligt vast zodra er metingen zijn.",
+        "unitLockedHint": "Als je de eenheid wijzigt, worden de waarden omgerekend.",
         "unitStampTitle": "Deze marker de eenheid {unit} geven?",
         "unitStampBody": "{count, plural, one {De # al opgeslagen waarde neemt die ook over} other {Alle # al opgeslagen waarden nemen die ook over}}, ongewijzigd. Dit kan niet ongedaan worden gemaakt, dus controleer of de eenheid klopt.",
         "unitStampConfirm": "Eenheid instellen",
+        "unitConvertTitle": "Eenheid wijzigen in {unit}?",
+        "unitConvertBody": "{count, plural, one {De # opgeslagen waarde wordt} other {Alle # opgeslagen waarden worden}} omgerekend.",
+        "unitConvertConfirm": "Omrekenen",
         "panel": "Groep",
         "panelPlaceholder": "bijv. Lipiden",
         "lowerBound": "Referentie ondergrens",
@@ -11105,7 +11118,8 @@
       }
     },
     "unit": {
-      "none": "Geen eenheid"
+      "none": "Geen eenheid",
+      "missing": "Eenheid ontbreekt"
     },
     "filter": {
       "searchPlaceholder": "Biomarkers zoeken…",
@@ -13410,7 +13424,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Je bent in het dossier van {name}",
+      "viewing": "Je bent in het dossier van {name}.",
       "readOnly": "Je kunt het lezen, maar niet wijzigen.",
       "canAdd": "Je kunt er iets aan toevoegen, maar niet wijzigen of verwijderen wat er al staat.",
       "leave": "Terug naar mijn dossier",

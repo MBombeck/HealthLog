@@ -350,6 +350,18 @@ export async function ensureCycleForBleedingDay(
 }
 
 /**
+ * Whether the edited day still records a period. A cleared or downgraded flow,
+ * or one re-flagged as bleeding between periods, no longer anchors a cycle.
+ */
+export function stillBleeds(row: {
+  flow: string | null;
+  intermenstrualBleeding: boolean;
+}): boolean {
+  if (row.intermenstrualBleeding) return false;
+  return row.flow !== null && row.flow !== "NONE" && row.flow !== "SPOTTING";
+}
+
+/**
  * Remove the cycle that opens on `date`, if there is one, and hand its span
  * back to the cycle before it. The inverse of `openCycleAt`, and the shared
  * body behind every way of taking a period start back: deleting the day-log

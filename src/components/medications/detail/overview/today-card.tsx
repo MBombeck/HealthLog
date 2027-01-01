@@ -323,7 +323,11 @@ function TodayActions({
     intakeLoading,
     recordIntake,
     dialog: intakeDialog,
-  } = useCardIntake(medication);
+  } = useCardIntake(
+    medication,
+    undefined,
+    "medications.detail.verlauf.backfill",
+  );
   const snooze = useCardDoseSnooze({
     ...medication,
     trackIntake: !recordOnly,
@@ -348,7 +352,7 @@ function TodayActions({
   const extra = takeSlot?.binding === "extra";
   return (
     <div className="space-y-2">
-      {/* An extra take is named by its button ("Take extra"); an early take
+      {/* An extra take is named by its button ("Extra dose"); an early take
           reads "Take" like a due one, and its toast names the dose it
           counted for, as on the cards. */}
       {snooze?.snoozedUntil ? (
@@ -373,12 +377,8 @@ function TodayActions({
           {t(DOSE_ACTION_TERM.snooze, { minutes: snooze.minutes })}
         </InlineAction>
       ) : null}
-      {/* Halves of the card's width, like the other cards; an extra take's
-          or a named dose's longer label falls back to the pair's own
-          measured stacking. */}
-      <ActionPair
-        pairClassName={extra || takeSlot?.named ? undefined : "w-full"}
-      >
+      {/* Halves of the card's width in every state, as on the cards. */}
+      <ActionPair pairClassName="w-full *:px-2">
         {asNeeded ? (
           backfill
         ) : (

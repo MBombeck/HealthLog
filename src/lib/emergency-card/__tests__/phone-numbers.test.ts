@@ -253,3 +253,13 @@ it("cuts a line at its numbers without losing a character", () => {
     undefined,
   ]);
 });
+
+it("answers a page full of digits at once", () => {
+  // Every group may start a number, so each one doubled the cuts to try.
+  const line = Array(26).fill("0201123").join(" ");
+  const text = Array(9).fill(line).join("\n");
+  const from = performance.now();
+  expect(firstPhoneNumber(text)).toBeNull();
+  expect(phoneSegments(Array(200).fill("0201123").join(" "))).toHaveLength(1);
+  expect(performance.now() - from).toBeLessThan(1000);
+});

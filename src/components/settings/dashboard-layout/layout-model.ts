@@ -56,10 +56,16 @@ export function mergeReorderIntoLayout(
 /** Serialise layout saves and resets against the same endpoint. */
 export const DASHBOARD_WIDGETS_MUTATION_SCOPE = "dashboard-widgets" as const;
 
-export const WIDGET_LABEL_KEYS: Record<DashboardWidgetId, string> = {
+/**
+ * The name of every widget that has one name. Pulse and HRV show one of two
+ * measures, so theirs comes from `measureTileName`, as the tile's does.
+ */
+export const WIDGET_LABEL_KEYS: Record<
+  Exclude<DashboardWidgetId, "pulse" | "hrv">,
+  string
+> = {
   weight: "dashboard.weight",
   bp: "dashboard.bloodPressure",
-  pulse: "dashboard.pulse",
   bodyFat: "dashboard.bodyFat",
   mood: "dashboard.mood",
   medications: "dashboard.medications",
@@ -72,8 +78,7 @@ export const WIDGET_LABEL_KEYS: Record<DashboardWidgetId, string> = {
   muscleMass: "measurements.typeMuscleMass",
   bpInTarget: "dashboard.bpInTarget",
   oxygenSaturation: "measurements.typeOxygenSaturation",
-  // HRV + respiratory rate graduate to web-writable widgets.
-  hrv: "measurements.typeHeartRateVariability",
+  // Respiratory rate graduates to a web-writable widget.
   respiratoryRate: "measurements.typeRespiratoryRate",
   achievements: "achievements.title",
   // VO2 max secondary-metric tile (opt-in).

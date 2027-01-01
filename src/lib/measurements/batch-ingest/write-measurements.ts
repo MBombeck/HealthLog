@@ -260,7 +260,7 @@ export class MeasurementBatchWriter {
   /** Subset of `duplicateCount` refused by the `folded_window` guard. */
   foldedWindowCount = 0;
   /** Stored glucose readings this batch gave their meal context. */
-  contextsFilled = 0;
+  restatedTypes: MeasurementType[] = [];
   /** Only rows the reconciler actually inserted drive arrival side effects. */
   readonly insertedPrepared: PreparedEntry[] = [];
   readonly writtenIdentities: Array<{
@@ -329,7 +329,7 @@ export class MeasurementBatchWriter {
         confirmComputedAt(tx, this.userId, this.confirmed),
       );
     }
-    ({ contextsFilled: this.contextsFilled } = await completeDuplicates(
+    ({ restatedTypes: this.restatedTypes } = await completeDuplicates(
       prisma,
       this.userId,
       prepared,

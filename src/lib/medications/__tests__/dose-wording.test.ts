@@ -30,6 +30,7 @@ const APPLICATIONS: Record<Locale, [string, string, string, string]> = {
   pl: ["1 aplikacja", "2 aplikacje", "5 aplikacji", "1,5 aplikacji"],
   "pt-BR": ["1 aplicação", "2 aplicações", "5 aplicações", "1,5 aplicação"],
   ru: ["1 нанесение", "2 нанесения", "5 нанесений", "1,5 нанесения"],
+  tr: ["1 uygulama", "2 uygulama", "5 uygulama", "1,5 uygulama"],
   "zh-CN": ["1 次涂抹", "2 次涂抹", "5 次涂抹", "1.5 次涂抹"],
 };
 const STORED = [
@@ -120,6 +121,7 @@ describe("every counted unit", () => {
     ["pt-BR", "1 comprimido", "2 comprimidos"],
     ["ru", "1 таб.", "2 таб."],
     ["zh-CN", "1 片", "2 片"],
+    ["tr", "1 tablet", "2 tablet"],
   ] as const)("says one and two tablets in %s", (locale, one, two) => {
     const { t } = getServerTranslator(locale);
     expect(plain(formatDose("1 tablets", t, locale))).toBe(one);

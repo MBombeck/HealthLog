@@ -35,6 +35,7 @@ import {
   configuredDawarichPrivateOrigins,
   evaluateDawarichUrl,
 } from "./origin";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
@@ -339,7 +340,7 @@ export interface DawarichPlace {
 /** Id and name of each place, filtered by `q`, sorted by name, capped. */
 export function parsePlaces(payload: unknown, q?: string): DawarichPlace[] {
   if (!Array.isArray(payload)) return [];
-  const needle = q?.trim().toLocaleLowerCase() ?? "";
+  const needle = foldForMatch(q ?? "");
   const out: DawarichPlace[] = [];
   for (const raw of payload) {
     if (!raw || typeof raw !== "object") continue;
@@ -347,7 +348,7 @@ export function parsePlaces(payload: unknown, q?: string): DawarichPlace[] {
     if (typeof place.id !== "number" || !Number.isInteger(place.id)) continue;
     const name = typeof place.name === "string" ? place.name.trim() : "";
     if (!name) continue;
-    if (needle && !name.toLocaleLowerCase().includes(needle)) continue;
+    if (needle && !foldForMatch(name).includes(needle)) continue;
     out.push({ id: place.id, name: name.slice(0, 200) });
   }
   out.sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);

@@ -59,16 +59,23 @@ describe("a percent is written the locale's way", () => {
       const formatted = new Intl.NumberFormat(resolveIntlLocale(locale), {
         style: "percent",
       }).format(0.8);
-      const sep = formatted.slice(formatted.indexOf("0") + 1, -1);
-      const found = entries(`${locale}.json`).filter((e) =>
-        /[\d}#][   ]?%/.test(e.value),
+      // Turkish writes the sign in front: "%80".
+      const inFront = formatted.startsWith("%");
+      const sep = inFront
+        ? formatted.slice(1, formatted.indexOf("8"))
+        : formatted.slice(formatted.indexOf("0") + 1, -1);
+      const joins = (value: string) => [
+        ...value.matchAll(
+          inFront ? /%([ \u00a0\u202f]?)[\d{#]/g : /[\d}#]([ \u00a0\u202f]?)%/g,
+        ),
+      ];
+      const found = entries(`${locale}.json`).filter(
+        (e) => joins(e.value).length > 0,
       );
       // The rule cannot pass on a bundle that holds no percent at all.
       expect(found.length).toBeGreaterThan(0);
       const offenders = found
-        .filter((e) =>
-          [...e.value.matchAll(/[\d}#]([   ]?)%/g)].some((m) => m[1] !== sep),
-        )
+        .filter((e) => joins(e.value).some((m) => m[1] !== sep))
         .map((e) => e.key);
       expect(offenders).toEqual([]);
     });

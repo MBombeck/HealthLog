@@ -21,7 +21,7 @@
  * is the policy every user-initiated surface uses (see the document summary);
  * background-generated cached surfaces WITHHOLD instead.
  *
- * The pattern banks, their six-locale coverage, and the false-positive posture
+ * The pattern banks, their languages, and the false-positive posture
  * all live in the shared module — this file owns only the Coach's contract
  * selection and its fallback copy.
  */
@@ -52,8 +52,9 @@ export interface CoachOutboundDecision {
 }
 
 /**
- * Screen an assembled assistant reply against the conversational contracts in
- * the reader's locale.
+ * Screen an assembled assistant reply against the conversational contracts, in
+ * whatever language it is written. `locale` is what the client reports, and a
+ * reply does not have to be in it.
  *
  * `dosePlan` gates the dose continuation exemption on the user's actual
  * plan: a "keep taking your N mg" is trusted only when N is the dose of the

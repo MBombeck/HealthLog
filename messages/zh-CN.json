@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram 无法连接到此服务器，请检查防火墙和反向代理。",
+        "exampleKey": "API_TOKEN_HMAC_KEY 仍是示例文本，请设置您自己的密钥。",
         "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
         "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
         "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "该标志物已有读数，因此无法更改其单位。已存储的数值会在新单位下显示而不会换算。"
+        "locked": "该标志物已有保存的数值，因此不能去掉单位。",
+        "moved": "该标志物已更换单位。请重新加载页面，然后用新单位重新输入数值。",
+        "notConvertible": "数值无法换算为该单位。请移除该标志物的其他单位后重试。"
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes}分",
     "durationInvalid": "请按 7.5、7:30 或 7小时 30分的格式输入时长。",
     "durationTooLong": "单条记录不能超过 24小时。",
+    "papWokeOn": "醒来日期",
+    "papStored": "已保存：{value}",
+    "papKept": "保留已存值：{value}",
+    "papNothingNew": "请至少输入一个新值。",
+    "papMeetsNight": "与已保存的 {date} 夜间记录重叠。",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "身体电量",
     "typeStressLevel": "压力水平",
@@ -1680,6 +1688,7 @@
       "toastTakenFor": "{name}：已涂，{time}，对应{slot}",
       "toastExtra": "{name}：已涂，{time}，作为额外一次",
       "alreadyTaken": "{name} 已被记录为已涂。没有新增内容。",
+      "alreadyRecorded": "{name} 已记录为已涂，{when}",
       "markAsTaken": "标记为已涂",
       "takenAt": "{time}已涂",
       "title": "涂用记录",
@@ -1801,6 +1810,10 @@
     "intakeToastSkipped": "{name}：已跳过",
     "intakeToastFailed": "无法记录{name}。请重试",
     "intakeAlreadyTaken": "{name} 已被记录为已服。没有新增内容。",
+    "alreadyRecorded": {
+      "taken": "{name} 已记录为已服，{when}",
+      "extraHint": "这是另外一次吗？请在“{form}”中记为额外一次。"
+    },
     "intakeUndoFailed": "无法撤销。请打开历史记录修正",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label}（{days, plural, other {#天后}}）",
@@ -2897,7 +2910,8 @@
       "timeOnDay": "{date} {time}",
       "skips": "跳过 {time} 那次剂量。",
       "nothingToSkip": "没有可跳过的剂量。请选择其他时间。",
-      "extraDose": "不计入依从性。",
+      "extraDose": "额外一次，不计入依从性。",
+      "noPlan": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
       "scheduleUnavailable": "无法读取那天的计划，因此这次记为额外一次。",
       "noMedications": "请先添加药物，之后才能为它记录服药。"
@@ -4051,7 +4065,6 @@
         "midpointHeadline": "睡眠中点 ~{clock}"
       },
       "rating": {
-        "label": "睡眠质量",
         "level5": "很好",
         "level4": "好",
         "level3": "一般",
@@ -4597,10 +4610,6 @@
       "logLink": "记录心情",
       "heatmapTitle": "心情日历",
       "heatmapNoEntry": "无记录",
-      "legendGreat": "很好",
-      "legendGood": "好",
-      "legendOkay": "一般",
-      "legendLow": "偏低",
       "distributionTitle": "心情分布",
       "distributionDaysUnit": "天",
       "weekdayTitle": "按星期几的平均",
@@ -9817,7 +9826,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "本语言由机器翻译，包括教练中与安全相关的指示。CI 会运行自动漂移检查；若发现与教练相关的回退，请在 GitHub 上反馈。",
+      "notice": "由机器翻译，包括教练的安全提示。发现错误？",
       "cta": "在 GitHub 上反馈",
       "dismiss": "忽略"
     }
@@ -9941,6 +9950,7 @@
     "snoozedFor": "{name} 已推迟 {duration}。",
     "skipped": "{name} 已跳过。",
     "alreadyRecorded": "{name} 已经记录过了。",
+    "extraDoseHint": "这是另外一次吗？请在 HealthLog 的“{form}”中记为额外一次。",
     "recordedAsTaken": "{name} 已记录为已服用。",
     "confirmed": "{name} 已确认。",
     "genericConfirmed": "已确认。",
@@ -10799,10 +10809,13 @@
         "namePlaceholder": "例如：LDL 胆固醇",
         "unit": "单位",
         "unitPlaceholder": "例如：mg/dL",
-        "unitLockedHint": "一旦有读数，单位即固定。",
+        "unitLockedHint": "更改单位时会换算已保存的数值。",
         "unitStampTitle": "将此指标的单位设为 {unit}？",
         "unitStampBody": "{count, plural, other {已保存的 #个数值也会原样使用该单位}}。此操作无法撤销，请确认单位正确。",
         "unitStampConfirm": "设置单位",
+        "unitConvertTitle": "将单位改为 {unit}？",
+        "unitConvertBody": "{count, plural, other {已保存的 #个数值}}都会换算。",
+        "unitConvertConfirm": "换算",
         "panel": "分组",
         "panelPlaceholder": "例如：血脂",
         "lowerBound": "参考下限",
@@ -11105,7 +11118,8 @@
       }
     },
     "unit": {
-      "none": "无单位"
+      "none": "无单位",
+      "missing": "缺少单位"
     },
     "filter": {
       "searchPlaceholder": "搜索生物标志物……",
@@ -13410,7 +13424,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "你正在 {name} 的记录中",
+      "viewing": "你正在 {name} 的记录中。",
       "readOnly": "你可以阅读，但不能更改。",
       "canAdd": "你可以添加内容，但不能更改或删除已有内容。",
       "leave": "返回我的记录",

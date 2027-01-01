@@ -38,6 +38,7 @@ const biomarker: ResolvedBiomarker = {
   upperBound: 116,
   panel: "Lipids",
   analyteKey: null,
+  unitChangedAt: null,
 };
 
 describe("resolveLabReading", () => {

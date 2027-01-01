@@ -294,7 +294,7 @@ export function fullTimeline(): TimelineResponse {
     availableSymptoms: [],
     customMetricSeries: [],
     availableCustomMetrics: [],
-    notable: [{ date: "2026-01-04", kind: "extremeHigh" }],
+    notable: [{ date: "2026-01-04", kind: "extremeHigh", type: "WEIGHT" }],
   };
 }
 

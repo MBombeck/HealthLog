@@ -54,6 +54,7 @@ function renderPatientLines(gender: string | null): string[] {
     // expects instead of a locale string.
     t: (key: string) => key,
     num: (value: number) => String(value),
+    percent: (value: number) => `${value}%`,
     fmtDate: (iso: string) => iso.slice(0, 10),
     now: new Date("2026-07-26T00:00:00.000Z"),
     insuranceNumber: null,

@@ -15,6 +15,7 @@ function marker(id: string, name: string, hidden = false): IndexedMarker {
     hidden,
     units: [],
     createdAt: new Date("2024-01-01T00:00:00.000Z"),
+    unitChangedAt: null,
   };
 }
 

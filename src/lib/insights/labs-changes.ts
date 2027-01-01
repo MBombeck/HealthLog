@@ -16,7 +16,7 @@
  * only — a delta is not a diagnosis.
  */
 import { recordedPrecision } from "@/lib/format/recorded-number";
-import { looseLabUnit } from "@/lib/labs/unit-normalise";
+import { comparableReadings } from "@/lib/labs/comparable";
 import {
   classifyAgainstEffectiveRange,
   resolveEffectiveReferenceRange,
@@ -34,6 +34,8 @@ export interface LabChangeRow extends SourceReferenceRange {
    */
   biomarkerId?: string | null;
   unit: string;
+  /** Nobody knows the unit, so a difference to it says nothing. */
+  unitMissing: boolean;
   value: number;
   /**
    * The figure the source report printed when `value` was converted from
@@ -116,10 +118,6 @@ function analyteKey(row: LabChangeRow): string {
     : `name:${row.analyte.trim().toLowerCase()}`;
 }
 
-function sameUnit(a: LabChangeRow, b: LabChangeRow): boolean {
-  return looseLabUnit(a.unit) === looseLabUnit(b.unit);
-}
-
 /**
  * Summarise the change between the two most-recent numeric lab panels. `rows`
  * should already be the user's live (non-deleted) numeric results; this helper
@@ -129,7 +127,9 @@ export function summariseLabChanges(
   rows: readonly LabChangeRow[],
   now: Date = new Date(),
 ): LabChangesSummary {
-  const numeric = rows.filter((r) => Number.isFinite(r.value));
+  const numeric = comparableReadings(rows).filter((r) =>
+    Number.isFinite(r.value),
+  );
   if (numeric.length === 0) return ABSENT;
 
   // Group by panel day, keeping the latest reading per analyte within a day.
@@ -168,9 +168,13 @@ export function summariseLabChanges(
 
   const changes: LabChange[] = [];
   for (const [key, latestRow] of latest) {
-    const previousRow = previous.get(key);
+    const held = previous.get(key);
     // A delta across two units is no change, it is a conversion; skip it.
-    if (!previousRow || !sameUnit(latestRow, previousRow)) continue;
+    const [previousRow] = comparableReadings(
+      held ? [held] : [],
+      latestRow.unit,
+    );
+    if (!previousRow) continue;
     // Each reading at the digits it was recorded with; the delta at the
     // finer of the two, so it says what the printed figures say.
     const latestReading = recordedPrecision(

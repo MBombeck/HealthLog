@@ -164,7 +164,7 @@ describe("PUT /api/biomarkers/{id} — unit lock (real Postgres)", () => {
     expect(row.upperBound).toBe(100);
   });
 
-  it("frees the unit once every reading is deleted, and keeps those deleted (#1116)", async () => {
+  it("frees the unit once every reading is deleted, and keeps those deleted nothing converts (#1116)", async () => {
     const { PUT } = await import("@/app/api/biomarkers/[id]/route");
     const { POST: RESTORE } = await import("@/app/api/labs/restore/route");
     const prisma = getPrismaClient();
@@ -175,7 +175,7 @@ describe("PUT /api/biomarkers/{id} — unit lock (real Postgres)", () => {
     });
 
     const res = await PUT(
-      putReq(marker.id, { unit: "ng/mL" }),
+      putReq(marker.id, { unit: "IU/L" }),
       params(marker.id),
     );
     expect(res.status).toBe(200);

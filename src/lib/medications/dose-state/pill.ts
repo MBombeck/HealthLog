@@ -187,7 +187,7 @@ export function slotLabel(
   slot: TakeSlot | null | undefined,
   formatTime: (at: Date) => string,
 ): string {
-  return slot?.named ? `${label} (${formatTime(slot.at)})` : label;
+  return slot?.named ? `${label} ${formatTime(slot.at)}` : label;
 }
 
 /**

@@ -134,7 +134,7 @@ export function buildMedicationMoodWellnessSection(
       // Expected, with Skipped shown alongside as informational.
       // Integer percent via the canonical rounding — matches the in-app card.
       const ratePct = adherenceRatePercent(c.taken, c.total);
-      const rate = ratePct !== null ? `${num(ratePct, 0)}%` : "—";
+      const rate = ratePct !== null ? context.percent(ratePct, 0) : "—";
       return [
         c.name,
         String(c.taken),
@@ -391,8 +391,8 @@ export function buildMedicationMoodWellnessSection(
         t(MOOD_LABEL_KEYS[Number(score)] ?? "doctorReport.moodNeutral"),
         String(count),
         data.mood && data.mood.count > 0
-          ? `${num((count / data.mood.count) * 100, 1)}%`
-          : "0%",
+          ? context.percent((count / data.mood.count) * 100)
+          : context.percent(0, 0),
       ],
     );
 

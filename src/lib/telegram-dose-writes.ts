@@ -9,9 +9,12 @@ import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import { snoozeData } from "@/lib/medications/snooze-scope";
-import type { Prisma } from "@/generated/prisma/client";
+import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
+import {
+  createAdHocIntake,
+  slotOfStoredRow,
+} from "@/lib/medications/ad-hoc-intake";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
@@ -28,6 +31,7 @@ import { wallClockInTz } from "@/lib/tz/wall-clock";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { findTelegramDoseMedication } from "@/lib/telegram-dose-medications";
+import { alreadyRecordedReply } from "@/lib/telegram-already-recorded";
 
 /**
  * The slot a Telegram action should converge onto.
@@ -143,7 +147,7 @@ export async function markMedicationTaken(
   let scheduledFor: Date | null = null;
   // The slot already held a take (another device, the pill box): this tap
   // recorded nothing, and the answer says so.
-  let recordedBefore = false;
+  let recordedBefore: MedicationIntakeEvent | null = null;
   if (!existing) {
     const takenAt = new Date();
 
@@ -176,7 +180,7 @@ export async function markMedicationTaken(
     const record = async (tx: Prisma.TransactionClient) => {
       let slotScheduledFor: Date;
       let eventId: string;
-      let alreadyTaken = false;
+      let alreadyTaken: MedicationIntakeEvent | null = null;
       if (canonicalSlot) {
         const applied = await applyCanonicalSlotWrite({
           client: tx,
@@ -194,7 +198,7 @@ export async function markMedicationTaken(
         });
         slotScheduledFor = applied.row.scheduledFor;
         eventId = applied.row.id;
-        alreadyTaken = applied.alreadyTaken === true;
+        if (applied.alreadyTaken) alreadyTaken = applied.row;
       } else {
         // Ad-hoc / PRN — standalone row under the documented contract
         // (`scheduledFor = takenAt`), off any slot row on the same instant.
@@ -253,15 +257,21 @@ export async function markMedicationTaken(
     });
   }
 
+  const recorded = existing ?? recordedBefore;
   return {
     ok: true,
-    message:
-      existing || recordedBefore
-        ? t("telegram.alreadyRecorded", { name: medication.name })
-        : doseTranslator(t, shownDeliveryForm(medication))(
-            "telegram.recordedAsTaken",
-            { name: medication.name },
-          ),
+    message: recorded
+      ? await alreadyRecordedReply({
+          user: { id: userId, timezone: userTz },
+          locale,
+          medication,
+          row: recorded,
+          onPlan: recordedBefore !== null || slotOfStoredRow(recorded) !== null,
+        })
+      : doseTranslator(t, shownDeliveryForm(medication))(
+          "telegram.recordedAsTaken",
+          { name: medication.name },
+        ),
     medicationName: medication.name,
   };
 }
@@ -270,7 +280,7 @@ export async function markMedicationTaken(
  * Record a Telegram "skip" on the dose the reminder message names, or on the
  * band the skip moment falls in. Idempotent per message. A skip on a slot
  * that already holds a take (an old reminder button after the pill box
- * recorded the dose) writes nothing and answers `alreadyTaken`.
+ * recorded the dose) writes nothing and answers with the row that holds it.
  */
 export async function markMedicationSkipped(input: {
   userId: string;
@@ -278,14 +288,14 @@ export async function markMedicationSkipped(input: {
   medicationId: string;
   chatId: string;
   messageId: number | undefined;
-}): Promise<"skipped" | "alreadyTaken"> {
+}): Promise<"skipped" | MedicationIntakeEvent> {
   const { userId, userTz, medicationId, chatId, messageId } = input;
   const msgId = messageId ?? "na";
   const idempotencyKey =
     `telegram:skip:${chatId}:${msgId}:${medicationId}`.slice(0, 128);
 
   const existing = await findKeyedIntake(prisma, userId, idempotencyKey);
-  if (existing && holdsTake(existing)) return "alreadyTaken";
+  if (existing && holdsTake(existing)) return existing;
 
   let skippedScheduledFor: Date | null = null;
   if (!existing) {
@@ -326,7 +336,7 @@ export async function markMedicationSkipped(input: {
     // snooze commit together, so a failure can never leave the user
     // re-reminded for a recorded skip or silenced without one.
     const record = async (tx: Prisma.TransactionClient) => {
-      let alreadyTaken = false;
+      let alreadyTaken: MedicationIntakeEvent | null = null;
       let slotScheduledFor: Date;
       let eventId: string;
       if (canonicalSlot) {
@@ -343,7 +353,7 @@ export async function markMedicationSkipped(input: {
           createSource: "REMINDER",
           takenVia: "TELEGRAM",
         });
-        alreadyTaken = applied.alreadyTaken === true;
+        if (applied.alreadyTaken) alreadyTaken = applied.row;
         slotScheduledFor = applied.row.scheduledFor;
         eventId = applied.row.id;
       } else {
@@ -374,7 +384,7 @@ export async function markMedicationSkipped(input: {
       return { slotScheduledFor, eventId, alreadyTaken };
     };
     const writtenSkip = await retryLostRace(() => prisma.$transaction(record));
-    if (writtenSkip.alreadyTaken) return "alreadyTaken";
+    if (writtenSkip.alreadyTaken) return writtenSkip.alreadyTaken;
     skippedScheduledFor = writtenSkip.slotScheduledFor;
     afterDoseChange({
       scope: "intakes",

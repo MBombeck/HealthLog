@@ -105,6 +105,7 @@ const LOCALES = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ] as const;
 
 /** Every `route.ts` under `src/app/api`, walked rather than globbed: a glob's

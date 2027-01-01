@@ -36,6 +36,7 @@ const INTL_LOCALE_MAP: Record<Locale, string> = {
   "pt-BR": "pt-BR",
   ru: "ru-RU",
   "zh-CN": "zh-CN",
+  tr: "tr-TR",
 };
 
 export function resolveIntlLocale(locale: Locale): string {

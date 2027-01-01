@@ -37,6 +37,14 @@
  */
 
 /**
+ * The longest text that is read as a unit. Anything longer is compared as it
+ * is written: no unit is that long, and the patterns below read a run of
+ * spaces or asterisks again from every position in it, which took seconds for
+ * an imported record that carried such a run.
+ */
+const MAX_UNIT_LENGTH = 200;
+
+/**
  * A trailing note in brackets that says the lab calculated the value. Some
  * reports print it in the unit column, and a read that copies the column
  * verbatim then minted a marker in "g/dL (calc)", which refused the next
@@ -51,7 +59,9 @@ const CALCULATED_NOTE =
  * reads `g/dL`, and a unit that was only the note reads `""`.
  */
 export function withoutLabUnitAnnotation(raw: string): string {
-  return raw.replace(CALCULATED_NOTE, "").trim();
+  const trimmed = raw.trim();
+  if (trimmed.length > MAX_UNIT_LENGTH) return trimmed;
+  return trimmed.replace(CALCULATED_NOTE, "").trim();
 }
 
 /** Units that may be recognised when printed entirely in capitals. */
@@ -144,8 +154,10 @@ function foldPowerOfTen(text: string): string {
  * means the same thing, and the (trimmed) string itself otherwise.
  */
 export function normaliseLabUnit(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.length > MAX_UNIT_LENGTH) return trimmed;
   const spaced = stripTrailingFootnote(
-    foldSpacing(withoutLabUnitAnnotation(stripTrailingFootnote(raw.trim()))),
+    foldSpacing(withoutLabUnitAnnotation(stripTrailingFootnote(trimmed))),
   );
 
   // eGFR reports may omit the surface-area suffix or use a plain/UCUM m2.

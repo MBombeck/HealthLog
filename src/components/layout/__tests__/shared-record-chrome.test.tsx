@@ -96,6 +96,8 @@ describe("<SharedRecordBanner>", () => {
     // The display name, not the username: this is the line somebody reads
     // before they log a blood pressure.
     expect(html).toContain("Margarethe");
+    // A sentence, set off from the one behind it.
+    expect(html).toMatch(/Margarethe[^<]*\.<\/span>/);
   });
 
   it("falls back to the username when the account set no display name", () => {

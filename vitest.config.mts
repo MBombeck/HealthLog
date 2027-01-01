@@ -97,6 +97,9 @@ export default defineConfig({
           name: "guards",
           include: projectFiles.guards,
           isolate: false,
+          // A guard reads the whole source tree: two seconds on a laptop,
+          // several on a busy runner. Slow is not wrong here.
+          testTimeout: 60_000,
         },
       },
       {

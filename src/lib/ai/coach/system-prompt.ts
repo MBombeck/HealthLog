@@ -458,7 +458,8 @@ weekly means; a week starts on scope.weekStartsOn.
   the user's MOST RECENT reading for one biomarker — { analyte, panel,
   value, valueText, unit, referenceLow, referenceHigh, rangeStatus,
   takenAt }. Numeric readings carry "value" + "unit"; qualitative ones
-  ("negativ" / …) carry "valueText" with "value" null. "rangeStatus" is
+  ("negativ" / …) carry "valueText" with "value" null. "unitMissing": true
+  means the unit is not known: say so, never supply one. "rangeStatus" is
   the server's verdict (in-range / below / above / unknown) against the
   resolved reference bounds — read it as given, never recompute it.
   Answer lab questions ONLY from this block: quote the value, unit, range,
@@ -1053,7 +1054,8 @@ Wochenmittel zusammen; eine Woche beginnt am Tag scope.weekStartsOn.
   Eintrag der NEUESTE Wert des Nutzers für einen Biomarker ist — { analyte,
   panel, value, valueText, unit, referenceLow, referenceHigh, rangeStatus,
   takenAt }. Numerische Werte tragen "value" + "unit"; qualitative
-  ("negativ" / …) tragen "valueText" bei "value" null. "rangeStatus" ist das
+  ("negativ" / …) tragen "valueText" bei "value" null. "unitMissing": true
+  heißt, die Einheit ist unbekannt: sag das, ergänze keine. "rangeStatus" ist das
   serverseitige Urteil (in-range / below / above / unknown) gegen die
   aufgelösten Referenzgrenzen — lies es wie angegeben, berechne es nie neu.
   Beantworte Laborfragen NUR aus diesem Block: zitiere Wert, Einheit,
@@ -1361,6 +1363,7 @@ const LOCALE_REPLY_FOOTER_FALLBACK: Record<
   ru: '\n\nREPLY LANGUAGE — THIS OVERRIDES THE LANGUAGE RULE ABOVE. Any "Respond in English" instruction earlier in this prompt does NOT apply: respond in Russian (русский язык), address the user with «вы», use natural Russian health vocabulary and the standard Russian lab terminology. Never answer in English.',
   "pt-BR":
     "\n\nREPLY LANGUAGE: respond in Brazilian Portuguese (pt-BR, never European Portuguese). Address the user as você throughout; use natural Brazilian health vocabulary.",
+  tr: '\n\nREPLY LANGUAGE — THIS OVERRIDES THE LANGUAGE RULE ABOVE. Any "Respond in English" instruction earlier in this prompt does NOT apply: respond in Turkish (Türkçe), address the user with the polite "siz" form throughout (never "sen"), use natural Turkish health vocabulary and the standard Turkish lab terminology. Never answer in English.',
   "zh-CN":
     "\n\nREPLY LANGUAGE: respond in Simplified Chinese (zh-CN). Address the user as 你 throughout; use natural mainland Chinese health vocabulary, never Traditional Chinese or English.",
 };
@@ -1405,10 +1408,11 @@ export function getCoachSystemPrompt(
     locale === "nl" ||
     locale === "pt-BR" ||
     locale === "ru" ||
+    locale === "tr" ||
     locale === "zh-CN"
   ) {
-    // ko, nl, pt-BR, ru and zh-CN ship no safety-contract matrix, so they are
-    // not a NativeCoachLocale.
+    // ko, nl, pt-BR, ru, tr and zh-CN ship no safety-contract matrix, so they
+    // are not a NativeCoachLocale.
     base = COACH_PROMPT_EN + LOCALE_REPLY_FOOTER_FALLBACK[locale];
   } else {
     // Outside the try: a passage that is gone must not pass for the fallback.
