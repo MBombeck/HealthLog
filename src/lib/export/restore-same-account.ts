@@ -300,6 +300,26 @@ async function recogniseSymptoms(
 }
 
 /**
+ * "Delete all cycle data" leaves one instant on the cycle settings, which the
+ * syncs are held against. The later of the account's and the file's counts.
+ */
+async function withCyclePurge(
+  tx: Tx,
+  ownerId: string,
+  profile: BackupPayload["cycleProfile"],
+): Promise<BackupPayload["cycleProfile"]> {
+  if (!profile) return profile;
+  const stored = await tx.cycleProfile.findUnique({
+    where: { userId: ownerId },
+    select: { dataDeletedAt: true },
+  });
+  const purged = stored?.dataDeletedAt;
+  return purged && purged > new Date(profile.dataDeletedAt ?? 0)
+    ? { ...profile, dataDeletedAt: purged.toISOString() }
+    : profile;
+}
+
+/**
  * The medications Apple Health mirrors that come back without its id, because
  * neither the file nor the account has it any more: the next sync adds each a
  * second time, doses included. Its doses tell one; a mirrored medication
@@ -320,7 +340,7 @@ function recordLostMirrors(
         : dose.medication === medication.name,
     ).length;
     if (links === 0) return;
-    const key = `medications.${medication.ref ?? at}`;
+    const key = ["medications", medication.ref ?? at].join(".");
     log.push({ catalogue: "mirroredMedication", key, links });
   });
 }
@@ -358,6 +378,7 @@ export async function recogniseEntries(
       ownerId,
       payload.symptomDefinitions,
     ),
+    cycleProfile: await withCyclePurge(tx, ownerId, payload.cycleProfile),
   } as BackupPayload;
   recordLostMirrors(log, restored);
   return restored;
