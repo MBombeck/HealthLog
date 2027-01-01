@@ -83,6 +83,9 @@ describe("emergencyHelp", () => {
     ["en", "en-AU", null],
     ["es", "es-MX", "911"],
     ["es", "es-ES", "112"],
+    ["en", "en-NO", "113"],
+    ["de", "de-CH", "144"],
+    ["de", "de-LI", "144"],
     ["zh-CN", "zh-Hans-CN", "120"],
   ] as const)("%s with %s gets %s", (locale, tag, number) => {
     expect(helpFor(locale, { locale: tag }).number).toBe(number);

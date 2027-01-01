@@ -113,7 +113,7 @@ const READING = new RegExp(
 
 const CLAUSE = /[^.,;!?…()\n。！？，、；]+/gu;
 const NUMBER = new RegExp(
-  `(?<![\\d.,/-])(?:${[...EMERGENCY_NUMBERS].join("|")})(?![\\d%°/]|[.,-]\\d| ?(?:\\d|m?g|kg|ml|mm|bpm|kcal|분|회|次|分))`,
+  `(?<![\\d.,/-])(?:${[...EMERGENCY_NUMBERS].join("|")})(?![\\d%°/]|[.,-]\\d| ?(?:\\d|m?g|kg|ml|mm|bpm|kcal|s[iy]stol|d[iy]ast|систол|диаст|분|회|次|分))`,
   "giu",
 );
 

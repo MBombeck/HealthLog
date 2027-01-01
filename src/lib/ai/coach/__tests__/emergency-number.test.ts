@@ -149,6 +149,8 @@ describe("withEmergencyMark", () => {
     "Call your doctor if it is above 112.",
     "Call your doctor about the 112 mg.",
     "Call 112 233 445.",
+    "Call your doctor about the pulse of 113.",
+    "Call your doctor at 144 systolic.",
     "Your weight is 112.",
   ])("leaves a figure as it is: %s", (text) => {
     expect(withEmergencyMark(text, help)).toBe(text);
@@ -172,6 +174,14 @@ describe("cutsEmergencyCall", () => {
     expect(cuts("Call **112** now.")).toBe(true);
     expect(cuts("Call 911 now.", "911")).toBe(true);
     expect(cuts("Call 911 now.", null)).toBe(true);
+  });
+
+  it("knows the numbers of Norway and Switzerland", () => {
+    expect(cuts("Call 113 now.", "113")).toBe(true);
+    expect(cuts("Ruf jetzt 144 an.", "144")).toBe(true);
+    expect(cuts("Call 113 now.", null)).toBe(true);
+    expect(cuts("Your pulse was 113. Call your doctor.", "113")).toBe(false);
+    expect(cuts("144 systolic is high. Call your doctor.", "144")).toBe(false);
   });
 
   it("does not see a figure, or a call that lost nothing", () => {
@@ -216,6 +226,8 @@ describe("insteadOf", () => {
   it.each([
     "Take 10 mg of ramipril instead of 5.",
     "Skip the next dose and call your doctor.",
+    "Your pulse of 113 is high, call your doctor and skip the dose.",
+    "At 144 systolic call your doctor and skip the dose.",
     "Your pulse was 112, so double the dose and call your doctor.",
     "Call your doctor if your pulse is over 112 and skip the dose.",
     "Lass die nächste Dosis weg und ruf deinen Arzt an.",
