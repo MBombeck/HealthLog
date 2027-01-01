@@ -1,7 +1,7 @@
 /** The windows, the card's block and the bundle, tallied over the one ledger. */
 import { resolveLedgerSlot } from "@/lib/medications/dose-state/resolve";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
-import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import type {
   ComplianceMedicationContext,
   ComplianceResult,

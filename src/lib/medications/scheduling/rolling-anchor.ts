@@ -174,10 +174,14 @@ export function anchorPastSkips(
     if (!named && !dueSince && decidedOn === decidedBefore) continue;
     decidedBefore = decidedOn;
     skippedBefore = +skip.scheduledFor;
+    // A plan changed since then can have a dose of its own on the one skipped.
+    const isPast: (next: Occurrence) => boolean = ({ at }) =>
+      day(at) < decidedOn ||
+      Math.abs(at.getTime() - skip.scheduledFor.getTime()) <= SAME_SKIP_MS;
     do {
       last = open;
       open = advanceRollingOccurrence(schedule, open, ctx);
-    } while (open && day(open.at) < decidedOn && ++steps < MAX_STEPS);
+    } while (open && isPast(open) && ++steps < MAX_STEPS);
   }
   if (!last) return lastIntakeAt;
   // The course ends before another dose: counted from the last one, the

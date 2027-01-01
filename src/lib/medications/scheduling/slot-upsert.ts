@@ -12,6 +12,7 @@ import type {
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { isP2002 } from "@/lib/prisma-errors";
+import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import {
   slotLockKey,
   withSlotLock,
@@ -611,7 +612,7 @@ export async function loadAttributeMedication(input: {
   // Rolling cadence anchors off the last logged intake — fetch it only when a
   // schedule actually needs it (mirrors the projector's gate).
   let lastIntakeAt: Date | null = null;
-  if (medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
+  if (hadRollingPlan(medication)) {
     const lastIntake = await input.client.medicationIntakeEvent.findFirst({
       where: {
         userId: input.userId,
@@ -770,7 +771,7 @@ async function rollingIntakeInstantsIfNeeded(
   around: Date,
   client: PrismaLike,
 ): Promise<Date[] | undefined> {
-  if (!medication.schedules.some((s) => s.rollingIntervalDays !== null)) {
+  if (!hadRollingPlan(medication)) {
     return undefined;
   }
   const rows = await client.medicationIntakeEvent.findMany({

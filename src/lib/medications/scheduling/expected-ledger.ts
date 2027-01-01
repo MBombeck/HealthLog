@@ -39,7 +39,8 @@ import {
   isInPauseEra,
   pauseTookSlot,
 } from "@/lib/medications/scheduling/pause-eras";
-import { openWhenRemoved } from "@/lib/medications/scheduling/removed-doses";
+import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
+import { removalOfSlots } from "@/lib/medications/scheduling/removed-doses";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
@@ -130,6 +131,45 @@ function onceAcrossPlans(
   });
 }
 
+/**
+ * The slots still open when their dose was taken off the medication. Nobody is
+ * asked for one any more, and it was not missed: the ledger has none of them,
+ * and no row for a reminder that stood on one.
+ */
+function openWhenRemoved(
+  { plan, intakes, intakeInstants }: ExpectedLedgerInput,
+  schedules: readonly CanonicalSchedule[],
+) {
+  const removalOf = removalOfSlots({
+    schedules,
+    revisions: plan.scheduleRevisions ?? [],
+    oneShot: plan.oneShot,
+    timeZone: plan.timeZone,
+  });
+  const answered = new Set(
+    intakes
+      .filter((i) => i.takenAt || (i.skipped && !i.autoMissed))
+      .map((i) => i.scheduledFor)
+      .concat(intakeInstants)
+      .map((at) => at.getTime()),
+  );
+  const gone = new Set<number>();
+  return {
+    has: (slot: SlotBand): boolean => {
+      const removedAt = removalOf(slot);
+      const at = slot.at.getTime();
+      if (!removedAt || slot.overdueEnd <= removedAt || answered.has(at)) {
+        return false;
+      }
+      gone.add(at);
+      return true;
+    },
+    isGone: (at: Date, left: readonly SlotBand[]): boolean =>
+      gone.has(at.getTime()) &&
+      !left.some((slot) => slot.at.getTime() === at.getTime()),
+  };
+}
+
 export function buildExpectedLedger(
   input: ExpectedLedgerInput,
 ): ExpectedLedger {
@@ -208,18 +248,7 @@ export function buildExpectedLedger(
         : [],
     ),
   );
-  const removed = openWhenRemoved({
-    schedules,
-    revisions: plan.scheduleRevisions ?? [],
-    oneShot: plan.oneShot,
-    timeZone: plan.timeZone,
-    answers: [
-      ...intakeInstants,
-      ...intakes
-        .filter((i) => i.takenAt || (i.skipped && !i.autoMissed))
-        .map((i) => i.scheduledFor),
-    ],
-  });
+  const removed = openWhenRemoved(input, schedules);
   // A plan counted from the last dose has a slot at every take, for that take.
   const slotsOfTakes = new Set<SlotBand>();
   const perPlan = groups.flatMap((g) => {

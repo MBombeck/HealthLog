@@ -31,7 +31,7 @@
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
-import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { isP2002 } from "@/lib/prisma-errors";
 

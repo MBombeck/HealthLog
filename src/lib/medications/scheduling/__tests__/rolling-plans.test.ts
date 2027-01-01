@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import {
-  clockAt,
   rollingPlansOf,
   type PlanRow,
 } from "@/lib/medications/scheduling/rolling-plans";

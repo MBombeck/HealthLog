@@ -1,0 +1,188 @@
+/**
+ * A dose answered before its plan is changed to another kind stays answered,
+ * and one still open at the change can be answered by its name. The list asked
+ * again for a tablet taken two hours early, and for the injection of the
+ * morning, minutes after the plan was changed.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/notifications/medication-intake-sync", () => ({
+  queueMedicationIntakeSync: () => {},
+}));
+
+import {
+  daily,
+  fromLast,
+  naming,
+  onDays,
+  run,
+  start,
+  type Journey,
+} from "../kit/dose-journey";
+import { getPrismaClient, truncateAllTables } from "./setup";
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  await truncateAllTables(getPrismaClient());
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const workdays = (time: string) => onDays("MO,WE,FR", time);
+
+async function isAskedNowhere(j: Journey, dose: string, times: string[]) {
+  for (const now of times) {
+    expect(naming(await j.asked(now), dose), now).toEqual([]);
+  }
+}
+
+// 8 July 2026 is a Wednesday.
+describe("a dose answered before the change", () => {
+  it("taken early, one daily plan of two goes to the last dose", async () => {
+    const j = await start(
+      [daily("08:00"), daily("20:00")],
+      [...run("08:00", 1, 8), ...run("20:00", 1, 7)],
+    );
+    expect((await j.take("page", "8 17:42", "8 20:00")).stored).toBe("8 20:00");
+    await j.change("8 17:44", [daily("08:00"), fromLast(7, "20:00")]);
+    await isAskedNowhere(j, "8 20:00", ["8 17:45", "8 20:05", "9 07:00"]);
+    expect((await j.asked("15 20:05")).list).toBe("15 20:00");
+  });
+
+  it("skipped early, one daily plan of two goes to the last dose", async () => {
+    const j = await start(
+      [daily("08:00"), daily("20:00")],
+      [...run("08:00", 1, 8), ...run("20:00", 1, 7)],
+    );
+    await j.skip("8 17:42", "8 20:00");
+    await j.change("8 17:44", [daily("08:00"), fromLast(7, "20:00")]);
+    await isAskedNowhere(j, "8 20:00", ["8 17:45", "8 20:05", "9 07:00"]);
+  });
+
+  it("taken early, beside a plan counted from the last dose", async () => {
+    const j = await start(
+      [workdays("22:00"), fromLast(4, "07:30")],
+      ["1 22:00", "3 22:00", "6 22:00", "4 07:30"],
+    );
+    await j.take("page", "8 20:14", "8 22:00");
+    await j.change("8 20:18", [fromLast(7, "22:00"), fromLast(4, "07:30")]);
+    await isAskedNowhere(j, "8 22:00", ["8 20:20", "8 22:05", "9 07:00"]);
+    expect((await j.asked("8 22:05")).list).toBe("8 07:30");
+  });
+
+  it.each([
+    ["the same time", workdays("09:00"), "8 09:00", "10 09:00"],
+    ["a later time that day", daily("20:00"), "8 20:00", "9 20:00"],
+  ])(
+    "counted from the last one and gone to fixed days, %s",
+    async (_what, next, same, due) => {
+      const j = await start([fromLast(7, "09:00")], ["1 09:00"]);
+      await j.take("page", "8 07:57", "8 09:00");
+      await j.change("8 07:59", [next]);
+      await isAskedNowhere(j, same, ["8 08:00", "8 09:30", "8 20:05"]);
+      expect((await j.asked("8 20:05")).list).toBe(due);
+    },
+  );
+
+  it("counted from the last one beside a daily plan, gone to fixed days", async () => {
+    const j = await start(
+      [daily("21:00"), fromLast(7, "09:00")],
+      [...run("21:00", 1, 7), "1 09:00"],
+    );
+    await j.take("page", "8 07:57", "8 09:00");
+    await j.change("8 07:59", [daily("21:00"), workdays("09:00")]);
+    await isAskedNowhere(j, "8 09:00", ["8 08:00", "8 09:30", "8 20:05"]);
+    expect((await j.asked("8 21:05")).list).toBe("8 21:00");
+  });
+
+  it("taken early, and the fixed days change", async () => {
+    const j = await start([daily("20:00")], run("20:00", 1, 7));
+    await j.take("page", "8 17:42", "8 20:00");
+    await j.change("8 17:44", [workdays("20:00")]);
+    await isAskedNowhere(j, "8 20:00", ["8 17:45", "8 20:05", "9 07:00"]);
+  });
+
+  it("skipped, and the interval gets shorter", async () => {
+    const j = await start([fromLast(7, "08:00")], ["1 08:00"]);
+    await j.skip("8 11:35", "8 08:00");
+    await j.change("8 13:05", [fromLast(1, "08:00")]);
+    await isAskedNowhere(j, "8 08:00", ["8 13:10", "8 22:00", "9 07:00"]);
+    expect((await j.asked("9 08:05")).list).toBe("9 08:00");
+  });
+
+  it("skipped, and the interval gets shorter the next evening", async () => {
+    const j = await start(
+      [fromLast(2, "20:00")],
+      ["2 20:00", "4 20:00", "6 20:00"],
+    );
+    await j.skip("8 22:55", "8 20:00");
+    await j.change("9 18:00", [fromLast(1, "20:00")]);
+    await isAskedNowhere(j, "8 20:00", ["9 18:05", "9 20:05"]);
+    expect((await j.asked("9 20:05")).list).toBe("9 20:00");
+  });
+});
+
+describe("a dose open at the change to fixed days", () => {
+  const world = () =>
+    start(
+      [workdays("22:00"), fromLast(4, "07:30")],
+      ["1 22:00", "3 22:00", "6 22:00", "8 22:00", "4 07:30"],
+    );
+
+  it("is asked for from the change on, and skipped by its name", async () => {
+    const j = await world();
+    await j.change("10 02:15", [workdays("22:00"), workdays("07:30")]);
+    expect((await j.asked("10 02:16")).list).toBe("8 07:30");
+    await j.skip("10 02:20", "8 07:30");
+    await isAskedNowhere(j, "8 07:30", ["10 02:21", "10 12:00", "11 09:00"]);
+    expect((await j.asked("10 07:35")).list).toBe("10 07:30");
+  });
+
+  it("is taken by its name, on every way", async () => {
+    for (const way of ["page", "batch", "pin"] as const) {
+      await truncateAllTables(getPrismaClient());
+      const j = await world();
+      await j.change("10 02:15", [workdays("22:00"), workdays("07:30")]);
+      const { stored } =
+        way === "pin"
+          ? await j.pin("10 02:20", "8 07:30")
+          : await j.take(way, "10 02:20", "8 07:30");
+      expect(stored, way).toBe("8 07:30");
+      await isAskedNowhere(j, "8 07:30", ["10 02:21", "11 09:00"]);
+      expect((await j.asked("10 07:35")).list).toBe("10 07:30");
+    }
+  });
+
+  it("is open for a single plan too", async () => {
+    const j = await start([fromLast(7, "09:00")], ["1 09:00"]);
+    await j.change("8 12:00", [workdays("20:00")]);
+    expect((await j.asked("8 12:05")).list).toBe("8 09:00");
+    expect((await j.take("page", "8 12:10", "8 09:00")).stored).toBe("8 09:00");
+    await isAskedNowhere(j, "8 09:00", ["8 12:11", "9 09:00"]);
+  });
+});
+
+describe("a dose of a fixed plan since removed", () => {
+  it.each([
+    ["page", daily("21:00"), run("21:00", 1, 7), "8 21:00"],
+    [
+      "batch",
+      daily("08:00", "20:00"),
+      [...run("08:00", 1, 8), ...run("20:00", 1, 7)],
+      "8 20:00",
+    ],
+  ] as const)(
+    "recorded late leaves the other plan's dose open, %s",
+    async (way, gone, taken, dose) => {
+      const j = await start(
+        [gone, fromLast(7, "09:00")],
+        [...taken, "1 09:00"],
+      );
+      await j.change("8 21:30", [fromLast(7, "09:00")]);
+      expect((await j.take(way, "8 21:45", dose)).stored).toBe(dose);
+      expect((await j.asked("8 21:46")).list).toBe("8 09:00");
+      expect((await j.asked("9 12:00")).list).toBe("8 09:00");
+    },
+  );
+});

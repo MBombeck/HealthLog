@@ -33,6 +33,7 @@ import {
   type BandMinterMedication,
   type ScheduleBandGroup,
 } from "@/lib/medications/scheduling/band-minter";
+import { plannedDosesOf } from "@/lib/medications/scheduling/planned-doses";
 import {
   SCHEDULE_TYPES,
   type CanonicalSchedule,
@@ -229,6 +230,36 @@ export function segmentRangeIntoEras(
   return eras;
 }
 
+/** Every stretch of the plan, from the first to the one in force. */
+export function erasOfPlan(
+  revisions: readonly ScheduleRevisionLike[],
+  liveSchedules: readonly CanonicalSchedule[],
+  options?: { oneShot?: boolean },
+): ScheduleEra[] {
+  const always = { from: new Date(0), to: new Date(8.64e15) };
+  return segmentRangeIntoEras(
+    always,
+    [...revisions],
+    [...liveSchedules],
+    options,
+  );
+}
+
+/**
+ * The archived plans counted from the last dose that went over to fixed days.
+ * Their open dose stays open, like one of fixed days: with no slot until it was
+ * half a cycle late it vanished at the change and came back days later, and a
+ * skip or a take that named it was refused or answered another dose.
+ */
+function rollingGoneFixed(eras: readonly ScheduleEra[]): Set<string> {
+  return new Set(
+    plannedDosesOf(eras)
+      .flat()
+      .filter((dose) => dose.rolling && dose.next && !dose.next.rolling)
+      .map((dose) => dose.scheduleId),
+  );
+}
+
 /**
  * Era-aware drop-in for `buildBandsForSchedules`: segments the range into
  * eras and mints each era with the schedules that were live THEN,
@@ -260,24 +291,28 @@ export function buildBandsForSchedulesWithEras(input: {
       oneShot: input.medication.oneShot,
     },
   );
-  const groups: ScheduleBandGroup[] = [];
-  for (const era of eras) {
-    groups.push(
-      ...buildBandsForSchedules({
+  const goneFixed = rollingGoneFixed(
+    erasOfPlan(input.revisions, input.schedules, {
+      oneShot: input.medication.oneShot,
+    }),
+  );
+  return eras.flatMap((era) =>
+    era.schedules.flatMap((schedule) =>
+      buildBandsForSchedules({
         medication: input.medication,
-        schedules: era.schedules,
+        schedules: [schedule],
         ctx: input.ctx,
         userTz: input.userTz,
         range: { from: era.from, to: era.to },
         now: input.now,
         intakeInstants: input.intakeInstants,
-        includeOpenRollingOccurrence:
-          era.live && input.includeOpenRollingOccurrence,
+        includeOpenRollingOccurrence: era.live
+          ? input.includeOpenRollingOccurrence
+          : goneFixed.has(schedule.id),
         planEnd: era.planEnd,
       }),
-    );
-  }
-  return groups;
+    ),
+  );
 }
 
 /**

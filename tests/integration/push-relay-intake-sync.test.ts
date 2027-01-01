@@ -51,7 +51,7 @@ vi.mock("@/lib/safe-fetch", async (importOriginal) => {
 });
 
 import { getPrismaClient, truncateAllTables } from "./setup";
-import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import { callRoute } from "../kit/call-route";
 import { makeSession, makeToken, makeUser } from "../kit/factories";
 import { deviceBody, enableRelay, registerDevice } from "./push-relay-kit";

@@ -72,6 +72,8 @@ const EXEMPT: Record<string, string> = {
     "puts back doses of past days once, at boot; the devices read them with their next sync",
   "lib/medications/course-end-placeholders.ts":
     "runs inside a course write of courses.ts, which calls the seam",
+  "lib/medications/update-medication/plan-handover.ts":
+    "runs inside the edit of update-medication.ts, which calls the seam",
   "lib/medications/update-medication/write.ts":
     "called by update-medication.ts, which calls the seam",
   "lib/export/medications-restore.ts":

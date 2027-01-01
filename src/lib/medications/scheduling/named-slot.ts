@@ -239,12 +239,10 @@ async function bindOpenRollingDose(
         });
   if (!open) {
     const bound = await bindByClock(input, byBand);
-    if (await isAnotherDose(input, named, bound.canonicalSlot)) {
-      return EXTRA_DOSE;
-    }
-    return (await isRemovedDose(input, named))
-      ? bindBesideHeld({ ...input, bandSlot: bound.canonicalSlot }, bound)
-      : bound;
+    if (!(await isRemovedDose(input, named))) return bound;
+    return (await isAnotherDose(input, named, bound.canonicalSlot))
+      ? EXTRA_DOSE
+      : bindBesideHeld({ ...input, bandSlot: bound.canonicalSlot }, bound);
   }
   // On no slot of its own yet, the take will be the slot.
   if (input.bandSlot === null) return byBand;
@@ -258,21 +256,16 @@ async function bindOpenRollingDose(
 }
 
 /**
- * Whether a dose the medication does not have (any more) is clearly not the one
- * the clock finds: the weekly dose of a plan since removed answered the evening
- * tablet. A plan moved by some hours or days still has the dose that was named.
+ * Whether a dose taken off the medication is clearly not the one the clock
+ * finds: the weekly dose of a removed plan answered the evening tablet of a day
+ * later.
  */
 async function isAnotherDose(
   input: NamedTake,
   named: Date,
   slot: Date | null,
 ): Promise<boolean> {
-  if (
-    input.external ||
-    !slot ||
-    named.getTime() === input.takenAt.getTime() ||
-    Math.abs(slot.getTime() - named.getTime()) <= DAY_MS / 2
-  ) {
+  if (!slot || Math.abs(slot.getTime() - named.getTime()) <= DAY_MS / 2) {
     return false;
   }
   const band = await resolveForcedSlotBandForWrite({

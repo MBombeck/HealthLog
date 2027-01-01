@@ -25,6 +25,12 @@ import {
   type CanonicalSchedule,
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
+import {
+  clockAt,
+  minutesOf,
+  plannedDosesOf,
+  type PlannedDose,
+} from "@/lib/medications/scheduling/planned-doses";
 import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   anchorPastSkips,
@@ -36,7 +42,6 @@ import {
   type ScheduleEra,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
-import { wallClockInTz } from "@/lib/tz/wall-clock";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -76,12 +81,6 @@ interface Line {
 const isRolling = (s: { rollingIntervalDays?: number | null }) =>
   Boolean(s.rollingIntervalDays && s.rollingIntervalDays > 0);
 const timeOf = (s: CanonicalSchedule) => s.timesOfDay[0] ?? s.windowStart;
-
-/** The local "HH:mm" of an instant, as a plan writes its times. */
-export function clockAt(at: Date, timeZone: string): string {
-  const { hour, minute } = wallClockInTz(at, timeZone);
-  return [hour, minute].map((n) => String(n).padStart(2, "0")).join(":");
-}
 
 /** Whether a plan counted from the last dose stands, or stood, beside another. */
 export function mixesRollingPlans(medication: {
@@ -152,6 +151,8 @@ export function rollingPlansOf(input: {
     answers.map(({ row }) => minuteOf(row.scheduledFor.getTime())),
   );
   const rowCtx = { ...ctx, ...timesOfDayOf(answers, ctx.timeZone) };
+  const doses = plannedDosesOf(eras);
+  const fixedOf = eras.map((era) => fixedSlots(era, ctx, minutes));
   const all: Line[] = [];
   let lines: Line[] = [];
   let next = 0;
@@ -159,9 +160,22 @@ export function rollingPlansOf(input: {
   // have: entered later, it is for the plans from the change on.
   let held: PlanRow[] = [];
   for (const [index, era] of eras.entries()) {
-    lines = linesOf(era, lines, index === 0 ? null : era.from, ctx);
+    const opening = (plan: CanonicalSchedule) =>
+      index === 0
+        ? { takes: [], skips: [], start: null }
+        : openingOf(
+            plan,
+            era.from,
+            rowsOfFixedDose(
+              doses[index]!.find((dose) => dose.scheduleId === plan.id),
+              answers.slice(0, next),
+              { eras, doses, clockOf: rowCtx.clockOf },
+            ),
+            ctx,
+          );
+    lines = linesOf(era, lines, opening);
     for (const line of lines) if (!all.includes(line)) all.push(line);
-    const fixed = fixedSlots(era, ctx, minutes);
+    const fixed = fixedOf[index]!;
     const rows = held;
     held = [];
     for (; next < answers.length; next++) {
@@ -175,12 +189,18 @@ export function rollingPlansOf(input: {
         !era.live &&
         slot > era.to.getTime() &&
         !fixed.has(slot) &&
-        !lines.some((line) => isDueAt(line, slot, ctx))
+        !isDueToAny(lines, slot, ctx)
       ) {
         held.push(row);
         continue;
       }
-      for (const line of ownersOf(row, era, lines, fixed, rowCtx)) {
+      const heir = isDueToAny(lines, slot, ctx)
+        ? undefined
+        : heirOfSlot(row, index, { eras, doses, fixedOf, rowCtx });
+      const owners = heir
+        ? lines.filter((line) => line.plan.id === heir.scheduleId)
+        : ownersOf(row, era, lines, fixed, rowCtx);
+      for (const line of owners) {
         if (row.takenAt) {
           line.takes.push(row.takenAt);
           line.skips = [];
@@ -248,6 +268,104 @@ function isDueAt(line: Line, at: number, ctx: RecurrenceContext): boolean {
   return due !== null && Math.abs(due - at) <= MINUTE_MS;
 }
 
+const isDueToAny = (
+  lines: readonly Line[],
+  at: number,
+  ctx: RecurrenceContext,
+) => lines.some((line) => isDueAt(line, at, ctx));
+
+const isExtra = (row: PlanRow) =>
+  row.attributionSource === "USER_PIN" &&
+  row.takenAt?.getTime() === row.scheduledFor.getTime();
+
+interface History {
+  eras: readonly ScheduleEra[];
+  doses: readonly PlannedDose[][];
+}
+
+/** The answers of the fixed dose a plan went over from, oldest first. */
+function rowsOfFixedDose(
+  dose: PlannedDose | undefined,
+  answers: readonly { row: PlanRow; at: number }[],
+  { eras, doses, clockOf }: History & { clockOf: (at: number) => string },
+): PlanRow[] {
+  const clocks = new Map<ScheduleEra, string>();
+  for (let d = dose?.previous; d && !d.rolling; d = d.previous) {
+    const { clock } = d;
+    const era = eras[doses.findIndex((of) => of.includes(d))];
+    if (era) clocks.set(era, clock);
+  }
+  if (clocks.size === 0) return [];
+  return answers.flatMap(({ row, at }) => {
+    const era = eras.find((e) => at <= e.to.getTime());
+    const isOfDose =
+      era !== undefined &&
+      !isExtra(row) &&
+      clocks.get(era) === clockOf(row.scheduledFor.getTime());
+    return isOfDose ? [row] : [];
+  });
+}
+
+/**
+ * Where a plan stands that begins with a change. It goes on from the last dose
+ * of the fixed plan it was; one it would ask for from before the change is due
+ * at its first time after it. The dose of today, taken before the change, was
+ * asked for again.
+ */
+function openingOf(
+  plan: CanonicalSchedule,
+  from: Date,
+  rows: readonly PlanRow[],
+  ctx: RecurrenceContext,
+): Pick<Line, "takes" | "skips" | "start"> {
+  const last = rows.findLastIndex((row) => row.takenAt && !row.skipped);
+  const takes = last < 0 ? [] : [rows[last]!.takenAt!];
+  const skips = rows
+    .slice(last + 1)
+    .map(({ scheduledFor, updatedAt = scheduledFor }) => ({
+      scheduledFor,
+      updatedAt,
+    }));
+  const due =
+    takes.length > 0 &&
+    dueOf({ plan, ids: [], takes, skips, skipped: [], start: null }, ctx);
+  return due && due >= from.getTime()
+    ? { takes, skips, start: null }
+    : {
+        takes: [],
+        skips: skips.filter((skip) => skip.scheduledFor >= from),
+        start: startOf(plan, from, ctx),
+      };
+}
+
+/**
+ * The dose now in the plan that a slot of fixed days from before a change went
+ * over to. Recorded after the change, such a slot is that dose's, whatever
+ * other plan stands there alone now; `undefined` for any other row.
+ */
+function heirOfSlot(
+  row: PlanRow,
+  index: number,
+  {
+    eras,
+    doses,
+    fixedOf,
+    rowCtx,
+  }: History & {
+    fixedOf: readonly FixedSlots[];
+    rowCtx: { clockOf: (at: number) => string };
+  },
+): { scheduleId: string | null } | undefined {
+  const slot = row.scheduledFor.getTime();
+  if (slot >= eras[index]!.from.getTime() || isExtra(row)) return undefined;
+  const at = eras.findIndex((era) => slot <= era.to.getTime());
+  const clock = rowCtx.clockOf(slot);
+  let dose = doses[at]?.find((d) => !d.rolling && d.clock === clock);
+  if (!dose || !fixedOf[at]!.has(slot)) return undefined;
+  for (let i = at; i < index; i++) dose = dose?.next;
+  return { scheduleId: dose?.rolling ? dose.scheduleId : null };
+}
+
 /**
  * The plans of an era, each going on from the one it was before the edit: the
  * same rhythm and time, else the same time, else the same rhythm, else the
@@ -256,8 +374,7 @@ function isDueAt(line: Line, at: number, ctx: RecurrenceContext): boolean {
 function linesOf(
   era: ScheduleEra,
   before: readonly Line[],
-  startsAt: Date | null,
-  ctx: RecurrenceContext,
+  opening: (plan: CanonicalSchedule) => Pick<Line, "takes" | "skips" | "start">,
 ): Line[] {
   const plans = era.schedules.filter(isRolling);
   const left = new Set(before);
@@ -289,10 +406,8 @@ function linesOf(
       found.get(plan) ?? {
         plan,
         ids: [plan.id],
-        takes: [],
-        skips: [],
         skipped: [],
-        start: startsAt && startOf(plan, startsAt, ctx),
+        ...opening(plan),
       },
   );
 }
@@ -352,11 +467,7 @@ const minuteOf = (t: number) => Math.round(t / MINUTE_MS);
 
 /** The minutes from one "HH:mm" to the next other one, round the clock. */
 function minutesFrom(from: string, to: string): number {
-  const of = (clock: string) => {
-    const [hours, minutes] = clock.split(":").map(Number);
-    return hours! * 60 + minutes!;
-  };
-  return (of(to) - of(from) + 1440) % 1440;
+  return (minutesOf(to) - minutesOf(from) + 1440) % 1440;
 }
 
 /**
@@ -451,7 +562,7 @@ function ownersOf(
   // An extra dose. On the very instant of a dose it reads as that one: a named
   // take was once stored so too. A new extra dose stands a millisecond beside
   // it (`ad-hoc-intake.ts`).
-  if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
+  if (isExtra(row)) {
     return lines.filter((line) => dueOf(line, ctx) === at);
   }
   const onSlot = lines.filter((line) => isDueAt(line, at, ctx));

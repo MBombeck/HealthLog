@@ -235,7 +235,12 @@ function answeredSlots(
       band =
         nearestAnchorBand(dose.scheduledFor, pool) ??
         (ofPlanBefore ? null : slotOfSkip(dose.scheduledFor, fixed));
-    } else if (dose.takenAt && !pinned) {
+    } else if (
+      dose.takenAt &&
+      !pinned &&
+      // Taken before the plan changed, for a slot after it.
+      (eraStart === null || dose.takenAt.getTime() >= eraStart)
+    ) {
       band = attributeIntakeToSlot(dose.takenAt, pool)?.band;
     } else if (
       dose.takenAt &&
@@ -405,7 +410,7 @@ export async function loadReminderSlots(
   // A skip and a pin are decisions, dated by the row's last write; an
   // ordinary take is dated by itself.
   const ofThisEra = recorded.filter((dose) => {
-    if (era === null) return true;
+    if (era === null || dose.scheduledFor.getTime() >= era) return true;
     const actionAt =
       dose.skipped || dose.attributionSource === "USER_PIN"
         ? dose.updatedAt

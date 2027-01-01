@@ -28,6 +28,9 @@ import { moveAutoTakeFloorToNow } from "@/lib/medications/auto-take";
 import { dayKeyForScheduledFor } from "@/lib/medications/dose-day-refresh";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
+import { applyHandover, planHandover } from "./plan-handover";
 import type { EditableMedication } from "./preflight";
 import type { MedicationEdit, NormalisedSchedule } from "./schedule-normalise";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -98,6 +101,7 @@ type RevisionSourceRow = Parameters<typeof toRevisionPayloadEntry>[0];
 async function tombstoneOpenSlots(
   db: Prisma.TransactionClient,
   edit: MedicationEditWrite,
+  removedClocks: ReadonlySet<string> = new Set(),
 ): Promise<void> {
   const { user, id, trail } = edit;
   // A schedule replace invalidates the open slot anchors the projector /
@@ -112,15 +116,39 @@ async function tombstoneOpenSlots(
   const userTz = user.timezone || DEFAULT_TIMEZONE;
   const now = new Date();
   const { start: todayStart } = getUserTodayBounds(now, userTz);
-  const tombstoneWhere = {
+  const open = {
     userId: user.id,
     medicationId: id,
     deletedAt: null,
     takenAt: null,
     skipped: false,
     autoMissed: false,
-    scheduledFor: { gte: edit.willTrack ? now : todayStart },
   } as const;
+  // And those of a dose taken off the medication, as far back as the widest
+  // window reaches: its ledger has no slot for them either.
+  const behind =
+    removedClocks.size === 0
+      ? []
+      : await db.medicationIntakeEvent.findMany({
+          where: {
+            ...open,
+            scheduledFor: {
+              gte: new Date(now.getTime() - OVERDUE_LOOKBACK_MS),
+              lt: now,
+            },
+          },
+          select: { id: true, scheduledFor: true },
+        });
+  const removed = behind.filter((row) =>
+    removedClocks.has(clockAt(row.scheduledFor, userTz)),
+  );
+  const ahead = { scheduledFor: { gte: edit.willTrack ? now : todayStart } };
+  const tombstoneWhere = {
+    ...open,
+    ...(removed.length === 0
+      ? ahead
+      : { OR: [ahead, { id: { in: removed.map((row) => row.id) } }] }),
+  };
   // Capture the affected slots BEFORE the tombstone so the compliance
   // rollups for those days can be recomputed after the commit —
   // `updateMany` does not return the touched rows. Without the
@@ -238,7 +266,8 @@ async function replaceSchedules(
   edit: MedicationEditWrite,
   normalisedSchedules: NormalisedSchedule[],
 ): Promise<void> {
-  const { id, existing, input, wasTracked, trackingChanged, trail } = edit;
+  const { user, id, existing, input, wasTracked, trackingChanged, trail } =
+    edit;
   const previousRows = await tx.medicationSchedule.findMany({
     where: { medicationId: id },
   });
@@ -256,6 +285,18 @@ async function replaceSchedules(
     wasTracked,
     trackingChanged,
   });
+  const userTz = user.timezone || DEFAULT_TIMEZONE;
+  const handover =
+    cadenceChanged && wasTracked && edit.willTrack
+      ? await planHandover(tx, {
+          userId: user.id,
+          medicationId: id,
+          userTz,
+          now: new Date(),
+          before: previousRows,
+          after: normalisedSchedules.map((n) => n.snapshot),
+        })
+      : null;
   if (previousRows.length > 0 && cadenceChanged) {
     await archiveEra(tx, edit, archivedEntries, {
       schedule_revision_rows: archivedEntries.length,
@@ -280,7 +321,15 @@ async function replaceSchedules(
   // Only a replace that changes what is due invalidates the open anchors.
   // An echo of the same schedule leaves them: tombstoning would re-mint the
   // same instants under new ids and wake every device for nothing.
-  if (cadenceChanged) await tombstoneOpenSlots(tx, edit);
+  if (cadenceChanged) {
+    await tombstoneOpenSlots(tx, edit, handover?.removedClocks);
+  }
+  if (handover) {
+    const ids = { userId: user.id, medicationId: id };
+    for (const slot of await applyHandover(tx, ids, handover)) {
+      trail.staleDoseDays.add(dayKeyForScheduledFor(slot, userTz));
+    }
+  }
   await tx.medicationSchedule.deleteMany({
     where: { medicationId: id },
   });

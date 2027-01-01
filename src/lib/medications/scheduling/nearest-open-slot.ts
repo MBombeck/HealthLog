@@ -49,7 +49,7 @@ import { prisma } from "@/lib/db";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { expectedSlots } from "@/lib/medications/scheduling/project-today-intakes";
 import { resolveForcedSlotForWrite } from "@/lib/medications/scheduling/slot-upsert";
-import { clockAt } from "@/lib/medications/scheduling/rolling-plans";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import {

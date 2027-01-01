@@ -1,0 +1,185 @@
+/**
+ * What a schedule replace does to the doses already on record.
+ *
+ * The reminder's row of a dose that is taken off the medication goes with it,
+ * also when the dose was already due: nobody is asked for it any more.
+ *
+ * A dose counted from the last one is stored at the minute it was taken. When
+ * its plan goes over to fixed days later that day, the new plan has a slot of
+ * its own for the dose just taken, and asked for it again. The take is moved
+ * onto that slot, where every reader finds it.
+ */
+import type { Prisma } from "@/generated/prisma/client";
+import {
+  clockAt,
+  plannedDosesOf,
+  type PlannedDose,
+} from "@/lib/medications/scheduling/planned-doses";
+import {
+  nextOccurrenceAfter,
+  occurrencesBetween,
+  type CanonicalSchedule,
+} from "@/lib/medications/scheduling/recurrence";
+import {
+  canonicalSchedulesFromRevision,
+  type ScheduleRevisionEntry,
+} from "@/lib/medications/scheduling/schedule-eras";
+import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
+import {
+  buildCanonicalSchedule,
+  buildRecurrenceContext,
+  type WorkerScheduleRow,
+} from "@/lib/medications/scheduling/worker-helpers";
+import { getUserTodayBounds } from "@/lib/tz/local-day";
+
+const MINUTE_MS = 60 * 1000;
+
+interface Handover {
+  /** The times of day no dose stands at any more, as "HH:mm". */
+  removedClocks: ReadonlySet<string>;
+  /** Takes that answer a slot of the new plan, by row id. */
+  moved: readonly { id: string; from: Date; to: Date }[];
+}
+
+type Loaded = NonNullable<Awaited<ReturnType<typeof loadAttributeMedication>>>;
+
+/** Read before the replace, from the plan it replaces. */
+export async function planHandover(
+  tx: Prisma.TransactionClient,
+  input: {
+    userId: string;
+    medicationId: string;
+    userTz: string;
+    now: Date;
+    before: readonly WorkerScheduleRow[];
+    after: readonly ScheduleRevisionEntry[];
+  },
+): Promise<Handover> {
+  const { userId, medicationId, userTz, now } = input;
+  const before = input.before.map(buildCanonicalSchedule);
+  const after = canonicalSchedulesFromRevision({
+    id: "next",
+    payload: input.after,
+  });
+  const [doses = []] = plannedDosesOf([
+    { from: new Date(0), schedules: before },
+    { from: now, schedules: after },
+  ]);
+  const left = new Set(doses.filter((d) => !d.removedAt).map((d) => d.clock));
+  const removedClocks = new Set(
+    doses.filter((d) => d.removedAt && !left.has(d.clock)).map((d) => d.clock),
+  );
+  const gone = doses.filter((d) => d.rolling && d.next && !d.next.rolling);
+  if (gone.length === 0) return { removedClocks, moved: [] };
+  const loaded = await loadAttributeMedication({
+    userId,
+    medicationId,
+    userTz,
+    client: tx,
+  });
+  if (!loaded) return { removedClocks, moved: [] };
+  const moved = [];
+  for (const dose of gone) {
+    const take = await lastTakeOf(tx, input, loaded, dose);
+    const to = take && slotAfterChange(loaded, { before, after }, dose, take);
+    if (to && take.id) moved.push({ id: take.id, from: take.slot, to });
+  }
+  return { removedClocks, moved };
+
+  /** The first slot of the new plan that is the dose this take was for. */
+  function slotAfterChange(
+    { medication }: Loaded,
+    plans: { before: CanonicalSchedule[]; after: CanonicalSchedule[] },
+    dose: PlannedDose,
+    take: { takenAt: Date; previous: Date | null },
+  ): Date | null {
+    const old = plans.before.find((s) => s.id === dose.scheduleId)!;
+    const next = plans.after.find((s) => s.id === dose.next!.scheduleId)!;
+    const ctx = buildRecurrenceContext({
+      medication: { ...medication, rollingPlans: undefined },
+      userTz,
+      lastIntakeAt: take.previous,
+    });
+    const due = nextOccurrenceAfter(
+      old,
+      take.previous ?? medication.startsOn ?? medication.createdAt,
+      ctx,
+    )?.at;
+    const { end } = getUserTodayBounds(take.takenAt, userTz);
+    const until = due && due > end ? due : end;
+    if (until < now) return null;
+    const slot = occurrencesBetween(next, now, until, ctx).find(
+      ({ at }) =>
+        clockAt(at, userTz) === dose.next!.clock &&
+        (at <= end || (due && Math.abs(+at - +due) <= MINUTE_MS)),
+    );
+    return slot?.at ?? null;
+  }
+}
+
+/** The last take of a plan, with the one before, unless it is another's too. */
+async function lastTakeOf(
+  tx: Prisma.TransactionClient,
+  input: { userId: string; medicationId: string; userTz: string; now: Date },
+  { medication }: Loaded,
+  dose: PlannedDose,
+) {
+  const own = medication.rollingPlans?.get(dose.scheduleId)?.takes.slice(-2);
+  const rows = await tx.medicationIntakeEvent.findMany({
+    where: {
+      userId: input.userId,
+      medicationId: input.medicationId,
+      deletedAt: null,
+      skipped: false,
+      takenAt: own ? { in: own } : { not: null, lte: input.now },
+    },
+    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
+    take: 2,
+    select: { id: true, takenAt: true, scheduledFor: true },
+  });
+  const [last, previous] = rows;
+  if (!last?.takenAt) return null;
+  const clock = clockAt(last.scheduledFor, input.userTz);
+  const isOwn =
+    Math.abs(+last.takenAt - +last.scheduledFor) <= MINUTE_MS ||
+    clock === dose.clock;
+  return isOwn
+    ? {
+        id: last.id,
+        slot: last.scheduledFor,
+        takenAt: last.takenAt,
+        previous: previous?.takenAt ?? null,
+      }
+    : null;
+}
+
+/** Move the takes, once the open rows ahead are gone. */
+export async function applyHandover(
+  tx: Prisma.TransactionClient,
+  { userId, medicationId }: { userId: string; medicationId: string },
+  { moved }: Handover,
+): Promise<Date[]> {
+  const touched: Date[] = [];
+  for (const { id, from, to } of moved) {
+    const isHeld = await tx.medicationIntakeEvent.count({
+      where: {
+        userId,
+        medicationId,
+        deletedAt: null,
+        scheduledFor: to,
+      },
+    });
+    if (isHeld > 0) continue;
+    await tx.medicationIntakeEvent.update({
+      where: { id },
+      data: {
+        scheduledFor: to,
+        // Bound by the slot it stands on, not by the clock.
+        attributionSource: "USER_PIN",
+        syncVersion: { increment: 1 },
+      },
+    });
+    touched.push(from, to);
+  }
+  return touched;
+}
