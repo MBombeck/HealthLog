@@ -33277,10 +33277,11 @@ paths:
         Values are stored like those of `POST /api/import/openscale-csv` (same metrics, units and `externalId`), with
         source `EXTERNAL`. `insert` and `update` are the same upsert, so sending again changes nothing. A weigh-in the
         CSV import or Health Connect brought already, or a value another source holds within a minute, is not stored
-        twice (`duplicates`). A value the person corrected or deleted in HealthLog stays (`kept`). `delete`, and an
-        `update` that lists a weigh-in without a value it had, remove only what this webhook wrote. `clear` removes
-        nothing. A `delete` is followed only while the weigh-in is less than 24 hours old, by its own time; an older one
-        stays (`kept`).
+        twice. A value the person corrected or deleted in HealthLog stays. `delete`, and an `update` that lists a
+        weigh-in without a value it had, remove only what this webhook wrote. `clear` removes nothing. A `delete` is
+        followed only while the weigh-in is less than 24 hours old, by its own time; an older one stays. The answer
+        counts the values taken in (`received`) and does not say which of these happened, so the token learns nothing
+        about the record.
 
 
         The app keeps a refused change and sends it again, whatever the status, so a value that can never be stored is
@@ -124437,36 +124438,12 @@ components:
               minimum: 0
               maximum: 9007199254740991
               description: Weigh-ins, deletions and clears of other openScale users, left out.
-            inserted:
+            received:
               type: integer
               minimum: 0
               maximum: 9007199254740991
-              description: Values stored for the first time or again.
-            updated:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Stored values that changed.
-            unchanged:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values that were stored already as sent.
-            duplicates:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values the record holds from a CSV import, Health Connect or another source, left as they are.
-            kept:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values the person corrected or deleted in HealthLog, and a deleted weigh-in that is older than 24 hours.
-            deleted:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values removed because openScale removed them.
+              description: Values taken in. Whether one was new, was there already, was corrected by the person or is of a metric this
+                source does not sync is not said.
             skipped:
               type: integer
               minimum: 0
@@ -124484,12 +124461,7 @@ components:
             - event
             - weighIns
             - otherUsers
-            - inserted
-            - updated
-            - unchanged
-            - duplicates
-            - kept
-            - deleted
+            - received
             - skipped
             - skippedByReason
           additionalProperties: false

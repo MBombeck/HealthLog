@@ -106,14 +106,16 @@ async function postOpenscale(request: NextRequest): Promise<Response> {
       { errorCode: "ingest.openscale.unavailable" },
     );
   }
-  const { answer, failed } = turn.result;
+  const { answer, outcomes, failed } = turn.result;
 
   if (!chosen.known && answer.weighIns > 0) {
     await rememberOpenscaleUser(user.id, tokenId, chosen.user);
   }
 
   // Counts only: never a value, a time or a name.
-  const { skippedByReason, ...counts } = answer;
+  const { skippedByReason, ...stored } = outcomes;
+  const { event, weighIns, otherUsers, skipped } = answer;
+  const counts = { event, weighIns, otherUsers, skipped, ...stored };
   if (message.event !== "test") {
     await auditLog("ingest.openscale", {
       userId: user.id,

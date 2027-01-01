@@ -66,23 +66,20 @@ export type OpenscaleWebhookMessage = z.infer<typeof openscaleWebhookSchema>;
 
 const count = () => z.number().int().min(0);
 
-/** Counts only: a token that may write reads nothing back. */
+/**
+ * Counts only, and only what the message itself decides: whether a value was
+ * new, was held already or was taken back would tell a token that may only
+ * write which values the record holds. The audit log has those counts.
+ */
 export const openscaleWebhookResponseSchema = z.object({
   event: z.enum(["insert", "update", "delete", "clear", "test"]),
   weighIns: count().describe("Weigh-ins of the address's openScale user."),
   otherUsers: count().describe(
     "Weigh-ins, deletions and clears of other openScale users, left out.",
   ),
-  inserted: count().describe("Values stored for the first time or again."),
-  updated: count().describe("Stored values that changed."),
-  unchanged: count().describe("Values that were stored already as sent."),
-  duplicates: count().describe(
-    "Values the record holds from a CSV import, Health Connect or another source, left as they are.",
+  received: count().describe(
+    "Values taken in. Whether one was new, was there already, was corrected by the person or is of a metric this source does not sync is not said.",
   ),
-  kept: count().describe(
-    "Values the person corrected or deleted in HealthLog, and a deleted weigh-in that is older than 24 hours.",
-  ),
-  deleted: count().describe("Values removed because openScale removed them."),
   skipped: count().describe(
     "Values and weigh-ins that cannot be stored; sending them again does not help.",
   ),
