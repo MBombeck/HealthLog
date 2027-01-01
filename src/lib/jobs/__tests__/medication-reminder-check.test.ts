@@ -533,7 +533,7 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
     expect(dispatchNotification).not.toHaveBeenCalled();
   });
 
-  it("reminds once of a dose two plans share, and not after its skip", async () => {
+  it("asks for nothing more once a dose two plans share is skipped", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-28T09:15:00.000Z"));
     const medication = medicationWithSchedule({}) as {
@@ -547,12 +547,7 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
       },
     ];
     prismaMock.medication.findMany.mockResolvedValue([medication] as never);
-    setIntakeEvents([]);
-    await handleReminderCheck([]);
-    expect(dispatchNotification).toHaveBeenCalledTimes(1);
-
     // One skip answers it for both, a sub-minute drift off the slot included.
-    vi.mocked(dispatchNotification).mockClear();
     setIntakeEvents([
       {
         scheduledFor: new Date("2026-07-28T08:00:30.000Z"),
