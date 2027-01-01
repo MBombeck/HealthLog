@@ -16251,6 +16251,7 @@
     "qrAlt": "Apple Health için QR kodu",
     "error": "Kart oluşturulamadı.",
     "nameMissing": "Önce profilinize adınızı ekleyin.",
+    "uncoded": "Karta eklenemez: {names}",
     "unavailable": "Bu sunucunun herkese açık bir https adresi yok",
     "docsLink": "Apple Health'e aktarma",
     "footLink": "Apple Health için SMART Health Card"

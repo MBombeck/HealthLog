@@ -16251,6 +16251,7 @@
     "qrAlt": "QR-код для Apple Здоровье",
     "error": "Не удалось создать карту.",
     "nameMissing": "Сначала укажите имя в профиле.",
+    "uncoded": "Нельзя добавить на карту: {names}",
     "unavailable": "У этого сервера нет публичного адреса https",
     "docsLink": "Импорт в Apple Здоровье",
     "footLink": "SMART Health Card для Apple Здоровье"

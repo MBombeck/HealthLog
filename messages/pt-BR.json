@@ -16251,6 +16251,7 @@
     "qrAlt": "Código QR para o app Saúde",
     "error": "Não foi possível criar o cartão.",
     "nameMissing": "Adicione primeiro seu nome no perfil.",
+    "uncoded": "Não é possível incluir no cartão: {names}",
     "unavailable": "Este servidor não tem um endereço https público",
     "docsLink": "Importar no app Saúde",
     "footLink": "SMART Health Card para o app Saúde"

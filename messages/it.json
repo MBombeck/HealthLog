@@ -16251,6 +16251,7 @@
     "qrAlt": "Codice QR per Apple Salute",
     "error": "Non è stato possibile creare la card.",
     "nameMissing": "Aggiungi prima il tuo nome nel profilo.",
+    "uncoded": "Non possibile su una tessera: {names}",
     "unavailable": "Questo server non ha un indirizzo https pubblico",
     "docsLink": "Importare in Apple Salute",
     "footLink": "SMART Health Card per Apple Salute"

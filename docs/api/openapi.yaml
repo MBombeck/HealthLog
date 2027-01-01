@@ -1711,8 +1711,10 @@ paths:
         verifiers find at `{issuer}/.well-known/jwks.json`. The card is not stored. Owner only: the caller's own record,
         never a delegate's or a guardian's. Needs the record's name (409 `health-card.name-missing`) and an https issuer
         (409 `health-card.issuer-unavailable`). A selected lab result with neither a value nor a result word is refused
-        with 422 `health-card.empty-result`. Rate-limited per account (20/h). Audits as `sharing.health_card.issued`
-        with the counts and the key id."
+        with 422 `health-card.empty-result`, and so is a vaccination whose vaccine has no CVX code (one written down by
+        name, diphtheria alone, Tdap-IPV, hepatitis A with typhoid) with `health-card.vaccine-uncoded`: the card format
+        allows no other way to name it. Rate-limited per account (20/h). Audits as `sharing.health_card.issued` with the
+        counts and the key id."
       requestBody:
         required: true
         content:

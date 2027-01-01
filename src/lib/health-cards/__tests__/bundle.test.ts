@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- FHIR JSON read back in assertions */
 import { describe, expect, it } from "vitest";
 
+import { VACCINE_CATALOG } from "@/lib/vaccinations/vaccine-catalog";
+
 import {
   VC_TYPE,
   buildHealthCardBundle,
@@ -8,14 +10,13 @@ import {
   humanName,
   type HealthCardContent,
 } from "../bundle";
+import { cvxForSlug } from "../cvx";
 
 const patient = { name: "Erika Maria Musterfrau", birthDate: "1980-04-12" };
 
 const dose = {
   occurredAt: new Date("2025-10-01T12:00:00Z"),
   antigenSlug: "tdap",
-  vaccineName: "Boostrix",
-  customVaccineName: null,
   lotNumber: "AB123",
 };
 
@@ -78,32 +79,27 @@ describe("the card bundle", () => {
     });
   });
 
-  it("names a dose without CVX by ATC plus text, and a free-text one by text", () => {
-    const atc = (
+  it("names every vaccine by CVX alone, or refuses to name it", () => {
+    for (const { slug } of VACCINE_CATALOG) {
+      const build = () =>
+        buildHealthCardBundle(
+          content({
+            vaccinations: [{ ...dose, antigenSlug: slug }],
+            labResults: [],
+          }),
+        )!.entry as any[];
+      const cvx = cvxForSlug(slug);
+      if (cvx) {
+        expect(build()[1].resource.vaccineCode, slug).toEqual({
+          coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: cvx }],
+        });
+      } else expect(build, slug).toThrow(/CVX/);
+    }
+    expect(() =>
       buildHealthCardBundle(
-        content({
-          vaccinations: [
-            { ...dose, antigenSlug: "diphtheria", vaccineName: "D" },
-          ],
-          labResults: [],
-        }),
-      )!.entry as any[]
-    )[1].resource.vaccineCode;
-    expect(atc).toEqual({
-      coding: [{ system: "http://www.whocc.no/atc", code: "J07AF01" }],
-      text: "D",
-    });
-    const free = (
-      buildHealthCardBundle(
-        content({
-          vaccinations: [
-            { ...dose, antigenSlug: null, vaccineName: "Pocken 1975" },
-          ],
-          labResults: [],
-        }),
-      )!.entry as any[]
-    )[1].resource.vaccineCode;
-    expect(free).toEqual({ text: "Pocken 1975" });
+        content({ vaccinations: [{ ...dose, antigenSlug: null }] }),
+      ),
+    ).toThrow(/CVX/);
   });
 
   it("writes a lab value with LOINC, UCUM and its range, no milliseconds", () => {

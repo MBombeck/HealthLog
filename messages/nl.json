@@ -16251,6 +16251,7 @@
     "qrAlt": "QR-code voor Apple Gezondheid",
     "error": "De kaart kon niet worden gemaakt.",
     "nameMissing": "Vul eerst je naam in je profiel in.",
+    "uncoded": "Niet mogelijk op een kaart: {names}",
     "unavailable": "Deze server heeft geen openbaar https-adres",
     "docsLink": "Importeren in Apple Gezondheid",
     "footLink": "SMART Health Card voor Apple Gezondheid"

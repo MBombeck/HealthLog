@@ -16251,6 +16251,7 @@
     "qrAlt": "Apple 건강용 QR 코드",
     "error": "카드를 만들 수 없습니다.",
     "nameMissing": "먼저 프로필에 이름을 입력하세요.",
+    "uncoded": "카드에 넣을 수 없음: {names}",
     "unavailable": "이 서버에는 공개 https 주소가 없습니다",
     "docsLink": "Apple 건강으로 가져오기",
     "footLink": "Apple 건강용 SMART Health Card"

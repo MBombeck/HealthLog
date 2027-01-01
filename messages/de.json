@@ -16251,6 +16251,7 @@
     "qrAlt": "QR-Code für Apple Health",
     "error": "Die Karte konnte nicht erstellt werden.",
     "nameMissing": "Trag zuerst deinen Namen im Profil ein.",
+    "uncoded": "Auf einer Karte nicht möglich: {names}",
     "unavailable": "Dieser Server hat keine öffentliche https-Adresse",
     "docsLink": "In Apple Health importieren",
     "footLink": "SMART Health Card für Apple Health"

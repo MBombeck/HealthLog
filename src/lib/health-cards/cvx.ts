@@ -1,13 +1,13 @@
 /**
  * Catalogue slug → CDC CVX code, for the `vaccineCode` of a SMART Health Card
  * (#1437). CVX is the vaccine vocabulary verifiers know (Apple Health among
- * them); the catalogue's own ATC code rides along only where CVX has no code.
+ * them); a card allows no ATC code, so a slug missing here is on no card.
  *
  * Every code is the CDC's "unspecified formulation" entry where one exists,
  * because that is what the CDC defines it for: a dose recorded from a
  * vaccination card, where the product is not known. Taken from the CDC CVX
- * table (`cvx.txt`, December 2026). A slug missing here has no CVX code that
- * names the same antigen combination without naming a product.
+ * table (`cvx.txt`, December 2026). It is missing when CVX has no code
+ * that names the same antigen combination without naming a product.
  */
 import { ownValue } from "@/lib/own-key";
 

@@ -16251,6 +16251,7 @@
     "qrAlt": "用于 Apple 健康的二维码",
     "error": "无法创建卡片。",
     "nameMissing": "请先在个人资料中填写姓名。",
+    "uncoded": "无法放入卡片：{names}",
     "unavailable": "此服务器没有公开的 https 地址",
     "docsLink": "导入 Apple 健康",
     "footLink": "用于 Apple 健康的 SMART Health Card"

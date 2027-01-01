@@ -6,14 +6,14 @@
  * the bundle follows the specification's minimisation for QR cards: no
  * `Resource.id`, no `meta`, no narrative `text`, no `Coding.display`, and no
  * `CodeableConcept.text` wherever a code says what the concept is. Where no
- * code exists (a vaccine written down by name only, an analyte the LOINC map
- * does not know, a result word with no SNOMED concept) the text stays: a
- * concept with neither would state that something was recorded and withhold
- * what.
+ * code exists (an analyte the LOINC map does not know, a result word with no
+ * SNOMED concept) the text stays: a concept with neither would state that
+ * something was recorded and withhold what. A vaccine without a code is not
+ * on the card at all (`vaccineCode`).
  *
  * Pure: the route loads the rows, this shapes them.
  */
-import { givenDose, vaccineCodings } from "@/lib/fhir/immunization-mapping";
+import { givenDose } from "@/lib/fhir/immunization-mapping";
 import { LOINC_SYSTEM, UCUM_SYSTEM } from "@/lib/fhir/loinc-map";
 import { resolveLabCoding } from "@/lib/fhir/lab-loinc";
 import { qualitativeValueConcept } from "@/lib/fhir/lab-qualitative";
@@ -22,7 +22,7 @@ import {
   isDimensionlessUnit,
 } from "@/lib/labs/dimensionless";
 
-import { CVX_SYSTEM } from "./cvx";
+import { cvxForSlug, CVX_SYSTEM } from "./cvx";
 
 export const FHIR_VERSION = "4.0.1";
 
@@ -45,8 +45,6 @@ export interface CardPatient {
 export interface CardVaccination {
   occurredAt: Date;
   antigenSlug: string | null;
-  vaccineName: string | null;
-  customVaccineName: string | null;
   lotNumber: string | null;
 }
 
@@ -87,19 +85,15 @@ function instant(value: Date): string {
   return value.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+/**
+ * The CVX code and nothing else. The card's Immunization profile requires a
+ * coding, allows CVX, SNOMED CT and ICD-11 only, and has no room for a text,
+ * so a vaccine without a CVX code cannot be on a card.
+ */
 function vaccineCode(v: CardVaccination): Json {
-  const [coding] = vaccineCodings(v.antigenSlug);
-  if (coding?.system === CVX_SYSTEM) return { coding: [coding] };
-  const text = v.customVaccineName ?? v.vaccineName ?? v.antigenSlug ?? "";
-  if (coding) {
-    // No CVX code for this combination: the ATC code identifies it, and the
-    // text names it for a reader that does not resolve ATC.
-    return {
-      coding: [coding],
-      ...(text ? { text } : {}),
-    };
-  }
-  return { text };
+  const code = cvxForSlug(v.antigenSlug);
+  if (!code) throw new Error("a vaccination without a CVX code is on no card");
+  return { coding: [{ system: CVX_SYSTEM, code }] };
 }
 
 function immunizationResource(v: CardVaccination): Json {
