@@ -34,8 +34,16 @@ const daily = (...times: string[]) => ({
   windowEnd: times.at(-1)!,
   timesOfDay: times,
 });
+const asNeeded = {
+  ...daily("00:00"),
+  timesOfDay: [],
+  scheduleType: "PRN" as const,
+};
 const weekly = (time: string) => ({ ...daily(time), rollingIntervalDays: 7 });
-type Plan = ReturnType<typeof daily> & { rollingIntervalDays?: number };
+type Plan = ReturnType<typeof daily> & {
+  rollingIntervalDays?: number;
+  scheduleType?: "PRN";
+};
 
 /** Every dose up to the 7th is taken; the 8th is the day of the weekly one. */
 async function world(plans: Plan[]) {
@@ -182,4 +190,18 @@ describe("a copy from Apple Health", () => {
     await w.health("weekly", at(8, "09:10"));
     expect(await w.next()).toEqual(at(9, "08:00"));
   });
+
+  it.each([
+    ["a tablet and a weekly dose", [daily("08:00"), weekly("09:00")]],
+    ["a dose taken when needed", [asNeeded]],
+    ["one beside a tablet", [daily("08:00"), asNeeded]],
+  ])(
+    "keeps two doses minutes apart, both from there: %s",
+    async (_n, plans) => {
+      const w = await world(plans);
+      await w.health("one", at(8, "08:03"));
+      await w.health("two", at(8, "08:05"));
+      expect((await w.takes()).map(([, id]) => id)).toEqual(["one", "two"]);
+    },
+  );
 });
