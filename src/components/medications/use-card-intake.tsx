@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import type { IntakeControl } from "@/components/medications/already-recorded-toast";
 import type { LogIntakeMedication } from "@/components/medications/log-intake-dialog";
 import { LogIntakeDialog } from "@/components/medications/medication-dialogs.lazy";
 import { useInjectionSitePrompt } from "@/components/medications/use-injection-site-prompt";
@@ -27,6 +28,7 @@ export function useCardIntake(
     offeredInjectionSites?: string[] | null;
   },
   siteHistory?: ReadonlyArray<InjectionSiteKey>,
+  control?: IntakeControl,
 ): {
   intakeLoading: string | null;
   recordIntake: (skipped: boolean, slot: TakeSlot | null) => void;
@@ -36,6 +38,7 @@ export function useCardIntake(
   const { intakeLoading, recordIntake } = useMedicationIntake({
     medication,
     onRecorded: sitePrompt.onRecorded,
+    control,
   });
   const [form, setForm] = useState<{
     outcome: IntakeOutcome;
@@ -61,6 +64,7 @@ export function useCardIntake(
             onOpenChange={(open) => !open && setForm(null)}
             initialOutcome={form.outcome}
             initialSlotAt={form.slotAt}
+            control={control}
             medications={[
               {
                 id: medication.id,

@@ -76,6 +76,7 @@ export interface IntakeFormMedication {
   note?: string | null;
   deliveryForm?: string | null;
   schedules: IntakeFormSchedule[];
+  asNeeded?: boolean;
   /** The sites the server offers for this medication (#1784); none hides the field. */
   offeredInjectionSites?: string[] | null;
 }
@@ -85,6 +86,14 @@ function offeredSites(
   medication: IntakeFormMedication | undefined,
 ): InjectionSiteKey[] {
   return (medication?.offeredInjectionSites ?? []) as InjectionSiteKey[];
+}
+
+/** Without a planned dose no take is an extra one. */
+function hasPlan(medication: IntakeFormMedication | undefined): boolean {
+  return (
+    medication?.asNeeded !== true &&
+    (medication?.schedules ?? []).some((s) => s.scheduleType !== "PRN")
+  );
 }
 
 export type IntakeOutcome = "taken" | "skipped";
@@ -199,6 +208,7 @@ export function useIntakeFormState({
     /** Nothing to save without a readable time, or for a skip without a slot. */
     canSave: takenAtInstant !== "" && attribution.kind !== "none",
     slotsStatus,
+    hasPlan: hasPlan(medication),
     dose,
     setDose: setDoseOverride,
     configuredDose,
@@ -260,6 +270,7 @@ function AttributionLine({
   takenAt,
   timeZone,
   slotsStatus,
+  hasPlan,
   countNear,
   onCountNear,
   idPrefix,
@@ -270,6 +281,8 @@ function AttributionLine({
   /** The zone the form's time is written in. */
   timeZone: string;
   slotsStatus: DaySlotsStatus;
+  /** False for an as-needed medication: no take of it is an extra one. */
+  hasPlan: boolean;
   countNear: boolean;
   onCountNear: (next: boolean) => void;
   idPrefix: string;
@@ -317,7 +330,11 @@ function AttributionLine({
                     time: timeOf(attribution.slot),
                   })
                 : attribution.kind === "extra"
-                  ? t("medications.intakeForm.extraDose")
+                  ? t(
+                      hasPlan
+                        ? "medications.intakeForm.extraDose"
+                        : "medications.intakeForm.noPlan",
+                    )
                   : null;
   return (
     <div className="space-y-2" data-slot="intake-form-attribution">
@@ -490,6 +507,7 @@ export function IntakeFormFields({
         takenAt={form.takenAtInstant}
         timeZone={form.timeZone}
         slotsStatus={form.slotsStatus}
+        hasPlan={form.hasPlan}
         countNear={form.countNear}
         onCountNear={form.setCountNear}
         idPrefix={idPrefix}

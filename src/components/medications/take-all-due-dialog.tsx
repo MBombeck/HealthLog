@@ -58,6 +58,7 @@ export function TakeAllDueDialog({
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),
+        formatDay: (at) => fmt.dateShortSmart(at),
       });
       // Close regardless of partial failures — the summary toast carries
       // the counts and failed medications stay due on the page behind it.

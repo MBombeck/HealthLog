@@ -20,6 +20,7 @@
  * the form state + the medication/slot pickers.
  */
 
+import type { IntakeControl } from "@/components/medications/already-recorded-toast";
 import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { useActiveRecordName } from "@/hooks/use-record-capabilities";
 import { useId, useMemo, useState } from "react";
@@ -79,6 +80,8 @@ export interface LogIntakeDialogProps {
   initialOutcome?: IntakeOutcome;
   /** The dose the form is opened from (ISO instant of its slot). */
   initialSlotAt?: string;
+  /** The control of the surface below that opens this form. */
+  control?: IntakeControl;
 }
 
 export function LogIntakeDialog({
@@ -87,6 +90,7 @@ export function LogIntakeDialog({
   medications,
   initialOutcome,
   initialSlotAt,
+  control,
 }: LogIntakeDialogProps) {
   const { t } = useTranslations();
   const fmt = useFormatters();
@@ -133,7 +137,9 @@ export function LogIntakeDialog({
         queryClient,
         recordName,
         formatTime: (at) => fmt.time(at),
+        formatDay: (at) => fmt.dateShortSmart(at),
         onFailure: setError,
+        control,
         undoIntake: logIntakeUndo({ medication: med, t, queryClient, fmt }),
       });
       if (ok) onOpenChange(false);

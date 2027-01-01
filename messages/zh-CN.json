@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}：已涂，{time}，对应{slot}",
       "toastExtra": "{name}：已涂，{time}，作为额外一次",
       "alreadyTaken": "{name} 已被记录为已涂。没有新增内容。",
+      "alreadyRecorded": "{name} 已记录为已涂，{when}",
       "markAsTaken": "标记为已涂",
       "takenAt": "{time}已涂",
       "title": "涂用记录",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}：已跳过",
     "intakeToastFailed": "无法记录{name}。请重试",
     "intakeAlreadyTaken": "{name} 已被记录为已服。没有新增内容。",
+    "alreadyRecorded": {
+      "taken": "{name} 已记录为已服，{when}",
+      "extraHint": "这是另外一次吗？请在“{form}”中记为额外一次。"
+    },
     "intakeUndoFailed": "无法撤销。请打开历史记录修正",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label}（{days, plural, other {#天后}}）",
@@ -2905,7 +2910,8 @@
       "timeOnDay": "{date} {time}",
       "skips": "跳过 {time} 那次剂量。",
       "nothingToSkip": "没有可跳过的剂量。请选择其他时间。",
-      "extraDose": "不计入依从性。",
+      "extraDose": "额外一次，不计入依从性。",
+      "noPlan": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
       "scheduleUnavailable": "无法读取那天的计划，因此这次记为额外一次。",
       "noMedications": "请先添加药物，之后才能为它记录服药。"
@@ -9944,6 +9950,7 @@
     "snoozedFor": "{name} 已推迟 {duration}。",
     "skipped": "{name} 已跳过。",
     "alreadyRecorded": "{name} 已经记录过了。",
+    "extraDoseHint": "这是另外一次吗？请在 HealthLog 的“{form}”中记为额外一次。",
     "recordedAsTaken": "{name} 已记录为已服用。",
     "confirmed": "{name} 已确认。",
     "genericConfirmed": "已确认。",

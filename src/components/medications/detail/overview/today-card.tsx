@@ -323,7 +323,11 @@ function TodayActions({
     intakeLoading,
     recordIntake,
     dialog: intakeDialog,
-  } = useCardIntake(medication);
+  } = useCardIntake(
+    medication,
+    undefined,
+    "medications.detail.verlauf.backfill",
+  );
   const snooze = useCardDoseSnooze({
     ...medication,
     trackIntake: !recordOnly,
