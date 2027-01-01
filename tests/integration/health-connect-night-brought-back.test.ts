@@ -9,6 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST as postBatch } from "@/app/api/health-connect/batch/route";
+import { POST as pair } from "@/app/api/health-connect/pair/route";
+import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as createReading } from "@/app/api/measurements/route";
 import { POST as bulkDelete } from "@/app/api/measurements/bulk-delete/route";
 import { POST as undo } from "@/app/api/measurements/restore/route";
@@ -20,7 +23,7 @@ import { importHealthConnectExport } from "@/lib/import/health-connect/import";
 import { parseBackupPayload } from "@/lib/validations/backup";
 
 import { FIXTURE_SCHEMA_PATH } from "../fixtures/health-connect/build-fixture";
-import { callRoute } from "../kit/call-route";
+import { anonymous, callRoute } from "../kit/call-route";
 import { makeAdmin, makeSession, type SessionFixture } from "../kit/factories";
 import { POST as restoreCopy } from "./restore-job-driver";
 import { getPrismaClient, truncateAllTables } from "./setup";
@@ -340,5 +343,78 @@ describe("a deleted night beside another entry of the same hours", () => {
     });
     expect(await ingest([night(REVISED)])).toEqual(KEPT_OUT);
     expect(await live()).toEqual([60]);
+  });
+
+  it("keeps them when the record's delete comes along, on the real route", async () => {
+    const minted = await callRoute<{ code: string }>(mintPairing, {
+      method: "POST",
+      route: "/api/health-connect/pairing",
+      auth,
+    });
+    const paired = await callRoute<{ token: string }>(pair, {
+      method: "POST",
+      route: "/api/health-connect/pair",
+      auth: anonymous,
+      body: {
+        code: minted.data.code,
+        installId: "install-0123456789abcdef",
+        deviceModel: "Pixel 8",
+        appVersion: "0.1.0",
+      },
+    });
+    const token = await prisma.apiToken.findFirstOrThrow({
+      where: { userId, permissions: { has: "health-connect:write" } },
+    });
+    let sent = 0;
+    const phone = async (records: unknown[], deletes: string[]) => {
+      const res = await callRoute<{
+        results: Array<{ kind: string; status: string }>;
+      }>(postBatch, {
+        method: "POST",
+        route: "/api/health-connect/batch",
+        auth: {
+          kind: "bearer",
+          userId,
+          token: paired.data.token,
+          tokenId: token.id,
+          permissions: token.permissions,
+        },
+        headers: { "Idempotency-Key": `night-batch-key-${++sent}` },
+        body: { phase: "live", records, deletes },
+      });
+      expect(res.status).toBe(200);
+      return res.data.results.map((r) => `${r.kind} ${r.status}`);
+    };
+
+    // The person deleted the first stage; the two after it came later.
+    const first = night([0, 30, 31, 32]);
+    await phone([{ ...first, stages: first.stages.slice(0, 1) }], []);
+    await removeNight();
+    await prisma.measurement.createMany({
+      data: [
+        [30, 120],
+        [120, 180],
+      ].map(([start, end]) => ({
+        userId,
+        type: "SLEEP_DURATION" as const,
+        source: "HEALTH_CONNECT" as const,
+        unit: "minutes",
+        value: end! - start!,
+        measuredAt: new Date(ms(end!)),
+        externalId: `hc:${ONE}:${ms(start!)}`,
+        sleepStage: "DEEP" as const,
+      })),
+    });
+    expect(await live()).toEqual([90, 60]);
+
+    expect(await phone([night(REVISED)], [ONE])).toEqual([
+      "record skipped",
+      "delete not_found",
+    ]);
+    expect(await live()).toEqual([90, 60]);
+
+    // Gone from Health Connect, with no revision: gone here.
+    expect(await phone([], [ONE])).toEqual(["delete deleted"]);
+    expect(await live()).toEqual([]);
   });
 });
