@@ -60475,6 +60475,24 @@ components:
                 type:
                   - string
                   - "null"
+              syncIds:
+                type: object
+                properties:
+                  externalSource:
+                    type: string
+                    enum:
+                      - WEB
+                      - API
+                      - REMINDER
+                      - IMPORT
+                      - APPLE_HEALTH
+                  externalId:
+                    type: string
+                    minLength: 1
+                required:
+                  - externalSource
+                  - externalId
+                additionalProperties: false
               createdAt:
                 type: string
                 minLength: 1
@@ -61258,6 +61276,16 @@ components:
                 type:
                   - string
                   - "null"
+              syncIds:
+                type: object
+                properties:
+                  externalId:
+                    type: string
+                    minLength: 1
+                  idempotencyKey:
+                    type: string
+                    minLength: 1
+                additionalProperties: false
               updatedAt:
                 type: string
                 minLength: 1
