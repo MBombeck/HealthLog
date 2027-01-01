@@ -51,6 +51,10 @@ import { RRule } from "rrule";
 
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { notePlannedDose } from "@/lib/medications/scheduling/plan-line";
+import {
+  endOfUtcDay,
+  formatUtcBasic,
+} from "@/lib/medications/scheduling/rrule-utc";
 import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
 import { distinctInstants } from "@/lib/medications/scheduling/distinct-instants";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
@@ -1024,31 +1028,4 @@ function plannedOccurrence(
 /** The occurrence's grace window: the one rule in `grace.ts`. */
 function graceWindowMs(schedule: CanonicalSchedule): number {
   return effectiveGraceMinutes(schedule) * ONE_MINUTE_MS;
-}
-
-// ────────────────────────────────────────────────────────────────────
-// UTC date helpers (RRULE day-anchor + endsOn cap arithmetic)
-// ────────────────────────────────────────────────────────────────────
-
-function endOfUtcDay(d: Date): Date {
-  return new Date(
-    Date.UTC(
-      d.getUTCFullYear(),
-      d.getUTCMonth(),
-      d.getUTCDate(),
-      23,
-      59,
-      59,
-      999,
-    ),
-  );
-}
-
-/** RFC 5545 basic-format UTC instant: `YYYYMMDDTHHMMSSZ`. */
-function formatUtcBasic(d: Date): string {
-  const pad = (n: number, w = 2): string => String(n).padStart(w, "0");
-  return (
-    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
-    `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
-  );
 }

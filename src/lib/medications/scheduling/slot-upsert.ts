@@ -12,6 +12,7 @@ import type {
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { isP2002 } from "@/lib/prisma-errors";
+import { ATTRIBUTE_MEDICATION_SELECT } from "@/lib/medications/scheduling/attribute-medication-select";
 import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import {
   noteIfOutsidePlan,
@@ -560,46 +561,6 @@ async function applyToExisting(
   };
 }
 
-const SCHEDULE_SELECT = {
-  id: true,
-  windowStart: true,
-  windowEnd: true,
-  daysOfWeek: true,
-  timesOfDay: true,
-  reminderGraceMinutes: true,
-  rrule: true,
-  rollingIntervalDays: true,
-  scheduleType: true,
-  cyclicOnWeeks: true,
-  cyclicOffWeeks: true,
-  // v1.15.18 — the persisted per-dose window the band attribution honours so
-  // the write/edit slot binding uses the SAME on-time window as the % + history.
-  doseWindows: true,
-  lineId: true,
-} as const;
-
-const MEDICATION_SELECT = {
-  id: true,
-  startsOn: true,
-  endsOn: true,
-  endedAt: true,
-  oneShot: true,
-  createdAt: true,
-  schedules: { select: SCHEDULE_SELECT },
-  // v1.16.3 — archived schedule eras: a write/edit at a historical instant
-  // attributes against the era that was live at that takenAt.
-  scheduleRevisions: {
-    orderBy: { validFrom: "asc" },
-    select: {
-      id: true,
-      validFrom: true,
-      validUntil: true,
-      payload: true,
-      supersededByRevisionId: true,
-    },
-  },
-} as const;
-
 /**
  * v1.15.18 — load a medication's schedules + rolling anchors and adapt them to
  * the shared band attributor's projection, so a caller can run the band
@@ -618,7 +579,7 @@ export async function loadAttributeMedication(input: {
 } | null> {
   const medication = await input.client.medication.findFirst({
     where: { id: input.medicationId, userId: input.userId },
-    select: MEDICATION_SELECT,
+    select: ATTRIBUTE_MEDICATION_SELECT,
   });
   if (!medication) return null;
   if (medication.schedules.length === 0) {
