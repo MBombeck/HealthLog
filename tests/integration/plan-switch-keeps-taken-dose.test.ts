@@ -167,6 +167,32 @@ describe("the open dose after a change to counting from the last one", () => {
   });
 });
 
+it.each([
+  // Never taken, or taken so long ago that the next one lies before the change.
+  ["before its time of day", [], "15 08:00", every(7, "12:30"), "15 12:30"],
+  ["after its time of day", [], "15 19:00", every(7, "12:30"), "16 12:30"],
+  [
+    "a long time after",
+    ["13 21:00"],
+    "20 08:00",
+    every(2, "12:30"),
+    "20 12:30",
+  ],
+])(
+  "asks for no dose from before the change, %s",
+  async (_when, taken, changed, next, due) => {
+    const w = await world(daily, [...taken]);
+    await w.change(changed, next);
+    const now = `${due.split(" ")[0]} 13:00`;
+    expect((await w.asks(changed)).list).toBe(due);
+    // Once, until it is taken; the next one counts from there.
+    expect((await w.asks(now)).list).toBe(due);
+    await w.take(now, due);
+    const days = Number(due.split(" ")[0]) + next.rollingIntervalDays;
+    expect((await w.asks(now)).list).toBe(`${days} 12:30`);
+  },
+);
+
 it("counts from the last dose when none was open at the change", async () => {
   const w = await world(daily, ["14 21:00", "15 21:00", "16 21:00"]);
   await w.change("16 21:30", every(7, "12:30"));

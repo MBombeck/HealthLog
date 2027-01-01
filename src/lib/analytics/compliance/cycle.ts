@@ -3,6 +3,7 @@
 
 import {
   anchorPastSkips,
+  anchorSinceSwitch,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
 import { rollingPlansOf } from "@/lib/medications/scheduling/rolling-plans";
@@ -190,7 +191,10 @@ export function buildCurrentCycle(
     }
   };
 
-  const lastTake = lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt;
+  const lastTake = anchorSinceSwitch(canonicals, ctx.scheduleRevisions, {
+    ...recurrenceCtx,
+    lastIntakeAt: lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt,
+  });
   // Past the doses skipped since, like the list's next dose.
   const lastIntakeAt = anchorPastSkips(
     canonicals,

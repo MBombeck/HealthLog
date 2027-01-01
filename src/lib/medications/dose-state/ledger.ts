@@ -382,6 +382,7 @@ export async function loadDoseLedgers(input: {
       oneShot: medication.oneShot,
       createdAt: medication.createdAt,
       schedules: dueSchedules(medication),
+      scheduleRevisions: medication.scheduleRevisions,
     })),
     lastIntakeAt: (id) => lastTakeIn(windowOf(id)),
   });
@@ -472,6 +473,7 @@ export async function loadDoseLedger(input: {
           oneShot: input.medication.oneShot,
           createdAt: input.medication.createdAt,
           schedules: dueSchedules(input.medication),
+          scheduleRevisions: input.medication.scheduleRevisions,
         },
       ],
       lastIntakeAt: () => lastTake,

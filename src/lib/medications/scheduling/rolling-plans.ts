@@ -22,13 +22,13 @@
 import {
   nextOccurrenceAfter,
   occurrencesBetween,
-  rollingIntakeAnchorFor,
   type CanonicalSchedule,
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
 import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   anchorPastSkips,
+  startOf,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
 import {
@@ -295,29 +295,6 @@ function linesOf(
         start: startsAt && startOf(plan, startsAt, ctx),
       },
   );
-}
-
-/**
- * The take that makes the first of the plan's times from `from` on the next
- * dose. A time already past that day would lie before the plan and be no slot.
- */
-function startOf(
-  plan: CanonicalSchedule,
-  from: Date,
-  ctx: RecurrenceContext,
-): Date | null {
-  const { startsOn } = ctx.medication;
-  if (startsOn && startsOn > from) return null;
-  for (const at of [from, new Date(from.getTime() + DAY_MS)]) {
-    const lastIntakeAt = rollingIntakeAnchorFor(
-      plan,
-      { scheduleId: plan.id, at, graceUntil: at, timeOfDay: timeOf(plan) },
-      ctx,
-    );
-    const first = nextOccurrenceAfter(plan, from, { ...ctx, lastIntakeAt });
-    if (first && first.at >= from) return lastIntakeAt;
-  }
-  return null;
 }
 
 interface FixedSlots {
