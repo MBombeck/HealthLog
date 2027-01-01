@@ -35,6 +35,12 @@
  * distinction).
  */
 import { encrypt, decrypt } from "@/lib/crypto";
+import {
+  leaveDay,
+  shareOfSample,
+  writeMarks,
+} from "@/lib/cycle/apple-health-day";
+import { sampleMark } from "@/lib/cycle/apple-health-marks";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { ensureCycleForBleedingDay } from "@/lib/cycle/cycle-boundaries";
 import {
@@ -155,6 +161,7 @@ type ExistingRow = {
   notesEncrypted: string | null;
   deletedAt: Date | null;
   appleHealthDeletedAt: Date | null;
+  hcRecordRefs: string[];
 };
 
 const EXISTING_SELECT = {
@@ -179,6 +186,7 @@ const EXISTING_SELECT = {
   notesEncrypted: true,
   deletedAt: true,
   appleHealthDeletedAt: true,
+  hcRecordRefs: true,
 } as const;
 
 /**
@@ -266,8 +274,10 @@ async function upsertLockedDay(
     refuseDayDeletedInHealthLog?: boolean;
   },
 ): Promise<DayLogWriteResult> {
-  const { userId, entry } = target;
-  const source = entry.source;
+  const { userId } = target;
+  const source = target.entry.source;
+  // What Apple Health may write of its sample (`apple-health-day.ts`).
+  let entry = target.entry;
   const where: Prisma.CycleDayLogWhereUniqueInput = entry.externalId
     ? {
         userId_source_externalId: {
@@ -285,6 +295,17 @@ async function upsertLockedDay(
     select: EXISTING_SELECT,
   })) as ExistingRow | null;
 
+  // A day the person took over no longer carries the externalId, so a sample
+  // that reached it before is found by its mark.
+  if (!existing && source === "APPLE_HEALTH" && entry.externalId) {
+    existing = (await db.cycleDayLog.findFirst({
+      where: { userId, hcRecordRefs: { has: sampleMark(entry.externalId) } },
+      select: EXISTING_SELECT,
+    })) as ExistingRow | null;
+  }
+  // Whether the sample has been on this day before, by either.
+  const named = existing !== null;
+
   // An externalId the day does not carry yet, on a date that already has a
   // row: that row is the day, and the write merges into it like any other
   // update, so the fields the write leaves out keep their values. Probing it
@@ -292,6 +313,17 @@ async function upsertLockedDay(
   // symptoms-only Apple Health write from blanking the flow and note the
   // person logged by hand that day.
   let adopt = false;
+  // The sample moved to another day (a time zone, midnight): what it brought
+  // leaves the day it was on, and it is new on the other one.
+  const moved =
+    existing !== null &&
+    source === "APPLE_HEALTH" &&
+    existing.date !== entry.date &&
+    !(options.refuseDeletedInHealthLog && deletedInHealthLog(existing));
+  if (existing && moved && entry.externalId) {
+    await leaveDay(db, existing, entry.externalId);
+    existing = null;
+  }
   if (!existing && entry.externalId) {
     existing = (await db.cycleDayLog.findUnique({
       where: { userId_date: { userId, date: entry.date } },
@@ -307,7 +339,8 @@ async function upsertLockedDay(
   const refuse =
     (options.refuseDeletedInHealthLog === true &&
       source === "APPLE_HEALTH" &&
-      !adopt) ||
+      named &&
+      !moved) ||
     options.refuseDayDeletedInHealthLog === true;
   if (refuse && existing !== null && deletedInHealthLog(existing)) {
     return { id: existing.id, existed: true, changed: false, refused: true };
@@ -321,17 +354,39 @@ async function upsertLockedDay(
   // the day again.
   const revived = existing !== null && existing.deletedAt !== null;
 
-  // The person's own write to a day Health Connect owns: the day as it read
+  // The person's own write to a day a phone wrote to: the day as it read
   // before decides afterwards whether it is theirs now.
   const before =
-    source === "MANUAL" && existing?.source === "HEALTH_CONNECT"
+    source === "MANUAL" &&
+    existing &&
+    (existing.source === "HEALTH_CONNECT" ||
+      existing.source === "APPLE_HEALTH" ||
+      (existing.hcRecordRefs ?? []).length > 0)
       ? await readDayWithLinks(existing.id, db)
       : null;
 
+  // Apple Health's write to a day that stands: what the person entered stays,
+  // and a day that is theirs stays theirs.
+  let marks = source === "APPLE_HEALTH" && entry.externalId !== undefined;
+  if (source === "APPLE_HEALTH" && existing && !revived) {
+    const share = await shareOfSample(db, existing.id, {
+      ...entry,
+      source,
+    });
+    entry = share.entry;
+    marks &&= share.marks;
+    existing = { ...existing, source: share.day.source };
+    adopt =
+      existing.source !== "MANUAL" &&
+      entry.externalId !== undefined &&
+      share.day.externalId !== entry.externalId;
+  }
+
   const result = await writeDayLog(db, {
     ...target,
+    entry,
     source,
-    where: adopt && existing ? { id: existing.id } : where,
+    where: existing ? { id: existing.id } : where,
     existing,
     base: revived ? null : existing,
     adopt,
@@ -347,6 +402,11 @@ async function upsertLockedDay(
   if (entry.symptoms !== undefined) {
     await replaceSymptomLinks(userId, result.id, entry.symptoms, source, db);
   }
+  await writeMarks(db, result.id, {
+    refs: existing?.hcRecordRefs ?? [],
+    revived,
+    sample: marks && entry.externalId ? { id: entry.externalId, entry } : null,
+  });
   if (before) await claimChangedDay(before, db);
 
   return result;

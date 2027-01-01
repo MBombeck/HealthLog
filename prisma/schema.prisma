@@ -9780,8 +9780,9 @@ model CycleDayLog {
   /// day, one `<tag>:<record uuid>` each. The tag is a keyed hash of the
   /// field, never its name: one of the five fields is sealed, and naming it
   /// here would say its value. A delete of such a record takes back that
-  /// field alone (`src/lib/cycle/health-connect-details.ts`).
-  /// @internal: delete bookkeeping of the Android sync; no read surface shows it, only a disaster-recovery backup carries it.
+  /// field alone (`src/lib/cycle/health-connect-details.ts`). An Apple Health
+  /// sample leaves marks of its own here (`src/lib/cycle/apple-health-marks.ts`).
+  /// @internal: delete bookkeeping of the phone syncs; no read surface shows it, only a disaster-recovery backup carries it.
   hcRecordRefs         String[]  @default([]) @map("hc_record_refs")
 
   createdAt DateTime @default(now()) @map("created_at")
