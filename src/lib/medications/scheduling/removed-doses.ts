@@ -43,15 +43,23 @@ export function removalOfSlots(input: {
 }
 
 /** Whether the time a take names was last that of a dose taken off. */
-export function namesRemovedDose(
+export const namesRemovedDose = (
   input: Parameters<typeof removalOfSlots>[0],
   named: Date,
-): boolean {
+): boolean => timesOfRemovedDoses(input)(named);
+
+/** {@link namesRemovedDose} for many, the plan read once. */
+export function timesOfRemovedDoses(
+  input: Parameters<typeof removalOfSlots>[0],
+): (at: Date) => boolean {
   const { schedules, revisions, oneShot, timeZone } = input;
-  const clock = clockAt(named, timeZone);
-  const last = dosesOfEras(schedules, revisions, oneShot)
-    .reverse()
-    .map((doses) => doses.filter((dose) => dose.clock === clock))
-    .find((doses) => doses.length > 0);
-  return last !== undefined && last.every((dose) => dose.removedAt);
+  if (revisions.length === 0) return () => false;
+  const eras = dosesOfEras(schedules, revisions, oneShot).reverse();
+  return (at) => {
+    const clock = clockAt(at, timeZone);
+    const last = eras
+      .map((doses) => doses.filter((dose) => dose.clock === clock))
+      .find((doses) => doses.length > 0);
+    return last !== undefined && last.every((dose) => dose.removedAt);
+  };
 }

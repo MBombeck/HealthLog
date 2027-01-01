@@ -43,7 +43,10 @@ import {
 } from "@/lib/medications/scheduling/pause-eras";
 import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
 import { replacedByRollingDose } from "@/lib/medications/scheduling/replaced-dose";
-import { removalOfSlots } from "@/lib/medications/scheduling/removed-doses";
+import {
+  removalOfSlots,
+  timesOfRemovedDoses,
+} from "@/lib/medications/scheduling/removed-doses";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
@@ -325,6 +328,35 @@ function slotsOfPlans(
   };
 }
 
+/**
+ * The takes of doses since taken off the medication, held on their slot: by the
+ * clock the tablet of nine, taken early, answered the one of half past nine when
+ * the other was taken off, and nobody was asked for that.
+ */
+function heldByTheirDose(
+  intakes: readonly HistoryIntake[],
+  bands: readonly SlotBand[],
+  plan: ComplianceMedicationContext,
+  schedules: readonly CanonicalSchedule[],
+): HistoryIntake[] {
+  const slots = new Set(bands.map(({ at }) => +at));
+  const isRemoved = timesOfRemovedDoses({
+    schedules,
+    revisions: plan.scheduleRevisions ?? [],
+    oneShot: plan.oneShot,
+    timeZone: plan.timeZone,
+  });
+  return intakes.map((i) =>
+    i.takenAt &&
+    !i.pinned &&
+    !slots.has(+i.scheduledFor) &&
+    Math.abs(+i.takenAt - +i.scheduledFor) > ANCHOR_EPSILON_MS &&
+    isRemoved(i.scheduledFor)
+      ? { ...i, pinned: true }
+      : i,
+  );
+}
+
 export function buildExpectedLedger(
   input: ExpectedLedgerInput,
 ): ExpectedLedger {
@@ -456,7 +488,7 @@ export function buildExpectedLedger(
     bands,
     // A placeholder or an automatic miss on a paused slot records nothing;
     // without its slot it would come back as an off-schedule row.
-    intakes.filter(
+    heldByTheirDose(intakes, bands, plan, schedules).filter(
       (i) =>
         inRange(i) &&
         (i.takenAt !== null ||

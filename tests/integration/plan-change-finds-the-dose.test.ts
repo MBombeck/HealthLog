@@ -21,6 +21,7 @@ vi.mock(
   }),
 );
 
+import { PUT as eventPUT } from "@/app/api/medications/[id]/intake/[eventId]/route";
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
 import {
   intakeRecordedEventOf,
@@ -546,4 +547,56 @@ describe("a take that names no dose", () => {
     await j.change("10 20:25", [{ times: ["11:45"], asNeeded: true }]);
     expect((await j.take("page", "10 20:37")).stored).toBe("10 20:37");
   });
+});
+
+describe("the other dose of the day is asked for", () => {
+  const both = [1, 2, 3, 4, 5, 6, 7].flatMap((day) => [
+    `${day} 09:00`,
+    `${day} 09:30`,
+  ]);
+
+  it.each([
+    [[daily("09:00"), daily("09:30")], [daily("09:30")], "8 09:30"],
+    [[daily("09:00", "09:30")], [daily("09:30")], "8 09:30"],
+  ])("when the one taken early is taken off (%j)", async (old, next, dose) => {
+    const j = await start(old, both);
+    await j.take("page", "8 08:10", "8 09:00");
+    await j.change("8 08:15", next);
+    expect((await open(j, "8 08:16")).list).toBe(dose);
+    expect((await open(j, "8 09:40")).today).toContain(dose);
+  });
+
+  it.each([[[]], [[{ times: ["09:00"], asNeeded: true } as Plan]]])(
+    "also put on another time after that, beside %j",
+    async (rest) => {
+      const j = await start([daily("09:00"), daily("09:30")], both);
+      await j.take("page", "8 07:21", "8 09:00");
+      await j.change("8 07:22", [...rest, daily("09:30")]);
+      await j.change("8 07:24", [...rest, daily("08:30")]);
+      expect((await open(j, "8 08:40")).today).toContain("8 08:30");
+    },
+  );
+});
+
+it("keeps a take on its dose when its time is put right after the change", async () => {
+  const rest = fromLast(3, "08:30");
+  const j = await start(
+    [daily("08:00"), rest],
+    ["6 08:30", ...run("08:00", 1, 7)],
+  );
+  await j.take("page", "8 08:15", "8 08:00");
+  await j.change("8 08:30", [fromLast(1, "08:00"), rest]);
+  const { id } = await prisma.medicationIntakeEvent.findFirstOrThrow({
+    where: { medicationId: j.medicationId, takenAt: at("8 08:15") },
+  });
+  vi.setSystemTime(at("8 09:30"));
+  const { status } = await callRoute(eventPUT, {
+    method: "PUT",
+    route: "/api/medications/{id}/intake/{eventId}",
+    params: { id: j.medicationId, eventId: id },
+    auth: j.auth,
+    body: { takenAt: at("8 08:18").toISOString() },
+  });
+  expect(status).toBe(200);
+  expect(naming(await j.asked("8 09:35"), "8 08:00")).toEqual([]);
 });
