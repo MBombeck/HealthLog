@@ -145,14 +145,26 @@ describe("a document's text", () => {
     expect(sent).toEqual([]);
   });
 
-  it("is read again on this server alone when the file is from before it travelled", async () => {
+  it("is read again on this server alone when neither the file nor the account has it", async () => {
     const user = await vault();
     const id = await storedFile(user.id, (document) => {
       delete document.contentIndex;
     });
+    await getPrismaClient().documentContentIndex.deleteMany();
     expect(await restore(user.id, id)).toMatchObject({ ok: true });
     expect(sent).toMatchObject([{ documentId: "doc-read", localOnly: true }]);
     expect(sent).toHaveLength(1);
+  });
+
+  it("stays, and nothing is read, when the file is from before it travelled", async () => {
+    const user = await vault();
+    const before = await index("doc-read");
+    const id = await storedFile(user.id, (document) => {
+      delete document.contentIndex;
+    });
+    expect(await restore(user.id, id)).toMatchObject({ ok: true });
+    expect(await index("doc-read")).toEqual(before);
+    expect(sent).toEqual([]);
   });
 
   it("is read again, and the restore goes on, when this host cannot open it", async () => {
