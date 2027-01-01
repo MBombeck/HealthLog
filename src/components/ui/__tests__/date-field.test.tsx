@@ -28,8 +28,11 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { primeLocales } from "@/__tests__/helpers/prime-locales";
 import { I18nProvider } from "@/lib/i18n/context";
 import { DateField } from "../date-field";
+
+primeLocales("de");
 
 function render(node: React.ReactNode, locale: "de" | "en" = "en"): string {
   return renderToStaticMarkup(
