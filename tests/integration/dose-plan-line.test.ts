@@ -276,7 +276,10 @@ it("is neither's where two lines plan the same minute", async () => {
   expect(row).toMatchObject({ stored: "8 08:00", line: null });
 });
 
-it("a dose assigned to another slot takes that slot's line", async () => {
+it.each([
+  ["assigned to", "forceSlotInstant"],
+  ["edited onto", "scheduledFor"],
+])("a dose %s another slot takes that slot's line", async (_how, field) => {
   const j = await start(
     [daily("08:00"), onDays("WE", "12:00")],
     [...run("08:00", 1, 7), "1 12:00"],
@@ -290,7 +293,7 @@ it("a dose assigned to another slot takes that slot's line", async () => {
     route: "/api/medications/{id}/intake/{eventId}",
     params: { id: j.medicationId, eventId },
     auth: j.auth,
-    body: { forceSlotInstant: at("8 12:00").toISOString() },
+    body: { [field]: at("8 12:00").toISOString() },
   });
   expect(moved.status).toBe(200);
   expect(await facts("8 00:00")).toContainEqual(
