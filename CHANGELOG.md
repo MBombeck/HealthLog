@@ -617,6 +617,7 @@
 - A walking steadiness warning has the severity Apple gave it. A first warning of "very low" was stored as "low", and a repeated "low" as "very low". Warnings already stored cannot be told apart, so they keep their severity until the warning arrives again: import an Apple Health export, and each one it holds is corrected.
 - The day beside the page no longer shuts again over an error that is not its own. Opened a second time while an earlier request for it was still failing, it closed with "Could not load" without having asked for itself.
 - Two buttons side by side keep the space around their labels. Where a label would only fit by filling its button from edge to edge, as at large text sizes, the two buttons now stand below each other. On a medication card they stay side by side in every state and language: the button for a take outside the plan says "Extra dose", and a button that names a time does so without parentheses.
+- In the cycle calendar, predicted period days are a dashed outline and only logged days are filled, and today has a clear border around it. A predicted day looked like a day with a light period, and today stood out only by a bold number. (#2306)
 
 ### Security
 
