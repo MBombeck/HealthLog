@@ -240,6 +240,45 @@ describe("a value the person typed", () => {
     expect(after.flow).toBeNull();
     expect(after.symptoms.map((s) => s.key)).toEqual(["headache"]);
   });
+
+  it("includes a field they first changed and then emptied", async () => {
+    const p = await person();
+    await sends(p, { cervicalMucus: "CREAMY" });
+    await edits(p, { cervicalMucus: "STICKY" });
+    await edits(p, { cervicalMucus: null, note: "was a mistake" });
+    await sends(p, { cervicalMucus: "CREAMY", flow: "LIGHT" });
+    expect(await day(p)).toMatchObject({ cervicalMucus: null, flow: "LIGHT" });
+  });
+});
+
+describe("a deleted day the person writes again", () => {
+  it.each(["the sample", "the person"])(
+    "starts empty, and a new sample fills the rest, when %s was the one that deleted it",
+    async (who) => {
+      const p = await person();
+      await sends(p, { flow: "MEDIUM", cervicalMucus: "STICKY" });
+      if (who === "the sample") await reports(p, id(DAY));
+      else await removes(p);
+      await types(p, { note: "typed by hand" });
+      const again = await stored(p);
+      expect([again.source, again.externalId]).toEqual(["MANUAL", null]);
+      await sends(p, { flow: "MEDIUM", cervicalMucus: "CREAMY" });
+      expect(await day(p)).toMatchObject({
+        note: "typed by hand",
+        flow: "MEDIUM",
+        cervicalMucus: "CREAMY",
+      });
+      expect(await starts(p)).toEqual([DAY]);
+      await reports(p, id(DAY));
+      expect(await day(p)).toMatchObject({
+        note: "typed by hand",
+        flow: null,
+        cervicalMucus: null,
+        deletedAt: null,
+      });
+      expect(await starts(p)).toEqual([]);
+    },
+  );
 });
 
 describe("a day of Apple Health's alone", () => {

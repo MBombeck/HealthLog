@@ -130,6 +130,8 @@ const WRITE_SITES: Record<string, string> = {
   ),
   "lib/import/health-connect/sink.ts":
     "the shared Health Connect write path: the export import's worker refolds the import's span and re-warms every imported type, and the live batch runs the tail over the rows it wrote",
+  "lib/import/health-connect/sleep-nights.ts":
+    "touches deleted rows only, which stay deleted: no figure counts them, and the import's worker refolds its span afterwards",
   "lib/health-connect/batch-deletes.ts":
     "hands every row it deletes to the batch (batch.ts), which runs afterMeasurementMutation over all it wrote or deleted",
   "lib/insights/daily-results/refresh.ts":
@@ -138,6 +140,8 @@ const WRITE_SITES: Record<string, string> = {
     "marks stored scores as due (the stamp alone); the pass that works them out runs the tail",
   "lib/health-connect/emptied-days.ts":
     "answers `updated` for the day total it takes back, which the batch (lib/health-connect/batch.ts) hands to afterMeasurementMutation",
+  "lib/import/fhir-bundle/own-match.ts":
+    "renames the import identity alone, which no rollup or assessment reads; the import's worker refolds what the writer then stores",
   "lib/import/file-import/write-measurements.ts":
     "the record-file import worker refolds the import's span and re-warms every imported type (afterBulkImport)",
   "lib/export/measurements-restore.ts":

@@ -23,6 +23,7 @@ import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { withIdempotency } from "@/lib/idempotency";
 import { encryptNote, shapeMoodNote } from "@/lib/crypto/note-cipher";
+import { yieldDeletedMood } from "@/lib/mood/held-instant";
 import { moodDateKey } from "@/lib/mood/date-key";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { levelAForWrite, shapeLevelA } from "@/lib/mood/level-a";
@@ -235,9 +236,9 @@ async function postMoodEntry(request: NextRequest) {
       // upsert on the NULL-distinct `(userId, source, externalId)` key so
       // a re-post with the same id updates the existing row in place
       // (idempotent re-import) instead of minting a duplicate or 409-ing.
-      // Without an `externalId`, fall back to the legacy first-write
-      // `create` exactly as before — a same-tuple re-post then trips the
-      // `(userId, date, moodLoggedAt)` unique and surfaces as a 409 below.
+      // Without one, a plain `create`: a re-post of the instant is a 409 below,
+      // unless a deleted entry holds it, which gives it up first.
+      await yieldDeletedMood(tx, user.id, { date, moodLoggedAt });
       const created = externalId
         ? await tx.moodEntry.upsert({
             where: {

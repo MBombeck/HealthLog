@@ -13,6 +13,7 @@
  * Whatever is found is remembered by content from then on.
  */
 import { prisma } from "@/lib/db";
+import { ownValue } from "@/lib/own-key";
 import { importRevives } from "@/lib/sync/tombstone-repost";
 import { fhirLabExternalId } from "@/lib/labs/fhir-import/external-id";
 import type { MappedFhirLab } from "@/lib/labs/fhir-import/types";
@@ -182,7 +183,7 @@ export async function matchOwnRecords(input: {
     let keys = places.get(type);
     if (!keys) {
       keys = new Set();
-      for (const prefix of PLACE_PREFIX[type] ?? []) {
+      for (const prefix of ownValue(PLACE_PREFIX, type) ?? []) {
         for (let n = 1; n <= PLACES; n += 1) {
           for (const issuer of OLD_ISSUERS) {
             keys.add(resourceKey(issuer, type, { id: `${prefix}-${n}` }, ""));

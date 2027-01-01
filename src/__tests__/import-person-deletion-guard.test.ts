@@ -52,6 +52,7 @@ const WRITERS = [
   "src/lib/import/file-import/write-measurements.ts",
   "src/lib/import/health-connect/day-total-rows.ts",
   "src/lib/import/health-connect/sink.ts",
+  "src/lib/import/health-connect/sleep-nights.ts",
   "src/lib/import/json/measurements.ts",
   "src/lib/measurements/import-apple-health-export-writer.ts",
   "src/lib/measurements/import-unchanged-rows.ts",

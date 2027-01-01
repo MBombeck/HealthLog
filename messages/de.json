@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: zuletzt {latest} {arrow}",
     "summaryAdherence": "Medikamenten-Therapietreue: {rate} % (gewichteter Mittelwert).",
     "chartsTitle": "Trend-Diagramme",
-    "packageReadme": "HealthLog Arztbericht\n\nDieses Paket enthält:\n- report.pdf: den Arztbericht als PDF.\n- bundle.json: der Bericht als HL7-FHIR-R4-Dokument (Bundle), ePA-kompatibel. Nicht genau dasselbe wie das PDF: Nur diese Datei enthält zum Beispiel Impfstelle und Praxis einer Impfung, nur das PDF deine Arztbesuche.\n\nErstellt mit HealthLog.",
+    "packageReadme": "HealthLog Arztbericht\n\nDieses Paket enthält:\n- report.pdf: den Arztbericht als PDF.\n- bundle.json: der Bericht als HL7-FHIR-R4-Dokument (Bundle), ePA-kompatibel. Nicht genau dasselbe wie das PDF: Nur diese Datei enthält zum Beispiel Impfstelle und Praxis einer Impfung, nur das PDF deine Termine.\n\nErstellt mit HealthLog.",
     "wellnessTitle": "Wellness-Zusammenfassung",
     "wellnessDisclaimer": "Dies sind beschreibende Wellness-Werte, die aus den erfassten Signalen berechnet werden (0–100). Sie sind keine klinischen Beurteilungen oder Diagnosen.",
     "wellnessRecovery": "Erholung",

@@ -80,6 +80,12 @@ export function isSamePeriodStartedEarlier(
  * entry on a day the one-tap boundary already anchored, updates the existing
  * row rather than adding a second one.
  *
+ * Two starts within one period are one cycle, and it begins on the earlier
+ * one, whichever was entered first. A later start folds into the cycle that
+ * already stands (`foldedInto`), an earlier one takes the later one over. What
+ * was entered on either day stays. Starts at least a maximum-length period
+ * apart are two cycles, however short the first one is: a person said so.
+ *
  * Callers run this inside a transaction — the close-prior and open-new pair
  * must not interleave with a concurrent write, or two taps double-close a
  * prior cycle or compute a length against a stale read.
@@ -89,8 +95,24 @@ export async function openCycleAt(
   userId: string,
   date: string,
   tz: string | null,
-): Promise<{ cycleId: string; moved: MovedAnchors }> {
+): Promise<{ cycleId: string; moved: MovedAnchors; foldedInto?: string }> {
   const moved: MovedAnchors = {};
+
+  const prior = await db.menstrualCycle.findFirst({
+    where: { userId, deletedAt: null, startDate: { lt: date } },
+    orderBy: { startDate: "desc" },
+    select: { id: true, startDate: true, endDate: true, lengthDays: true },
+  });
+  if (prior && isSamePeriodStartedEarlier(prior.startDate, date)) {
+    // A cycle already stored on this very date is confirmed, not taken away.
+    const own = await db.menstrualCycle.findFirst({
+      where: { userId, deletedAt: null, startDate: date },
+      select: { id: true },
+    });
+    if (!own) {
+      return { cycleId: prior.id, moved, foldedInto: prior.startDate };
+    }
+  }
 
   // A start recorded a few days after this date is the same period, entered
   // in the other order (day two first, day one remembered later). Fold it
@@ -117,11 +139,6 @@ export async function openCycleAt(
   }
 
   // Close the prior open cycle: its end is the day before this start.
-  const prior = await db.menstrualCycle.findFirst({
-    where: { userId, deletedAt: null, startDate: { lt: date } },
-    orderBy: { startDate: "desc" },
-    select: { id: true, startDate: true, endDate: true, lengthDays: true },
-  });
   if (prior) {
     moved.priorCycleId = prior.id;
     moved.priorEndDateBefore = prior.endDate;
@@ -364,8 +381,9 @@ export function stillBleeds(row: {
 /**
  * Remove the cycle that opens on `date`, if there is one, and hand its span
  * back to the cycle before it. The inverse of `openCycleAt`, and the shared
- * body behind every way of taking a period start back: deleting the day-log
- * that opened it, clearing that day's flow, and deleting the cycle itself.
+ * body behind every way of taking a period start back: deleting the cycle
+ * itself, and, through `removeCycleOfDay`, deleting the day-log that opened it
+ * or clearing that day's flow.
  *
  * A start this one folded in when it was opened (a later start within one
  * period, see `openCycleAt`) comes back: the earlier start was the mistake,
@@ -453,6 +471,101 @@ export async function removeCycleStartedOn(
       cycleId: row.id,
       startDate: row.startDate,
     })),
+  };
+}
+
+/**
+ * Remove the cycle that opens on a day which no longer records a bleed. The
+ * day was the mistake, not the period: when the days after it still bleed,
+ * the first of them opens the cycle, as it would have had this day never been
+ * entered. What the person had set on the cycle (the end of the period, the
+ * ovulation) moves along.
+ *
+ * Not for deleting the cycle itself, where the days stand and the person says
+ * that no cycle began. A day whose own cycle was deleted that way does not get
+ * it back here either.
+ */
+export async function removeCycleOfDay(
+  db: Prisma.TransactionClient,
+  userId: string,
+  date: string,
+): ReturnType<typeof removeCycleStartedOn> {
+  const removed = await removeCycleStartedOn(db, userId, date);
+  // A start given back is the one the person had named.
+  if (!removed || removed.restored.length > 0) return removed;
+
+  const next = await db.menstrualCycle.findFirst({
+    where: { userId, deletedAt: null, startDate: { gt: date } },
+    orderBy: { startDate: "asc" },
+    select: { startDate: true },
+  });
+  const day = await db.cycleDayLog.findFirst({
+    where: {
+      userId,
+      deletedAt: null,
+      date: { gt: date, ...(next ? { lt: next.startDate } : {}) },
+      flow: { in: ["LIGHT", "MEDIUM", "HEAVY"] },
+      intermenstrualBleeding: false,
+    },
+    orderBy: { date: "asc" },
+    select: { date: true, tz: true, flow: true, intermenstrualBleeding: true },
+  });
+  if (!day) return removed;
+  const deletedByPerson = await db.menstrualCycle.findFirst({
+    where: {
+      userId,
+      startDate: day.date,
+      deletedAt: { not: null },
+      absorbedIntoId: null,
+    },
+    select: { id: true },
+  });
+  if (deletedByPerson) return removed;
+  const opened = await ensureCycleForBleedingDay(
+    userId,
+    day.date,
+    day.tz,
+    day,
+    db,
+  );
+  if (!opened) return removed;
+
+  const was = await db.menstrualCycle.findUniqueOrThrow({
+    where: { id: removed.cycleId },
+    select: {
+      periodEndDate: true,
+      ovulationDate: true,
+      ovulationConfirmed: true,
+    },
+  });
+  const inside = (d: string | null) => d !== null && d >= day.date;
+  await db.menstrualCycle.update({
+    where: { id: opened },
+    data: {
+      ...(inside(was.periodEndDate)
+        ? { periodEndDate: was.periodEndDate }
+        : {}),
+      ...(inside(was.ovulationDate)
+        ? {
+            ovulationDate: was.ovulationDate,
+            ovulationConfirmed: was.ovulationConfirmed,
+          }
+        : {}),
+    },
+  });
+  if (!removed.reanchored) return removed;
+  // The cycle before closes against the new start: name where it ended up.
+  const before = await db.menstrualCycle.findUniqueOrThrow({
+    where: { id: removed.reanchored.cycleId },
+    select: { endDate: true, lengthDays: true },
+  });
+  return {
+    ...removed,
+    reanchored: {
+      ...removed.reanchored,
+      endDateAfter: before.endDate,
+      lengthDaysAfter: before.lengthDays,
+    },
   };
 }
 

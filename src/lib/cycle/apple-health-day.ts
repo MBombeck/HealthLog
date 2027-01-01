@@ -12,7 +12,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { decrypt, encrypt } from "@/lib/crypto";
 import {
   ensureCycleForBleedingDay,
-  removeCycleStartedOn,
+  removeCycleOfDay,
   stillBleeds,
 } from "@/lib/cycle/cycle-boundaries";
 import { readDayWithLinks } from "@/lib/cycle/day-log-links";
@@ -182,7 +182,7 @@ export async function takeBackSample(
         syncVersion: { increment: 1 },
       },
     });
-    const cycle = await removeCycleStartedOn(db, userId, date);
+    const cycle = await removeCycleOfDay(db, userId, date);
     return { removedCycle: cycle !== null };
   }
 
@@ -213,7 +213,7 @@ export async function takeBackSample(
   }
   // Only a bleed the sample brought takes its cycle along.
   if (!stillBleeds(row)) return { removedCycle: false };
-  const cycle = await removeCycleStartedOn(db, userId, date);
+  const cycle = await removeCycleOfDay(db, userId, date);
   return { removedCycle: cycle !== null };
 }
 
