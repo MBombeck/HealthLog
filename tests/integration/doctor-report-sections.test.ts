@@ -372,6 +372,44 @@ describe("doctor-report — module enable/disable gating", () => {
     );
   });
 
+  it("judges glucose by the person's own goal band, as the targets page does", async () => {
+    const userId = await seedUserWithEveryDataType("dr-glucose-goal");
+    const fastingRange = async () =>
+      (
+        await collectDoctorReportData(
+          userId,
+          RANGE,
+          selectionFromLeaves(ALL_LEAF_IDS),
+          { moduleMap: { ...ALL_ON } },
+        )
+      ).glucoseRanges.FASTING;
+    const prisma = getPrismaClient();
+
+    expect(await fastingRange()).toEqual({ min: 70, max: 99 });
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { hasDiabetes: true },
+    });
+    expect(await fastingRange()).toEqual({ min: 80, max: 130 });
+
+    // A goal set by hand wins over the diabetes band.
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        thresholdsJson: {
+          BLOOD_GLUCOSE_FASTING: {
+            greenMin: 85,
+            greenMax: 120,
+            orangeMin: 75,
+            orangeMax: 140,
+          },
+        },
+      },
+    });
+    expect(await fastingRange()).toEqual({ min: 85, max: 120 });
+  });
+
   it("excludes a disabled module's section/resources from the payload", async () => {
     const userId = await seedUserWithEveryDataType("dr-modules-off");
 

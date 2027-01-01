@@ -26,15 +26,12 @@ import {
 } from "@/lib/measurements/day-series";
 import { foldMoodEntriesToDays } from "@/lib/rollups/mood-day-fold";
 import { countLiveReadingsPerType } from "@/lib/measurements/newest-per-type";
-import {
-  getEffectiveRange,
-  type ThresholdOverridesJson,
-} from "@/lib/analytics/effective-range";
+import type { ThresholdOverridesJson } from "@/lib/analytics/effective-range";
+import { resolveGlucoseTarget } from "@/lib/targets/glucose-targets";
 import {
   GLUCOSE_CONTEXT_BUCKETS,
   groupByGlucoseContext,
   resolveGlucoseUnit,
-  thresholdMetricForContext,
 } from "@/lib/glucose";
 import { computeGlucoseClinicalMetrics } from "@/lib/analytics/glucose-metrics";
 import type { MeasurementType } from "@/generated/prisma/client";
@@ -210,6 +207,7 @@ export async function collectDoctorReportData(
       gender: true,
       heightCm: true,
       glucoseUnit: true,
+      hasDiabetes: true,
       thresholdsJson: true,
       timezone: true,
       sourcePriorityJson: true,
@@ -452,16 +450,15 @@ export async function collectDoctorReportData(
       } else if (!glucoseStats[ctx]) {
         continue;
       }
-      const eff = getEffectiveRange(
-        thresholdMetricForContext(ctx),
-        profileForRange,
+      // The band the targets page judges by, diabetes goal band included.
+      const { range: band } = resolveGlucoseTarget({
+        context: ctx,
+        hasDiabetes: userProfile?.hasDiabetes ?? false,
+        profile: profileForRange,
         overrides,
-      );
-      if (eff.range) {
-        glucoseRanges[ctx] = {
-          min: eff.range.greenMin,
-          max: eff.range.greenMax,
-        };
+      });
+      if (band) {
+        glucoseRanges[ctx] = { min: band.greenMin, max: band.greenMax };
       }
     }
   }
