@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram 无法连接到此服务器，请检查防火墙和反向代理。",
+        "exampleKey": "API_TOKEN_HMAC_KEY 仍是示例文本，请设置您自己的密钥。",
         "hostUnresolved": "Telegram 无法解析 APP_URL 的主机，请检查其公共 DNS 记录。",
         "invalidToken": "Telegram 不接受该机器人令牌，请在 BotFather 中核对。",
         "localhost": "APP_URL 指向 localhost，Telegram 无法访问。",

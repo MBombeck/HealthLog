@@ -682,6 +682,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     sparkyfitness: [
       "sparkyfitness.credentials_rejected",
+      "sparkyfitness.https_required",
       "sparkyfitness.invalid",
       "sparkyfitness.not_connected",
       "sparkyfitness.rate_limited",

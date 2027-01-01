@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram kommt nicht bis zu diesem Server durch, prüfe Firewall und Reverse Proxy.",
+        "exampleKey": "API_TOKEN_HMAC_KEY enthält noch den Beispieltext, setze einen eigenen Schlüssel.",
         "hostUnresolved": "Telegram kann den Host aus APP_URL nicht auflösen, prüfe den öffentlichen DNS-Eintrag.",
         "invalidToken": "Telegram akzeptiert den Bot-Token nicht, prüfe ihn im BotFather.",
         "localhost": "APP_URL zeigt auf localhost, das Telegram nicht erreicht.",

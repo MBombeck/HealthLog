@@ -29280,10 +29280,10 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "415": *a5
         "422":
-          description: Validation failed (`sparkyfitness.invalid`), the origin is private and unapproved
-            (`private_origin_not_approved` or `private_origin_not_grantable`), the key was refused
-            (`sparkyfitness.credentials_rejected`), or the instance could not be reached (`sparkyfitness.unreachable`).
-            Nothing was written.
+          description: Validation failed (`sparkyfitness.invalid`), the address is public and plain http
+            (`sparkyfitness.https_required`), the origin is private and unapproved (`private_origin_not_approved` or
+            `private_origin_not_grantable`), the key was refused (`sparkyfitness.credentials_rejected`), or the instance
+            could not be reached (`sparkyfitness.unreachable`). Nothing was written.
           content:
             application/json:
               schema:
@@ -54857,12 +54857,13 @@ components:
                 sharing.revoke.not_found, sharing.session.changed, sharing.switch.invalid,
                 sharing.switch.wrong_transport; source-priority — source-priority.body.invalid_json,
                 source-priority.body.invalid_shape; sparkyfitness — sparkyfitness.credentials_rejected,
-                sparkyfitness.invalid, sparkyfitness.not_connected, sparkyfitness.rate_limited,
-                sparkyfitness.unreachable; sleep — sleep.rating.future_night, sleep.rating.too_old; symptoms —
-                symptoms.batch.invalid, symptoms.batch.too_large, symptoms.definition.limitReached,
-                symptoms.definition.notFound, symptoms.episode.notOpen, symptoms.event.notFound, symptoms.invalid;
-                telegram — telegram.credentials.missing, telegram.disabledByOperator, telegram.settings.invalid,
-                telegram.user.notFound, telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
+                sparkyfitness.https_required, sparkyfitness.invalid, sparkyfitness.not_connected,
+                sparkyfitness.rate_limited, sparkyfitness.unreachable; sleep — sleep.rating.future_night,
+                sleep.rating.too_old; symptoms — symptoms.batch.invalid, symptoms.batch.too_large,
+                symptoms.definition.limitReached, symptoms.definition.notFound, symptoms.episode.notOpen,
+                symptoms.event.notFound, symptoms.invalid; telegram — telegram.credentials.missing,
+                telegram.disabledByOperator, telegram.settings.invalid, telegram.user.notFound,
+                telegram.webhook.invalidToken; timeline — timeline.invalid; treatment_series —
                 treatment_series.condition-not-found, treatment_series.invalid, treatment_series.practitioner-not-found;
                 tokens — tokens.documents.ceiling_reached, tokens.environment_home.ceiling_reached,
                 tokens.measurements.ceiling_reached, tokens.mirror.not_measurement_token,

@@ -23,7 +23,9 @@ import { SPARKYFITNESS_SYNC_QUEUE } from "@/lib/jobs/integration-poll-queues";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { requireModuleEnabled } from "@/lib/modules/gate";
 import {
+  HTTPS_REQUIRED,
   INVALID_ORIGIN,
+  needsHttps,
   PRIVATE_ORIGIN_NOT_GRANTABLE_CODE,
 } from "@/lib/private-origin-policy";
 import { checkRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
@@ -99,6 +101,14 @@ export const POST = apiHandler(async (request: NextRequest) => {
   }
 
   const baseUrl = target.baseUrl;
+  if (needsHttps(baseUrl, target.privateOriginApproved)) {
+    annotate({ meta: { refused: HTTPS_REQUIRED } });
+    return apiError(
+      "Use an https:// address; over plain http:// the API key would travel unencrypted",
+      422,
+      { errorCode: "sparkyfitness.https_required" },
+    );
+  }
   const apiKey = parsed.data.apiKey;
   const tz = await resolveUserTimezone(user.id);
   const todayKey = userDayKey(new Date(), tz);
