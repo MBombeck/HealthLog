@@ -468,7 +468,7 @@ describe("the MCP write switch says what a write token can do", () => {
     expect(en.toLowerCase()).toMatch(/never edits or deletes/);
   });
 
-  for (const locale of [...LOCALES, "ru", "zh-CN"]) {
+  for (const locale of [...LOCALES, "ru", "zh-CN", "tr"]) {
     it(`${locale} keeps the line to one short meta line`, () => {
       const copy = resolve(bundle(locale), "settings.mcp.writeScopeNote");
       expect(copy.length).toBeGreaterThan(0);

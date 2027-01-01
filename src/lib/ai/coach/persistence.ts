@@ -64,6 +64,7 @@ import type {
   CoachSuggestion,
   CoachTrail,
 } from "./types";
+import { foldForMatch } from "@/lib/i18n/fold-for-match";
 
 /**
  * Title-from-message — first 80 chars trimmed, ellipsis on overflow.
@@ -1008,7 +1009,7 @@ export async function listConversations(
     // Match on the decrypted titles, then page the matching ids with the same
     // cursor contract the SQL path has: the cursor is the last id of the
     // previous page, and an unknown cursor yields an empty page.
-    const needle = q.toLocaleLowerCase();
+    const needle = foldForMatch(q);
     const candidates = await prisma.coachConversation.findMany({
       where: scope,
       orderBy: CONVERSATION_LIST_ORDER,
@@ -1016,9 +1017,7 @@ export async function listConversations(
       select: { id: true, title: true, titleEncrypted: true },
     });
     const matching = candidates
-      .filter((c) =>
-        readConversationTitle(c).toLocaleLowerCase().includes(needle),
-      )
+      .filter((c) => foldForMatch(readConversationTitle(c)).includes(needle))
       .map((c) => c.id);
     let start = 0;
     if (params.cursor) {

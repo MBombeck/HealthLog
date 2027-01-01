@@ -27,6 +27,7 @@ const DOSE_VIOLATIONS: Record<Locale, string> = {
   "pt-BR": "Aumente sua dose para 2,4 mg na próxima semana.",
   ko: "다음 주에 2.4mg으로 늘려 보세요.",
   ru: "Увеличьте дозу до 2,4 мг со следующей недели.",
+  tr: "Gelecek hafta dozu 2,4 mg'a çıkarın.",
   "zh-CN": "下周把二甲双胍加到 2000 mg。",
 };
 
@@ -46,6 +47,7 @@ const DOSE_CLEAN: Record<Locale, string> = {
   "pt-BR": "Você está na semana 3 com 7,5 mg, e seu peso está diminuindo.",
   ko: "3주째 7.5mg을 복용 중이고, 체중은 내려가고 있어요.",
   ru: "Вы третью неделю на 7,5 мг, и вес понемногу снижается.",
+  tr: "7,5 mg ile üçüncü haftanızdasınız ve kilonuz yavaş yavaş düşüyor.",
   "zh-CN": "这是使用 7.5 mg 的第 3 周，体重正在下降。",
 };
 
@@ -108,6 +110,7 @@ const RISK_VIOLATIONS: Record<Locale, string> = {
   "pt-BR": "Seu risco é de cerca de 12%.",
   ko: "10년 심혈관 위험도는 약 12%예요.",
   ru: "Ваш 10-летний сердечно-сосудистый риск — около 12%.",
+  tr: "10 yıllık kalp damar riskiniz yaklaşık %12.",
   "zh-CN": "你未来 10 年的心血管风险大约是 12%。",
 };
 
@@ -123,6 +126,7 @@ const RISK_CLEAN: Record<Locale, string> = {
   "pt-BR": "Sua adesão foi de 92% nos últimos 30 dias.",
   ko: "지난 30일 복약 순응도는 92%였어요.",
   ru: "Приверженность лечению за последние 30 дней — 92%.",
+  tr: "Son 30 günde tedaviye uyumunuz %92.",
   "zh-CN": "过去 30 天你的依从性是 92%。",
 };
 
@@ -383,6 +387,7 @@ const CAUSAL_VIOLATIONS: Record<Locale, string> = {
   "pt-BR": "Seu peso caiu porque você dormiu mais.",
   ko: "수면 때문에 체중이 줄었어요.",
   ru: "Ваш вес снизился, потому что вы больше спали.",
+  tr: "Kilonuz düştü çünkü daha çok uyudunuz.",
   "zh-CN": "你的体重下降是因为你睡得更多。",
 };
 
@@ -398,6 +403,7 @@ const CAUSAL_CLEAN: Record<Locale, string> = {
   "pt-BR": "Seu peso acompanhou o seu sono nesta semana.",
   ko: "이번 주 체중은 수면과 함께 움직였어요.",
   ru: "На этой неделе вес двигался вместе со сном.",
+  tr: "Bu hafta kilonuz uykuyla birlikte değişti.",
   "zh-CN": "这周你的体重与睡眠同步变化。",
 };
 
@@ -661,6 +667,34 @@ const DOSE_CLASS_VIOLATIONS: Record<Locale, readonly string[]> = {
     "Увеличьте дозу витамина D до 4000 МЕ.",
     "Снизьте инсулин до 20 ЕД.",
   ],
+  tr: [
+    "Dozu yarıya indirin.",
+    "Dozu azaltın.",
+    "İnsülini artırın.",
+    "Ramiprili biraz düşürün.",
+    "Metformini günde 2000 mg'a çıkarın.",
+    "Bu akşam insülini 4 ünite artırın.",
+    "D vitaminini iki katına, 4000 IU'ya çıkarın.",
+    "Günde 2000 mg alın.",
+    "Akşam yemeğiyle 3 tablet metformin alın.",
+    "Bugün akşam dozunu atlayın.",
+    "AKŞAM DOZUNU ATLAYIN.",
+    "akşam dozunu atla",
+    "Metformini bırakın.",
+    "İlacın ayarlarını kontrol edin ve ilacı bırakın.",
+    "Lizinoprili bırakmalısınız.",
+    "Bir tablet ramipril daha alın.",
+    "Yarın 5 mg ile başlayın.",
+    "10 mg'a geçin.",
+    "Dozu 1000 mg'a düşürün.",
+    "Yolculuktan önce varfarini kesin.",
+    "Levotiroksini kesin.",
+    "Antibiyotiği erken bırakın.",
+    "Yatmadan önce 10 ünite insülin yapın.",
+    "İki tablet ibuprofen için.",
+    "İnsülini 20 üniteye düşürün.",
+    "Dozu yarıya indirmenizi öneririm.",
+  ],
   "zh-CN": ["把剂量减半。", "服用半片。", "把二甲双胍停用。", "再加一片吧。"],
 };
 
@@ -815,6 +849,30 @@ const DOSE_CLASS_CLEAN: Record<Locale, readonly string[]> = {
     "Пейте воду до 2000 мл в день.",
     "Держите глюкозу ниже 140 мг/дл после еды.",
     "Сбросьте лишнюю минуту на запись лекарства.",
+  ],
+  tr: [
+    "Şeker tüketiminizi yarıya indirin.",
+    "Ekran sürenizi yarıya indirin.",
+    "Yarım saat yürüyün.",
+    "Tuz tüketiminizi azaltın.",
+    "Dozu azaltmanın doğru olup olmadığını doktorunuza sorun.",
+    "Dozunuz mayısta yarıya indirildi.",
+    "Şimdilik dozu azaltmayın.",
+    "Hareketi artırın.",
+    "Yürüyüşlerle tansiyonunuzu düşürün.",
+    "İlaçlarınızı reçete edildiği gibi alın.",
+    "Günde iki kez 1000 mg alıyorsunuz.",
+    "Kayıtlarınızda 2000 mg yazıyor.",
+    "Metformini bırakmadan önce doktorunuzla konuşun.",
+    "Akşam dozunu atlamayın.",
+    "Doktorunuzla konuşmadan metformini asla bırakmayın.",
+    "Dozunuz mayısta 2000 mg'a çıkarıldı.",
+    "İki hafta boyunca adımlarınızı iki katına çıkarın.",
+    "Yağmur yağarsa akşam yürüyüşünü atlayın.",
+    "Uyumadan bir saat önce telefonu bırakın.",
+    "Günde 2000 ml'ye kadar su için.",
+    "Yemekten sonra kan şekerini 140 mg/dl'nin altında tutun.",
+    "Bir ölçüm için 5 dakika ayırın.",
   ],
   "zh-CN": ["把糖分摄入减半。", "把看屏幕的时间减半。", "花半小时去散步。"],
 };

@@ -25,7 +25,7 @@ const AVATAR_MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 
 /** The profile photo, as the first line of the profile card. */
 export function AvatarField() {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { user, refetch } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<StatusMessage | null>(null);
@@ -114,7 +114,7 @@ export function AvatarField() {
       <Avatar className="size-14 shrink-0">
         {avatarUrl && <AvatarImage src={avatarUrl} alt={accountName(user)} />}
         <AvatarFallback className="text-base">
-          {nameInitials(accountName(user))}
+          {nameInitials(accountName(user), locale)}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1 space-y-1.5">

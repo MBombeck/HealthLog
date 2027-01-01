@@ -2075,7 +2075,7 @@
     "lib/insights/narrative/period-narrative-deterministic.ts": 2,
     "lib/insights/narrative/period-narrative-generate.ts": 5,
     "lib/insights/narrative/period-narrative.ts": 2,
-    "lib/insights/no-key-fallbacks.ts": 3,
+    "lib/insights/no-key-fallbacks.ts": 2,
     "lib/insights/pulse-status.ts": 2,
     "lib/insights/recovery-score.ts": 1,
     "lib/insights/sanitize.ts": 1,

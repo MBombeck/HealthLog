@@ -18,6 +18,7 @@ const LOCALES = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ] as const;
 
 function window(term: string, locale: string) {
@@ -73,6 +74,7 @@ describe("parsePeriodQuery", () => {
     ["fr", ["mars 2019", "Mars 2019", "mar 2019", "2019 mars"]],
     ["it", ["marzo 2019", "Marzo 2019", "mar 2019", "marzo del 2019"]],
     ["pl", ["marzec 2019", "Marzec 2019", "marca 2019", "mar 2019"]],
+    ["tr", ["Mart 2019", "MART 2019", "mar 2019", "2019 Mart"]],
     ["ko", ["2019년 3월", "2019년3월", "2019년 03월", "3월 2019", "2019. 3."]],
   ] as const)("reads March 2019 in %s", (locale, terms) => {
     for (const term of terms) {
@@ -104,6 +106,11 @@ describe("parsePeriodQuery", () => {
     ["pl", "października 2019", "2019-10-01..2019-10-31"],
     ["pl", "luty 2019", "2019-02-01..2019-02-28"],
     ["pl", "styczeń 2019", "2019-01-01..2019-01-31"],
+    ["tr", "KASIM 2019", "2019-11-01..2019-11-30"],
+    ["tr", "kasim 2019", "2019-11-01..2019-11-30"],
+    ["tr", "HAZİRAN 2019", "2019-06-01..2019-06-30"],
+    ["tr", "Aralık 2019", "2019-12-01..2019-12-31"],
+    ["tr", "agustos 2019", "2019-08-01..2019-08-31"],
     ["ko", "2019년 12월", "2019-12-01..2019-12-31"],
     ["ko", "2019년", YEAR],
     // Austrian German calls January "Jänner", and Intl knows it.

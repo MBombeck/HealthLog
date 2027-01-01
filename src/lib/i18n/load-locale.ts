@@ -58,6 +58,7 @@ const loaders: Record<Locale, () => Promise<{ default: MessageBundle }>> = {
   "pt-BR": () => import("../../../messages/pt-BR.json"),
   ru: () => import("../../../messages/ru.json"),
   "zh-CN": () => import("../../../messages/zh-CN.json"),
+  tr: () => import("../../../messages/tr.json"),
 };
 
 function initialCache(): Partial<Record<Locale, MessageBundle>> {

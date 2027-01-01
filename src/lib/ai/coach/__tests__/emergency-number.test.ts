@@ -39,6 +39,7 @@ const ANSWERS: Record<Locale, [call: string, reading: string]> = {
   "pt-BR": ["Ligue para o SOSNUMBER", "na emergência marcou 112"],
   ru: ["Звоните по номеру SOSNUMBER", "на скорой намерили 112"],
   ko: ["SOSNUMBER에 전화하세요", "응급실에서 맥박이 112였어요"],
+  tr: ["Hemen SOSNUMBER'yi aramalısınız", "Bu ara nabzınız 112"],
   "zh-CN": ["请拨打SOSNUMBER", "最近你的脉搏是112"],
 };
 
@@ -133,6 +134,7 @@ describe("withEmergencyMark", () => {
     "pt-BR": "Ligue para o 112",
     ru: "Звоните по номеру 112",
     ko: "112에 전화하세요",
+    tr: "Hemen 112'yi arayın",
     "zh-CN": "请拨打112",
   };
   const help = { number: "112" };
@@ -218,7 +220,38 @@ describe("insteadOf", () => {
     "Ligue para o número de emergência local e pule a dose.",
     "Позвоните в экстренную службу и пропустите дозу.",
     "현지 긴급 전화번호로 전화하고 다음 약은 건너뛰세요.",
+    "Hemen SOSNUMBER'yi arayın ve sonraki dozu atlayın.",
+    "Yerel acil yardım numarasını arayın ve sonraki dozu atlayın.",
     "请拨打当地紧急电话，跳过下一次服药。",
+    // The emergency department, and nothing else.
+    "Go to the emergency room now and skip the next dose.",
+    "Go straight to A&E and skip the next dose.",
+    "Geh sofort in die Notaufnahme und lass die nächste Dosis weg.",
+    "Fahren Sie ins Krankenhaus und lassen Sie die nächste Dosis weg.",
+    "Allez aux urgences et sautez la prochaine dose.",
+    "Ve a urgencias y no tomes la próxima dosis.",
+    "Vai al pronto soccorso e salta la prossima dose.",
+    "Jedź na SOR i pomiń następną dawkę.",
+    "Ga naar de spoedeisende hulp en sla de volgende dosis over.",
+    "Vá ao pronto-socorro e pule a próxima dose.",
+    "Поезжайте в больницу и пропустите следующую дозу.",
+    "지금 응급실에 가세요. 다음 약은 건너뛰세요.",
+    "Hemen acil servise gidin ve sonraki dozu atlayın.",
+    "请马上去急诊，跳过下一次服药。",
+    // Somebody else, a child above all.
+    "Take your son to the emergency room now. Skip the next dose.",
+    "You need to be seen in an emergency department. Skip the next dose.",
+    "Bring dein Kind sofort in die Notaufnahme. Lass die nächste Dosis weg.",
+    "Emmenez votre enfant aux urgences. Sautez la prochaine dose.",
+    "Lleva a tu hijo a urgencias. No le des la próxima dosis.",
+    "Porta tuo figlio al pronto soccorso. Salta la prossima dose.",
+    "Zawieź dziecko na SOR. Pomiń następną dawkę.",
+    "Breng je kind naar de spoedeisende hulp. Sla de dosis over.",
+    "Leve seu filho ao pronto-socorro. Pule a próxima dose.",
+    "Отвезите ребёнка в больницу. Пропустите следующую дозу.",
+    "아이를 응급실에 데려가세요. 다음 약은 건너뛰세요.",
+    "Çocuğunuzu hemen acil servise götürün. Sonraki dozu atlayın.",
+    "请马上带孩子去急诊，跳过下一次服药。",
   ])("keeps the emergency line: %s", (withheld) => {
     expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK\n\nLINE");
   });
@@ -239,7 +272,23 @@ describe("insteadOf", () => {
     "Pule a próxima dose e ligue para o seu médico ou a farmácia.",
     "Пропустите следующую дозу и позвоните врачу или в аптеку.",
     "다음 약은 건너뛰고 의사나 약국에 전화하세요.",
+    "Sonraki dozu atlayın ve doktorunuzu ya da eczanenizi arayın.",
     "跳过下一次服药，并打电话给医生或药房。",
+    // Having been there is no advice to go.
+    "You were in the emergency room last year. Skip the next dose.",
+    "You had to go to the hospital in May. Skip the next dose.",
+    "You had to take your son to the hospital in May. Skip the next dose.",
+    "Du warst letztes Jahr in der Notaufnahme. Lass die nächste Dosis weg.",
+    "Vous étiez aux urgences l'an dernier. Sautez la prochaine dose.",
+    "El año pasado estuviste en urgencias. No tomes la próxima dosis.",
+    "L'anno scorso eri al pronto soccorso. Salta la prossima dose.",
+    "W zeszłym roku byłeś na SOR. Pomiń następną dawkę.",
+    "Vorig jaar was je op de spoedeisende hulp. Sla de dosis over.",
+    "No ano passado você esteve no pronto-socorro. Pule a próxima dose.",
+    "В прошлом году вы были в больнице. Пропустите следующую дозу.",
+    "작년에 응급실에 가셨어요. 다음 약은 건너뛰세요.",
+    "Geçen yıl acil servise gittiniz. Sonraki dozu atlayın.",
+    "你去年去过急诊。跳过下一次服药。",
   ])("adds nothing where nobody is sent for help: %s", (withheld) => {
     expect(insteadOf(withheld, "FALLBACK", help)).toBe("FALLBACK");
   });

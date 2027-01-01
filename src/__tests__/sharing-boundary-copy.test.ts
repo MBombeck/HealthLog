@@ -49,6 +49,7 @@ const LOCALES = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ] as const;
 
 /** The settled name of the medical-history section in one locale. */
@@ -134,7 +135,7 @@ describe("the published boundary matches the one the code draws", () => {
       // And it must still say the account itself stays with its owner —
       // dropping that would fix one over-claim by removing the boundary.
       expect(text, locale).toMatch(
-        /konto|account|compte|cuenta|konta|koncie|conta|계정/i,
+        /konto|account|compte|cuenta|konta|koncie|conta|계정|hesab/i,
       );
     }
     expect(missing).toEqual([]);

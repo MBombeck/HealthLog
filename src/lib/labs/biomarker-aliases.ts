@@ -24,6 +24,15 @@ type AliasTx = Prisma.TransactionClient;
 export const BIOMARKER_ALIAS_MAX_LENGTH = 120;
 
 /**
+ * The key an alias answers to, from its name. Compare stored rows by this and
+ * not by their `nameFolded`: a row written before "ı" folded to "i" still
+ * holds the old key, and the same spelling would be stored a second time.
+ */
+export function aliasKey(name: string): string {
+  return foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
+}
+
+/**
  * The aliases of each marker, sorted, without the marker's own name. One read
  * for the whole set, so a list of markers costs one query.
  */
@@ -36,11 +45,11 @@ export async function aliasNamesByMarker(
   if (markers.length === 0) return out;
   const rows = await client.biomarkerAlias.findMany({
     where: { userId, biomarkerId: { in: markers.map((m) => m.id) } },
-    select: { biomarkerId: true, name: true, nameFolded: true },
+    select: { biomarkerId: true, name: true },
   });
   const ownFold = new Map(markers.map((m) => [m.id, foldForMatch(m.name)]));
   for (const row of rows) {
-    if (row.nameFolded === ownFold.get(row.biomarkerId)) continue;
+    if (aliasKey(row.name) === ownFold.get(row.biomarkerId)) continue;
     const list = out.get(row.biomarkerId) ?? [];
     list.push(row.name);
     out.set(row.biomarkerId, list);
@@ -68,31 +77,25 @@ export async function findAliasConflict(
   names: readonly string[],
 ): Promise<AliasConflict | null> {
   if (names.length === 0) return null;
-  const folds = new Map(names.map((n) => [foldForMatch(n), n]));
+  const folds = new Map(names.map((n) => [aliasKey(n), n]));
   const [markers, aliases] = await Promise.all([
     client.biomarker.findMany({
       where: { userId, id: { not: biomarkerId } },
       select: { id: true, name: true },
     }),
     client.biomarkerAlias.findMany({
-      where: {
-        userId,
-        biomarkerId: { not: biomarkerId },
-        nameFolded: { in: [...folds.keys()] },
-      },
-      select: { biomarkerId: true, nameFolded: true },
+      where: { userId, biomarkerId: { not: biomarkerId } },
+      select: { biomarkerId: true, name: true },
     }),
   ]);
   for (const marker of markers) {
     const hit = folds.get(foldForMatch(marker.name));
     if (hit !== undefined) return { alias: hit, biomarkerId: marker.id };
   }
-  const alias = aliases[0];
-  if (alias) {
-    return {
-      alias: folds.get(alias.nameFolded) ?? alias.nameFolded,
-      biomarkerId: alias.biomarkerId,
-    };
+  for (const alias of aliases) {
+    const hit = folds.get(aliasKey(alias.name));
+    if (hit !== undefined)
+      return { alias: hit, biomarkerId: alias.biomarkerId };
   }
   return null;
 }
@@ -113,23 +116,23 @@ export async function replaceAliases(
   const wanted = new Map<string, string>();
   for (const raw of names) {
     const name = raw.trim();
-    const folded = foldForMatch(name);
+    const folded = aliasKey(name);
     if (!folded || folded === ownFold || wanted.has(folded)) continue;
     wanted.set(folded, name);
   }
   const existing = await tx.biomarkerAlias.findMany({
     where: { userId, biomarkerId: marker.id },
-    select: { id: true, nameFolded: true },
+    select: { id: true, name: true },
   });
   const stale = existing
-    .filter((row) => !wanted.has(row.nameFolded))
+    .filter((row) => !wanted.has(aliasKey(row.name)))
     .map((row) => row.id);
   if (stale.length > 0) {
     await tx.biomarkerAlias.deleteMany({
       where: { userId, id: { in: stale } },
     });
   }
-  const kept = new Set(existing.map((row) => row.nameFolded));
+  const kept = new Set(existing.map((row) => aliasKey(row.name)));
   const fresh = [...wanted].filter(([folded]) => !kept.has(folded));
   if (fresh.length > 0) {
     await tx.biomarkerAlias.createMany({
@@ -137,7 +140,7 @@ export async function replaceAliases(
         userId,
         biomarkerId: marker.id,
         name: name.slice(0, BIOMARKER_ALIAS_MAX_LENGTH),
-        nameFolded: nameFolded.slice(0, BIOMARKER_ALIAS_MAX_LENGTH),
+        nameFolded,
         source: "MANUAL",
       })),
     });
@@ -176,7 +179,7 @@ export async function rememberImportAlias(
   printedName: string,
 ): Promise<boolean> {
   const name = printedName.trim().slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
-  const nameFolded = foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
+  const nameFolded = aliasKey(name);
   if (!nameFolded || nameFolded === foldForMatch(marker.name)) return false;
   if (namesAnotherAnalyte(marker, name)) return false;
   // "pH" picked once for "pH (urine)" must not send the next blood pH there.
@@ -195,6 +198,17 @@ export async function rememberImportAlias(
     name,
   );
   if (today && today.marker.id !== marker.id) return false;
+  // The same spelling under an older key would keep answering beside this one.
+  const known = aliases.filter((a) => a.nameFolded === nameFolded);
+  if (known.length > 0) {
+    await client.biomarkerAlias.deleteMany({
+      where: {
+        userId,
+        name: { in: known.map((a) => a.name) },
+        nameFolded: { not: nameFolded },
+      },
+    });
+  }
   await client.biomarkerAlias.upsert({
     where: { userId_nameFolded: { userId, nameFolded } },
     create: {

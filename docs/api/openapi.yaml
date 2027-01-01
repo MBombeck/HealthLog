@@ -17709,6 +17709,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -17750,6 +17751,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -17791,6 +17793,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -17832,6 +17835,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -17873,6 +17877,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -17915,6 +17920,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -18023,6 +18029,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -18077,6 +18084,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -18221,6 +18229,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
         - in: header
           name: x-healthlog-hero-item-kinds
@@ -18482,6 +18491,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
         - in: header
           name: x-healthlog-hero-item-kinds
@@ -18565,6 +18575,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           description: Optional UI-locale override, any language the app ships; defaults to the session locale.
       responses:
         "200":
@@ -25486,6 +25497,7 @@ paths:
               - pt-BR
               - ru
               - zh-CN
+              - tr
           required: true
       responses:
         "200":
@@ -37821,6 +37833,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
         practiceName:
           type: string
           maxLength: 120
@@ -38628,6 +38641,7 @@ components:
                 - pt-BR
                 - ru
                 - zh-CN
+                - tr
             - type: "null"
         timezone:
           type: string
@@ -41397,6 +41411,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
         today:
           description: "Optional override of the reference date used to resolve relative phrases (\"tomorrow\", \"next Monday\").
             Format: `YYYY-MM-DD`. Defaults to the account's own day in its time zone."
@@ -42548,6 +42563,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
           description: One of the interface locales this build ships.
       required:
         - locale
@@ -42598,6 +42614,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
         scope:
           type: object
           properties:
@@ -42776,6 +42793,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
         attachmentIds:
           minItems: 1
           maxItems: 5
@@ -49089,6 +49107,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
       required:
         - message
     InboundFactEditRequest:
@@ -51884,6 +51903,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
         timezone:
           type: string
           minLength: 1
@@ -51942,6 +51962,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
         timezone:
           type: string
           minLength: 1
@@ -52170,6 +52191,7 @@ components:
                 - pt-BR
                 - ru
                 - zh-CN
+                - tr
             - type: "null"
         timezone:
           type: string
@@ -86201,6 +86223,7 @@ components:
                 - pt-BR
                 - ru
                 - zh-CN
+                - tr
           required:
             - locale
           additionalProperties: false
@@ -109779,6 +109802,7 @@ components:
             - pt-BR
             - ru
             - zh-CN
+            - tr
           description: "The language the text is in. It differs from the requested `locale` where HealthLog has no text for that
             language yet: `zh-CN` answers `en`."
         instruments:
@@ -122468,6 +122492,7 @@ components:
                 - pt-BR
                 - ru
                 - zh-CN
+                - tr
             - type: "null"
         timezone:
           type: string
