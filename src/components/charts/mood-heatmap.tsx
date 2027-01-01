@@ -392,16 +392,14 @@ export function MoodHeatmap({
       <ChartDotLegend
         style={{ marginLeft: stretch ? 0 : labelWidth }}
         items={[
+          // The words of the scale itself, at the steps of `moodScaleColor`.
           {
             color: "var(--scale-good)",
-            label: t("insights.mood.legendGreat"),
+            label: `${t("mood.levelSuperGut")}, ${t("mood.levelGut")}`,
           },
-          { color: "var(--scale-mid)", label: t("insights.mood.legendGood") },
-          {
-            color: "var(--scale-mid-low)",
-            label: t("insights.mood.legendOkay"),
-          },
-          { color: "var(--scale-low)", label: t("insights.mood.legendLow") },
+          { color: "var(--scale-mid)", label: t("mood.levelOkay") },
+          { color: "var(--scale-mid-low)", label: t("mood.levelSchlecht") },
+          { color: "var(--scale-low)", label: t("mood.levelLausig") },
         ]}
       />
       {loggedCells.length > 0 ? (
