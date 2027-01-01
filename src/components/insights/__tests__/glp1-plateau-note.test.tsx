@@ -26,6 +26,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/lib/i18n/context", () => ({
   useTranslations: () => ({ t: (key: string) => key }),
+  useFormatters: () => ({ number: (value: number) => String(value) }),
 }));
 vi.mock("@/hooks/use-unit-display", () => ({
   useUnitDisplay: () => ({

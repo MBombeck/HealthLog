@@ -89,7 +89,7 @@ export function RescueDoses({
               <p className="text-foreground text-sm">
                 {d.medicationName}
                 {d.doseAmount !== null
-                  ? `, ${d.doseAmount}${d.doseUnit ? ` ${d.doseUnit}` : ""}`
+                  ? `, ${fmt.number(d.doseAmount)}${d.doseUnit ? ` ${d.doseUnit}` : ""}`
                   : ""}
                 {d.route ? `, ${t(`seizures.route.${d.route}`)}` : ""}
               </p>

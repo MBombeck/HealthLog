@@ -12,7 +12,7 @@ import {
   useTranslations,
 } from "@/lib/i18n/context";
 import { todayFieldValue } from "@/lib/tz/instant-field";
-import { formatDate, parseIsoDate } from "@/lib/date-format";
+import { dateLetters, formatDate, parseIsoDate } from "@/lib/date-format";
 import { isEnterKey } from "@/lib/keyboard/text-entry";
 import { useUnreadableDraft } from "@/components/ui/use-unreadable-draft";
 import {
@@ -245,7 +245,9 @@ export const DateField = React.forwardRef<HTMLInputElement, DateFieldProps>(
             // shrink to the width its parent offers.
             className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent py-1 outline-none disabled:cursor-not-allowed"
             value={overlayValue}
-            placeholder={placeholder ?? formatPlaceholder(dateFormat, locale)}
+            placeholder={
+              placeholder ?? formatPlaceholder(dateFormat, locale, t)
+            }
             disabled={disabled}
             aria-label={ariaLabel}
             aria-describedby={ariaDescribedBy}
@@ -342,17 +344,22 @@ function monthOf(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-/** Placeholder that mirrors the active field order, e.g. "DD.MM.YYYY". */
+/**
+ * Placeholder in the active field order and the reader's own letters:
+ * "TT.MM.JJJJ" in German, "MM/DD/YYYY" in American English.
+ */
 function formatPlaceholder(
   dateFormat: ReturnType<typeof useDateFormatPreference>,
   locale: ReturnType<typeof useTranslations>["locale"],
+  t: ReturnType<typeof useTranslations>["t"],
 ): string {
+  const { year, month, day } = dateLetters(t);
   // 2026-12-31 renders unambiguously in every order, so its formatted shape
   // doubles as a self-describing placeholder hint.
   return formatDate("2026-12-31", dateFormat, locale)
-    .replace(/31/g, "DD")
-    .replace(/12/g, "MM")
-    .replace(/2026/g, "YYYY");
+    .replace("31", day)
+    .replace("12", month)
+    .replace("2026", year);
 }
 
 /**

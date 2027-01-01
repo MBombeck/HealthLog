@@ -2,6 +2,7 @@
 
 import { useState, type RefObject } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Trash2, Upload } from "lucide-react";
 
 import { useContextLinks } from "@/components/layout/context-links";
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/page-customize";
 import { RowValue } from "@/components/ui/row-value";
 import { useTranslations } from "@/lib/i18n/context";
+import { withSettingsOrigin } from "@/lib/navigation/settings-origin";
 
 import { ImportFromSourceButton } from "../sources/import-from-source-button";
 import { useDocumentUsage } from "./use-document-usage";
@@ -36,6 +38,7 @@ function DocumentsCustomizeSheet({
   dataLinks: ReturnType<typeof useContextLinks>;
 }) {
   const { t } = useTranslations();
+  const pathname = usePathname();
   return (
     <PageCustomizeSheet open={open} onOpenChange={onOpenChange}>
       {!inSharedRecord ? (
@@ -43,7 +46,7 @@ function DocumentsCustomizeSheet({
           <ListItem
             data-slot="documents-customize"
             title={t("documents.customize")}
-            href="/settings/layout/documents"
+            href={withSettingsOrigin("/settings/layout/documents", pathname)}
             trailing={<RowValue chevron />}
           />
         </PageCustomizeGroup>

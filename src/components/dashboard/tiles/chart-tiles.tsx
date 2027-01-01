@@ -13,13 +13,13 @@ import { RecentWorkoutsTile } from "@/components/dashboard/recent-workouts-tile"
 import { RecentAchievementsCard } from "@/components/gamification/recent-achievements-card";
 import { VorsorgeDashboardCard } from "@/components/measurement-reminders/vorsorge-dashboard-card";
 import { BATCH_COVERAGE_DAYS } from "@/lib/dashboard/batch-chart-types";
-import { MEASUREMENT_TYPE_LABEL_KEYS } from "@/lib/measurements/type-label-keys";
 import { importWithRetry } from "@/lib/retry-import";
 
 import type { ChartCapableWidgetId } from "@/components/dashboard/dashboard-gates";
 import type { DashboardTileContext } from "./tile-context";
 import type { BatchedSeriesRow } from "./use-dashboard-data";
 import { pulseTileMeasure } from "@/lib/dashboard/pulse-tile";
+import { measureTileName } from "@/lib/dashboard/tile-names";
 
 // The loaders retry a rejected chunk import once (a lazy import caches its
 // rejection for good, so a transient 404 from a stale shell would brick the
@@ -231,9 +231,14 @@ export const CHART_TILES: readonly ChartTile[] = [
       metricChart(ctx, "pulse-chart", {
         chartKey: "pulse",
         types: [pulseTileMeasure(countOf(ctx.summaries?.RESTING_HEART_RATE))],
-        title: hasRestingHr(ctx)
-          ? ctx.t(MEASUREMENT_TYPE_LABEL_KEYS.RESTING_HEART_RATE)
-          : ctx.t("dashboard.pulse"),
+        title: measureTileName(
+          "pulse",
+          {
+            restingCount: countOf(ctx.summaries?.RESTING_HEART_RATE),
+            hrvMeasure: ctx.hrv.type,
+          },
+          ctx.t,
+        ).full,
         unit: "bpm",
         valueBands: hasRestingHr(ctx) ? ctx.pulseBands : undefined,
       }),

@@ -13,6 +13,7 @@ import {
   type DashboardWidgetCatalogueId,
   type DashboardWidgetId,
 } from "@/lib/dashboard-layout";
+import { measureTileName } from "@/lib/dashboard/tile-names";
 import { TILE_CAPABLE_WIDGET_IDS } from "@/lib/dashboard/tile-widgets";
 import { NATIVE_ONLY_WIDGET_LABEL_KEYS } from "@/lib/dashboard/widget-modules";
 import { useTranslations } from "@/lib/i18n/context";
@@ -69,6 +70,11 @@ export function WebWidgetList({
   const webWidgetIds = new Set<string>(
     DASHBOARD_WIDGET_IDS.filter((wid) => !iosPinOnly.has(wid)),
   );
+  // What the pulse and HRV tiles show names their switches.
+  const reads = {
+    restingCount: draft.tiles?.summaries?.RESTING_HEART_RATE?.count ?? 0,
+    hrvMeasure: draft.tiles?.hrvMeasure,
+  };
   const sortedWidgets = [...layout.widgets]
     .filter((w): w is typeof w & { id: DashboardWidgetId } =>
       webWidgetIds.has(w.id),
@@ -102,7 +108,10 @@ export function WebWidgetList({
         rowSlot="widget-row"
         handleSlot="widget-drag-handle"
         items={sortedWidgets.map((widget) => {
-          const label = t(WIDGET_LABEL_KEYS[widget.id] ?? widget.id);
+          const label =
+            widget.id === "pulse" || widget.id === "hrv"
+              ? measureTileName(widget.id, reads, t).full
+              : t(WIDGET_LABEL_KEYS[widget.id] ?? widget.id);
           return {
             id: widget.id,
             label,

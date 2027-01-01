@@ -4065,7 +4065,6 @@
         "midpointHeadline": "Sleep midpoint ~{clock}"
       },
       "rating": {
-        "label": "Sleep quality",
         "level5": "Very good",
         "level4": "Good",
         "level3": "Fair",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "This locale is machine-translated including the Coach's safety-critical instructions. Automated drift-guard runs in CI; please report any Coach regressions on GitHub.",
+      "notice": "Machine-translated, including the Coach's safety instructions. Found a mistake?",
       "cta": "Report on GitHub",
       "dismiss": "Dismiss"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "You are in {name}'s record",
+      "viewing": "You are in {name}'s record.",
       "readOnly": "You can read it, not change it.",
       "canAdd": "You can add to it, but not change or delete what is there.",
       "leave": "Back to my record",

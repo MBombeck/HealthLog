@@ -28,8 +28,11 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { primeLocales } from "@/__tests__/helpers/prime-locales";
 import { I18nProvider } from "@/lib/i18n/context";
 import { DateField } from "../date-field";
+
+primeLocales("de");
 
 function render(node: React.ReactNode, locale: "de" | "en" = "en"): string {
   return renderToStaticMarkup(
@@ -66,6 +69,11 @@ describe("<DateField>", () => {
   it("derives a format-shaped placeholder when none is supplied (en → MM/DD/YYYY)", () => {
     const html = render(<DateField value="" />, "en");
     expect(html).toContain('placeholder="MM/DD/YYYY"');
+  });
+
+  it("writes that shape in the reader's letters (de → TT.MM.JJJJ)", () => {
+    const html = render(<DateField value="" />, "de");
+    expect(html).toContain('placeholder="TT.MM.JJJJ"');
   });
 
   it("threads disabled onto the overlay and the hidden mirror input", () => {

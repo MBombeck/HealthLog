@@ -5,8 +5,8 @@ import { I18nProvider } from "@/lib/i18n/context";
 
 /**
  * The person's own night rating: five faces best first, each named by its
- * level for a screen reader and as a tooltip, no visible words; the chosen
- * face is the value. The lowest level wears a tired face, not the mood
+ * level for a screen reader and as a tooltip; the chosen face is the value
+ * and its word stands beside the heading. The lowest level wears a tired face, not the mood
  * scale's angry one. The row is absent where the reader may not write the
  * record's measurements.
  */
@@ -39,10 +39,10 @@ describe("<SleepNightRating>", () => {
     const names = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(names).toEqual(["Very good", "Good", "Fair", "Poor", "Very poor"]);
     expect(html).not.toContain('aria-checked="true"');
-    // The heading is the only visible word and names the group: a face's name
-    // sits in an attribute, never as text.
+    // The heading is the only visible text and names the group. It is not
+    // "Sleep quality", which on this page is the score of the night.
     expect([...html.matchAll(/>([^<]+)</g)].map((m) => m[1])).toEqual([
-      "Sleep quality",
+      "Sleep rating",
     ]);
     const heading = html.match(/<p id="([^"]+)"/)![1];
     expect(html).toContain(`aria-labelledby="${heading}"`);
@@ -52,6 +52,7 @@ describe("<SleepNightRating>", () => {
     const html = render(4);
     expect(html).toMatch(/aria-checked="true"[^>]*data-level="4"/);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+    expect(html).toMatch(/data-slot="sleep-rating-word"[^>]*>Good</);
   });
 
   it("shows a stored rating without a tap for a reader who may only add", () => {
