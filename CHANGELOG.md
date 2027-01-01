@@ -159,6 +159,8 @@
 
 ### Fixed
 
+- The legend under the mood calendar uses the words you log with. It named every mood one step better than it was: a day logged as "Bad" had the colour the legend called "Okay".
+- An emergency contact field filled with hundreds of digits no longer keeps the server busy for seconds each time the card is opened.
 - The Coach and the chat about a document recognise instructions to change, skip or stop a medicine in more languages. The check follows the language the reply is written in, where it used to follow the language the app reported, so a French reply on a phone set to English went unchecked. Sentences such as "you can stop your tablets", "throw your tablets away" or "take another tablet" are now held back too, unless the reply leaves the decision to your doctor. A medicine in bold or in quotation marks counts like any other.
 - On a phone, the value shown after tapping a point in a chart goes away when you tap anywhere else. It used to stay open until you left the page, and the Coach button stayed hidden with it.
 - On a phone, that value no longer runs off the right edge of the screen for blood pressure and weight.
