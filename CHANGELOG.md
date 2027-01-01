@@ -543,6 +543,7 @@
 - Folding the sidebar is as calm as opening it: the words fade, the icons stay where they are and only the edge moves. They used to jump to the middle and slide back.
 - The notification switch "Health figures in notifications" only ever decided about the score in the morning notification and is now called that. Dose reminders name the medication and the dose either way.
 - The AI provider card names the provider that answers first, whichever provider's form is open below it, and the setup list shows every name in full on a phone.
+- The day beside the page no longer shuts again over an error that is not its own. Opened a second time while an earlier request for it was still failing, it closed with "Could not load" without having asked for itself.
 
 ### Security
 
