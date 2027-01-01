@@ -246,7 +246,7 @@
     "biomarkers": {
       "unit": {
         "locked": "이 마커에는 저장된 값이 있어서 단위를 없앨 수 없어요.",
-        "moved": "그사이에 이 마커가 변경되었어요. 페이지를 새로고침한 뒤 다시 시도하세요.",
+        "moved": "이 마커의 단위가 바뀌었어요. 페이지를 새로고침한 뒤 새 단위로 숫자를 다시 입력하세요.",
         "notConvertible": "값을 이 단위로 환산할 수 없어요. 마커의 다른 단위를 삭제한 뒤 다시 시도하세요."
       }
     },
@@ -10800,7 +10800,7 @@
         "unitStampBody": "{count, plural, other {이미 저장된 값 #개도 그대로 이 단위를 갖게 돼요}}. 되돌릴 수 없으니 단위가 맞는지 확인하세요.",
         "unitStampConfirm": "단위 설정",
         "unitConvertTitle": "단위를 {unit}(으)로 바꿀까요?",
-        "unitConvertBody": "{count, plural, other {저장된 값 #개}}와 참고 범위가 함께 환산돼요.",
+        "unitConvertBody": "{count, plural, other {저장된 값 #개}}가 환산돼요.",
         "unitConvertConfirm": "환산",
         "panel": "패널",
         "panelPlaceholder": "예: 지질",

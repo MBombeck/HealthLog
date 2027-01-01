@@ -107,6 +107,13 @@ export const updateBiomarkerSchema = z
       .describe(
         "The further units readings may arrive in, each with its factor into the marker's unit. Replaces the whole set.",
       ),
+    // What the numbers of this edit are in. The marker may have been given
+    // another unit since the editor opened.
+    numbersUnit: requiredText(40)
+      .optional()
+      .describe(
+        "The unit `lowerBound` and `upperBound` are in and the factors of `units` point into. Send it with either. When it is not the marker's unit, bounds are converted, or refused with 409 `biomarkers.unit.moved`; factors are refused.",
+      ),
     // The person's yes to giving a marker without a unit its first
     // unit while numbers are linked: they take it and keep it. Without it the
     // edit is answered 409 `biomarkers.unit.confirmStamp` with the count.

@@ -246,7 +246,7 @@
     "biomarkers": {
       "unit": {
         "locked": "Dieser Marker hat gespeicherte Werte, deshalb kannst du seine Einheit nicht entfernen.",
-        "moved": "Dieser Marker wurde inzwischen geändert. Lade die Seite neu und versuch es noch einmal.",
+        "moved": "Dieser Marker hat eine neue Einheit. Lade die Seite neu und gib die Zahl dann in der neuen Einheit ein.",
         "notConvertible": "Die Werte lassen sich nicht in diese Einheit umrechnen. Entferne die weiteren Einheiten des Markers und versuch es noch einmal."
       }
     },
@@ -10800,7 +10800,7 @@
         "unitStampBody": "{count, plural, one {Der # gespeicherte Wert übernimmt sie auch} other {Alle # gespeicherten Werte übernehmen sie auch}}, unverändert. Das lässt sich nicht rückgängig machen, prüf also, ob die Einheit stimmt.",
         "unitStampConfirm": "Einheit setzen",
         "unitConvertTitle": "Einheit in {unit} ändern?",
-        "unitConvertBody": "{count, plural, one {Der # gespeicherte Wert} other {Alle # gespeicherten Werte}} und der Referenzbereich werden umgerechnet.",
+        "unitConvertBody": "{count, plural, one {Der # gespeicherte Wert wird} other {Alle # gespeicherten Werte werden}} umgerechnet.",
         "unitConvertConfirm": "Umrechnen",
         "panel": "Panel",
         "panelPlaceholder": "z. B. Lipide",

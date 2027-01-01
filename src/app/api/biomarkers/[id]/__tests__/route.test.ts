@@ -81,6 +81,7 @@ const EXISTING = {
   panel: null,
   hidden: false,
   contextEncrypted: null,
+  unitChangedAt: null,
   createdAt: new Date("2026-06-01T00:00:00.000Z"),
   updatedAt: new Date("2026-06-01T00:00:00.000Z"),
 };
@@ -447,12 +448,12 @@ describe("PUT /api/biomarkers/[id] — further units (#1785)", () => {
     expect(prisma.biomarkerUnit.upsert).not.toHaveBeenCalled();
   });
 
-  it("drops the units when the marker's unit changes without them", async () => {
+  it("drops the units when the marker's unit changes to one nothing converts into", async () => {
     vi.mocked(prisma.biomarker.update).mockResolvedValue({
       ...MARKER,
-      unit: "mmol/L",
+      unit: "drops",
     });
-    const res = await PUT(putReq({ unit: "mmol/L" }), params("bm-1"));
+    const res = await PUT(putReq({ unit: "drops" }), params("bm-1"));
     expect(res.status).toBe(200);
     expect(prisma.biomarkerUnit.deleteMany).toHaveBeenCalledWith({
       where: {

@@ -41,7 +41,7 @@ import {
   type MintedBiomarker,
 } from "@/lib/labs/biomarker-store";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
-import { unitForStorage } from "@/lib/labs/serialise";
+import { unitToStore } from "@/lib/labs/unit-moved";
 import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import {
   isUnreadableRange,
@@ -366,7 +366,7 @@ async function commitObservation(
       analyte: biomarker.name,
       value: storedValue,
       valueText: isQualitative ? data.valueText : null,
-      unit: unitForStorage(data.valueText, data.unit, biomarker),
+      unit: await unitToStore(prisma, data, biomarker),
       sourceValue: convertedFrom?.sourceValue ?? null,
       sourceUnit: convertedFrom?.sourceUnit ?? null,
       referenceLow: biomarker.lowerBound,

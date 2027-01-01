@@ -246,7 +246,7 @@
     "biomarkers": {
       "unit": {
         "locked": "Deze marker heeft opgeslagen waarden, dus de eenheid kan niet worden verwijderd.",
-        "moved": "Deze marker is intussen gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+        "moved": "Deze marker heeft een nieuwe eenheid. Laad de pagina opnieuw en voer het getal dan in de nieuwe eenheid in.",
         "notConvertible": "De waarden kunnen niet naar deze eenheid worden omgerekend. Verwijder de andere eenheden van de marker en probeer het opnieuw."
       }
     },
@@ -10800,7 +10800,7 @@
         "unitStampBody": "{count, plural, one {De # al opgeslagen waarde neemt die ook over} other {Alle # al opgeslagen waarden nemen die ook over}}, ongewijzigd. Dit kan niet ongedaan worden gemaakt, dus controleer of de eenheid klopt.",
         "unitStampConfirm": "Eenheid instellen",
         "unitConvertTitle": "Eenheid wijzigen in {unit}?",
-        "unitConvertBody": "{count, plural, one {De # opgeslagen waarde} other {Alle # opgeslagen waarden}} en het referentiebereik worden omgerekend.",
+        "unitConvertBody": "{count, plural, one {De # opgeslagen waarde wordt} other {Alle # opgeslagen waarden worden}} omgerekend.",
         "unitConvertConfirm": "Omrekenen",
         "panel": "Groep",
         "panelPlaceholder": "bijv. Lipiden",

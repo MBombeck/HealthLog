@@ -23,6 +23,9 @@ import {
   serialiseLabResultDetail,
   shownResultText,
 } from "@/lib/labs/serialise";
+import { numbersForEdit } from "@/lib/labs/reading-edit";
+import { UNIT_MOVED_MESSAGE } from "@/lib/labs/unit-moved";
+import { unitNotStated } from "@/lib/labs/dimensionless";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { decryptNoteFromBytes, encryptNoteToBytes } from "@/lib/labs/store";
 import { annotate } from "@/lib/logging/context";
@@ -175,11 +178,71 @@ async function updateUnmoved(
   }
 }
 
+/**
+ * Put the edited number on `data`. A number the person typed is no longer the
+ * conversion of what the report printed, so the "converted from" record would
+ * now be wrong and goes, or becomes what was typed when that was converted.
+ * Only a CHANGED value says so: a client that sends the whole form back with
+ * the value untouched (the web edit dialog does) must not erase the record.
+ * Both sides are plain numbers (`value` is a Float column).
+ *
+ * The printed range text belonged to the printed value and is written in the
+ * report's unit. With that unit replaced nothing would say so, and every
+ * reader would present it as the marker unit's window, so it goes with the
+ * record (the returned true). The bounds stay: they were converted with the
+ * value and are already in the marker's unit.
+ */
+function writeValue(
+  existing: {
+    sourceReferenceText: string | null;
+    biomarker: { unit: string } | null;
+  },
+  base: {
+    unit: string;
+    value: number | null;
+    sourceValue: number | null;
+    sourceUnit: string | null;
+  },
+  value: number,
+  typed: {
+    source: { sourceValue: number; sourceUnit: string } | null;
+    namesUnit: boolean;
+  },
+  data: Record<string, unknown>,
+): boolean {
+  data.value = value;
+  // The printed text is in the unit the reading just got; it stays.
+  if (typed.namesUnit) {
+    Object.assign(data, typed.source, { unit: existing.biomarker?.unit });
+    return false;
+  }
+  const hadSource = base.sourceValue !== null || base.sourceUnit !== null;
+  if (value === base.value || (!hadSource && !typed.source)) return false;
+  data.sourceValue = typed.source?.sourceValue ?? null;
+  data.sourceUnit = typed.source?.sourceUnit ?? null;
+  const textStays = base.sourceUnit === null && !typed.source;
+  if (textStays || existing.sourceReferenceText === null) return false;
+  data.sourceReferenceText = null;
+  return true;
+}
+
 /** The marker's unit changed since the reading was opened. */
 function markerMoved() {
-  return apiError("The biomarker's unit was changed in the meantime", 409, {
+  return apiError(UNIT_MOVED_MESSAGE, 409, {
     errorCode: "biomarkers.unit.moved",
   });
+}
+
+/** The unit named for a reading stored without one leads nowhere. */
+function unitDoesNotFit(
+  readingUnit: string | undefined,
+  marker: { name: string; unit: string } | null,
+) {
+  return apiError(
+    `The reading is in ${readingUnit}, but ${marker?.name} is tracked in ${marker?.unit}.`,
+    422,
+    { errorCode: "labs.unit.mismatch", markerUnit: marker?.unit, readingUnit },
+  );
 }
 
 export const PUT = apiHandler(
@@ -192,7 +255,9 @@ export const PUT = apiHandler(
 
     const existing = await prisma.labResult.findFirst({
       where: { id, deletedAt: null },
-      include: { biomarker: { select: { unit: true } } },
+      include: {
+        biomarker: { select: { ...biomarkerSelect, unitChangedAt: true } },
+      },
     });
     if (!existing || existing.userId !== user.id) {
       return apiError("Lab result not found", 404, {
@@ -243,10 +308,18 @@ export const PUT = apiHandler(
     // editable on a linked row and there is nothing on the biomarker to edit
     // it on instead.
     //
-    // A `unit` beside a value is not an edit: it says which unit the value was
-    // typed in, and is checked below.
+    // A `unit` beside a number is not an edit: it says which unit the number
+    // was typed in, and is checked below. On its own it names the unit of a
+    // reading that was stored without one.
     const isLinked = existing.biomarkerId !== null;
-    const typedIn = isLinked && d.value !== undefined ? d.unit : undefined;
+    const statesUnit =
+      isLinked &&
+      (d.value !== undefined ||
+        d.sourceReferenceLow !== undefined ||
+        d.sourceReferenceHigh !== undefined ||
+        (existing.value !== null &&
+          unitNotStated(existing.unit, existing.biomarker)));
+    const typedIn = statesUnit ? d.unit : undefined;
     if (typedIn !== undefined) delete d.unit;
     if (
       isLinked &&
@@ -277,11 +350,19 @@ export const PUT = apiHandler(
     // note here; its name / unit / range stay resolved from the biomarker.
     const data: Record<string, unknown> = {};
     const base = await writeAsShown(existing, user.id, d, data);
-    // The form was opened before the marker changed its unit: the number is
-    // not in the unit it would be stored under.
-    if (typedIn !== undefined && !sameLabUnit(typedIn, base.unit)) {
-      return markerMoved();
+    const typed = await numbersForEdit(
+      prisma,
+      base,
+      existing.biomarker,
+      d,
+      typedIn,
+    );
+    if (!typed.ok) {
+      return typed.reason === "moved"
+        ? markerMoved()
+        : unitDoesNotFit(typedIn, existing.biomarker);
     }
+    Object.assign(d, typed.numbers);
     if (d.panel !== undefined) data.panel = d.panel;
     if (d.analyte !== undefined) data.analyte = d.analyte;
     // Set when a changed value retires its printed range text (see below).
@@ -289,28 +370,7 @@ export const PUT = apiHandler(
     if (d.value !== undefined) {
       const refused = valueRangeRefusal(existing.analyte, d.value, existing);
       if (refused) return refused;
-      data.value = d.value;
-      // A number the person typed is no longer the conversion of what the
-      // report printed, so the "converted from" record would now be wrong. Only
-      // a CHANGED value says so: a client that sends the whole form back with
-      // the value untouched (the web edit dialog does) must not erase the
-      // record. Both sides are plain numbers (`value` is a Float column).
-      if (
-        d.value !== base.value &&
-        (base.sourceValue !== null || base.sourceUnit !== null)
-      ) {
-        data.sourceValue = null;
-        data.sourceUnit = null;
-        // The printed range text belonged to the printed value and is written
-        // in the report's unit. With `sourceUnit` gone nothing would say so,
-        // and every reader would present it as the marker unit's window, so
-        // it goes with the record. The bounds stay: they were converted with
-        // the value and are already in the marker's unit.
-        if (base.sourceUnit !== null && existing.sourceReferenceText !== null) {
-          data.sourceReferenceText = null;
-          dropPrintedText = true;
-        }
-      }
+      dropPrintedText = writeValue(existing, base, d.value, typed, data);
     }
     // v1.18.9 — qualitative edit. A row stays single-typed: editing `value` on a
     // qualitative row (or `valueText` on a numeric row) crosses the row's type

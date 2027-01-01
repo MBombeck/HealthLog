@@ -20,7 +20,8 @@ import { satisfyAfterEntry } from "@/lib/measurement-reminders/satisfy-due";
 import { emitDataArrival } from "@/lib/arrivals/emit-shared";
 import { resolveOrMintBiomarker } from "@/lib/labs/biomarker-store";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
-import { isDimensionlessUnit } from "@/lib/labs/dimensionless";
+import { isDimensionlessUnit, unitNotStated } from "@/lib/labs/dimensionless";
+import { unitToStore } from "@/lib/labs/unit-moved";
 import { valueRangeRefusal } from "@/lib/labs/value-range-refusal";
 import {
   readingInMarkerUnit,
@@ -29,7 +30,6 @@ import {
 import {
   type ResolvedBiomarker,
   serialiseLabResult,
-  unitForStorage,
 } from "@/lib/labs/serialise";
 import { linkTargets } from "@/lib/links";
 import { grantIdAllows } from "@/lib/sharing/grant-access";
@@ -202,10 +202,9 @@ function auditInvalidCreate(
 }
 
 async function postLabResult(request: NextRequest) {
-  // v1.36.x — a delegated write. The free-text path may MINT a biomarker, and
-  // it mints it under `user.id`: the marker joins the record's catalogue, not
-  // the caller's, which is the only reading of "add a result to your record"
-  // that leaves the owner with a usable catalogue afterwards.
+  // A delegated write. The free-text path may MINT a biomarker, and it mints
+  // it under `user.id`: the marker joins the record's catalogue, not the
+  // caller's, so the owner has a usable catalogue afterwards.
   const { user, grantId } = await requireRecordAuth("write", "labs");
 
   const parsed = await parseJsonBody(
@@ -317,10 +316,11 @@ async function postLabResult(request: NextRequest) {
     }
   }
 
-  // Field-by-field assignment — never spread `parsed.data`. The row stamps the
-  // resolved name/unit/range as historical truth (so a later catalog edit does
-  // not silently rewrite a past reading) AND keeps the FK; reads resolve the
-  // CURRENT catalog values via `serialise`.
+  const storedUnit = await unitToStore(prisma, { valueText, unit }, biomarker);
+  // The marker's range says nothing about a number whose unit nobody named.
+  const range = unitNotStated(storedUnit, biomarker) ? null : biomarker;
+  // Field by field, never a spread of `parsed.data`. The row stamps name, unit
+  // and range as they are now; reads resolve the CURRENT ones via `serialise`.
   const created = await prisma.labResult.create({
     data: {
       userId: user.id,
@@ -330,12 +330,12 @@ async function postLabResult(request: NextRequest) {
       // Exactly one of value / valueText is set (the Zod XOR refine).
       value: storedValue,
       valueText: valueText ?? null,
-      unit: unitForStorage(valueText, unit, biomarker),
+      unit: storedUnit,
       // What the report printed, when the value above is a conversion of it.
       sourceValue: convertedFrom?.sourceValue ?? null,
       sourceUnit: convertedFrom?.sourceUnit ?? null,
-      referenceLow: biomarker.lowerBound,
-      referenceHigh: biomarker.upperBound,
+      referenceLow: range?.lowerBound ?? null,
+      referenceHigh: range?.upperBound ?? null,
       // The window this reading's own report printed, kept beside the catalog
       // stamp rather than folded into it: it governs THIS reading's verdict,
       // and the catalog band stays the net for every reading without one. A

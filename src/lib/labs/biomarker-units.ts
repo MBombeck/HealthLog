@@ -143,6 +143,18 @@ export async function lockMarker(
 }
 
 /**
+ * Hold several markers' rows, in one order whoever asks, so two transactions
+ * that need the same markers wait for each other instead of deadlocking.
+ */
+export async function lockMarkers(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  biomarkerIds: readonly string[],
+): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM biomarkers WHERE id = ANY(${[...biomarkerIds]}) AND user_id = ${userId} ORDER BY id FOR UPDATE`;
+}
+
+/**
  * Store `units` as the marker's whole set. A unit already held keeps its row
  * (and its age) and takes the new factor; one no longer listed goes. Called
  * inside the edit's transaction, after `lockMarker` and `checkMarkerUnits`.

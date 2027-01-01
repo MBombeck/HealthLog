@@ -80,13 +80,18 @@ describe("saveMarkerUnitEdit", () => {
     vi.mocked(apiGet).mockResolvedValue({ ...MARKER, units: STORED_ELSEWHERE });
     vi.mocked(apiPut).mockResolvedValue(MARKER);
 
-    await saveMarkerUnitEdit(queryClient, MARKER.id, {
-      add: { unit: "T/L", factor: 1000 },
-    });
+    await saveMarkerUnitEdit(
+      queryClient,
+      MARKER.id,
+      { add: { unit: "T/L", factor: 1000 } },
+      "shown",
+    );
 
     expect(apiGet).toHaveBeenCalledWith(`/api/biomarkers/${MARKER.id}`);
     expect(apiPut).toHaveBeenCalledWith(`/api/biomarkers/${MARKER.id}`, {
       units: [...STORED_ELSEWHERE, { unit: "T/L", factor: 1000 }],
+      // What the factor was typed against, not what the marker has by now.
+      numbersUnit: "shown",
     });
   });
 
@@ -96,10 +101,16 @@ describe("saveMarkerUnitEdit", () => {
     vi.mocked(apiGet).mockResolvedValue({ ...MARKER, units: STORED_ELSEWHERE });
     vi.mocked(apiPut).mockResolvedValue(MARKER);
 
-    await saveMarkerUnitEdit(queryClient, MARKER.id, { remove: "mil/mm3" });
+    await saveMarkerUnitEdit(
+      queryClient,
+      MARKER.id,
+      { remove: "mil/mm3" },
+      "shown",
+    );
 
     expect(apiPut).toHaveBeenCalledWith(`/api/biomarkers/${MARKER.id}`, {
       units: [{ unit: "/nL", factor: 1000 }],
+      numbersUnit: MARKER.unit,
     });
   });
 });

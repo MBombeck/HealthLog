@@ -36,7 +36,9 @@ import {
   planMarkerUnitChange,
   type MarkerUnitChange,
 } from "@/lib/labs/marker-unit-change";
+import { boundsInMarkerUnit } from "@/lib/labs/marker-edit-numbers";
 import { reconvertMarkerReadings } from "@/lib/labs/marker-unit-reconvert";
+import { UNIT_MOVED_MESSAGE } from "@/lib/labs/unit-moved";
 import { biomarkerStatusScope } from "@/lib/insights/biomarker-status";
 import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
@@ -153,11 +155,13 @@ function trendPoints(
  * range that came with no unit. Given a real unit, those numbers are not a
  * window in it, so they give way to the bounds the edit sends, or to none:
  * the rule the first numeric import reading follows (`adoptFirstNumericUnit`).
- * Moving to the unity keeps them. Sets the cleared bounds on `data` and says
- * whether the stored ones are gone.
+ * Moving to the unity keeps them. The same holds for a marker without live
+ * numbers whose new unit nothing converts into (`unconvertible`). Sets the
+ * cleared bounds on `data` and says whether the stored ones are gone.
  */
 function dropUnitlessBounds(
   storedUnit: string,
+  unconvertible: boolean,
   edit: {
     unit?: string;
     lowerBound?: number | null;
@@ -166,7 +170,8 @@ function dropUnitlessBounds(
   data: Prisma.BiomarkerUncheckedUpdateInput,
 ): boolean {
   if (edit.unit === undefined) return false;
-  if (!markerHasNoUnit(storedUnit) || markerHasNoUnit(edit.unit)) return false;
+  if (!markerHasNoUnit(storedUnit) && !unconvertible) return false;
+  if (markerHasNoUnit(edit.unit)) return false;
   if (edit.lowerBound === undefined) data.lowerBound = null;
   if (edit.upperBound === undefined) data.upperBound = null;
   return true;
@@ -197,7 +202,11 @@ function liveNumericReadings(userId: string, biomarkerId: string) {
  * change, and the newest one before and after. `converted` is null when
  * nothing knows the pair; the person then sends the factor.
  *
- * Only live readings ask (`liveNumericReadings`), and only a real change does:
+ * Only live readings ask (`liveNumericReadings`). Without any, a pair that is
+ * known converts at once what else the marker holds (its range, its further
+ * units, deleted numbers an undo may bring back); for an unknown one there is
+ * no change to plan and the range gives way (`dropUnitlessBounds`).
+ * Only a real change gets here:
  * another spelling of the same unit relabels nothing. A marker cannot go back
  * to having no unit while it holds numbers; there is nothing to convert into.
  *
@@ -218,13 +227,17 @@ async function planUnitChange(
     unitConversion?: { from: string; factor?: number };
   },
 ): Promise<{ change: MarkerUnitChange | null } | { error: Response }> {
-  const where = liveNumericReadings(userId, marker.id);
+  const toNoUnit = markerHasNoUnit(edit.unit);
+  // A number that names no unit has nothing to convert and stays as it is, so
+  // it is not counted among those that change.
+  const where = {
+    ...liveNumericReadings(userId, marker.id),
+    ...(toNoUnit ? {} : { unit: { not: "" } }),
+  };
   const readingCount = await prisma.labResult.count({ where });
   const agreed =
     edit.unitConversion !== undefined &&
     sameLabUnit(edit.unitConversion.from, marker.unit);
-  if (readingCount === 0 && !agreed) return { change: null };
-
   const logRefusal = (reason: string) =>
     annotate({
       action: { name: "labs.biomarker.update.unit-locked" },
@@ -244,7 +257,10 @@ async function planUnitChange(
       ),
     };
   };
-  if (markerHasNoUnit(edit.unit)) return locked();
+  const nothingLive = readingCount === 0 && !agreed;
+  if (toNoUnit) {
+    return nothingLive ? { change: null } : locked();
+  }
 
   const plan = planMarkerUnitChange({
     marker,
@@ -256,6 +272,7 @@ async function planUnitChange(
     }),
     factor: agreed ? edit.unitConversion?.factor : undefined,
   });
+  if (nothingLive) return { change: plan.kind === "ok" ? plan.change : null };
   if (plan.kind === "refused") {
     logRefusal("not_convertible");
     return {
@@ -338,6 +355,13 @@ async function stampFirstUnit(
   return count;
 }
 
+/** The marker has another unit than the edit was made against. */
+function markerMoved() {
+  return apiError(UNIT_MOVED_MESSAGE, 409, {
+    errorCode: "biomarkers.unit.moved",
+  });
+}
+
 /**
  * The further units an edit stores: the set it sends, checked against the unit
  * the marker has after the edit, or none when the unit changes without them
@@ -353,7 +377,9 @@ function unitsForEdit(
 ):
   | { ok: true; units: { unit: string; factor: number }[] | null }
   | { ok: false; error: Response } {
-  if (change) return { ok: true, units: change.units };
+  if (change && edit.units === undefined) {
+    return { ok: true, units: change.units };
+  }
   if (edit.units === undefined) {
     return { ok: true, units: unitChanges ? [] : null };
   }
@@ -542,6 +568,10 @@ export const PUT = apiHandler(
       d.unit !== undefined && !sameLabUnit(d.unit, existing.unit);
     const namesFirstUnit = unitChanges && markerHasNoUnit(existing.unit);
     const unitsBefore = await unitsOf(prisma, user.id, id);
+    const bounds = boundsInMarkerUnit(existing, unitsBefore, d);
+    if (!bounds) return markerMoved();
+    d.lowerBound = bounds.lowerBound;
+    d.upperBound = bounds.upperBound;
     let change: MarkerUnitChange | null = null;
     if (d.unit !== undefined && unitChanges && !namesFirstUnit) {
       const planned = await planUnitChange(user.id, existing, unitsBefore, {
@@ -578,6 +608,7 @@ export const PUT = apiHandler(
     const data: Prisma.BiomarkerUncheckedUpdateInput = {};
     if (d.name !== undefined) data.name = d.name;
     if (d.unit !== undefined) data.unit = d.unit;
+    if (unitChanges && !namesFirstUnit) data.unitChangedAt = new Date();
     if (d.lowerBound !== undefined) data.lowerBound = d.lowerBound;
     if (d.upperBound !== undefined) data.upperBound = d.upperBound;
     if (d.panel !== undefined) data.panel = d.panel;
@@ -593,7 +624,12 @@ export const PUT = apiHandler(
       });
     }
 
-    const unitless = dropUnitlessBounds(existing.unit, d, data);
+    const unitless = dropUnitlessBounds(
+      existing.unit,
+      unitChanges && change === null,
+      d,
+      data,
+    );
     // The range moves with the numbers; a bound the edit sends is already in
     // the new unit.
     const stored = change ?? existing;
@@ -635,9 +671,7 @@ export const PUT = apiHandler(
       change,
     });
     if (!written) {
-      return apiError("The biomarker was edited in the meantime", 409, {
-        errorCode: "biomarkers.unit.moved",
-      });
+      return markerMoved();
     }
     const { updated, restamped, reconverted } = written;
     const aliasesAfter =
@@ -706,12 +740,16 @@ export const DELETE = apiHandler(
     // identity in the import ledger first, so the next export or resend does
     // not write it again.
     const removedReadings = await prisma.$transaction(async (tx) => {
+      // First, like every edit of the marker: a unit change holds the marker
+      // and then its readings, and the other order would deadlock with it.
+      if ((await lockMarker(tx, user.id, id)) === undefined) return null;
       const where = { userId: user.id, biomarkerId: id };
       await retireLabImportKeys(tx, user.id, where);
       const removed = await tx.labResult.deleteMany({ where });
       await tx.biomarker.delete({ where: { id } });
       return removed;
     });
+    if (!removedReadings) return apiError("Biomarker not found", 404);
     invalidateUserHealthScore(user.id);
 
     await auditLog("biomarker.delete", {
@@ -729,7 +767,7 @@ export const DELETE = apiHandler(
           effectiveAt: existing.createdAt,
           extra: {
             unit: existing.unit,
-            readingCount: removedReadings?.count ?? 0,
+            readingCount: removedReadings.count,
           },
         }),
       },

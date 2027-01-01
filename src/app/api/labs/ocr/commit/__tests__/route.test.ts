@@ -395,6 +395,7 @@ describe("POST /api/labs/ocr/commit remembers the printed name", () => {
     hidden: false,
     userId: "user-1",
     contextEncrypted: null,
+    unitChangedAt: null,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     units: [],

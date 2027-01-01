@@ -14,7 +14,6 @@ import {
 } from "@/components/data-list";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -38,7 +37,8 @@ import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
 import {
-  numberTypedIn,
+  asksForUnit,
+  editedNumber,
   resolveValueForUpdate,
   valueEditSeed,
 } from "@/lib/labs/value-update";
@@ -55,6 +55,7 @@ import {
   fetchLabResultDetail,
   LabResultRelatedLinks,
 } from "./lab-result-related-links";
+import { LabValueEditField } from "./lab-value-edit-field";
 import type { LabResultDto } from "./types";
 import { LabDayLink, useLabDate, useLabNumber } from "./use-lab-format";
 import { labUnitDisplay } from "@/lib/labs/dimensionless";
@@ -83,7 +84,14 @@ const RANGE_RANK: Record<string, number> = {
  * restores via `/api/labs/restore` (the measurement pattern). An edit
  * overwrites in place — there is no append-only amendment trail.
  */
-export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
+export function LabHistoryList({
+  readings,
+  markerUnit,
+}: {
+  readings: LabResultDto[];
+  /** The unit of the marker the readings belong to. */
+  markerUnit?: string;
+}) {
   const { t, locale } = useTranslations();
   const labNumber = useLabNumber();
   const labDate = useLabDate();
@@ -134,12 +142,17 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   const [editNote, setEditNote] = useState("");
   const [editSeed, setEditSeed] = useState({
     value: "",
+    unit: "",
     valueText: "",
     takenAt: "",
     note: "",
   });
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const editing = readings.find((reading) => reading.id === editingId);
+  const editingTakenAt = editing?.takenAt ?? null;
+  // Stored without its unit: the form asks for it (`LabValueEditField`).
+  const unitMissing = asksForUnit(editing, markerUnit);
   // True when the decrypted-note GET failed to load for the row being edited.
   // We must NOT send `note: null` in that case — an empty editor then would
   // wipe a note we simply couldn't read. Instead the PUT omits `note` so the
@@ -186,7 +199,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       note: string | null | undefined;
     }) =>
       apiPut<LabResultDto>(`/api/labs/${body.id}`, {
-        ...(body.value !== null ? numberTypedIn(body.value, editUnit) : {}),
+        ...editedNumber(body.value, unitMissing, editUnit),
         ...(body.valueText !== null ? { valueText: body.valueText } : {}),
         takenAt: body.takenAt,
         ...(body.note === undefined ? {} : { note: body.note }),
@@ -196,6 +209,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       toast.success(t("common.saved"));
       setEditSeed({
         value: editValue,
+        unit: editUnit ?? "",
         valueText: editValueText,
         takenAt: editTakenAt,
         note: editNote,
@@ -210,6 +224,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     seed: editSeed,
     value: {
       value: editValue,
+      unit: editUnit ?? "",
       valueText: editValueText,
       takenAt: editTakenAt,
       note: editNote,
@@ -220,6 +235,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   async function openEdit(reading: LabResultDto) {
     const seed = {
       value: valueEditSeed(reading, locale),
+      unit: reading.value === null ? "" : reading.unit,
       valueText: reading.valueText ?? "",
       takenAt: instantFieldValue(reading.takenAt, timeZone),
       note: "",
@@ -309,9 +325,6 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       }),
     });
   }
-
-  const editingTakenAt =
-    readings.find((reading) => reading.id === editingId)?.takenAt ?? null;
 
   const ordered = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
@@ -532,30 +545,14 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       >
         <form id={editFormId} onSubmit={submitEdit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="lab-edit-value">
-                {editUnit === null
-                  ? t("labs.form.qualitativeResult")
-                  : t("labs.form.value")}
-              </Label>
-              {editUnit === null ? (
-                <Input
-                  id="lab-edit-value"
-                  value={editValueText}
-                  onChange={(e) => setEditValueText(e.target.value)}
-                  maxLength={120}
-                  required
-                />
-              ) : (
-                <Input
-                  id="lab-edit-value"
-                  inputMode="decimal"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  required
-                />
-              )}
-            </div>
+            <LabValueEditField
+              text={editUnit === null}
+              value={editUnit === null ? editValueText : editValue}
+              onChange={editUnit === null ? setEditValueText : setEditValue}
+              unit={unitMissing ? editUnit : null}
+              onUnitChange={setEditUnit}
+              markerUnit={markerUnit}
+            />
             <div className="space-y-1.5">
               <Label htmlFor="lab-edit-takenAt">{t("labs.form.takenAt")}</Label>
               <DateTimeField

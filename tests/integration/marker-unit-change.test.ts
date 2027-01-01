@@ -4,19 +4,28 @@
  * every surface, restorable digit by digit, and only by who may edit the
  * record.
  */
-import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-process.env.ENCRYPTION_KEY ??=
-  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-import { legacyStreamedBlobFrom } from "@/__tests__/helpers/legacy-backup-blob";
 import type { DoctorReportData } from "@/lib/doctor-report-types";
-import { labsCsvQuerySchema } from "@/lib/validations/record-import";
 
-import { cookieJar } from "./mock-next-headers";
-import { POST as RESTORE_BACKUP } from "./restore-job-driver";
-import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
+import {
+  MGDL_PER_MMOL,
+  OWNER,
+  backUpAndRestore,
+  freshOwner,
+  importCsv,
+  params,
+  postReading,
+  putMarker,
+  putReading,
+  request,
+  seedGlucose,
+  signIn,
+  stored,
+  toMgdl,
+  toMmol,
+} from "./marker-unit-helpers";
+import { getPrismaClient, switchSessionTo } from "./setup";
 
 vi.mock("next/headers", async () => {
   const { cookieJar, headerJar } = await import("./mock-next-headers");
@@ -35,166 +44,7 @@ vi.mock("next/headers", async () => {
   };
 });
 
-const OWNER = "user-unit-change";
-const MGDL_PER_MMOL = 18.0182;
-
-async function signIn(userId: string) {
-  const session = await getPrismaClient().session.create({
-    data: { userId, expiresAt: new Date(Date.now() + 3_600_000) },
-  });
-  cookieJar.set("healthlog_session", session.id);
-  return session;
-}
-
-beforeEach(async () => {
-  const prisma = getPrismaClient();
-  await truncateAllTables(prisma);
-  cookieJar.clear();
-  await prisma.user.create({
-    data: { id: OWNER, username: "unit-change", email: "uc@example.test" },
-  });
-  await signIn(OWNER);
-});
-
-const params = (id: string) => ({ params: Promise.resolve({ id }) });
-
-function request(method: string, path: string, body?: unknown) {
-  return new NextRequest(`http://localhost${path}`, {
-    method,
-    headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-}
-
-async function putMarker(id: string, body: unknown) {
-  const { PUT } = await import("@/app/api/biomarkers/[id]/route");
-  const res = await PUT(
-    request("PUT", `/api/biomarkers/${id}`, body),
-    params(id),
-  );
-  return { status: res.status, body: await res.json() };
-}
-
-async function putReading(id: string, body: unknown) {
-  const { PUT } = await import("@/app/api/labs/[id]/route");
-  const res = await PUT(request("PUT", `/api/labs/${id}`, body), params(id));
-  return { status: res.status, body: await res.json() };
-}
-
-async function postReading(body: Record<string, unknown>) {
-  const { POST } = await import("@/app/api/labs/route");
-  const res = await POST(
-    request("POST", "/api/labs", {
-      takenAt: "2026-12-20T08:00:00.000Z",
-      ...body,
-    }),
-  );
-  return { status: res.status, body: await res.json() };
-}
-
-/**
- * Glucose in mg/dL with every kind of reading a marker can hold: typed, with
- * a printed window, converted from a third unit on its way in, a bound, a
- * word, and a deleted one.
- */
-async function seedGlucose() {
-  const prisma = getPrismaClient();
-  const marker = await prisma.biomarker.create({
-    data: {
-      userId: OWNER,
-      name: "Glucose",
-      unit: "mg/dL",
-      lowerBound: 70,
-      upperBound: 99,
-      analyteKey: "fasting-glucose",
-      units: {
-        create: {
-          userId: OWNER,
-          unit: "strip",
-          unitNormalised: "strip",
-          factor: 1.7,
-        },
-      },
-    },
-  });
-  const reading = (day: string, data: object) =>
-    prisma.labResult.create({
-      data: {
-        userId: OWNER,
-        biomarkerId: marker.id,
-        analyte: "Glucose",
-        unit: "mg/dL",
-        takenAt: new Date(`2026-${day}T08:00:00.000Z`),
-        ...data,
-      },
-    });
-  const rows = {
-    atLimit: await reading("01-10", {
-      value: 99,
-      referenceLow: 70,
-      referenceHigh: 99,
-    }),
-    printed: await reading("02-10", {
-      value: 104.3,
-      sourceReferenceLow: 74,
-      sourceReferenceHigh: 104.3,
-      sourceReferenceText: "74 - 104,3",
-    }),
-    third: await reading("03-10", {
-      value: 61.3 * 1.7,
-      sourceValue: 61.3,
-      sourceUnit: "strip",
-    }),
-    bound: await reading("04-10", { value: null, valueText: "<0.5" }),
-    word: await reading("05-10", { value: null, valueText: "negative" }),
-    deleted: await reading("06-10", { value: 88, deletedAt: new Date() }),
-    newest: await reading("07-10", { value: 100 }),
-  };
-  return { marker, rows };
-}
-
-const COLUMNS = {
-  id: true,
-  value: true,
-  valueText: true,
-  unit: true,
-  referenceLow: true,
-  referenceHigh: true,
-  sourceReferenceLow: true,
-  sourceReferenceHigh: true,
-  sourceReferenceText: true,
-  sourceValue: true,
-  sourceUnit: true,
-  takenAt: true,
-  deletedAt: true,
-  analyte: true,
-  source: true,
-} as const;
-
-/** Everything the change may touch, as stored. */
-async function stored(markerId: string) {
-  const prisma = getPrismaClient();
-  const marker = await prisma.biomarker.findUniqueOrThrow({
-    where: { id: markerId },
-    select: {
-      name: true,
-      unit: true,
-      lowerBound: true,
-      upperBound: true,
-      analyteKey: true,
-      units: { select: { unit: true, factor: true } },
-    },
-  });
-  const readings = await prisma.labResult.findMany({
-    where: { biomarkerId: markerId },
-    orderBy: { takenAt: "asc" },
-    select: COLUMNS,
-  });
-  return { marker, readings };
-}
-
-const toMmol = { unit: "mmol/L", unitConversion: { from: "mg/dL" } };
-const toMgdl = { unit: "mg/dL", unitConversion: { from: "mmol/L" } };
+beforeEach(freshOwner);
 
 describe("asking before a marker's unit changes", () => {
   it("names how many values change and one of them before and after, and writes nothing", async () => {
@@ -415,7 +265,10 @@ describe("the change", () => {
     expect(back.marker.upperBound).toBe(5.7);
     expect(back.readings[0]!.value).toBe(6.5);
 
-    await putMarker(marker.id, { units: [{ unit: "pct", factor: 1 }] });
+    await putMarker(marker.id, {
+      units: [{ unit: "pct", factor: 1 }],
+      numbersUnit: "%",
+    });
     const refused = await putMarker(marker.id, change);
     expect(refused.status).toBe(422);
     expect(refused.body.meta.errorCode).toBe("biomarkers.unit.notConvertible");
@@ -555,39 +408,8 @@ describe("every reader after the change", () => {
     const before = await stored(marker.id);
     await putMarker(marker.id, toMmol);
     const changed = await stored(marker.id);
-    const prisma = getPrismaClient();
-    const { streamFullBackupJson } =
-      await import("@/lib/export/full-backup-stream");
-    const data = await legacyStreamedBlobFrom(async (write) => {
-      await streamFullBackupJson(prisma, OWNER, write, {
-        purpose: "disaster-recovery",
-        exportedAt: new Date(),
-      });
-    });
-    await prisma.user.delete({ where: { id: OWNER } });
-    await prisma.user.create({
-      data: {
-        id: OWNER,
-        username: "unit-change",
-        email: "uc@example.test",
-        role: "ADMIN",
-      },
-    });
-    await signIn(OWNER);
-    const backup = await prisma.dataBackup.create({
-      data: { userId: OWNER, type: "UNIT_CHANGE", data },
-    });
-    const res = await RESTORE_BACKUP(
-      new Request(`http://localhost/api/admin/backups/${backup.id}/restore`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ confirm: "RESTORE" }),
-      }) as never,
-      params(backup.id),
-    );
-    expect(res.status).toBe(200);
+    await backUpAndRestore();
     expect(await stored(marker.id)).toEqual(changed);
-    await signIn(OWNER);
     expect((await putMarker(marker.id, toMgdl)).status).toBe(200);
     expect(await stored(marker.id)).toEqual(before);
   });
@@ -595,21 +417,10 @@ describe("every reader after the change", () => {
   it("knows a report imported again in the old unit, and keeps a bound in its unit", async () => {
     const { marker } = await seedGlucose();
     await putMarker(marker.id, toMmol);
-    const { importLabsCsv } = await import("@/lib/import/labs-csv");
     const count = () => getPrismaClient().labResult.count();
     const had = await count();
-    const report = await importLabsCsv({
-      userId: OWNER,
-      tz: "Europe/Berlin",
-      maxBytes: 100_000,
-      query: labsCsvQuerySchema.parse({
-        analyte: 1,
-        value: 2,
-        unit: 3,
-        date: 0,
-        dateOrder: "iso",
-      }),
-      stream: new Blob([
+    const report = await importCsv(
+      new Blob([
         [
           "date,analyte,value,unit",
           "2026-07-10,Glucose,100,mg/dL",
@@ -617,7 +428,7 @@ describe("every reader after the change", () => {
           "2026-09-10,Glucose,<10,mg/dL",
         ].join("\n"),
       ]).stream(),
-    });
+    );
     expect(report).toMatchObject({ inserted: 2 });
     expect(await count()).toBe(had + 2);
     const { readings } = await stored(marker.id);
@@ -634,11 +445,14 @@ describe("a form opened before the change", () => {
   it("does not store its number in the new unit", async () => {
     const { marker, rows } = await seedGlucose();
     await putMarker(marker.id, toMmol);
-    const before = await stored(marker.id);
     const res = await putReading(rows.newest.id, { value: 95, unit: "mg/dL" });
-    expect(res.status).toBe(409);
-    expect(res.body.meta.errorCode).toBe("biomarkers.unit.moved");
-    expect(await stored(marker.id)).toEqual(before);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      value: expect.closeTo(95 / MGDL_PER_MMOL, 2),
+      unit: "mmol/L",
+      sourceValue: 95,
+      sourceUnit: "mg/dL",
+    });
     const ok = await putReading(rows.newest.id, { value: 5.2, unit: "mmol/L" });
     expect(ok.status).toBe(200);
     expect(ok.body.data).toMatchObject({ value: 5.2, sourceValue: null });

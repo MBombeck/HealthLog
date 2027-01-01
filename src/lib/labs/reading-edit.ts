@@ -1,0 +1,105 @@
+/**
+ * The numbers an edit of a linked reading sends, in the unit the reading is
+ * stored in.
+ *
+ *   - Typed in another unit (the form was opened before the marker changed its
+ *     unit, or an app still shows the old one) they are converted like a new
+ *     reading.
+ *   - Typed without a unit shortly after such a change they are refused: the
+ *     stored number is right, and nothing says what the new one is in.
+ *   - A reading stored without a unit (`unit-moved.ts`) takes the unit the
+ *     edit names and becomes a reading of its marker like any other.
+ */
+import { unitNotStated } from "./dimensionless";
+import { readingInMarkerUnit, type ReadingMarker } from "./reading-conversion";
+import { unitMovedRecently } from "./unit-moved";
+import { sameLabUnit } from "./unit-normalise";
+
+interface Numbers {
+  value?: number;
+  sourceReferenceLow?: number | null;
+  sourceReferenceHigh?: number | null;
+}
+
+export type EditedNumbers =
+  | {
+      ok: true;
+      numbers: Numbers;
+      /** What was typed, when `numbers.value` is a conversion of it. */
+      source: { sourceValue: number; sourceUnit: string } | null;
+      /** The reading had no unit and now has its marker's. */
+      namesUnit: boolean;
+    }
+  | { ok: false; reason: "moved" | "mismatch" };
+
+export async function numbersForEdit(
+  client: Parameters<typeof readingInMarkerUnit>[0],
+  reading: {
+    unit: string;
+    value: number | null;
+    sourceReferenceLow: number | null;
+    sourceReferenceHigh: number | null;
+  },
+  marker: (ReadingMarker & { unitChangedAt?: Date | null }) | null,
+  sent: Numbers,
+  typedIn: string | undefined,
+): Promise<EditedNumbers> {
+  const asSent = {
+    ok: true,
+    numbers: sent,
+    source: null,
+    namesUnit: false,
+  } as const;
+  if (!marker || reading.value === null) return asSent;
+  const namesUnit =
+    typedIn !== undefined && unitNotStated(reading.unit, marker);
+  if (typedIn === undefined) {
+    const changes = (
+      ["value", "sourceReferenceLow", "sourceReferenceHigh"] as const
+    ).some((key) => sent[key] != null && sent[key] !== reading[key]);
+    return changes &&
+      sameLabUnit(reading.unit, marker.unit) &&
+      unitMovedRecently(marker.unitChangedAt)
+      ? { ok: false, reason: "moved" }
+      : asSent;
+  }
+  if (!namesUnit) {
+    if (sameLabUnit(typedIn, reading.unit)) return asSent;
+    if (!sameLabUnit(reading.unit, marker.unit)) {
+      return { ok: false, reason: "moved" };
+    }
+  }
+  // A reading that gets its unit moves as a whole; any other only what is sent.
+  const bound = (key: "sourceReferenceLow" | "sourceReferenceHigh") =>
+    sent[key] === undefined && namesUnit ? reading[key] : sent[key];
+  const low = bound("sourceReferenceLow");
+  const high = bound("sourceReferenceHigh");
+  const value = sent.value ?? reading.value;
+  const moved = await readingInMarkerUnit(client, {
+    marker,
+    value,
+    unit: typedIn,
+    sourceReferenceLow: low ?? null,
+    sourceReferenceHigh: high ?? null,
+    mayAdoptUnit: false,
+  });
+  if (!moved.ok) {
+    return { ok: false, reason: namesUnit ? "mismatch" : "moved" };
+  }
+  const sendsValue = namesUnit || sent.value !== undefined;
+  return {
+    ok: true,
+    numbers: {
+      value: sendsValue ? moved.value : undefined,
+      sourceReferenceLow:
+        low === undefined ? undefined : moved.sourceReferenceLow,
+      sourceReferenceHigh:
+        high === undefined ? undefined : moved.sourceReferenceHigh,
+    },
+    source:
+      sendsValue && moved.converted
+        ? { sourceValue: moved.sourceValue, sourceUnit: moved.sourceUnit }
+        : null,
+    namesUnit,
+  };
+}

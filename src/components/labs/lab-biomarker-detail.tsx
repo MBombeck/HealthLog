@@ -61,6 +61,7 @@ import type {
   LabResultDto,
   LabResultListResponse,
 } from "./types";
+import { numbersInUnit } from "@/lib/labs/value-update";
 import { labUnitLabel, labUnitDisplay } from "@/lib/labs/dimensionless";
 
 // v1.18.11 — defer the recharts biomarker chart through
@@ -221,20 +222,20 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
         )[0]
       : null;
 
-  // v1.24 — the numbers-first stat strip + the AI assessment card mirror the
-  // metric sub-pages. The strip reads a client-side `DataSummary` over the
-  // numeric readings; the assessment card consumes the read-only biomarker
-  // route (stale-while-revalidate, regenerated only on a new reading). The
-  // strip + card both self-gate on data, so a qualitative-only or brand-new
-  // marker paints neither.
+  // The numbers-first stat strip + the AI assessment card mirror the metric
+  // sub-pages. The strip reads a client-side `DataSummary` over the numeric
+  // readings; the card consumes the read-only biomarker route, regenerated
+  // only on a new reading. Both self-gate on data, so a qualitative-only or
+  // brand-new marker paints neither.
+  const seriesUnit = marker?.unit ?? latest?.unit;
   const numericReadings = useMemo(
-    () => readings.filter((r) => r.value !== null),
-    [readings],
+    () => numbersInUnit(readings, seriesUnit),
+    [readings, seriesUnit],
   );
   // A marker is qualitative when it has readings but none of them carry a
   // numeric value — a stat strip / chart make no sense, so the page shows the
   // latest result text + assessment + the history (via the values sub-page).
-  const isQualitative = readings.length > 0 && numericReadings.length === 0;
+  const isQualitative = latest !== null && numbersInUnit(readings).length === 0;
   const summary = useMemo<DataSummary | null>(
     () =>
       numericReadings.length > 0
@@ -415,15 +416,15 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
             <>
               <MetricStatStrip
                 summary={summary}
-                unit={labUnitDisplay(marker?.unit ?? latest?.unit)}
+                unit={labUnitDisplay(seriesUnit)}
                 seriesLabel={marker?.name}
                 icon={FlaskConical}
               />
               <Card>
                 <CardContent>
                   <LabBiomarkerChart
-                    readings={readings}
-                    unit={labUnitDisplay(marker?.unit ?? latest?.unit)}
+                    readings={numericReadings}
+                    unit={labUnitDisplay(seriesUnit)}
                     lowerBound={marker?.lowerBound ?? null}
                     upperBound={marker?.upperBound ?? null}
                   />
@@ -434,7 +435,7 @@ export function LabBiomarkerDetail({ biomarkerId }: { biomarkerId: string }) {
           <LabLatestValues readings={readings} biomarkerId={biomarkerId} />
           <LabTrendCard
             trend={marker?.trend}
-            unit={labUnitDisplay(marker?.unit ?? latest?.unit)}
+            unit={labUnitDisplay(seriesUnit)}
           />
         </>
       )}

@@ -48,6 +48,7 @@ export type BiomarkerBody = {
   upperBound?: number | null;
   panel?: string | null;
   context?: string | null;
+  numbersUnit?: string;
 };
 
 export function buildBiomarkerBody(
@@ -64,6 +65,16 @@ export function buildBiomarkerBody(
   // since the form opened, and a unit change moves or drops it itself.
   if (lower !== (initial?.lowerBound ?? null)) body.lowerBound = lower;
   if (upper !== (initial?.upperBound ?? null)) body.upperBound = upper;
+  // The marker may change its unit while the form is open: say what the typed
+  // bound is in. A marker without a unit has none to name.
+  if (
+    initial &&
+    body.unit === undefined &&
+    !markerHasNoUnit(unit) &&
+    (body.lowerBound != null || body.upperBound != null)
+  ) {
+    body.numbersUnit = unit;
+  }
   if (panel) body.panel = panel;
   else if (initial?.panel) body.panel = null;
   if (context) body.context = context;

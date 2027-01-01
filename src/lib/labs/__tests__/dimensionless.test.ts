@@ -54,7 +54,7 @@ describe("the dimensionless lab unit", () => {
 describe("a dimensionless reading against a marker", () => {
   const client = {
     biomarker: { update: async () => ({}) },
-    biomarkerUnit: { findMany: async () => [] },
+    $queryRaw: async () => [],
   } as unknown as Parameters<typeof readingInMarkerUnit>[0];
 
   it("is stored as it is under a dimensionless marker", async () => {

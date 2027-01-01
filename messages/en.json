@@ -246,7 +246,7 @@
     "biomarkers": {
       "unit": {
         "locked": "This marker has stored values, so its unit can't be removed.",
-        "moved": "This marker was changed in the meantime. Reload the page and try again.",
+        "moved": "This marker has a new unit. Reload the page, then enter the number again in the new unit.",
         "notConvertible": "The values can't be converted into this unit. Remove the marker's other units and try again."
       }
     },
@@ -10800,7 +10800,7 @@
         "unitStampBody": "{count, plural, one {The # value already stored takes it over too} other {All # values already stored take it over too}}, unchanged. This can't be undone, so check that the unit is right.",
         "unitStampConfirm": "Set unit",
         "unitConvertTitle": "Change the unit to {unit}?",
-        "unitConvertBody": "{count, plural, one {The # stored value} other {All # stored values}} and the reference range are converted.",
+        "unitConvertBody": "{count, plural, one {The # stored value is} other {All # stored values are}} converted.",
         "unitConvertConfirm": "Convert",
         "panel": "Panel",
         "panelPlaceholder": "e.g. Lipids",

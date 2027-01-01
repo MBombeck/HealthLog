@@ -69,6 +69,8 @@ export const biomarkerBackupSchema = z
     hidden: z.boolean().optional(),
     // The catalogue analyte the marker resolves to.
     analyteKey: z.string().nullable().optional(),
+    // When the marker last changed its unit. Absent on older files.
+    unitChangedAt: isoDateTime.nullable().optional(),
     context: z.string().nullable().optional(),
     // The context's ciphertext, disaster-recovery files only. A file without
     // it carries the readable context, which the restore seals.

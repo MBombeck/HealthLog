@@ -246,7 +246,7 @@
     "biomarkers": {
       "unit": {
         "locked": "该标志物已有保存的数值，因此不能去掉单位。",
-        "moved": "该标志物刚刚已被更改。请重新加载页面后重试。",
+        "moved": "该标志物已更换单位。请重新加载页面，然后用新单位重新输入数值。",
         "notConvertible": "数值无法换算为该单位。请移除该标志物的其他单位后重试。"
       }
     },
@@ -10800,7 +10800,7 @@
         "unitStampBody": "{count, plural, other {已保存的 #个数值也会原样使用该单位}}。此操作无法撤销，请确认单位正确。",
         "unitStampConfirm": "设置单位",
         "unitConvertTitle": "将单位改为 {unit}？",
-        "unitConvertBody": "{count, plural, other {已保存的 #个数值}}和参考范围都会换算。",
+        "unitConvertBody": "{count, plural, other {已保存的 #个数值}}都会换算。",
         "unitConvertConfirm": "换算",
         "panel": "分组",
         "panelPlaceholder": "例如：血脂",

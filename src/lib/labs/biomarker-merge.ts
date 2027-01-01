@@ -44,7 +44,8 @@ import {
   convertLabValue,
   type ConversionRefusal,
 } from "./unit-conversion/convert";
-import { unitsByMarker, unitsOf } from "./biomarker-units";
+import { lockMarkers, unitsByMarker, unitsOf } from "./biomarker-units";
+import { unitNotStated } from "./dimensionless";
 import { normaliseLabUnit, sameLabUnit } from "./unit-normalise";
 
 export type MergeConversion = "none" | "converted" | "refused";
@@ -110,7 +111,15 @@ export async function mergeBiomarkers(input: {
 }): Promise<BiomarkerMergeOutcome> {
   try {
     return await prisma.$transaction(
-      (tx) => runMerge(tx, input),
+      async (tx) => {
+        // Held before anything is read: a unit change that commits in between
+        // would leave factors and readings of the old unit under the new one.
+        if (!input.dryRun) {
+          const ids = [input.targetId, ...input.sourceIds];
+          await lockMarkers(tx, input.userId, ids);
+        }
+        return runMerge(tx, input);
+      },
       // A source with a long history updates row by row where it converts.
       { timeout: 60_000, maxWait: 10_000 },
     );
@@ -157,6 +166,22 @@ async function carrySourceUnits(
       });
     }
   }
+}
+
+/**
+ * A qualitative reading, one already in the target's unit, or one that names
+ * no unit has nothing to convert.
+ */
+function movesAsItIs(
+  reading: { value: number | null; unit: string },
+  source: { unit: string },
+  target: { unit: string },
+): boolean {
+  return (
+    reading.value === null ||
+    sameLabUnit(reading.unit, target.unit) ||
+    unitNotStated(reading.unit, source)
+  );
 }
 
 async function runMerge(
@@ -212,11 +237,7 @@ async function runMerge(
     let converted = 0;
     let refusal: ConversionRefusal | null = null;
     for (const reading of own) {
-      // A qualitative reading, or one already in the target's unit, moves as
-      // it is.
-      if (reading.value === null || sameLabUnit(reading.unit, target.unit)) {
-        continue;
-      }
+      if (movesAsItIs(reading, source, target)) continue;
       const way = {
         analyteKey,
         from: reading.unit,

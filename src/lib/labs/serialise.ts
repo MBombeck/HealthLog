@@ -47,7 +47,11 @@
  * reader, and a spread of a function call hides them from it. A field added
  * here must be visible there.
  */
-import { markerHasNoUnit, withLabUnit } from "@/lib/labs/dimensionless";
+import {
+  markerHasNoUnit,
+  unitNotStated,
+  withLabUnit,
+} from "@/lib/labs/dimensionless";
 import { censoredBound } from "@/lib/labs/reading-keys";
 import {
   classifyAgainstEffectiveRange,
@@ -288,6 +292,17 @@ function keepsOwnUnit(unit: string, marker: { unit: string }): boolean {
   return !markerHasNoUnit(unit) && !sameLabUnit(unit, marker.unit);
 }
 
+/** Whether a row is a text result whose number is not in its marker's unit. */
+function textKeepsOwnUnit(
+  row: Pick<LabRow, "value" | "valueText" | "unit">,
+  marker: { unit: string },
+): boolean {
+  if (row.value !== null) return false;
+  if (keepsOwnUnit(row.unit, marker)) return true;
+  const bound = row.valueText === null ? null : censoredBound(row.valueText);
+  return bound?.unit === null && unitNotStated(row.unit, marker);
+}
+
 /** One reading as every lab surface shows it: the number with its unit. */
 export interface ResolvedLabReading extends ResolvedLabFields {
   /** The number in `unit`; null for a qualitative reading. */
@@ -303,9 +318,9 @@ export interface ResolvedLabReading extends ResolvedLabFields {
   sourceUnit: string | null;
   /**
    * False for a linked numeric reading stored in a unit that does not convert
-   * into its marker's, and for a text result kept in a unit of its own:
-   * `value` and `unit` are then the row's own and the
-   * marker's band is not applied. A series in the marker's unit leaves it out.
+   * into its marker's or without one (`unitNotStated`), and for a text result
+   * kept in a unit of its own: `value` and `unit` are then the row's own and
+   * the marker's band is not applied. A series in the marker's unit leaves it out.
    */
   onMarkerScale: boolean;
 }
@@ -322,6 +337,7 @@ export function labValueOnMarkerScale(
   marker: Pick<ResolvedBiomarker, "unit" | "analyteKey" | "units">,
 ): number | null {
   if (sameLabUnit(unit, marker.unit)) return value;
+  if (unitNotStated(unit, marker)) return null;
   const converted = convertLabValue({
     analyteKey: marker.analyteKey,
     value,
@@ -354,7 +370,7 @@ export function resolveLabReading(
   const valueText = shownResultText(row, biomarker);
   if (
     !biomarker ||
-    (row.value === null && !keepsOwnUnit(row.unit, biomarker)) ||
+    (row.value === null && !textKeepsOwnUnit(row, biomarker)) ||
     sameLabUnit(row.unit, biomarker.unit)
   ) {
     return {

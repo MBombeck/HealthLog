@@ -80,7 +80,7 @@ export function BiomarkerUnitChangeDialog({
           ) : null}
           {value !== null && converted !== null ? (
             <p
-              className="font-medium"
+              className="text-center font-medium sm:text-left"
               data-slot="biomarker-unit-change-example"
             >
               {`${withLabUnit(labNumber(value), from)} = ${withLabUnit(labNumber(converted, value), to)}`}

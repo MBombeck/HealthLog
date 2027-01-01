@@ -1,5 +1,7 @@
 import { recordedPrecision } from "@/lib/format/recorded-number";
 import type { Locale } from "@/lib/i18n/config";
+import { unitNotStated } from "@/lib/labs/dimensionless";
+import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { formatDecimalEntry } from "@/lib/measurements/entry-units";
 
 /**
@@ -23,6 +25,49 @@ export function valueEditSeed(
  */
 export function numberTypedIn(value: number | null, unit?: string | null) {
   return unit ? { value, unit } : { value };
+}
+
+/** The same for a text result: a bound ("<0.5") is a number in that unit. */
+export function textTypedIn(valueText: string, unit?: string | null) {
+  return unit ? { valueText, unit } : { valueText };
+}
+
+/** Whether an edit asks for the unit: a number stored without one. */
+export function asksForUnit(
+  reading: { value: number | null; unit: string } | undefined,
+  markerUnit: string | undefined,
+): boolean {
+  if (!reading || reading.value === null || markerUnit === undefined) {
+    return false;
+  }
+  return unitNotStated(reading.unit, { unit: markerUnit });
+}
+
+/**
+ * The numbers that are in `unit`, which a strip or a chart states once for all
+ * of them. One in another unit, or without any, is left to the lists.
+ */
+export function numbersInUnit<T extends { value: number | null; unit: string }>(
+  readings: readonly T[],
+  unit?: string,
+): T[] {
+  return readings.filter(
+    (r) => r.value !== null && sameLabUnit(r.unit, unit ?? r.unit),
+  );
+}
+
+/**
+ * The same for an edit: nothing for an untouched value (null), except the unit
+ * of a reading stored without one (`unitMissing`), which the edit then names.
+ */
+export function editedNumber(
+  value: number | null,
+  unitMissing: boolean,
+  unit: string | null,
+) {
+  const stated = unit?.trim();
+  if (value !== null) return numberTypedIn(value, stated);
+  return unitMissing ? { unit: stated } : {};
 }
 
 /**

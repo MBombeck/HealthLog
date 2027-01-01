@@ -246,7 +246,7 @@
     "biomarkers": {
       "unit": {
         "locked": "Questo marcatore ha dei valori salvati, quindi non puoi toglierne l'unità.",
-        "moved": "Questo marcatore è stato modificato nel frattempo. Ricarica la pagina e riprova.",
+        "moved": "Questo marcatore ha una nuova unità. Ricarica la pagina, poi inserisci di nuovo il numero nella nuova unità.",
         "notConvertible": "I valori non si possono convertire in questa unità. Rimuovi le altre unità del marcatore e riprova."
       }
     },
@@ -10800,7 +10800,7 @@
         "unitStampBody": "{count, plural, one {Anche il # valore già salvato la adotta} other {Anche tutti i # valori già salvati la adottano}}, senza modifiche. Non si può annullare, quindi controlla che l'unità sia corretta.",
         "unitStampConfirm": "Imposta unità",
         "unitConvertTitle": "Cambiare l'unità in {unit}?",
-        "unitConvertBody": "{count, plural, one {Il # valore salvato} other {Tutti i # valori salvati}} e l'intervallo di riferimento vengono convertiti.",
+        "unitConvertBody": "{count, plural, one {Il # valore salvato viene convertito} other {Tutti i # valori salvati vengono convertiti}}.",
         "unitConvertConfirm": "Converti",
         "panel": "Panel",
         "panelPlaceholder": "es. Lipidi",

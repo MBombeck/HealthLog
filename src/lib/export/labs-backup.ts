@@ -114,6 +114,8 @@ export interface BiomarkerBackupEntry {
   contextEncrypted?: string | null;
   /** The catalogue key the marker's name and unit resolve to. */
   analyteKey?: string | null;
+  /** When the marker last changed its unit. Absent on older files. */
+  unitChangedAt?: string | null;
   /**
    * The other spellings the marker answers to, with where
    * each came from. Absent on files written before them.
@@ -349,6 +351,7 @@ export async function buildLabsBackupSlice(
           ),
         }),
     analyteKey: b.analyteKey,
+    unitChangedAt: b.unitChangedAt?.toISOString() ?? null,
     aliases: aliasesByMarker.get(b.id) ?? [],
     units: unitsByMarker.get(b.id) ?? [],
   }));
@@ -494,6 +497,9 @@ export async function restoreLabMarkers(ctx: RestoreContext): Promise<void> {
               ? null
               : encryptContextToBytes(biomarker.context),
         analyteKey: biomarker.analyteKey ?? null,
+        unitChangedAt: biomarker.unitChangedAt
+          ? new Date(biomarker.unitChangedAt)
+          : null,
         ...(biomarker.createdAt
           ? { createdAt: new Date(biomarker.createdAt) }
           : {}),

@@ -43,3 +43,38 @@ describe("lab readings resolve their number with their unit", () => {
     ]);
   });
 });
+
+describe("a new lab reading takes its unit from one place", () => {
+  const files = (pattern: RegExp, matchFloor: number) => [
+    ...new Set(
+      scanSourceMatches(SRC, pattern, {
+        fileFloor: 1000,
+        matchFloor,
+        stripComments: true,
+        include: (rel) =>
+          !rel.includes("__tests__") &&
+          !rel.startsWith("generated/") &&
+          !/\.test\.tsx?$/.test(rel),
+      }).map((m) => m.file),
+    ),
+  ];
+
+  it("writes a reading only under `unitToStore`", () => {
+    // A number that names no unit shortly after the marker's changed must not
+    // be stored in the new one (`src/lib/labs/unit-moved.ts`).
+    const writers = files(
+      /\blabResult\s*\.\s*(?:create|createMany|createManyAndReturn|upsert)\s*\(/g,
+      5,
+    );
+    const asking = files(/\bunitToStore\s*\(/g, 6);
+    // A restore writes back what was stored, unit and all.
+    const restoring = ["lib/export/labs-backup.ts"];
+    expect(
+      writers.filter((f) => !asking.includes(f) && !restoring.includes(f)),
+    ).toEqual([]);
+    expect(files(/\bunitForStorage\s*\(/g, 2).sort()).toEqual([
+      "lib/labs/serialise.ts",
+      "lib/labs/unit-moved.ts",
+    ]);
+  });
+});
