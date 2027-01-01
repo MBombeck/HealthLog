@@ -169,10 +169,11 @@ export function earlierTake(
   const { row, takenAt: at, old } = last;
   const rhythm = rhythmThatDecides(old, days);
   const userTz = ctx.timeZone;
-  // Of fixed days it is the dose of its slot's day, also taken the day before.
-  const day = old.isCounted ? at : row.scheduledFor;
-  return daysApart(to, day, userTz) === 0 ||
-    isSameDose({ at, to, rhythm, userTz })
+  // Of fixed days it is also the dose of its slot's day, taken the day before.
+  const isItsDay = [at, ...(old.isCounted ? [] : [row.scheduledFor])].some(
+    (day) => daysApart(to, day, userTz) === 0,
+  );
+  return isItsDay || isSameDose({ at, to, rhythm, userTz })
     ? { from: row.scheduledFor, to, row }
     : undefined;
 }

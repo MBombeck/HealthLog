@@ -394,9 +394,7 @@ function originOfSlot(
   const isMoved = isMovedTo(eras[index + 1], slot);
   if (at <= index && !isMoved) return undefined;
   const clock = clockOf(slot);
-  let dose = doses[isMoved ? index + 1 : at]?.find(
-    (d) => !d.rolling && d.clock === clock,
-  );
+  let dose = doses[isMoved ? index + 1 : at]?.find((d) => d.clock === clock);
   for (let i = isMoved ? index + 1 : at; i > index; i--) dose = dose?.previous;
   return dose?.rolling ? dose.scheduleId : undefined;
 }
