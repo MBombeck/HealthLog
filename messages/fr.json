@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Vous êtes dans le dossier de {name}",
+      "viewing": "Vous êtes dans le dossier de {name}.",
       "readOnly": "Vous pouvez le lire, pas le modifier.",
       "canAdd": "Vous pouvez y ajouter, mais pas modifier ni supprimer ce qui s'y trouve.",
       "leave": "Revenir à mon dossier",

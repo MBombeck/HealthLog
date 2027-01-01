@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Sei nella cartella di {name}",
+      "viewing": "Sei nella cartella di {name}.",
       "readOnly": "Puoi leggerla, non modificarla.",
       "canAdd": "Puoi aggiungere qualcosa, ma non modificare né eliminare ciò che c'è.",
       "leave": "Torna alla mia cartella",

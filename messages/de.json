@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Du bist in der Akte von {name}",
+      "viewing": "Du bist in der Akte von {name}.",
       "readOnly": "Du kannst sie lesen, nicht ändern.",
       "canAdd": "Du kannst etwas hinzufügen, aber nichts ändern oder löschen.",
       "leave": "Zurück zu meiner Akte",

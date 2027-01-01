@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Jesteś w karcie użytkownika {name}",
+      "viewing": "Jesteś w karcie użytkownika {name}.",
       "readOnly": "Możesz ją czytać, nie zmieniać.",
       "canAdd": "Możesz coś dodać, ale nie zmieniać ani usuwać tego, co już jest.",
       "leave": "Wróć do mojej karty",

@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "你正在 {name} 的记录中",
+      "viewing": "你正在 {name} 的记录中。",
       "readOnly": "你可以阅读，但不能更改。",
       "canAdd": "你可以添加内容，但不能更改或删除已有内容。",
       "leave": "返回我的记录",

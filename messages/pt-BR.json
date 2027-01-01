@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Você está no registro de {name}",
+      "viewing": "Você está no registro de {name}.",
       "readOnly": "Você pode lê-lo, não alterá-lo.",
       "canAdd": "Você pode adicionar a ele, mas não alterar ou excluir o que está lá.",
       "leave": "Voltar ao meu registro",

@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Estás en el historial de {name}",
+      "viewing": "Estás en el historial de {name}.",
       "readOnly": "Puedes leerlo, no modificarlo.",
       "canAdd": "Puedes añadir cosas, pero no cambiar ni borrar lo que hay.",
       "leave": "Volver a mi historial",

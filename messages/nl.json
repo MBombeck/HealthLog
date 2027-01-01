@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Je bent in het dossier van {name}",
+      "viewing": "Je bent in het dossier van {name}.",
       "readOnly": "Je kunt het lezen, maar niet wijzigen.",
       "canAdd": "Je kunt er iets aan toevoegen, maar niet wijzigen of verwijderen wat er al staat.",
       "leave": "Terug naar mijn dossier",

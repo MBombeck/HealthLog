@@ -13404,7 +13404,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "You are in {name}'s record",
+      "viewing": "You are in {name}'s record.",
       "readOnly": "You can read it, not change it.",
       "canAdd": "You can add to it, but not change or delete what is there.",
       "leave": "Back to my record",
