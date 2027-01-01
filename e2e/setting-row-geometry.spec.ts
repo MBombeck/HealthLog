@@ -8,7 +8,8 @@ import { STORAGE_STATE_PATH } from "./setup/global-setup";
  * On the settings pages built from `SettingRows`, every card of rows is
  * measured at 390 and 1440 px:
  *
- * - a row without a meta line is 56 px high, in every card of the page,
+ * - a row without a meta line is 56 px high, in every card of the page; only
+ *   on a phone may one be taller, when its chosen value takes a second line,
  * - rows with a meta line agree with each other inside their card,
  * - every switch of a card ends on the same vertical line.
  *
@@ -35,6 +36,10 @@ interface RowMetrics {
   card: number;
   type: string;
   height: number;
+  /** The label and the chosen value, to name the row in a failure. */
+  name: string;
+  /** The chosen value takes more than one line. */
+  wraps: boolean;
   /** Distance from the switch's right edge to the container's, if any. */
   switchGap: number | null;
 }
@@ -76,10 +81,16 @@ test.describe("settings rows line up", () => {
                   const box = row.getBoundingClientRect();
                   if (box.height < 2) return;
                   const sw = row.querySelector('[role="switch"]');
+                  const choice = row.querySelector<HTMLElement>(
+                    'select, [data-slot="select-trigger"]',
+                  );
                   out.push({
                     card,
                     type: row.getAttribute("data-row-type") ?? "single",
                     height: box.height,
+                    name: (row.textContent ?? "").trim().slice(0, 60),
+                    // One line of a choice is 36 px.
+                    wraps: (choice?.getBoundingClientRect().height ?? 0) > 37,
                     switchGap: sw
                       ? frame.right - sw.getBoundingClientRect().right
                       : null,
@@ -94,9 +105,11 @@ test.describe("settings rows line up", () => {
         ).toBeGreaterThanOrEqual(2);
 
         for (const row of rows.filter((r) => r.type === "single")) {
-          if (Math.abs(row.height - ROW_HEIGHT) > TOLERANCE) {
+          const grows =
+            viewport.width < 1024 && row.wraps && row.height > ROW_HEIGHT;
+          if (!grows && Math.abs(row.height - ROW_HEIGHT) > TOLERANCE) {
             failures.push(
-              `${route} card ${row.card}: a single row is ${row.height.toFixed(1)} px, not ${ROW_HEIGHT}`,
+              `${route} card ${row.card} "${row.name}": a single row is ${row.height.toFixed(1)} px, not ${ROW_HEIGHT}`,
             );
           }
         }
