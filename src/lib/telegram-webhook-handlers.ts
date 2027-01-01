@@ -20,7 +20,6 @@ import {
 import { putOffCheckup } from "@/lib/measurement-reminders/put-off";
 import {
   isTelegramCapturableType,
-  logTelegramMeasurement,
   telegramValuePrompt,
 } from "@/lib/measurements/create-from-telegram";
 // Every Telegram path that offers, records or snoozes a dose resolves the
@@ -32,6 +31,7 @@ import {
 } from "@/lib/telegram-dose-medications";
 import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
+import { answerValueReply } from "@/lib/telegram-value-reply";
 import { linkedAccount } from "@/lib/telegram-linked-account";
 import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
@@ -562,8 +562,19 @@ export async function handleTextMessage(update: TelegramUpdate) {
     if (
       context &&
       context.userId === user.id &&
-      (context.kind === "mood_note" || context.kind === "measure_value")
+      context.kind === "measure_value"
     ) {
+      return answerValueReply({
+        user,
+        botToken,
+        chatId,
+        text,
+        messageId: message?.message_id,
+        question: { refId: context.refId, expiresAt: context.expiresAt },
+        t,
+      });
+    }
+    if (context && context.userId === user.id && context.kind === "mood_note") {
       // The delete IS the replay guard: consuming the context row is what
       // stops a redelivered reply from being applied to the entry twice. Make
       // it authoritative: if the delete fails for any reason OTHER than the row
@@ -581,52 +592,8 @@ export async function handleTextMessage(update: TelegramUpdate) {
         const resp = await sendTelegramMessage(
           botToken,
           chatId,
-          context.kind === "measure_value"
-            ? t("telegram.measureValueExpired")
-            : t("telegram.moodNoteExpired"),
+          t("telegram.moodNoteExpired"),
         );
-        const toDelete = [userMsgId, replyToId, resp.messageId].filter(
-          (id): id is number => id != null,
-        );
-        if (toDelete.length > 0) {
-          await scheduleAutoDelete(user.id, chatId, toDelete);
-        }
-        return;
-      }
-
-      if (context.kind === "measure_value") {
-        // v1.19.2 — numeric value capture for a measurement reminder. The
-        // reminder named on the context row carries the expected metric; the
-        // userId is the chat-resolved one (never the payload). A reply that is
-        // no number or out of range gets a hint, not a write.
-        const reminder = await prisma.measurementReminder.findFirst({
-          where: { id: context.refId, userId: user.id, deletedAt: null },
-          select: { measurementType: true },
-        });
-        let confirmation: string;
-        if (!isTelegramCapturableType(reminder?.measurementType)) {
-          confirmation = t("telegram.measurementNotFound");
-        } else {
-          const externalId = `telegram:measure:${chatId}:${replyToId}`.slice(
-            0,
-            120,
-          );
-          const result = await logTelegramMeasurement({
-            userId: user.id,
-            type: reminder.measurementType,
-            rawText: text,
-            units: user.units,
-            tz: user.timezone,
-            externalId,
-          });
-          confirmation =
-            result.status === "ok"
-              ? t("telegram.measureValueSaved")
-              : result.status === "out_of_range"
-                ? t("telegram.measureValueOutOfRange")
-                : t("telegram.measureValueInvalid");
-        }
-        const resp = await sendTelegramMessage(botToken, chatId, confirmation);
         const toDelete = [userMsgId, replyToId, resp.messageId].filter(
           (id): id is number => id != null,
         );
