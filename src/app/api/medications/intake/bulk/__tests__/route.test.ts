@@ -9,6 +9,9 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
   takeBeforeMove: async () => null,
 }));
+vi.mock("@/lib/medications/scheduling/project-today-intakes", () => ({
+  expectedSlots: async () => [],
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     medication: {
@@ -829,7 +832,7 @@ describe("POST /api/medications/intake/bulk — v1.15.20 band attribution", () =
     // take must converge onto the slot's pending REMINDER row even though
     // the client named no scheduledFor (the legacy snap refused to bind a
     // defaulted anchor to a slot; the band engine binds by the take itself).
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-evening",
         takenAt: null,
@@ -1508,11 +1511,11 @@ describe("POST /api/medications/intake/bulk — v1.28 Apple Health dose events",
       data: { inserted: number; entries: Array<{ status: string }> };
     };
     expect(body.data.inserted).toBe(1);
-    // Two reads: the ad-hoc insert's free-instant probe, and the
-    // settled-version read after the batch, by row id. Neither is an
-    // externalId lookup.
+    // Three reads: the open doses around the take, the ad-hoc insert's
+    // free-instant probe, and the settled-version read after the batch, by row
+    // id. None is an externalId lookup.
     const reads = vi.mocked(prisma.medicationIntakeEvent.findMany).mock.calls;
-    expect(reads).toHaveLength(2);
+    expect(reads).toHaveLength(3);
     for (const read of reads) {
       expect(JSON.stringify(read[0])).not.toContain("externalId");
     }

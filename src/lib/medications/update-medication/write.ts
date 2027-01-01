@@ -315,7 +315,16 @@ async function replaceSchedules(
         })
       : null;
   if (previousRows.length > 0 && cadenceChanged) {
-    await archiveEra(tx, edit, archivedEntries, {
+    const payload = archivedEntries.map((entry, i) => {
+      const movedSlots = (handover?.shifted ?? [])
+        .filter((dose) => dose.scheduleId === previousRows[i]?.id)
+        .map(({ from, to }) => ({
+          from: from.toISOString(),
+          to: to.toISOString(),
+        }));
+      return movedSlots.length > 0 ? { ...entry, movedSlots } : entry;
+    });
+    await archiveEra(tx, edit, payload, {
       schedule_revision_rows: archivedEntries.length,
     });
   } else if (

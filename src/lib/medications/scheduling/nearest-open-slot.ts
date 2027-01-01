@@ -256,7 +256,12 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
     ahead !== null &&
     ahead > NEAR_MS &&
     answered.some((dose) => Math.abs(dose.getTime() - t) < ahead);
-  if (!slot || (slot === coming && answeredIsNearer)) return { kind: "adHoc" };
+  if (!slot || (slot === coming && answeredIsNearer)) {
+    const isBandHeld = slots.some(
+      (s) => s.answered !== null && +s.slot === +(input.bandSlot ?? NaN),
+    );
+    return isBandHeld ? { kind: "adHoc", extra: true } : { kind: "adHoc" };
+  }
   return {
     kind: "slot",
     slot,

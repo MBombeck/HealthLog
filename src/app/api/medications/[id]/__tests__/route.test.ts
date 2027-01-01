@@ -8,6 +8,8 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     medication: {
       findUnique: vi.fn(),
+      // No dose of the plan before to hand over; those run against Postgres.
+      findFirst: vi.fn().mockResolvedValue(null),
       update: vi.fn(),
     },
     medicationSchedule: {

@@ -233,10 +233,10 @@ export async function start(
       };
     },
     /** What each surface asks for at `when`. */
-    asked: async (when: string | Date) => {
+    asked: async (when: string | Date, as = auth) => {
       const now = typeof when === "string" ? at(when) : when;
       vi.setSystemTime(now);
-      const get = { method: "GET" as const, auth };
+      const get = { method: "GET" as const, auth: as };
       const today = await callRoute(todayGET, {
         ...get,
         route: "/api/medications/intake",

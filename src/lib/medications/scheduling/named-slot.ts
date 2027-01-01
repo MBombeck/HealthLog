@@ -34,6 +34,7 @@
  * overlap went to whichever anchor sat nearer, not to the one the person
  * tapped.
  */
+import type { IntakeTakenVia } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
@@ -42,10 +43,12 @@ import {
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import {
+  REPEAT_WINDOW_MS,
   doseSource,
   isTakenAsNeeded,
   takeAmongPlans,
@@ -122,6 +125,11 @@ interface NamedTake {
   pinned?: boolean;
   /** A dose record of Apple Health: it keeps its own rules. */
   external?: boolean;
+  /**
+   * Where a take comes from that goes by the open doses when it names none
+   * (`nearest-open-slot.ts`). Left out, the caller asks for them itself.
+   */
+  takenVia?: IntakeTakenVia;
 }
 
 /**
@@ -164,6 +172,15 @@ async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
   // The usual case: the band already put the take on the slot it names. No
   // second read of the schedule (the bulk route runs this per entry).
   if (input.bandSlot?.getTime() === input.namedSlot.getTime()) return byBand;
+  // Its own moment names no dose. Looked up as a slot it was the injection
+  // taken a minute before, and the tablet was stored on that one.
+  if (
+    !input.pinned &&
+    !input.external &&
+    input.namedSlot.getTime() === input.takenAt.getTime()
+  ) {
+    return bindByClock(input, byBand);
+  }
   const band = await resolveForcedSlotBandForWrite({
     userId: input.userId,
     medicationId: input.medicationId,
@@ -212,7 +229,7 @@ async function bindByClock(
   const among = input.external ? null : await takeAmongPlans(input);
   switch (among?.kind) {
     case undefined:
-      return byBand;
+      return bindToOpenDose(input, byBand);
     case "repeat":
       // On the slot of that take the write answers "already taken".
       return {
@@ -234,6 +251,48 @@ async function bindByClock(
     case "extra":
       return EXTRA_DOSE;
   }
+}
+
+/**
+ * With one rhythm: the open dose the take is for, as on the page. By the window
+ * alone 08:00 taken at 12:30 was an extra dose in the app and in Telegram, and
+ * 08:00 was reminded on.
+ */
+async function bindToOpenDose(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const { takenVia, namedSlot, takenAt } = input;
+  const isUnnamed = !namedSlot || namedSlot.getTime() === takenAt.getTime();
+  const found =
+    takenVia && isUnnamed && !input.external
+      ? await resolveNewTake({ ...input, takenVia })
+      : null;
+  if (found?.kind === "slot") {
+    const { slot, attributionSource } = found;
+    return { canonicalSlot: slot, attributionSource };
+  }
+  if (found?.kind === "alreadyTaken") {
+    return { ...byBand, canonicalSlot: found.row.scheduledFor };
+  }
+  return found?.kind === "adHoc" && found.extra
+    ? EXTRA_DOSE
+    : (await isHeldByEarlierTake(input))
+      ? EXTRA_DOSE
+      : byBand;
+}
+
+/**
+ * Whether the band's slot holds a take this one does not repeat: a second
+ * tablet three hours after the first was answered "already taken" and stored
+ * nowhere.
+ */
+async function isHeldByEarlierTake(input: NamedTake): Promise<boolean> {
+  const { userId, medicationId, bandSlot, takenAt } = input;
+  if (input.external || bandSlot === null) return false;
+  const rows = await findSlotRows(prisma, userId, medicationId, bandSlot);
+  const held = rows.find(holdsTake)?.takenAt;
+  return held ? Math.abs(+held - +takenAt) > REPEAT_WINDOW_MS : false;
 }
 
 /** The take controls offer a dose up to six hours ahead (`take-rule.ts`). */
@@ -284,8 +343,6 @@ async function bindOpenRollingDose(
       ? EXTRA_DOSE
       : bindBesideHeld({ ...input, bandSlot: bound.canonicalSlot }, bound);
   }
-  // On no slot of its own yet, the take will be the slot.
-  if (input.bandSlot === null) return byBand;
   return namedSlotCountsForTake(open, takenAt) ||
     isWithinReach(open.at, takenAt)
     ? {

@@ -27,6 +27,7 @@ import {
   resolveForcedSlotBand,
   type AttributeIntakeMedication,
 } from "@/lib/medications/scheduling/attribute-intake";
+import { slotSinceMoved } from "@/lib/medications/scheduling/moved-slots";
 import { withPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
@@ -755,6 +756,15 @@ export async function resolveForcedSlotForWrite(
 export async function resolveForcedSlotBandForWrite(
   input: ResolveForcedSlotInput,
 ): Promise<SlotBand | null> {
+  const { band, revisions } = await bandNamed(input);
+  if (band) return band;
+  const slotInstant = slotSinceMoved(revisions, input.slotInstant);
+  return slotInstant === input.slotInstant
+    ? null
+    : (await bandNamed({ ...input, slotInstant })).band;
+}
+
+async function bandNamed(input: ResolveForcedSlotInput) {
   const client = input.client ?? defaultPrisma;
   const loaded = await loadAttributeMedication({
     userId: input.userId,
@@ -763,9 +773,9 @@ export async function resolveForcedSlotBandForWrite(
     client,
     until: input.slotInstant,
   });
-  if (!loaded) return null;
+  if (!loaded) return { band: null, revisions: undefined };
 
-  return resolveForcedSlotBand({
+  const band = resolveForcedSlotBand({
     medication: loaded.medication,
     userTz: input.userTz,
     slotInstant: input.slotInstant,
@@ -783,6 +793,7 @@ export async function resolveForcedSlotBandForWrite(
       input.includeOpenRollingOccurrence ||
       loaded.medication.rollingPlans !== undefined,
   });
+  return { band, revisions: loaded.medication.scheduleRevisions };
 }
 
 /**

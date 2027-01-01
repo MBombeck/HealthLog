@@ -74,6 +74,24 @@ function rollingSlotOf(
   return open && !(anchor && anchor > at) ? open.at : null;
 }
 
+/**
+ * The slot an undone dose stood on, where another take reads as its answer: a
+ * skip beside a time from another app's list. The phone was told of the skip,
+ * and heard nothing of the dose that was due again.
+ */
+function namedSlotOf(
+  { scheduledFor, takenAt }: AnsweredDose,
+  attributionSource: string,
+  { rows }: DoseLedger,
+): Date | null {
+  const isExtra =
+    attributionSource === "USER_PIN" && +scheduledFor === +(takenAt ?? NaN);
+  return !isExtra &&
+    rows.some((row) => row.kind === "slot" && sameInstant(scheduledFor)(row))
+    ? scheduledFor
+    : null;
+}
+
 export async function answeredSlotOf(
   userId: string,
   dose: AnsweredDose,
@@ -141,6 +159,7 @@ export async function answeredSlotOf(
     band && rolling
       ? rollingSlotOf(medication, dose, without, band.scheduleId!)
       : (band?.at ??
+        (reopened ? namedSlotOf(dose, attributionSource, without) : null) ??
         nearestAnchorBand(dose.scheduledFor, without.openRollingBands)?.at ??
         null);
   return slot && (await isSlotOpen(window, slot)) === reopened ? slot : null;

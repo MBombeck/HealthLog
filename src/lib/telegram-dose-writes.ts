@@ -174,6 +174,7 @@ export async function markMedicationTaken(
       takenAt,
       bandSlot,
       namedSlot: undefined,
+      takenVia: "TELEGRAM",
     });
     const before =
       reminderSlot &&

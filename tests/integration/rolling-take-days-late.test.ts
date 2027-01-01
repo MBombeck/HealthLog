@@ -14,6 +14,7 @@ import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
 import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
 import { callRoute } from "../kit/call-route";
 import { fromLast, start } from "../kit/dose-journey";
+import { makeSession } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 const prisma = getPrismaClient();
@@ -52,12 +53,15 @@ async function world(hasPrevious: boolean) {
       },
     });
   }
+  // The session of July has run out.
+  vi.setSystemTime(DUE);
+  const auth = await makeSession(j.user);
   const page = async (body: Record<string, unknown>) => {
     const res = await callRoute(intakePOST, {
       method: "POST",
       route: "/api/medications/{id}/intake",
       params: { id },
-      auth: j.auth,
+      auth,
       body: { skipped: false, ...body },
     });
     expect(res.status).toBeLessThan(300);
@@ -66,7 +70,7 @@ async function world(hasPrevious: boolean) {
     const res = await callRoute(bulkPOST, {
       method: "POST",
       route: "/api/medications/intake/bulk",
-      auth: j.auth,
+      auth,
       body: {
         entries: [
           {
@@ -81,7 +85,7 @@ async function world(hasPrevious: boolean) {
     });
     expect(res.status).toBeLessThan(300);
   };
-  return { j, page, batch };
+  return { j: { ...j, asked: (now: Date) => j.asked(now, auth) }, page, batch };
 }
 type World = Awaited<ReturnType<typeof world>>;
 
@@ -121,7 +125,8 @@ describe.each(Object.keys(WAYS))("%s", (way) => {
       const w = await world(hasPrevious);
       // 07:22 in Berlin.
       const takenAt = new Date(+DUE + late * DAY + 82 * 60_000);
-      vi.setSystemTime(takenAt);
+      // The screen the tap is made on.
+      await w.j.asked(takenAt);
       await WAYS[way]!(w, takenAt);
       const rows = await prisma.medicationIntakeEvent.findMany({
         where: {
@@ -130,10 +135,12 @@ describe.each(Object.keys(WAYS))("%s", (way) => {
           takenAt: { gte: DUE },
         },
       });
+      // One that names no dose stands on its own time; the plan counts on from
+      // the take either way.
       expect(
         rows.map((r) => r.scheduledFor),
         `${late} days late`,
-      ).toEqual([DUE]);
+      ).toEqual([way === "a tap that names no dose" ? takenAt : DUE]);
       const asked = await w.j.asked(minutes(takenAt, 60));
       const next = `${new Date(+DUE + (late + 7) * DAY).getUTCDate()} 06:00`;
       expect(asked, `${late} days late`).toMatchObject({

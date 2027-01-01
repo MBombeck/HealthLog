@@ -18,6 +18,12 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    // No plan counted from the last take; those run against Postgres.
+    medicationSchedule: {
+      findFirst: async () => null,
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
       findMany: vi.fn(),
@@ -221,6 +227,7 @@ describe("GET /api/medications/intake", () => {
             rollingIntervalDays: null,
           },
         ],
+        scheduleRevisions: [],
       },
     ] as never);
     // First findMany call (pre-backfill existence probe) returns empty;
@@ -305,6 +312,7 @@ describe("GET /api/medications/intake", () => {
             rollingIntervalDays: null,
           },
         ],
+        scheduleRevisions: [],
       },
     ] as never);
     // The existence probe sees a row for the exact projected slot, so
@@ -705,6 +713,7 @@ describe("v1.15.9 — schedule-anchored compliance buckets (BUG #1)", () => {
           cyclicOffWeeks: null,
         },
       ],
+      scheduleRevisions: [],
     };
   }
 

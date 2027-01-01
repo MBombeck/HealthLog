@@ -38,6 +38,7 @@ const STORED: Record<string, number> = {
   "lib/medications/update-intake-event.ts": 2,
   "lib/medications/update-intake-status/take.ts": 1,
   "lib/medications/update-medication/plan-handover.ts": 1,
+  "lib/medications/update-medication/moved-doses.ts": 1,
   "lib/jobs/intake-auto-take.ts": 2,
   "lib/jobs/reminder/medication-reminder-check.ts": 1,
   // The second is the wipe before the rows are written.
