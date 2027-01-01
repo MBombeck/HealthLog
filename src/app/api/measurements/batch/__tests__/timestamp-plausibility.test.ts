@@ -203,4 +203,43 @@ describe("POST /api/measurements/batch — entry-instant plausibility", () => {
     expect(results[0]!.status).not.toBe("skipped");
     expect(results[1]).toMatchObject({ reason: "implausible_timestamp" });
   });
+
+  describe("an interval still running (healthlog-iOS#65)", () => {
+    const MIN = 60 * 1000;
+    const entry = (fromMin: number, toMin: number, over = {}) => ({
+      hkIdentifier: "HKCategoryTypeIdentifierAppleStandHour",
+      value: 1,
+      unit: "count",
+      startDate: new Date(Date.now() + fromMin * MIN).toISOString(),
+      endDate: new Date(Date.now() + toMin * MIN).toISOString(),
+      externalId: "ext-hour",
+      ...over,
+    });
+
+    it("takes the stand hour in progress", async () => {
+      const [result] = await statusesFor([entry(-24, 36)]);
+      expect(result!.status).toBe("inserted");
+    });
+
+    it.each([
+      ["a start in the future", entry(10, 50)],
+      ["an end more than an hour ahead", entry(-24, 61)],
+      ["a single instant ahead", entry(20, 20)],
+      [
+        "a sleep stage ahead, whose start is read from its end",
+        entry(-24, 36, {
+          hkIdentifier: "HKCategoryTypeIdentifierSleepAnalysis",
+          unit: "min",
+          value: 60,
+          sleepStage: 3,
+        }),
+      ],
+    ])("still refuses %s", async (_name, refused) => {
+      const [result] = await statusesFor([refused]);
+      expect(result).toMatchObject({
+        status: "skipped",
+        reason: "implausible_timestamp",
+      });
+    });
+  });
 });

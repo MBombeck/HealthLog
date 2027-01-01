@@ -49,6 +49,7 @@ import {
   type EntryResult,
   type PreparedEntry,
 } from "./entries";
+import { intervalReadingTime } from "./interval-in-progress";
 
 export interface PreparedBatch {
   prepared: PreparedEntry[];
@@ -313,7 +314,12 @@ function prepareMeasurementEntry(
   const measuredAt =
     scoped && named && tz && CUMULATIVE_HK_TYPES.has(mapped.type)
       ? dayTotalInstant(mapped.takenAt, named, tz, dayTotal.now)
-      : mapped.takenAt;
+      : intervalReadingTime(
+          mapped.type,
+          entry.startDate,
+          mapped.takenAt,
+          dayTotal.now,
+        );
 
   if (!isPlausibleEntryInstant(measuredAt)) {
     return {
