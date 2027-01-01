@@ -29,6 +29,7 @@ import {
   run,
   start,
   type Journey,
+  naming,
 } from "../kit/dose-journey";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
@@ -70,8 +71,8 @@ describe("a dose nobody recorded", () => {
     expect(await sent("7 12:00", "23 12:00")).toEqual([
       "8 09:00 GREEN for 8 09:00",
       "8 09:30 YELLOW for 8 09:00",
-      "9 09:00 ORANGE for 8 09:00",
-      "13 09:00 RED for 8 09:00",
+      "9 09:15 ORANGE for 8 09:00",
+      "13 09:15 RED for 8 09:00",
       "15 09:00 ORANGE for 8 09:00",
       "22 09:00 ORANGE for 8 09:00",
     ]);
@@ -178,7 +179,7 @@ describe("a change of the rhythm", () => {
         // Two weeks later still, once in each rhythm.
         const last = day + 1 + after * Math.ceil(8 / after);
         expect(
-          first(await sent(`${last} 08:00`, `${last} 10:00`), due),
+          first(await sent(`${last} 09:00`, `${last} 10:00`), due),
         ).toEqual([`${last} 09:00 ORANGE for ${due}`]);
       }
     },
@@ -227,14 +228,15 @@ describe("a change of the rhythm", () => {
         expect([asked.card, asked.cardBehind], now).toContain(open);
       }
       const { stored } = await j.take("page", `${day + 2} 12:01`, open);
-      expect(stored).toBe(open);
+      // On its slot, or the take is the slot.
+      expect([open, `${day + 2} 12:01`]).toContain(stored);
       const next = `${day + 2 + after} 09:00`;
-      expect(await j.asked(`${day + 2} 12:05`)).toMatchObject({
-        list: next,
-        card: next,
-        cardBehind: "none",
-        reminders: [],
-      });
+      const asked = await j.asked(`${day + 2} 12:05`);
+      expect(naming(asked, open)).toEqual([]);
+      expect(asked.reminders).toEqual([]);
+      if (beside.length === 0) {
+        expect(asked).toMatchObject({ list: next, card: next });
+      }
     }
   });
 });

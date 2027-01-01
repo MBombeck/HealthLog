@@ -79,7 +79,7 @@ describe("after a list with one time of day", () => {
       expect((await j.take(way, "8 09:55", "8 08:00")).stored).toBe("8 08:00");
       const asked = naming(await j.asked("8 09:56"), "8 09:00");
       expect(asked).toEqual(
-        expect.arrayContaining(["list", "card", "dashboard", "slots"]),
+        expect.arrayContaining(["list", "card", "dashboard", "reminders"]),
       );
       expect((await j.asked("9 07:00")).list).toBe("8 09:00");
     },

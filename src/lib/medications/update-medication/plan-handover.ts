@@ -8,6 +8,9 @@
  * its plan goes over to fixed days later that day, the new plan has a slot of
  * its own for the dose just taken, and asked for it again. The take is moved
  * onto that slot, where every reader finds it.
+ *
+ * So does a dose of fixed days whose time or weekday was changed
+ * (`moved-doses.ts`).
  */
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -32,6 +35,7 @@ import {
   type WorkerScheduleRow,
 } from "@/lib/medications/scheduling/worker-helpers";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
+import { applyShifted, shiftedDoses, type ShiftedDose } from "./moved-doses";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -47,6 +51,8 @@ interface Handover {
   removedClocks: ReadonlySet<string>;
   /** Takes that answer a slot of the new plan. */
   moved: readonly MovedDose[];
+  /** The doses of fixed days, answered or open, that have another slot now. */
+  shifted: readonly ShiftedDose[];
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAttributeMedication>>>;
@@ -78,21 +84,31 @@ export async function planHandover(
     doses.filter((d) => d.removedAt && !left.has(d.clock)).map((d) => d.clock),
   );
   const gone = doses.filter((d) => d.rolling && d.next && !d.next.rolling);
-  if (gone.length === 0) return { removedClocks, moved: [] };
+  const fixed = doses.filter((d) => !d.rolling && d.next && !d.next.rolling);
+  if (gone.length + fixed.length === 0) {
+    return { removedClocks, moved: [], shifted: [] };
+  }
   const loaded = await loadAttributeMedication({
     userId,
     medicationId,
     userTz,
     client: tx,
   });
-  if (!loaded) return { removedClocks, moved: [] };
+  if (!loaded) return { removedClocks, moved: [], shifted: [] };
   const moved: MovedDose[] = [];
   for (const dose of gone) {
     const take = await lastTakeOf(tx, input, loaded, dose);
     const to = take && slotAfterChange(loaded, { before, after }, dose, take);
     if (to) moved.push({ intakeId: take.id, from: take.slot, to });
   }
-  return { removedClocks, moved };
+  const shifted = await shiftedDoses(tx, {
+    ...input,
+    loaded,
+    before,
+    after,
+    doses: fixed,
+  });
+  return { removedClocks, moved, shifted };
 
   /** The first slot of the new plan that is the dose this take was for. */
   function slotAfterChange(
@@ -172,12 +188,12 @@ async function lastTakeOf(
 export async function applyHandover(
   tx: Prisma.TransactionClient,
   { userId, medicationId }: { userId: string; medicationId: string },
-  { moved }: Handover,
+  { moved, shifted }: Handover,
 ): Promise<MovedDose[]> {
   const applied: MovedDose[] = [];
   await lockSlots(
     tx,
-    moved
+    [...moved, ...shifted]
       .flatMap(({ from, to }) => [from, to])
       .map((slot) => ({ userId, medicationId, slot })),
   );
@@ -204,5 +220,5 @@ export async function applyHandover(
     });
     if (count > 0) applied.push(dose);
   }
-  return applied;
+  return [...applied, ...(await applyShifted(tx, { medicationId }, shifted))];
 }

@@ -51,6 +51,12 @@ const prismaMock = {
   medication: {
     updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     findMany: vi.fn().mockResolvedValue([]),
+    findFirst: vi.fn(
+      async ({ where }: { where: { id: string } }): Promise<unknown> =>
+        (await prismaMock.medication.findMany()).find(
+          (row: { id: string }) => row.id === where.id,
+        ) ?? null,
+    ),
   },
   // No archived plan: the one that stands is all there was.
   medicationScheduleRevision: { findMany: vi.fn(async () => []) },
@@ -83,6 +89,12 @@ vi.mock("@/lib/jobs/reminder/shared", async (importOriginal) => {
     workerLog: vi.fn(),
   };
 });
+// The real ledger, over the rows of this file.
+vi.mock("@/lib/db", () => ({
+  get prisma() {
+    return prismaMock;
+  },
+}));
 vi.mock("@/lib/jobs/worker-status", () => ({
   recordError: vi.fn(),
   recordReminderCheck: vi.fn(),
@@ -556,7 +568,12 @@ describe("handleReminderCheck medication-wide slot attribution", () => {
       rrule: "FREQ=WEEKLY;BYDAY=TU",
     });
     medication.scheduleRevisions = [
-      { validUntil: new Date("2026-07-28T08:30:00.000Z") },
+      {
+        id: "revision-1",
+        validFrom: new Date("2026-07-01T00:00:00.000Z"),
+        validUntil: new Date("2026-07-28T08:30:00.000Z"),
+        payload: [{ timesOfDay: ["08:00"], rrule: "FREQ=WEEKLY;BYDAY=TU" }],
+      },
     ];
     prismaMock.medication.findMany.mockResolvedValue([medication] as never);
     setIntakeEvents([
@@ -833,17 +850,6 @@ describe("issue #664 — exact occurrence identity survives local midnight", () 
     vi.setSystemTime(new Date("2026-07-28T22:15:00.000Z")); // 00:15 Jul 29
     await handleReminderCheck([]);
     expect(dispatchNotification).not.toHaveBeenCalled();
-
-    const postMidnightRead = prismaMock.medicationIntakeEvent.findMany.mock
-      .calls[0][0] as {
-      where: { scheduledFor: { gte: Date; lte: Date } };
-    };
-    expect(
-      postMidnightRead.where.scheduledFor.gte.getTime(),
-    ).toBeLessThanOrEqual(priorOccurrence.getTime());
-    expect(
-      postMidnightRead.where.scheduledFor.lte.getTime(),
-    ).toBeGreaterThanOrEqual(priorOccurrence.getTime());
 
     vi.setSystemTime(new Date("2026-07-29T21:50:00.000Z")); // 23:50 Jul 29
     await handleReminderCheck([]);

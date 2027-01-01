@@ -40,6 +40,7 @@ import {
 } from "@/lib/medications/scheduling/rolling-plans";
 import {
   segmentRangeIntoEras,
+  slotsOfEra,
   withStartAsTimeOfDay,
   type ScheduleRevisionLike,
 } from "@/lib/medications/scheduling/schedule-eras";
@@ -259,7 +260,11 @@ function planFinder(
     .flatMap((era) =>
       era.schedules
         .filter((s) => s.rollingIntervalDays === null)
-        .flatMap((s) => occurrencesBetween(s, era.from, era.to, ctx)),
+        .flatMap((s) =>
+          slotsOfEra(era, s, ({ from, to }) =>
+            occurrencesBetween(s, from, to, ctx),
+          ),
+        ),
     )
     .map((o) => ({ at: o.at.getTime(), scheduleId: o.scheduleId }))
     .sort((a, b) => a.at - b.at);
@@ -267,7 +272,10 @@ function planFinder(
   let plansOf: RollingPlans | undefined;
 
   const schedulesAt = (at: Date) =>
-    eras.find((e) => at >= e.from && at <= e.to)?.schedules ?? [];
+    (
+      eras.find((e) => e.movedIn.some((slot) => +slot === +at)) ??
+      eras.find((e) => at >= e.from && at <= e.to)
+    )?.schedules ?? [];
   /** The index of the first occurrence at or after `t`. */
   const firstFrom = (t: number): number => {
     let lo = 0;

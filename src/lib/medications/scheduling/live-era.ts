@@ -17,6 +17,7 @@
  * medication has never had a schedule revision: the live rows have been in
  * force since it was created, and the callers' own creation handling applies.
  */
+import { slotsMovedBehind } from "@/lib/medications/scheduling/moved-slots";
 
 /**
  * Prisma relation args selecting the newest ACTIVE revision's boundary.
@@ -60,9 +61,19 @@ export function liveEraStartsByMedication(
   return out;
 }
 
-/** True when a slot anchored at `slot` predates the live era. */
-export function isBeforeLiveEra(slot: Date, eraStart: Date | null): boolean {
-  return eraStart !== null && slot.getTime() < eraStart.getTime();
+/**
+ * True when a slot anchored at `slot` predates the live era, unless the change
+ * that began it put an open dose there (`moved-slots.ts`).
+ */
+export function isBeforeLiveEra(
+  slot: Date,
+  revisions:
+    readonly { validUntil: Date; payload?: unknown }[] | null | undefined,
+): boolean {
+  const start = liveEraStart(revisions);
+  if (start === null || slot >= start) return false;
+  const last = revisions?.find((r) => +r.validUntil === +start);
+  return !slotsMovedBehind(last).some((at) => +at === +slot);
 }
 
 /**

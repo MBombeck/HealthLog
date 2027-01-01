@@ -46,6 +46,12 @@ const prismaMock = {
   medication: {
     updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     findMany: vi.fn().mockResolvedValue([]),
+    findFirst: vi.fn(
+      async ({ where }: { where: { id: string } }): Promise<unknown> =>
+        (await prismaMock.medication.findMany()).find(
+          (row: { id: string }) => row.id === where.id,
+        ) ?? null,
+    ),
   },
   // No archived plan: the one that stands is all there was.
   medicationScheduleRevision: { findMany: vi.fn(async () => []) },
@@ -104,6 +110,12 @@ vi.mock("@/lib/jobs/reminder/shared", async (importOriginal) => {
     workerLog: vi.fn(),
   };
 });
+// The real ledger, over the rows of this file.
+vi.mock("@/lib/db", () => ({
+  get prisma() {
+    return prismaMock;
+  },
+}));
 vi.mock("@/lib/jobs/worker-status", () => ({
   recordError: vi.fn(),
   recordReminderCheck: vi.fn(),

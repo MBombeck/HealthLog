@@ -44,6 +44,8 @@ import { removalOfSlots } from "@/lib/medications/scheduling/removed-doses";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
+  erasOfPlan,
+  rollingSince,
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
 import {
@@ -135,17 +137,35 @@ function onceAcrossPlans(
  * The slots still open when their dose was taken off the medication. Nobody is
  * asked for one any more, and it was not missed: the ledger has none of them,
  * and no row for a reminder that stood on one.
+ *
+ * Nor has the archived plan the open dose of a plan counted from the last one
+ * whose rhythm or time was changed: it is the new plan's. On both it was asked
+ * for twice, and once more after it was taken.
  */
 function openWhenRemoved(
   { plan, intakes, intakeInstants }: ExpectedLedgerInput,
   schedules: readonly CanonicalSchedule[],
+  rollingPlans: RollingPlans | undefined,
 ) {
+  const takesOf = (id = "") => rollingPlans?.get(id)?.takes ?? intakeInstants;
+  const endOf = (id: string) =>
+    plan.scheduleRevisions?.find((r) => id.startsWith(`rev:${r.id}:`))
+      ?.validUntil;
   const removalOf = removalOfSlots({
     schedules,
     revisions: plan.scheduleRevisions ?? [],
     oneShot: plan.oneShot,
     timeZone: plan.timeZone,
   });
+  const handedOn = new Map(
+    [
+      ...rollingSince(
+        erasOfPlan(plan.scheduleRevisions ?? [], schedules, {
+          oneShot: plan.oneShot,
+        }),
+      ),
+    ].flatMap(([id, to]) => (to === "rolling" ? [[id, endOf(id)]] : [])),
+  );
   const answered = new Set(
     intakes
       .filter((i) => i.takenAt || (i.skipped && !i.autoMissed))
@@ -158,6 +178,20 @@ function openWhenRemoved(
     has: (slot: SlotBand): boolean => {
       const removedAt = removalOf(slot);
       const at = slot.at.getTime();
+      const handedOnAt = handedOn.get(slot.scheduleId ?? "");
+      // Recorded for it after the change, the take is the new plan's.
+      const isLater = ({ scheduledFor, takenAt }: HistoryIntake) =>
+        +scheduledFor === at && takenAt !== null && takenAt >= handedOnAt!;
+      if (
+        handedOnAt !== undefined &&
+        (!answered.has(at) || intakes.some(isLater))
+      ) {
+        const isLast = !takesOf(slot.scheduleId).some(
+          (take) => take > slot.at && take < handedOnAt,
+        );
+        if (isLast) gone.add(at);
+        return isLast;
+      }
       if (!removedAt || slot.overdueEnd <= removedAt || answered.has(at)) {
         return false;
       }
@@ -168,6 +202,63 @@ function openWhenRemoved(
       gone.has(at.getTime()) &&
       !left.some((slot) => slot.at.getTime() === at.getTime()),
   };
+}
+
+/** The slots of each plan, and those that are a take, with its instant. */
+function slotsOfPlans(
+  groups: readonly ScheduleBandGroup[],
+  { intakes, intakeInstants }: ExpectedLedgerInput,
+  rollingPlans: RollingPlans | undefined,
+  expected: (group: ScheduleBandGroup) => SlotBand[],
+) {
+  // One row answers both plans due at one minute, and is one dose: it is the
+  // fixed plan's slot, not a second one at the take. So is a dose of fixed days
+  // taken after the plan went over to counting from the last one.
+  const fixedSlots = new Set(
+    groups.flatMap((g) =>
+      g.rolling ? [] : g.bands.map((band) => band.at.getTime()),
+    ),
+  );
+  const shared = new Set(
+    intakes.flatMap((i) =>
+      i.takenAt && fixedSlots.has(i.scheduledFor.getTime())
+        ? [i.takenAt.getTime()]
+        : [],
+    ),
+  );
+  // A plan counted from the last dose has a slot at every take, for that take.
+  const slotsOfTakes = new Map<SlotBand, number>();
+  // On the minute of a fixed dose it stays on the slot it was recorded for. One
+  // slot for both, and the tablet due at the minute of an early injection was
+  // asked for nowhere.
+  const recordedFor = new Map(
+    intakes.flatMap((i) =>
+      i.takenAt &&
+      +i.scheduledFor !== +i.takenAt &&
+      fixedSlots.has(i.takenAt.getTime())
+        ? [[i.takenAt.getTime(), i.scheduledFor]]
+        : [],
+    ),
+  );
+  const perPlan = groups.flatMap((g) => {
+    const instants = g.rolling
+      ? (rollingPlans?.get(g.scheduleId)?.takes ?? intakeInstants)
+      : [];
+    const takes = new Set(instants.map((at) => at.getTime()));
+    const isOfTake = (band: SlotBand) => takes.has(band.at.getTime());
+    // Of the takes alone: the daily dose put right to one in the afternoon
+    // silenced the weekly one due at that minute.
+    return expected(g)
+      .filter((band) => !(isOfTake(band) && shared.has(band.at.getTime())))
+      .map((band) => {
+        if (!isOfTake(band)) return band;
+        const takenAt = band.at.getTime();
+        const slot = { ...band, at: recordedFor.get(takenAt) ?? band.at };
+        slotsOfTakes.set(slot, takenAt);
+        return slot;
+      });
+  });
+  return { perPlan, slotsOfTakes };
 }
 
 export function buildExpectedLedger(
@@ -233,40 +324,13 @@ export function buildExpectedLedger(
     now,
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
-  // One row answers both plans due at one minute, and is one dose: it is the
-  // fixed plan's slot, not a second one at the take. So is a dose of fixed days
-  // taken after the plan went over to counting from the last one.
-  const fixedSlots = new Set(
-    groups.flatMap((g) =>
-      g.rolling ? [] : g.bands.map((band) => band.at.getTime()),
-    ),
+  const removed = openWhenRemoved(input, schedules, rollingPlans);
+  const { perPlan, slotsOfTakes } = slotsOfPlans(
+    groups,
+    input,
+    rollingPlans,
+    (g) => expectedBands([g]).filter((band) => !removed.has(band)),
   );
-  const shared = new Set(
-    intakes.flatMap((i) =>
-      i.takenAt && fixedSlots.has(i.scheduledFor.getTime())
-        ? [i.takenAt.getTime()]
-        : [],
-    ),
-  );
-  const removed = openWhenRemoved(input, schedules);
-  // A plan counted from the last dose has a slot at every take, for that take.
-  const slotsOfTakes = new Set<SlotBand>();
-  const perPlan = groups.flatMap((g) => {
-    const instants = g.rolling
-      ? (rollingPlans?.get(g.scheduleId)?.takes ?? intakeInstants)
-      : [];
-    const takes = new Set(instants.map((at) => at.getTime()));
-    const isOfTake = (band: SlotBand) => takes.has(band.at.getTime());
-    // Of the takes alone: the daily dose put right to one in the afternoon
-    // silenced the weekly one due at that minute.
-    const own = expectedBands([g]).filter(
-      (band) =>
-        !(isOfTake(band) && shared.has(band.at.getTime())) &&
-        !removed.has(band),
-    );
-    for (const band of own) if (isOfTake(band)) slotsOfTakes.add(band);
-    return own;
-  });
   const bands = onceAcrossPlans(
     perPlan,
     new Set(groups.filter((g) => g.rolling).map((g) => g.scheduleId)),
@@ -357,7 +421,7 @@ export function buildExpectedLedger(
       const until = new Date(+to + aheadMs);
       return rollingPlans
         ? openSinceStart(until)
-        : openSince(from, paused, until);
+        : openSince(from, pausedStill, until);
     },
     stillOpenRollingBands: () =>
       plan.autoMarkTaken || courseIsOverAt(plan, now)

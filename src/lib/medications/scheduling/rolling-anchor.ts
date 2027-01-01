@@ -236,8 +236,12 @@ export function anchorPastSkips(
     decidedBefore = decidedOn;
     skippedBefore = +skip.scheduledFor;
     // A plan changed since then can have a dose of its own on the one skipped.
+    // Skipped on its slot, it is the dose of that day, whatever its time now.
+    const isOnSlot =
+      Math.abs(+skip.updatedAt - +skip.scheduledFor) > SAME_SKIP_MS;
     const isPast: (next: Occurrence) => boolean = ({ at }) =>
       day(at) < decidedOn ||
+      (isOnSlot && day(at) === day(skip.scheduledFor)) ||
       Math.abs(at.getTime() - skip.scheduledFor.getTime()) <= SAME_SKIP_MS;
     do {
       last = open;

@@ -155,6 +155,7 @@ export async function handleReminderCheck(
                 { timeZone: userTz },
               ),
               snoozedAt: again ? snoozedAt : null,
+              repeats: slot.repeatAt ? slot.slotInstant : null,
             });
 
             if (sendsMedicationReminders(med, { now, timeZone: userTz })) {

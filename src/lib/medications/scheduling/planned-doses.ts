@@ -6,9 +6,11 @@
  * plan, or one of its times, without a successor was taken off.
  *
  * The doses before and after a change are matched by time and rhythm, then
- * time, then rhythm, and else the nearest time. When a change leaves fewer than
- * there were, those left over are the ones taken off; when it leaves as many or
- * more, none was.
+ * time, then rhythm, and else the nearest time. As many new times of a rhythm
+ * as old ones are matched in the order of the day: 08:00 and 12:00 moved to
+ * 11:00 and 20:00 are the morning and the evening one still. When a change
+ * leaves fewer than there were, those left over are the ones taken off; when it
+ * leaves as many or more, none was.
  */
 import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
 import { wallClockInTz } from "@/lib/tz/wall-clock";
@@ -49,7 +51,8 @@ function plannedDoses(schedules: readonly CanonicalSchedule[]): PlannedDose[] {
         clock,
         rhythm: [
           s.rollingIntervalDays,
-          s.rrule,
+          // Older rows say "every day" by naming no days at all.
+          s.rrule ?? (rolling || s.daysOfWeek ? null : "FREQ=DAILY"),
           s.daysOfWeek,
           s.cyclicOnWeeks,
           s.cyclicOffWeeks,
@@ -70,11 +73,22 @@ function match(before: readonly PlannedDose[], after: readonly PlannedDose[]) {
   const pairs = before
     .flatMap((a) => after.map((b) => ({ a, b, far: distance(a, b) })))
     .sort((x, y) => x.far - y.far);
-  for (const { a, b } of pairs) {
-    if (a.next || b.previous) continue;
+  const join = (a: PlannedDose, b: PlannedDose) => {
+    if (a.next || b.previous) return;
     a.next = b;
     b.previous = a;
+  };
+  for (const { a, b, far } of pairs) if (far <= 1) join(a, b);
+  const byClock = (x: PlannedDose, y: PlannedDose) =>
+    minutesOf(x.clock) - minutesOf(y.clock);
+  for (const rhythm of new Set(before.map((dose) => dose.rhythm))) {
+    const old = before.filter((d) => !d.next && d.rhythm === rhythm);
+    const now = after.filter((d) => !d.previous && d.rhythm === rhythm);
+    if (old.length !== now.length) continue;
+    old.sort(byClock);
+    now.sort(byClock).forEach((b, i) => join(old[i]!, b));
   }
+  for (const { a, b } of pairs) join(a, b);
 }
 
 /** The planned doses of each stretch of the plan, oldest first, matched. */

@@ -362,7 +362,8 @@ describe("a weekly dose nobody recorded", () => {
 
   it.each([
     ["time", { timesOfDay: ["10:00"], windowStart: "10:00" }, at(8, "10:00")],
-    ["interval", { rollingIntervalDays: 5 }, at(6, "09:00")],
+    // The dose that was open, not one of the 6th nobody was ever asked for.
+    ["interval", { rollingIntervalDays: 5 }, at(8, "09:00")],
   ])("is still asked for after a change of the %s", async (_, change, due) => {
     const world = await weekly();
     await live(8, 14);

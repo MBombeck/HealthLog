@@ -195,7 +195,7 @@ export function rollingPlansOf(input: {
       const slot = row.scheduledFor.getTime();
       if (
         !era.live &&
-        slot > era.to.getTime() &&
+        (slot > era.to.getTime() || isMovedTo(eras[index + 1], slot)) &&
         !fixed.has(slot) &&
         !isDueToAny(lines, slot, ctx)
       ) {
@@ -322,10 +322,12 @@ function rowsBefore(
   const origin = d && lines.find((line) => line.ids.includes(d.scheduleId));
   const since = answers.flatMap(({ row, at }) => {
     const era = eras.find((e) => at <= e.to.getTime());
+    // A change moves the dose of its day to the next plan's time.
     const isOfDose =
       era !== undefined &&
       !isExtra(row) &&
-      clocks.get(era) === clockOf(row.scheduledFor.getTime());
+      clocks.has(era) &&
+      [...clocks.values()].includes(clockOf(row.scheduledFor.getTime()));
     return isOfDose ? [row] : [];
   });
   return [...(origin?.rows ?? []), ...since];
@@ -456,6 +458,10 @@ function linesOf(
   );
 }
 
+/** Whether the change before an era put a dose on the slot, already past. */
+const isMovedTo = (era: ScheduleEra | undefined, slot: number) =>
+  era?.movedIn.some((at) => at.getTime() === slot) ?? false;
+
 interface FixedSlots {
   /** The slots within a day of an instant, ascending. */
   near: (at: number) => readonly number[];
@@ -483,8 +489,12 @@ function fixedSlots(
       const from = new Date((day - 1) * DAY_MS);
       const to = new Date((day + 2) * DAY_MS);
       slots = plans
-        .flatMap((s) => occurrencesBetween(s, from, to, ctx))
-        .map((o) => o.at.getTime())
+        .flatMap((s) => {
+          const away = era.movedAway.get(s.id);
+          return occurrencesBetween(s, from, to, ctx)
+            .map((o) => o.at.getTime())
+            .filter((slot) => !away?.has(slot));
+        })
         .sort((x, y) => x - y);
       days.set(day, slots);
     }
@@ -494,9 +504,9 @@ function fixedSlots(
     near: (at) =>
       between(
         aroundDay(Math.floor(at / DAY_MS)),
-        Math.max(at - DAY_MS, era.from.getTime()),
+        at - DAY_MS,
         Math.min(at + DAY_MS, era.to.getTime()),
-      ),
+      ).filter((slot) => slot >= era.from.getTime() || isMovedTo(era, slot)),
     has: (at) =>
       between(
         aroundDay(Math.floor(at / DAY_MS)),
@@ -695,13 +705,18 @@ function ownersOf(
   // is this one, unless another nobody answered is nearer. Earlier the nearest
   // of all planned doses decides: when that one is answered, this is an extra
   // dose and the one to come stays open. Later, one hours ahead is not meant.
+  // A dose of an imported list is the nearest one's, answered or not: once the
+  // tablet was recorded, its copy went on to the weekly dose.
   // The rarer plan is asked first: of two, its dose is the one to miss.
   const unanswered = near.filter(
     (slot) => !fixed.answered(slot) && ctx.elsewhere(slot, era).length === 0,
   );
   const claims = (line: Line) => {
     const ahead = dueOf(line, ctx)! - at;
-    const anyNearer = ahead > HOUR_MS || (ahead > 0 && row.externalId != null);
+    const anyNearer =
+      ahead > HOUR_MS ||
+      (ahead > 0 && row.externalId != null) ||
+      row.source === "IMPORT";
     const others = lines.filter((other) => other !== line);
     const open = [...unanswered];
     const answered = near.filter(fixed.answered);

@@ -175,11 +175,12 @@ describe.each(Object.keys(PLANS) as Array<keyof typeof PLANS>)("%s", (kind) => {
   it("skips the recorded dose a skip names, not the planned one", async () => {
     const w = await world(kind);
     await w.send("extra", "07:55", "dose-to-skip");
+    const planned = w.isPlanned && (await w.next());
     await w.send("page", "08:40", "the-skip-of-it", {
       scheduledFor: at("07:55").toISOString(),
       skipped: true,
     });
-    if (w.isPlanned) expect(await w.next()).toEqual(at("08:00"));
+    if (w.isPlanned) expect(await w.next()).toEqual(planned);
     expect(
       await getPrismaClient().medicationIntakeEvent.count({
         where: { skipped: true, scheduledFor: at("08:00") },

@@ -74,6 +74,7 @@ import {
   LIVE_ERA_REVISION_ARGS,
   liveEraStart,
 } from "@/lib/medications/scheduling/live-era";
+import { slotsMovedBehind } from "@/lib/medications/scheduling/moved-slots";
 import { INTAKE_AUTO_TAKE_LOOKBACK_MS } from "@/lib/jobs/intake-auto-take";
 
 /**
@@ -302,6 +303,7 @@ export async function runIntakeAutoSkipPass(
       id: string;
       createdAt: Date;
       eraStart: Date | null;
+      movedBehind: Date[];
       autoTakeFrom: Date | null;
     }>
   >();
@@ -312,6 +314,7 @@ export async function runIntakeAutoSkipPass(
       id: medication.id,
       createdAt: medication.createdAt,
       eraStart: liveEraStart(medication.scheduleRevisions),
+      movedBehind: slotsMovedBehind(medication.scheduleRevisions?.[0]),
       autoTakeFrom: autoTakeOwnedFrom(medication, nowMs),
     });
     medsByDelay.set(delayMs, group);
@@ -340,7 +343,7 @@ export async function runIntakeAutoSkipPass(
           scheduledFor: { gte: m.createdAt },
           ...(m.eraStart && {
             NOT: {
-              scheduledFor: { lt: m.eraStart },
+              scheduledFor: { lt: m.eraStart, notIn: m.movedBehind },
               createdAt: { gte: m.eraStart },
             },
           }),

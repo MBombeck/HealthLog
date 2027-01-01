@@ -190,7 +190,7 @@ export function reconstructDoseHistory(
    */
   expectedFrom: Date | null,
   /** See {@link claimSlotsOfTakes}. */
-  slotsOfTakes: ReadonlySet<SlotBand> = new Set(),
+  slotsOfTakes: ReadonlyMap<SlotBand, number> = new Map(),
   /** Skips of a plan that has no slot in `bands` for them. */
   skipsElsewhere: ReadonlySet<number> = new Set(),
   /**
@@ -408,16 +408,16 @@ function takesByFit(
  * The slots a plan counted from the last dose has because a dose was taken
  * then: that take answers its slot however it was stored. An extra dose or
  * one pinned to the open slot bound nowhere, and the dose just taken came
- * back as due at the minute it was taken. Returns the takes placed.
+ * back as due at the minute it was taken. Each slot comes with the instant
+ * of its take. Returns the takes placed.
  */
 function claimSlotsOfTakes(
-  slotsOfTakes: ReadonlySet<SlotBand>,
+  slotsOfTakes: ReadonlyMap<SlotBand, number>,
   intakes: readonly HistoryIntake[],
   claim: SlotClaims,
 ): Set<HistoryIntake> {
   const placed = new Set<HistoryIntake>();
-  for (const band of slotsOfTakes) {
-    const at = band.at.getTime();
+  for (const [band, at] of slotsOfTakes) {
     const own = intakes.find(
       (i) => i.takenAt?.getTime() === at && !placed.has(i),
     );

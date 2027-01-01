@@ -42,12 +42,12 @@ import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
 import { loadRollingPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
 import { occurrencesBetween } from "@/lib/medications/scheduling/recurrence";
+import { predatesMedication } from "@/lib/medications/scheduling/live-era";
+import { removalOfSlots } from "@/lib/medications/scheduling/removed-doses";
 import {
-  isBeforeLiveEra,
-  LIVE_ERA_REVISION_ARGS,
-  liveEraStart,
-  predatesMedication,
-} from "@/lib/medications/scheduling/live-era";
+  segmentRangeIntoEras,
+  slotsOfEra,
+} from "@/lib/medications/scheduling/schedule-eras";
 
 export interface ProjectTodayIntakesResult {
   projected: number;
@@ -132,10 +132,14 @@ export async function expectedSlots(
       ...MEDICATION_WINDOW_SELECT,
       oneShot: true,
       createdAt: true,
-      // The live era start: no slot anchored before it is projected. Turning
-      // tracking back on at 15:00, or moving a dose time at 14:30, therefore
-      // never puts a dose from earlier that day on the card.
-      scheduleRevisions: LIVE_ERA_REVISION_ARGS,
+      // Each slot comes from the plan in force at its time. Turning tracking
+      // back on at 15:00 therefore never puts a dose from earlier that day on
+      // the card, and one still open when the plan was changed stays there.
+      scheduleRevisions: {
+        where: { supersededByRevisionId: null },
+        orderBy: [{ validFrom: "asc" }, { id: "asc" }],
+        select: { id: true, validFrom: true, validUntil: true, payload: true },
+      },
       // Nor one that fell into a pause: the ledger expects nothing there.
       pauseEras: { select: { pausedAt: true, resumedAt: true } },
       schedules: {
@@ -207,7 +211,6 @@ export async function expectedSlots(
 
   for (const med of activeMedications) {
     if (med.schedules.length === 0) continue;
-    const eraStart = liveEraStart(med.scheduleRevisions);
     const lastIntakeAt = rollingAnchorOf(med.id);
 
     const ctx = buildRecurrenceContext({
@@ -216,27 +219,45 @@ export async function expectedSlots(
       lastIntakeAt,
     });
 
-    for (const schedule of med.schedules) {
+    const schedules = med.schedules.map(buildCanonicalSchedule);
+    const removalOf = removalOfSlots({
+      schedules,
+      revisions: med.scheduleRevisions,
+      oneShot: med.oneShot,
+      timeZone: userTz,
+    });
+    const plansInForce = segmentRangeIntoEras(
+      { from: todayStart, to: new Date(todayEnd.getTime() - 1) },
+      med.scheduleRevisions,
+      schedules,
+      { oneShot: med.oneShot },
+    ).flatMap((era) =>
+      era.schedules
+        // The open dose of a plan counted from the last one is the live one's.
+        .filter((s) => era.live || !s.rollingIntervalDays)
+        .map((schedule) => ({ era, schedule })),
+    );
+    for (const { era, schedule } of plansInForce) {
       const rolling = schedule.rollingIntervalDays !== null;
       // The slots come from the engine as they are, never rebuilt from the
       // schedule's times: a rebuilt time landed an hour off on the day the
       // clocks change, and put Monday's midnight dose on Sunday.
-      const slots = occurrencesBetween(
-        buildCanonicalSchedule(schedule),
-        todayStart,
-        new Date(todayEnd.getTime() - 1),
-        ctx,
-      );
+      const slots = rolling
+        ? // Due before a change earlier today it is open all the same.
+          occurrencesBetween(schedule, todayStart, era.to, ctx)
+        : slotsOfEra(era, schedule, ({ from, to }) =>
+            occurrencesBetween(schedule, from, to, ctx),
+          );
       for (const { at: scheduledFor } of slots) {
         if (until && scheduledFor > until) continue;
-        if (isBeforeLiveEra(scheduledFor, eraStart)) continue;
+        if (removalOf({ scheduleId: schedule.id, at: scheduledFor })) continue;
         if (predatesMedication(scheduledFor, med, rolling)) continue;
         if (
           pauseTookSlot(scheduledFor, med, { rolling, timeZone: userTz, now })
         ) {
           continue;
         }
-        projected.push({ medicationId: schedule.medicationId, scheduledFor });
+        projected.push({ medicationId: med.id, scheduledFor });
       }
     }
   }
