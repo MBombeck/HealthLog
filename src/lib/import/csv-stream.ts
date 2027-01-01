@@ -74,6 +74,9 @@ export class CsvTokenizer {
   private started = false;
   /** Text held back until the header line shows the separator. */
   private pending = "";
+  /** How far `pending` was searched for its line end, and inside a quote. */
+  private searched = 0;
+  private searchQuoted = false;
 
   constructor(delimiter: CsvDelimiter | "auto" = "auto") {
     this.delimiter = delimiter === "auto" ? null : delimiter;
@@ -90,7 +93,7 @@ export class CsvTokenizer {
     }
     if (this.delimiter === null) {
       this.pending += text;
-      const end = firstLineEnd(this.pending);
+      const end = this.pendingLineEnd();
       if (end === -1) {
         // Bound the hold-back too: a header that never ends is a broken file.
         if (this.pending.length <= MAX_FIELD_CHARS * MAX_COLUMNS) return [];
@@ -123,6 +126,19 @@ export class CsvTokenizer {
     }
     if (this.field !== "" || this.fields.length > 0) this.finishRecord(out);
     return out;
+  }
+
+  /** Where the first line of `pending` ends, going on where the last chunk left
+   *  off: small chunks would otherwise read a long header from its start each. */
+  private pendingLineEnd(): number {
+    for (; this.searched < this.pending.length; this.searched++) {
+      const ch = this.pending[this.searched];
+      if (ch === '"') this.searchQuoted = !this.searchQuoted;
+      else if (!this.searchQuoted && (ch === "\n" || ch === "\r")) {
+        return this.searched;
+      }
+    }
+    return -1;
   }
 
   private append(ch: string) {
@@ -196,16 +212,6 @@ export class CsvTokenizer {
     }
     this.append(ch);
   }
-}
-
-function firstLineEnd(text: string): number {
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"') quoted = !quoted;
-    else if (!quoted && (ch === "\n" || ch === "\r")) return i;
-  }
-  return -1;
 }
 
 export class CsvTooLargeError extends Error {

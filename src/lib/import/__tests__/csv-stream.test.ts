@@ -91,6 +91,23 @@ describe("CsvTokenizer", () => {
     }
   });
 
+  it("finds the first line's end across chunks, past a quoted line break", () => {
+    const text = 'a;"b\nc";d\r\n1;2;3\n';
+    const t = new CsvTokenizer();
+    const records = [...[...text].flatMap((ch) => t.push(ch)), ...t.end()];
+    expect(fields(records)).toEqual([
+      ["a", "b\nc", "d"],
+      ["1", "2", "3"],
+    ]);
+  });
+
+  it("reads a long first line that arrives in small chunks in one pass", () => {
+    const t = new CsvTokenizer();
+    const started = performance.now();
+    for (let i = 0; i < 39_000; i++) t.push("abcdefghij");
+    expect(performance.now() - started).toBeLessThan(3_000);
+  });
+
   it("marks a runaway field instead of growing without end", () => {
     const records = all(`a\n"${"x".repeat(MAX_FIELD_CHARS + 50)}\n`);
     expect(records[1].oversized).toBe(true);

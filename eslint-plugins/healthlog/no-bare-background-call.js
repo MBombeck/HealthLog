@@ -56,6 +56,8 @@ const ALLOWED_SITES = {
     "drops the body of a failed response the caller will not read",
   "src/lib/ai/local-client.ts::cancel":
     "releases a stream reader once the stream loop has ended",
+  "src/lib/http/read-capped.ts::cancel":
+    "releases a body past its cap; for a copy it settles only after the original",
   "src/lib/idempotency.ts::cancel":
     "releases a tee branch; its cancel settles only after the handler ran",
   "src/lib/import/health-connect/remote-fetch.ts::cancel":
