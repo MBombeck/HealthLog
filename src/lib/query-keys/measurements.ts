@@ -83,6 +83,14 @@ export const measurementKeys = {
     ["measurements", "type-history", type] as const,
 
   /**
+   * The stored sleep apnea figures around one night, every source
+   * (`GET /api/measurements?type=&from=&to=` once per type), for the form
+   * that enters a night at once. Under the `["measurements"]` prefix.
+   */
+  measurementsPapNight: (date: string, timeZone: string) =>
+    ["measurements", "pap-night", date, timeZone] as const,
+
+  /**
    * The last month of one score type's stored rows, every source, newest
    * first (`GET /api/measurements?type=&from=`), for the surfaces that name a
    * device's own score by its source and keep it apart from HealthLog's

@@ -19,14 +19,14 @@ const MEDS = [
 
 describe("medication category filter (v1.40, #1041)", () => {
   it("offers each category in use once, labelled like the card badge", () => {
-    expect(medicationCategoryOptions(MEDS, t)).toEqual([
+    expect(medicationCategoryOptions(MEDS, t, "en")).toEqual([
       { value: "THYROID", label: "t:medications.categoryThyroid" },
       { value: KEY, label: "Travel kit" },
     ]);
   });
 
   it("falls back to All when the stored pick is no longer in use", () => {
-    const options = medicationCategoryOptions(MEDS, t);
+    const options = medicationCategoryOptions(MEDS, t, "en");
     expect(effectiveCategoryFilter(KEY, options)).toBe(KEY);
     expect(
       effectiveCategoryFilter(

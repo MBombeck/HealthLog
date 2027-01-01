@@ -33,7 +33,6 @@ export async function labsPart(frame: DayFrame): Promise<SectionPart> {
     select: {
       ...READING_COLUMNS,
       id: true,
-      valueText: true,
       takenAt: true,
       noteEncrypted: true,
     },
@@ -73,7 +72,8 @@ export async function labsPart(frame: DayFrame): Promise<SectionPart> {
                 ),
                 labUnitDisplay(reading.unit),
               )
-            : (row.valueText ?? null),
+            : reading.valueText,
+        ...(reading.unitMissing ? { unitMissing: true } : {}),
         note: openText(row.noteEncrypted, "lab note"),
         docs: [],
         at: row.takenAt.toISOString(),

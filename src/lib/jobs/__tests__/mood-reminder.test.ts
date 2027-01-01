@@ -218,7 +218,7 @@ describe("buildMoodReminderPayload", () => {
     expect(p.body).toBe("How are you feeling today?");
   });
 
-  it.each(["es", "fr", "it", "pl", "ko", "nl", "pt-BR"] as const)(
+  it.each(["es", "fr", "it", "pl", "ko", "nl", "pt-BR", "tr"] as const)(
     "returns native (non-EN) strings for locale=%s",
     (locale) => {
       const p = buildMoodReminderPayload(locale);

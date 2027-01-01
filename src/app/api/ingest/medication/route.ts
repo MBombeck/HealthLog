@@ -46,6 +46,7 @@ import { refuseUntrackedIntake } from "@/lib/medications/route-guards";
 import { NextRequest } from "next/server";
 import type { z } from "zod/v4";
 import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60 * 1000;
@@ -205,7 +206,7 @@ async function replayAnswer(
 const KEY_REPLAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function foldMedicationName(name: string): string {
-  return name.trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
+  return lowerForMatch(name.trim().replace(/\s+/g, " "));
 }
 
 /** A dose reported twice: no new dose, the recorded one named. */

@@ -80,6 +80,7 @@ export interface MintedBiomarker {
   upperBound: number | null;
   panel: string | null;
   analyteKey: string | null;
+  unitChangedAt: Date | null;
 }
 
 /**
@@ -181,6 +182,7 @@ const INDEXED_SELECT = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  unitChangedAt: true,
   hidden: true,
   createdAt: true,
   units: { select: { unit: true, factor: true } },
@@ -195,5 +197,6 @@ function toMinted(marker: IndexedMarker): MintedBiomarker {
     upperBound: marker.upperBound,
     panel: marker.panel,
     analyteKey: marker.analyteKey,
+    unitChangedAt: marker.unitChangedAt,
   };
 }

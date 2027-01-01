@@ -22,6 +22,7 @@ import {
   useFormatters,
   useTranslations,
 } from "@/lib/i18n/context";
+import { comparableReadings } from "@/lib/labs/comparable";
 import { isLabDateOnly, labReadingDay } from "@/lib/labs/reading-day";
 
 import { RichChartTooltip, type RichTooltipRow } from "../charts/chart-tooltip";
@@ -137,14 +138,12 @@ export function LabBiomarkerChart({
   const [nowMs] = useState(() => Date.now());
 
   const points = useMemo<ChartPoint[]>(() => {
-    // v1.18.9 — qualitative readings (numeric value null) have nothing to plot;
-    // drop them so the line never renders a NaN / zero point. A series of only
-    // qualitative readings yields no points → the honest empty state below.
-    const sorted = [...readings]
-      .filter((r): r is LabResultDto & { value: number } => r.value !== null)
-      .sort(
-        (a, b) => new Date(a.takenAt).getTime() - new Date(b.takenAt).getTime(),
-      );
+    // A qualitative reading has nothing to plot, and a number whose unit is
+    // not known would be drawn at the wrong height. A series
+    // of only such readings yields no points → the honest empty state below.
+    const sorted = comparableReadings(readings).sort(
+      (a, b) => new Date(a.takenAt).getTime() - new Date(b.takenAt).getTime(),
+    );
     const days = RANGE_DAYS.find((r) => r.key === range)?.days ?? 0;
     const filtered =
       days > 0
@@ -221,12 +220,9 @@ export function LabBiomarkerChart({
       const point = points[index];
       if (!point) return null;
       // The reading before it, in or out of the range in view.
-      const ordered = [...readings]
-        .filter((r) => r.value !== null)
-        .sort(
-          (x, y) =>
-            new Date(x.takenAt).getTime() - new Date(y.takenAt).getTime(),
-        );
+      const ordered = comparableReadings(readings).sort(
+        (x, y) => new Date(x.takenAt).getTime() - new Date(y.takenAt).getTime(),
+      );
       const at = ordered.findIndex((r) => r.id === point.id);
       const before = at > 0 ? ordered[at - 1] : undefined;
       return {

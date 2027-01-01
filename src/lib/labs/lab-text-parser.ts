@@ -382,6 +382,7 @@ const QUALITATIVE_WORDS = new Set([
   "dodatni",
   "negatief",
   "positief",
+  "pozitif",
   "отрицательно",
   "положительно",
   "음성",
@@ -398,6 +399,8 @@ const QUALITATIVE_PHRASES = [
   "nie wykryto",
   "niet aantoonbaar",
   "nao detectado",
+  "saptanmadi",
+  "tespit edilmedi",
   "не обнаружено",
 ];
 
@@ -663,9 +666,9 @@ function readLine(
  * folded. A birth date is excluded by `BIRTH_WORDS` before these are tried.
  */
 const DATE_WORDS =
-  /(?:befund|eingang|eingangs|probeneingang|entnahme|abnahme|untersuchung|auftrag|datum|date|collected|collection|reported|received|sample|prelevement|fecha|toma|prelievo|data|pobrania|pobranie|afname|coleta|дата)/u;
+  /(?:befund|eingang|eingangs|probeneingang|entnahme|abnahme|untersuchung|auftrag|datum|date|collected|collection|reported|received|sample|prelevement|fecha|toma|prelievo|data|pobrania|pobranie|afname|coleta|tarih|numune|дата)/u;
 const BIRTH_WORDS =
-  /(?:geburt|geb\.|birth|dob|naissance|nacimiento|nascita|urodzenia|geboorte|nascimento|рождения)/u;
+  /(?:geburt|geb\.|birth|dob|naissance|nacimiento|nascita|urodzenia|geboorte|nascimento|dogum|рождения)/u;
 
 function isoDate(year: number, month: number, day: number): string | null {
   if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1) {

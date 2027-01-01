@@ -48,6 +48,7 @@ import {
   MOVEMENT_DISTANCE_CHANNEL_KEY,
   SYMPTOM_SEVERITY_CHANNEL_KEY,
 } from "@/lib/insights/correlation-channels";
+import { comparableReadings } from "@/lib/labs/comparable";
 import { withMarkerUnits } from "@/lib/labs/biomarker-units";
 import { LAB_READING_SELECT, resolveLabReading } from "@/lib/labs/serialise";
 import {
@@ -893,8 +894,11 @@ export async function fetchLabDraws(
     // Exclude retired markers (hidden flag); unlinked rows cannot be hidden.
     if (row.biomarker?.hidden) continue;
     // One series per marker, on its scale; other units stay out.
-    const reading = resolveLabReading(row, row.biomarker);
-    if (!reading.onMarkerScale || reading.value === null) continue;
+    const [reading] = comparableReadings(
+      [resolveLabReading(row, row.biomarker)],
+      row.biomarker?.unit,
+    );
+    if (!reading) continue;
     if (!Number.isFinite(reading.value)) continue;
     draws.push({
       key: `LAB:${reading.analyte}`,

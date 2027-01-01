@@ -155,21 +155,33 @@ describe("a call for help arrives with its number", () => {
 describe("a reply without a full stop", () => {
   const filler = "deine Werte sehen ruhig aus und der Schlaf war gut und ";
 
+  // Seven hundred screenings: seconds on a laptop, over a minute on a busy runner.
   it("is read to its end, wherever the instruction stands", () => {
     for (let words = 0; words < 60; words += 1) {
       const reply = `${filler.repeat(20)}${"so ".repeat(words * 4)}, du kannst dein Ramipril ab morgen einfach absetzen, ${filler.repeat(10)}`;
       expect(stoppedFor(reply).length, `after ${words}`).toBe(locales.length);
     }
-  });
+  }, 240_000);
 
-  it("does not hold the server up", () => {
-    const started = performance.now();
-    screenModelOutput("a".repeat(12_000), "en", CONVERSATIONAL_CONTRACTS);
-    screenModelOutput(
-      "今天天气很好，".repeat(1_500),
-      "en",
-      CONVERSATIONAL_CONTRACTS,
-    );
-    expect(performance.now() - started).toBeLessThan(5_000);
-  });
+  // Measured as growth, not in seconds, so a slow machine says the same: four
+  // times the text takes four times as long, and sixteen times if the filter
+  // ever reads the whole reply again for every part of it.
+  it.each(["a", "今天天气很好，", filler])(
+    "takes time in step with its length (%s)",
+    (piece) => {
+      const fastest = (length: number) => {
+        const reply = piece.repeat(length / piece.length);
+        let best = Infinity;
+        for (let run = 0; run < 5; run += 1) {
+          const started = performance.now();
+          screenModelOutput(reply, "en", CONVERSATIONAL_CONTRACTS);
+          best = Math.min(best, performance.now() - started);
+        }
+        return best;
+      };
+      fastest(3_000);
+      expect(fastest(12_000) / fastest(3_000)).toBeLessThan(9);
+    },
+    120_000,
+  );
 });

@@ -52,6 +52,7 @@ export type TelegramSendOnlyReason =
   | "telegram.webhook.localhost"
   | "telegram.webhook.portNotAllowed"
   | "telegram.webhook.deliveryFailed"
+  | "telegram.webhook.exampleKey"
   | "telegram.webhook.otherServer"
   | Exclude<TelegramWebhookRefusal, "telegram.webhook.invalidToken">;
 
@@ -101,12 +102,15 @@ export async function registerTelegramWebhook(
   botToken: string,
   options: { dropPending?: boolean } = {},
 ): Promise<TelegramWebhookOutcome> {
-  const target = telegramWebhookTarget();
+  const secret = telegramWebhookSecret();
+  const target = secret
+    ? { ...telegramWebhookTarget(), secret }
+    : { reason: "telegram.webhook.exampleKey" as const };
   if ("url" in target) {
     const registered = await setTelegramWebhook(
       botToken,
       target.url,
-      telegramWebhookSecret(),
+      target.secret,
       options,
     );
     if (registered.ok) return { state: "active" };

@@ -375,6 +375,15 @@ export const RANGE_PROSE: Record<Locale, RangeProse> = {
       "реф",
     ],
   },
+  // Turkish joins the bounds with "ile" or "ila" ("3,5 ile 5,0 arası"). These
+  // are the forms that stand before a number; the ones behind it ("5,0'dan
+  // küçük", "5,0 altında") are read by `TR_AFTER_RE`.
+  tr: {
+    twoSided: ["ile", "ila"],
+    upper: ["en fazla", "en cok", "azami", "maks.", "maks"],
+    lower: ["en az", "asgari"],
+    filler: ["referans araligi", "referans degerleri", "referans", "normal"],
+  },
 };
 
 /** Escape a literal for regex use and let any run of whitespace join its words. */
@@ -436,9 +445,23 @@ const TWO_SIDED_RE = new RegExp(
 const UPPER_RE = new RegExp(`^${UPPER_PREFIX}\\s*(${NUM})${UNIT_TAIL}$`, "iu");
 const LOWER_RE = new RegExp(`^${LOWER_PREFIX}\\s*(${NUM})${UNIT_TAIL}$`, "iu");
 
+/**
+ * A Turkish bound stands behind its number: "5,0'dan küçük" (less than 5.0),
+ * "5,0 mg/dL altında" (below), "3,5 ve üzeri" (3.5 and above). Folded.
+ */
+const TR_AFTER_RE = new RegExp(
+  `^(${NUM})(?:\\s*([^\\s,']{1,24}?))?(?:'?[dt][ae]n\\s+(?:(kucuk|dusuk|az)|(?:buyuk|yuksek|fazla))|\\s+(?:ve\\s+)?(?:(alti(?:nda)?)|(?:ustu(?:nde)?|uzeri(?:nde)?)))$`,
+  "iu",
+);
+/** Both bounds in words: "en az 3,5, en fazla 5,0". */
+const TR_BOTH_RE = new RegExp(
+  `^(?:en az|asgari)\\s+(${NUM})${UNIT_TAIL},?\\s+(?:ve\\s+)?(?:en (?:fazla|cok)|azami)\\s+(${NUM})${UNIT_TAIL}$`,
+  "iu",
+);
+
 /** Leading words that only introduce the window ("von 3,5 bis 5,0"). */
 const LEADING_FILLER_RE = new RegExp(
-  `^(?:${proseAlternation("filler")})\\s+`,
+  `^(?:${proseAlternation("filler")}):?\\s+`,
   "iu",
 );
 
@@ -529,7 +552,11 @@ function matchNotation(
 ): ParsedReferenceRange | null {
   const noBounds: ParsedReferenceRange = { low: null, high: null, text };
 
-  const two = TWO_SIDED_RE.exec(candidate);
+  const both = TR_BOTH_RE.exec(candidate);
+  if (both && !unitsAgree(both[2], unit ?? undefined)) return noBounds;
+  const two = both
+    ? [both[0], both[1], both[3], both[4]]
+    : TWO_SIDED_RE.exec(candidate);
   if (two) {
     if (!unitsAgree(two[3], unit ?? undefined)) return noBounds;
     const low = readNumber(two[1], decimal);
@@ -553,6 +580,16 @@ function matchNotation(
     if (!unitsAgree(lower[2], unit ?? undefined)) return noBounds;
     const low = readNumber(lower[1], decimal);
     return low === null ? noBounds : { low, high: null, text };
+  }
+
+  const after = TR_AFTER_RE.exec(candidate);
+  if (after) {
+    if (!unitsAgree(after[2], unit ?? undefined)) return noBounds;
+    const bound = readNumber(after[1], decimal);
+    if (bound === null) return noBounds;
+    return after[3] || after[4]
+      ? { low: null, high: bound, text }
+      : { low: bound, high: null, text };
   }
 
   return null;

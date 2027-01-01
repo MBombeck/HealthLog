@@ -30,6 +30,7 @@ const LOCALES = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ] as const;
 const INSIGHTS_PAGES_DIR = join(process.cwd(), "src/app/insights");
 

@@ -260,6 +260,21 @@ describe("validated entries carry the published wording", () => {
       (w) => w.items[3],
       "나는 자고 일어나면 상쾌하고 푹 쉬었다는 느낌이 든다",
     ],
+    // Pfizer "Turkish for Turkey" and the Turkish WHO-5 republished by WHO.
+    ["PHQ9", "tr", (w) => w.anchors.all[2], "Günlerin yarıdan fazlasında"],
+    [
+      "PHQ9",
+      "tr",
+      (w) => w.items[8],
+      "Ölmüş olsanız daha iyi olacağınız veya bir şekilde kendinize zarar verme düşünceleri",
+    ],
+    [
+      "GAD7",
+      "tr",
+      (w) => w.stems.period,
+      "Geçen 2 hafta süresince, aşağıdaki sorunlardan ne sıklıkla rahatsız oldunuz?",
+    ],
+    ["WHO5", "tr", (w) => w.anchors.all[4], "Çoğu zaman"],
     // SCI-PL (Bidzan-Wiącek et al. 2026), its "45-60 min" kept.
     ["SCI", "pl", (w) => w.anchors.duration[1], "45-60 min"],
     ["SCI", "pl", (w) => w.anchors.impact[2], "Lekko"],
@@ -297,6 +312,7 @@ describe("validated entries carry the published wording", () => {
         "SCI.nl",
         "SCI.pt-BR",
         "SCI.ru",
+        "SCI.tr",
         "WHO5.pt-BR",
         "WHO5.ru",
       ].sort(),

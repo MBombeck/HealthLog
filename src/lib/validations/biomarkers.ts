@@ -107,6 +107,13 @@ export const updateBiomarkerSchema = z
       .describe(
         "The further units readings may arrive in, each with its factor into the marker's unit. Replaces the whole set.",
       ),
+    // What the numbers of this edit are in. The marker may have been given
+    // another unit since the editor opened.
+    numbersUnit: requiredText(40)
+      .optional()
+      .describe(
+        "The unit `lowerBound` and `upperBound` are in and the factors of `units` point into. Send it with either. When it is not the marker's unit, bounds are converted, or refused with 409 `biomarkers.unit.moved`; factors are refused. Beside a new `unit` it is that one or the one the marker had; without it the bounds are in the new one, except that a bound equal to the stored one, and the other sent with it, is in the old.",
+      ),
     // The person's yes to giving a marker without a unit its first
     // unit while numbers are linked: they take it and keep it. Without it the
     // edit is answered 409 `biomarkers.unit.confirmStamp` with the count.
@@ -116,6 +123,29 @@ export const updateBiomarkerSchema = z
       .describe(
         "Confirms that the numeric readings of a marker without a unit take the unit being set, for good.",
       ),
+    // The person's yes to changing the unit of a marker with readings. Without
+    // it the edit is answered 422 `biomarkers.unit.locked` with the count and
+    // an example. `from` is the unit the person saw the question for.
+    unitConversion: z
+      .object({
+        from: requiredText(40).describe("The marker's unit before the change."),
+        factor: z
+          .number()
+          .min(1e-12)
+          .max(1e12)
+          .optional()
+          .describe(
+            "How much of the new unit one of the old unit is. Needed only when the refusal said `factorNeeded`.",
+          ),
+      })
+      .optional()
+      .describe(
+        "Confirms that every stored value of the marker is converted into the `unit` being set, together with its reference range and further units. Not together with `units`.",
+      ),
+  })
+  .refine((d) => d.unitConversion === undefined || d.units === undefined, {
+    message: "units cannot be sent with unitConversion",
+    path: ["units"],
   })
   .refine(
     (d) =>

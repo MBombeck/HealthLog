@@ -50,6 +50,7 @@ import {
 import { mintedBounds } from "@/lib/labs/minted-bounds";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
+import { unitToStore } from "@/lib/labs/unit-moved";
 import {
   labReadingDay,
   labReadingDaySearchRange,
@@ -300,6 +301,9 @@ async function existingReadingKeys(
   return existingKeys;
 }
 
+/** What a marker holds before anybody edits it. */
+const UNTOUCHED_MARKER = { hidden: false, unitChangedAt: null, units: [] };
+
 /**
  * Read, check and (unless a dry run) write a lab CSV. Throws
  * `CsvTooLargeError` past the byte cap; everything else is reported per row.
@@ -382,9 +386,8 @@ export async function importLabsCsv(args: {
           ...mintedBounds(row.sourceReferenceLow, row.sourceReferenceHigh),
           panel: row.panel,
           analyteKey: matchAnalyteKey({ name: row.analyte, unit }),
-          hidden: false,
+          ...UNTOUCHED_MARKER,
           createdAt: new Date(),
-          units: [],
         };
         addToIndex(working, marker);
         if (created.size < MAX_LISTED_MARKERS) created.add(row.analyte);
@@ -517,7 +520,7 @@ export async function importLabsCsv(args: {
         analyte: biomarker.name,
         value: storedValue,
         valueText: row.valueText,
-        unit: biomarker.unit,
+        unit: await unitToStore(prisma, row, biomarker),
         sourceValue: convertedFrom?.sourceValue ?? null,
         sourceUnit: convertedFrom?.sourceUnit ?? null,
         referenceLow: biomarker.lowerBound,

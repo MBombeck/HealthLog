@@ -21,7 +21,9 @@ import { prisma } from "@/lib/db";
 import { invalidateUserHealthScore } from "@/lib/cache/invalidate";
 import { withIdempotency } from "@/lib/idempotency";
 import { annotate } from "@/lib/logging/context";
-import { sameLabUnit } from "@/lib/labs/unit-normalise";
+import { withMarkerUnits } from "@/lib/labs/biomarker-units";
+import { unitNotStated } from "@/lib/labs/dimensionless";
+import { labValueOnMarkerScale } from "@/lib/labs/serialise";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const MAX_IDS_PER_BATCH = 200;
@@ -64,25 +66,26 @@ async function postRestore(request: NextRequest): Promise<Response> {
   const { ids } = parsed.data;
 
   // `userId`-scoped + `deletedAt != null`: a foreign / live id is skipped.
-  // A number whose marker changed its unit after the delete stays deleted:
-  // readers label it with the marker's unit, so bringing it back would show
-  // the old value under the new unit unconverted. The unit lock lets that
-  // change through once no live reading holds the old unit (#1116).
+  // A number in a unit that does not lead into its marker's stays deleted: the
+  // marker was given another unit after the delete, and nothing knows the pair
+  // (#1116). One that converts is read on the marker's scale.
   const candidates = await prisma.labResult.findMany({
     where: { id: { in: ids }, userId: user.id, deletedAt: { not: null } },
     select: {
       id: true,
       value: true,
       unit: true,
-      biomarker: { select: { unit: true } },
+      biomarker: { select: { id: true, unit: true, analyteKey: true } },
     },
   });
-  const restorable = candidates
+  const restorable = (await withMarkerUnits(prisma, user.id, candidates))
     .filter(
       (row) =>
         row.value === null ||
         row.biomarker === null ||
-        sameLabUnit(row.unit, row.biomarker.unit),
+        // Stored without its unit: shown bare before the delete and after.
+        unitNotStated(row.unit, row.biomarker) ||
+        labValueOnMarkerScale(row.value, row.unit, row.biomarker) !== null,
     )
     .map((row) => row.id);
   const { count } =

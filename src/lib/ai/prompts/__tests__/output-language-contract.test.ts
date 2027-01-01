@@ -43,6 +43,7 @@ const EXPECTED_LANGUAGE_NAME: Record<Locale, string> = {
   ko: "Korean",
   "pt-BR": "Brazilian Portuguese",
   ru: "Russian",
+  tr: "Turkish",
   "zh-CN": "Simplified Chinese",
 };
 
@@ -58,6 +59,7 @@ const EXPECTED_BODY: Record<Locale, "de" | "en"> = {
   ko: "en",
   "pt-BR": "en",
   ru: "en",
+  tr: "en",
   "zh-CN": "en",
 };
 

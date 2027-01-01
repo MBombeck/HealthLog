@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram cannot get through to this server, so check the firewall and reverse proxy.",
+        "exampleKey": "API_TOKEN_HMAC_KEY still holds the example text, so set a key of your own.",
         "hostUnresolved": "Telegram cannot resolve the APP_URL host, so check its public DNS record.",
         "invalidToken": "Telegram does not accept the bot token, so check it in BotFather.",
         "localhost": "APP_URL points to localhost, which Telegram cannot reach.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "This marker already has readings, so its unit can't be changed. The stored values would be shown in the new unit without being converted."
+        "locked": "This marker has stored values, so its unit can't be removed.",
+        "moved": "This marker has a new unit. Reload the page, then enter the number again in the new unit.",
+        "notConvertible": "The values can't be converted into this unit. Remove the marker's other units and try again."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes} min",
     "durationInvalid": "Enter a duration like 7.5, 7:30 or 7h 30m.",
     "durationTooLong": "One entry can't be longer than 24 hours.",
+    "papWokeOn": "Woke on",
+    "papStored": "Stored: {value}",
+    "papKept": "Stays stored: {value}",
+    "papNothingNew": "Enter at least one new value.",
+    "papMeetsNight": "Overlaps the stored night of {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Stress level",
@@ -1670,7 +1678,7 @@
     "topical": {
       "take": "Apply",
       "takeFor": "Apply {name}",
-      "takeExtra": "Apply an extra dose",
+      "takeExtra": "Extra dose",
       "takeExtraFor": "Apply an extra dose of {name}",
       "taken": "Applied",
       "takenLate": "Applied late",
@@ -2864,7 +2872,7 @@
         "undo": "Undo",
         "takeFor": "Take {name}",
         "skipFor": "Skip {name}",
-        "takeExtra": "Take an extra dose",
+        "takeExtra": "Extra dose",
         "takeExtraFor": "Take an extra dose of {name}"
       },
       "state": {
@@ -10792,10 +10800,13 @@
         "namePlaceholder": "e.g. LDL cholesterol",
         "unit": "Unit",
         "unitPlaceholder": "e.g. mg/dL",
-        "unitLockedHint": "The unit is fixed once readings exist.",
+        "unitLockedHint": "Changing the unit converts the stored values.",
         "unitStampTitle": "Give this marker the unit {unit}?",
         "unitStampBody": "{count, plural, one {The # value already stored takes it over too} other {All # values already stored take it over too}}, unchanged. This can't be undone, so check that the unit is right.",
         "unitStampConfirm": "Set unit",
+        "unitConvertTitle": "Change the unit to {unit}?",
+        "unitConvertBody": "{count, plural, one {The # stored value is} other {All # stored values are}} converted.",
+        "unitConvertConfirm": "Convert",
         "panel": "Panel",
         "panelPlaceholder": "e.g. Lipids",
         "lowerBound": "Reference low",
@@ -11098,7 +11109,8 @@
       }
     },
     "unit": {
-      "none": "No unit"
+      "none": "No unit",
+      "missing": "Unit missing"
     },
     "filter": {
       "searchPlaceholder": "Search biomarkers…",

@@ -199,6 +199,25 @@ const NORMATIVE_KEYWORDS: Record<Locale, readonly string[]> = {
     "меньше",
     "в пределах",
   ],
+  // Folded, so "ı" is "i". "altin" alone would open "altın", gold.
+  tr: [
+    "hedef",
+    "olmali",
+    "olmamali",
+    "gereki",
+    "oneril",
+    "tavsiye ed",
+    "normal aralik",
+    "normal deger",
+    "referans",
+    "ust sinir",
+    "alt sinir",
+    "ustunde",
+    "ustune",
+    "uzerinde",
+    "altinda",
+    "altina",
+  ],
 };
 
 /**

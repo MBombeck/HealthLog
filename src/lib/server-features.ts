@@ -125,6 +125,7 @@ export const SERVER_FEATURES = [
   "profile.week-start",
   "settings.vaccinations-group-by",
   "labs.marker-units",
+  "labs.marker-unit-change",
   "medication.topical",
   "mental-health.wording",
   "medication.intake-edit-dose",
@@ -363,6 +364,8 @@ export const SERVER_FEATURE_DOCS: Record<ServerFeature, string> = {
     "PATCH /api/user/profile takes weekStart (AUTO | MONDAY | SATURDAY | SUNDAY) and GET /api/auth/me carries it with weekStartDay, the ISO weekday (1 = Monday, 7 = Sunday) the server's weekly figures start on. Fold week buckets on weekStartDay; under AUTO a calendar may follow the device region.",
   "settings.vaccinations-group-by":
     "GET and PUT /api/settings/module-list-layout know the vaccinations list with groupBy: category (by vaccine, the default) or none (every dose by date, newest first). A server without the key refuses the list, so send it only when the key is listed.",
+  "labs.marker-unit-change":
+    'A lab marker\'s own unit changes with its stored values: PUT /api/biomarkers/{id} with a new unit answers 422 biomarkers.unit.locked with meta.conversion { from, factorNeeded, value, converted } and meta.readingCount; ask, then send it again with unitConversion { from, factor? }. Send unit beside value or valueText (and sourceReferenceLow/High) on POST /api/labs and PUT /api/labs/{id}, and numbersUnit beside lowerBound, upperBound or units on PUT /api/biomarkers/{id}: the unit the numbers were typed in. One the marker had before is converted; a bound (<0.5) keeps the one it names. For 30 days after a change a new reading without unit is stored with unit "" and served with unitMissing true: say so where the unit stands, leave it off the chart, and let PUT /api/labs/{id} with unit alone name it. A changed value, bound or factor without one is refused with 409 biomarkers.unit.moved. A server without the key refuses unit on PUT of a linked reading with 422 labs.update.linkedFieldsImmutable.',
   "labs.marker-units":
     "A lab marker takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10, replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the key drops units without an error.",
   "encounters.questions":

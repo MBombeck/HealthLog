@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "O Telegram não consegue chegar a este servidor; verifique o firewall e o proxy reverso.",
+        "exampleKey": "API_TOKEN_HMAC_KEY ainda contém o texto de exemplo; defina uma chave própria.",
         "hostUnresolved": "O Telegram não consegue resolver o host de APP_URL; verifique o registro DNS público.",
         "invalidToken": "O Telegram não aceita o token do bot; verifique-o no BotFather.",
         "localhost": "APP_URL aponta para localhost, que o Telegram não alcança.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Este marcador já possui leituras, portanto a unidade não pode ser alterada. Os valores armazenados seriam exibidos na nova unidade sem conversão."
+        "locked": "Este marcador tem valores armazenados, portanto a unidade não pode ser removida.",
+        "moved": "Este marcador tem uma nova unidade. Recarregue a página e digite o número de novo na nova unidade.",
+        "notConvertible": "Os valores não podem ser convertidos para esta unidade. Remova as outras unidades do marcador e tente novamente."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes} min",
     "durationInvalid": "Insira uma duração como 7,5, 7:30 ou 7h 30m.",
     "durationTooLong": "Uma entrada não pode durar mais de 24 horas.",
+    "papWokeOn": "Acordou em",
+    "papStored": "Salvo: {value}",
+    "papKept": "Continua salvo: {value}",
+    "papNothingNew": "Insira pelo menos um valor novo.",
+    "papMeetsNight": "Coincide com a noite salva de {date}.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "Body Battery",
     "typeStressLevel": "Nível de estresse",
@@ -1670,7 +1678,7 @@
     "topical": {
       "take": "Aplicar",
       "takeFor": "Aplicar {name}",
-      "takeExtra": "Aplicar uma dose extra",
+      "takeExtra": "Dose extra",
       "takeExtraFor": "Aplicar uma dose extra de {name}",
       "taken": "Aplicada",
       "takenLate": "Aplicada com atraso",
@@ -2864,7 +2872,7 @@
         "undo": "Desfazer",
         "takeFor": "Tomar {name}",
         "skipFor": "Pular {name}",
-        "takeExtra": "Tomar uma dose extra",
+        "takeExtra": "Dose extra",
         "takeExtraFor": "Tomar uma dose extra de {name}"
       },
       "state": {
@@ -10792,10 +10800,13 @@
         "namePlaceholder": "ex.: Colesterol LDL",
         "unit": "Unidade",
         "unitPlaceholder": "ex.: mg/dL",
-        "unitLockedHint": "A unidade fica fixa quando há leituras.",
+        "unitLockedHint": "Ao mudar a unidade, os valores são convertidos.",
         "unitStampTitle": "Dar a este marcador a unidade {unit}?",
         "unitStampBody": "{count, plural, one {O # valor já armazenado também a adota} other {Todos os # valores já armazenados também a adotam}}, sem alteração. Isso não pode ser desfeito, então confira se a unidade está correta.",
         "unitStampConfirm": "Definir unidade",
+        "unitConvertTitle": "Mudar a unidade para {unit}?",
+        "unitConvertBody": "{count, plural, one {O # valor armazenado será convertido} other {Todos os # valores armazenados serão convertidos}}.",
+        "unitConvertConfirm": "Converter",
         "panel": "Painel",
         "panelPlaceholder": "ex.: Lipídios",
         "lowerBound": "Referência baixa",
@@ -11098,7 +11109,8 @@
       }
     },
     "unit": {
-      "none": "Sem unidade"
+      "none": "Sem unidade",
+      "missing": "Falta a unidade"
     },
     "filter": {
       "searchPlaceholder": "Buscar biomarcadores…",

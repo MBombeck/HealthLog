@@ -64,7 +64,7 @@ The [live demo](https://demo.healthlog.dev) is a working install with sample dat
 
 A household shares one install: invites for people with their own login, and managed profiles for someone without one, such as a child or a parent.
 
-The app comes in 11 languages. The [feature tour](https://docs.healthlog.dev/features/) and the [integration guides](https://docs.healthlog.dev/guides/integrations/) have the detail.
+The app comes in 12 languages. The [feature tour](https://docs.healthlog.dev/features/) and the [integration guides](https://docs.healthlog.dev/guides/integrations/) have the detail.
 
 ### What it is not
 

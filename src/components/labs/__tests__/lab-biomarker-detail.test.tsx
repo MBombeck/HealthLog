@@ -71,6 +71,7 @@ function reading(id: string, value: number, takenAt: string): LabResultDto {
     value,
     valueText: null,
     unit: "mg/dL",
+    unitMissing: false,
     converted: false,
     sourceValue: null,
     sourceUnit: null,
@@ -102,7 +103,7 @@ const LIST: LabResultListResponse = {
   meta: { total: 3, limit: 500, offset: 0 },
 };
 
-function renderWithCache() {
+function renderWithCache(list = LIST) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -114,7 +115,7 @@ function renderWithCache() {
       biomarkerId: BIOMARKER_ID,
       sortDir: "desc",
     }),
-    { pages: [LIST], pageParams: [0] },
+    { pages: [list], pageParams: [0] },
   );
   queryClient.setQueryData(
     queryKeys.insightsBiomarkerAssessment(BIOMARKER_ID, "en"),
@@ -143,6 +144,23 @@ describe("<LabBiomarkerDetail>", () => {
 
   it("paints the numbers-first stat strip", () => {
     expect(html).toContain('data-slot="metric-stat-strip"');
+  });
+
+  it("keeps a reading without its unit out of the stat strip", () => {
+    const html = renderWithCache({
+      ...LIST,
+      results: [
+        {
+          ...reading("r4", 4321, "2026-06-25T08:00:00.000Z"),
+          unit: "",
+          rangeStatus: "unknown",
+        },
+        ...LIST.results,
+      ],
+    });
+    // Once in the list of latest readings, bare; the strip starts at 95.
+    expect(html.match(/4,?321/g)).toHaveLength(1);
+    expect(html).not.toMatch(/4,?321[^0-9]{0,80}mg\/dL/);
   });
 
   it("paints the chart placeholder (lazy chart shell)", () => {

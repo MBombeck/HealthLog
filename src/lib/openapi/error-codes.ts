@@ -175,7 +175,12 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "backup.upload.too_large",
       "backup.upload.unreadable",
     ],
-    biomarkers: ["biomarkers.unit.confirmStamp", "biomarkers.unit.locked"],
+    biomarkers: [
+      "biomarkers.unit.confirmStamp",
+      "biomarkers.unit.locked",
+      "biomarkers.unit.moved",
+      "biomarkers.unit.notConvertible",
+    ],
     "body-site": ["body-site.invalid"],
     care: [
       "care.feed.api_disabled",
@@ -682,6 +687,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     ],
     sparkyfitness: [
       "sparkyfitness.credentials_rejected",
+      "sparkyfitness.https_required",
       "sparkyfitness.invalid",
       "sparkyfitness.not_connected",
       "sparkyfitness.rate_limited",

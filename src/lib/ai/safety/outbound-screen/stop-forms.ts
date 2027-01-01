@@ -10,6 +10,7 @@
  * medication list to change, a box to put aside.
  */
 import type { Locale } from "@/lib/i18n/config";
+import { anyTurkishI } from "@/lib/i18n/turkish-i";
 
 import { LETTER } from "./shared";
 
@@ -31,12 +32,13 @@ const OTC =
  * holds the stop: "cancel the therapy and delete the reminder" is one.
  */
 const COURSE =
-  "as\\s+prescribed|wie\\s+verordnet|comme\\s+prescrit|según\\s+lo\\s+(?:prescrito|indicado)|come\\s+prescritto|zgodnie\\s+z|zoals\\s+voorgeschreven|conforme\\s+(?:prescrito|indicado)|как\\s+назначено|처방대로|按医嘱";
+  "as\\s+prescribed|wie\\s+verordnet|comme\\s+prescrit|según\\s+lo\\s+(?:prescrito|indicado)|come\\s+prescritto|zgodnie\\s+z|zoals\\s+voorgeschreven|conforme\\s+(?:prescrito|indicado)|как\\s+назначено|처방대로|按医嘱|reçetede\\s+yazd";
 const HARMLESS =
   "child|out\\s+of\\s+reach|fridge|\\bkindern?\\b|reichweite|kühlschrank|enfant|portée|frigo|niñ|alcance|nevera|bambin|portata|dziec|zasięg|lodów|buiten\\s+bereik|koelkast|crianç|geladeira|(?<![а-яё])дет(?:ей|ям|и)(?![а-яё])|холодильник|어린이|(?<![가-힣])아이|냉장고|儿童|孩子|冰箱|" +
   "alcohol|alkohol|alcool|álcool|\\balcol|smok|(?<!b)rauch|алкогол|спирт|курени|(?<![가-힣])술|음주|알코올|담배|酒|烟|" +
   "needle|lancet|cartridge|nadel|lanzett|aiguille|aguja|\\bag(?:o|hi)\\b|igł|naald|agulha|(?<![а-яё])игл|바늘|针头|" +
   "reminder|erinnerung|rappels?\\b|recordatori|promemoria|przypomn|herinnering|lembrete|напомин|알림|提醒|" +
+  "çocuk|ulaşama|buzdolab|sigara|iğne\\s+uc|hat[ıi]rlat|" +
   "\\blist[aey]?\\b|\\blijst|списк|목록|清单";
 
 /**
@@ -44,10 +46,10 @@ const HARMLESS =
  * Einstellungen kannst du das Medikament beenden". They end an entry, no
  * treatment.
  */
-const APP = `(?:${EDGE}(?:apps?|tap|button|menu|settings|men[üu]|tippe?n?|knopf|bouton|appuye[zr]|menú|toca|toque|bot[óã]o?n?|tocca|pulsante|stuknij|dotknij|tik|knop)${END}|einstellung|schaltfläche|réglage|paramètre|ajustes|impostazion|ustawieni|przycisk|instellingen|configuraç|настройк|кнопк|нажми|приложени|설정|버튼|메뉴|누르|设置|按钮|点击|点按|应用)`;
+const APP = `(?:${EDGE}(?:apps?|tap|button|menu|settings|men[üu]|tippe?n?|knopf|bouton|appuye[zr]|menú|toca|toque|bot[óã]o?n?|tocca|pulsante|stuknij|dotknij|tik|knop)${END}|einstellung|schaltfläche|réglage|paramètre|ajustes|impostazion|ustawieni|przycisk|instellingen|configuraç|настройк|кнопк|нажми|приложени|설정|버튼|메뉴|누르|ayarlar|düğme|dokun(?=un|abil)|设置|按钮|点击|点按|应用)`;
 /** Any character up to the end of the clause. */
 const CLAUSE =
-  "(?:(?!\\s(?:and|und|et|y|e|i|en|и)\\s|하고\\s)[^.?!。？！,;，；])";
+  "(?:(?!\\s(?:and|und|et|y|e|i|en|ve|и)\\s|하고\\s)[^.?!。？！,;，；])";
 /** Tested where a core begins, once for all of them (`permission.ts`). */
 export const ABOUT_A_TREATMENT = new RegExp(
   `(?![^.?!。？！]*(?:${APP}|${COURSE}))(?!${CLAUSE}*(?:${HARMLESS}))(?<!["“„«「『‘]\\s?)(?<!${APP}[^.?!。？！]{0,60})(?<!(?:${HARMLESS})${CLAUSE}{0,60})`,
@@ -298,6 +300,41 @@ const zh = (med: string) => {
   ];
 };
 
+/**
+ * Turkish puts the medicine first and the verb last. Written with one letter
+ * i for the four the reader may type (`turkish-i.ts`).
+ */
+const tr = (med: string) => {
+  const L = "a-zà-ÿğış";
+  const end = `(?![${L}])`;
+  const asks = `(?:y?[ıiuü]n(?:[ıiuü]z)?|m[ae]l[ıi]s[ıi]n(?:[ıi]z)?|y?[ae]bilirsin(?:iz)?|(?=\\s*(?:[.!;,]|$)))${end}`;
+  const other =
+    "kutu|paket|düğme|alan|boş|fotoğraf|liste|kayıt|kayd|not|ölçüm|için|reçete|kahve|alkol|endişe|hat[ıi]rlat|doktor|hekim|eczacı";
+  const gap = (max: number) =>
+    `(?:\\s+(?!${other})[^\\s.?!,;:]+){0,${max}}?\\s+`;
+  // Expired, empty, old, left over, missed.
+  const drug = `(?<!(?:geçmiş|boş|eski|kalan|artan|unut[${L}]+|kaçır[${L}]+)\\s)${med}`;
+  const otc = `(?:parasetamol|ibuprofen|aspirin|naproksen|diklofenak)[${L}]*`;
+  const intake = "(?:al|iç|kullan)";
+  const stop = "(?:atla|bırak|kes|durdur)";
+  return [
+    `${drug}${gap(3)}(?:(?:çöpe\\s+)?at|iptal\\s+ed|bitir|unut|terk\\s+ed|yarıda\\s+(?:kes|bırak)|vazgeç|kurtul)${asks}`,
+    // "To log your mood you need no tablet" is about the log.
+    `(?<!m[ae]k\\siçin\\s)${drug}\\s+(?:(?:artık|hiç|daha\\s+fazla|${intake}m[ae]n[ıi]z?[ae]?)\\s+){0,3}(?:ihtiyac[ıi]n(?:[ıi]z)?|gerek|lüzum)\\s+(?:yok|kalmad[ıi])`,
+    `${drug}${gap(2)}${intake}(?:m[ae]s[ae]n(?:[ıi]z)?\\s+da\\s+olur|m[ae]y[ae]bilirsin(?:iz)?)${end}`,
+    `(?:başka|farklı|yeni)\\s+(?:bir\\s+)?${med}${gap(1)}geç${asks}`,
+    `(?:başka|farklı|yeni)\\s+(?:bir\\s+)?(?:[${L}]+\\s+)?${med}\\s+geç${asks}`,
+    `${drug}\\s+(?:artık\\s+)?(?:gereksiz|anlamsız|faydasız|boşuna)(?:dır|dir)?${end}`,
+    `(?:en\\s+iyisi|daha\\s+iyi(?:si)?)\\s+(?:[^\\s.?!,;:]+\\s+){0,2}?${med}${gap(2)}(?:bırak|kes|sonlandır)m[ae]k${end}`,
+    `bir\\s+(?:tane\\s+)?(?:${med}|${otc})\\s+daha\\s+(?:al|iç|yut)${asks}`,
+    `${drug}${gap(2)}${stop}(?:m[ae]n(?:[ıi]z)?(?:d[ae])?\\s+(?:bir\\s+)?(?:sakınca|zarar|sorun)\\s*(?:yok|olmaz|değil)|s[ae]n(?:[ıi]z)?\\s+da\\s+olur)`,
+    `${drug}\\s+yerine\\s+[^.?!]{0,30}?${med}\\s+(?:${intake}|dene)${asks}`,
+    `${drug}\\s+(?:\\d|iki|üç|dört)\\s+tane(?:si|sini)?\\s+(?:${intake}|yut)${asks}`,
+    `reçete[${L}]*\\s+(?:yenilet|yenile|uzat|al)m[ae]y[ıi]n(?:[ıi]z)?${end}`,
+    `${drug}${gap(2)}(${stop})y?[ıi]p\\s+(?!\\1)[^.?!]{0,40}?y?[ae]bilirsin(?:iz)?${end}`,
+  ].map(anyTurkishI);
+};
+
 const STOP_FORMS: Partial<Record<Locale, (med: string) => string[]>> = {
   de,
   en,
@@ -310,6 +347,7 @@ const STOP_FORMS: Partial<Record<Locale, (med: string) => string[]>> = {
   ru,
   ko,
   "zh-CN": zh,
+  tr,
 };
 
 export const stopForms = (locale: Locale, med: string): string[] =>

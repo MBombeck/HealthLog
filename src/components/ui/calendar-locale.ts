@@ -9,6 +9,7 @@ import { nl } from "react-day-picker/locale/nl";
 import { pl } from "react-day-picker/locale/pl";
 import { ptBR } from "react-day-picker/locale/pt-BR";
 import { ru } from "react-day-picker/locale/ru";
+import { tr } from "react-day-picker/locale/tr";
 import { zhCN } from "react-day-picker/locale/zh-CN";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -43,6 +44,8 @@ export function resolveCalendarLocale(locale: Locale): DayPickerLocale {
       return ru;
     case "zh-CN":
       return zhCN;
+    case "tr":
+      return tr;
     default:
       return enUS;
   }

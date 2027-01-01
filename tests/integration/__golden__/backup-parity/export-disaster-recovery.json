@@ -1139,8 +1139,8 @@
     "biomarkers": [
       {
         "id": "<id:42>",
-        "createdAt": "2026-05-02T15:50:00.000Z",
-        "updatedAt": "2026-05-02T15:51:00.000Z",
+        "createdAt": "2026-05-02T15:51:00.000Z",
+        "updatedAt": "2026-05-02T15:52:00.000Z",
         "name": "Ferritin",
         "unit": "ng/mL",
         "lowerBound": 2.5,
@@ -1150,6 +1150,7 @@
         "context": null,
         "contextEncrypted": "<sealed:v1:fasted, morning draw>",
         "analyteKey": "rt-Biomarker-analyteKey",
+        "unitChangedAt": "2026-06-30T12:34:56.789Z",
         "aliases": [
           {
             "name": "Ferr.",
@@ -4292,6 +4293,7 @@
         "panel": "rt-Biomarker-panel",
         "hidden": true,
         "analyteKey": "rt-Biomarker-analyteKey",
+        "unitChangedAt": "2026-06-30T12:34:56.789Z",
         "context": null,
         "contextEncrypted": "<sealed:v1:fasted, morning draw>",
         "aliases": [
@@ -4310,8 +4312,8 @@
             "createdAt": "2026-05-08T03:26:00.000Z"
           }
         ],
-        "createdAt": "2026-05-02T15:50:00.000Z",
-        "updatedAt": "2026-05-02T15:51:00.000Z"
+        "createdAt": "2026-05-02T15:51:00.000Z",
+        "updatedAt": "2026-05-02T15:52:00.000Z"
       }
     ],
     "biomarkerMerges": [

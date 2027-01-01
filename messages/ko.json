@@ -123,6 +123,7 @@
       },
       "webhook": {
         "deliveryFailed": "Telegram이 이 서버에 연결하지 못합니다. 방화벽과 리버스 프록시를 확인하세요.",
+        "exampleKey": "API_TOKEN_HMAC_KEY에 아직 예시 텍스트가 들어 있습니다. 고유한 키를 설정하세요.",
         "hostUnresolved": "Telegram이 APP_URL 호스트를 찾지 못했으니 공개 DNS 레코드를 확인하세요.",
         "invalidToken": "Telegram이 봇 토큰을 받아들이지 않으니 BotFather에서 확인하세요.",
         "localhost": "APP_URL이 localhost를 가리켜 Telegram이 접속할 수 없습니다.",
@@ -245,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "이 마커에는 이미 기록된 값이 있어서 단위를 바꿀 수 없어요. 저장된 값이 변환되지 않은 채 새 단위로 표시되기 때문이에요."
+        "locked": "이 마커에는 저장된 값이 있어서 단위를 없앨 수 없어요.",
+        "moved": "이 마커의 단위가 바뀌었어요. 페이지를 새로고침한 뒤 새 단위로 숫자를 다시 입력하세요.",
+        "notConvertible": "값을 이 단위로 환산할 수 없어요. 마커의 다른 단위를 삭제한 뒤 다시 시도하세요."
       }
     },
     "symptoms": {
@@ -1243,6 +1246,11 @@
     "durationMinutesOnly": "{minutes}분",
     "durationInvalid": "7.5, 7:30, 7h 30m처럼 시간을 입력해 주세요.",
     "durationTooLong": "한 번에 24시간보다 길게 입력할 수 없어요.",
+    "papWokeOn": "기상일",
+    "papStored": "저장된 값: {value}",
+    "papKept": "저장된 값 유지: {value}",
+    "papNothingNew": "새 값을 하나 이상 입력하세요.",
+    "papMeetsNight": "저장된 {date} 밤과 겹칩니다.",
     "sourceHealthConnect": "Health Connect",
     "typeBodyBattery": "바디 배터리",
     "typeStressLevel": "스트레스 수준",
@@ -10792,10 +10800,13 @@
         "namePlaceholder": "예: LDL 콜레스테롤",
         "unit": "단위",
         "unitPlaceholder": "예: mg/dL",
-        "unitLockedHint": "값이 생기면 단위는 고정돼요.",
+        "unitLockedHint": "단위를 바꾸면 저장된 값도 환산돼요.",
         "unitStampTitle": "이 마커의 단위를 {unit}(으)로 정할까요?",
         "unitStampBody": "{count, plural, other {이미 저장된 값 #개도 그대로 이 단위를 갖게 돼요}}. 되돌릴 수 없으니 단위가 맞는지 확인하세요.",
         "unitStampConfirm": "단위 설정",
+        "unitConvertTitle": "단위를 {unit}(으)로 바꿀까요?",
+        "unitConvertBody": "{count, plural, other {저장된 값 #개}}가 환산돼요.",
+        "unitConvertConfirm": "환산",
         "panel": "패널",
         "panelPlaceholder": "예: 지질",
         "lowerBound": "참고 하한",
@@ -11098,7 +11109,8 @@
       }
     },
     "unit": {
-      "none": "단위 없음"
+      "none": "단위 없음",
+      "missing": "단위 누락"
     },
     "filter": {
       "searchPlaceholder": "바이오마커 검색…",

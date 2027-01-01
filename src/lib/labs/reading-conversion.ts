@@ -25,6 +25,7 @@ import {
   type ConversionRefusal,
   type MarkerUnitFactor,
 } from "./unit-conversion/convert";
+import { planMarkerUnitChange } from "./marker-unit-change";
 import { sameLabUnit } from "./unit-normalise";
 
 export interface ReadingMarker {
@@ -67,7 +68,7 @@ export type ReadingInMarkerUnit =
 export type ReadingRefusal = ConversionRefusal | "marker_unit_unset";
 
 export async function readingInMarkerUnit(
-  client: Pick<PrismaClient, "biomarker" | "labResult" | "biomarkerUnit">,
+  client: Pick<PrismaClient, "biomarker" | "labResult" | "$queryRaw">,
   input: {
     marker: ReadingMarker;
     value: number;
@@ -115,7 +116,8 @@ export async function readingInMarkerUnit(
   }
 
   const analyteKey = await ensureAnalyteKey(client, marker);
-  const markerUnits = await markerUnitsOf(client, marker.id);
+  const markerUnits = await factorsInto(client, marker, analyteKey);
+  if (!markerUnits) return { ok: false, reason: "unknown_unit" };
   const converted = convertLabValue({
     analyteKey,
     value,
@@ -147,16 +149,39 @@ export async function readingInMarkerUnit(
   };
 }
 
-/** The units the person added to a marker, each with its factor. */
-export async function markerUnitsOf(
-  client: Pick<PrismaClient, "biomarkerUnit">,
-  biomarkerId: string,
-): Promise<MarkerUnitFactor[]> {
-  return client.biomarkerUnit.findMany({
-    where: { biomarkerId },
-    select: { unit: true, factor: true },
-    orderBy: { createdAt: "asc" },
+/**
+ * The marker's further units as factors into `marker.unit`, the unit the
+ * caller read earlier and stores the reading under. An import can hold a
+ * marker for minutes, and its unit may change meanwhile (#1785): the stored
+ * factors then point into the new unit, so they are turned back into the
+ * caller's. The reading is written in the old unit and read on the marker's
+ * scale like every other such row. Unit and factors come from one statement,
+ * so they always belong together. Null when the new unit does not lead back.
+ */
+async function factorsInto(
+  client: Pick<PrismaClient, "$queryRaw">,
+  marker: ReadingMarker,
+  analyteKey: string | null,
+): Promise<MarkerUnitFactor[] | null> {
+  const rows = await client.$queryRaw<
+    { markerUnit: string; unit: string | null; factor: number | null }[]
+  >`SELECT b.unit AS "markerUnit", u.unit, u.factor
+    FROM biomarkers b LEFT JOIN biomarker_units u ON u.biomarker_id = b.id
+    WHERE b.id = ${marker.id} ORDER BY u.created_at, u.id`;
+  const units = rows.flatMap((r) =>
+    r.unit !== null && r.factor !== null
+      ? [{ unit: r.unit, factor: r.factor }]
+      : [],
+  );
+  const now = rows[0]?.markerUnit ?? marker.unit;
+  if (sameLabUnit(now, marker.unit)) return units;
+  const back = planMarkerUnitChange({
+    marker: { id: marker.id, unit: now, lowerBound: null, upperBound: null },
+    units,
+    to: marker.unit,
+    analyteKey,
   });
+  return back.kind === "ok" ? back.change.units : null;
 }
 
 /**

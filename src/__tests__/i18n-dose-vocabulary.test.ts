@@ -85,6 +85,7 @@ const FORBIDDEN_SKIP: Record<string, RegExp> = {
   nl: /\bgenegeerd\b/i,
   "pt-BR": /\bomitid|\bignorad|\bsaltad/i,
   ru: /игнорир/i,
+  tr: /pas geç|yok say|göz ardı/i,
   // 忽略 / 略过 / 免服 all read as "skip" but none of them is the term the
   // card uses (跳过, "已跳过"). 遗漏 is deliberately absent: it is the word for
   // the *missed* state, which has its own entry in the table.
@@ -128,6 +129,7 @@ const FORBIDDEN_WINDOW: Record<string, RegExp> = {
   nl: /herinneringsvenster/i,
   "pt-BR": /janelas? (de lembrete|do curso)/i,
   ru: /окн[ао] (напоминани|курса)/i,
+  tr: /(hatırlatma|kür) penceresi/i,
   // A course, an on-time window and a reminder duration are three words:
   // 疗程 (course) / 时间窗 (window) / 时长 (duration). "提醒窗口" says window for
   // all three and is what a translation drifts to.

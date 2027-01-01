@@ -39,6 +39,10 @@ environment.
 
 ## Connect safely
 
+A public address needs `https://`: over plain `http://` the API key could be
+read on the way. A host you listed above with its exact `http://` origin is
+exempt.
+
 1. Create a **read-only** API key in SparkyFitness. HealthLog sends it in the
    `X-API-Key` header and never writes back to SparkyFitness.
 2. For a private instance, configure `SPARKYFITNESS_PRIVATE_ORIGINS` first and

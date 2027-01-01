@@ -35,6 +35,11 @@ describe("telegramWebhookSecret", () => {
     },
   );
 
+  it("derives nothing from the example file's public text", () => {
+    vi.stubEnv("API_TOKEN_HMAC_KEY", "<generate with: openssl rand -hex 32>");
+    expect(telegramWebhookSecret()).toBeNull();
+  });
+
   it("refuses to derive from a missing instance key", () => {
     vi.stubEnv("API_TOKEN_HMAC_KEY", "");
     expect(() => telegramWebhookSecret()).toThrow(/API_TOKEN_HMAC_KEY/);
