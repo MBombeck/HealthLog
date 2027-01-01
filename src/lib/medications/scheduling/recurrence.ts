@@ -52,11 +52,11 @@ import { RRule } from "rrule";
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
 import { notePlannedDose } from "@/lib/medications/scheduling/plan-line";
 import {
+  alignedRruleStart,
+  distinctInstants,
   endOfUtcDay,
   formatUtcBasic,
-} from "@/lib/medications/scheduling/rrule-utc";
-import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
-import { distinctInstants } from "@/lib/medications/scheduling/distinct-instants";
+} from "@/lib/medications/scheduling/aligned-rrule-start";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 import { startOfLocalDayInTz } from "@/lib/tz/local-day";
 import { startOfUtcDay } from "@/lib/tz/start-of-utc-day";

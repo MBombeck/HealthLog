@@ -12,7 +12,6 @@ import type {
 import { medicationWindow } from "@/lib/medications/course-window";
 import { prisma as defaultPrisma } from "@/lib/db";
 import { isP2002 } from "@/lib/prisma-errors";
-import { ATTRIBUTE_MEDICATION_SELECT } from "@/lib/medications/scheduling/attribute-medication-select";
 import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import {
   noteIfOutsidePlan,
@@ -24,6 +23,7 @@ import {
   withSlotLock,
 } from "@/lib/medications/scheduling/slot-lock";
 import {
+  ATTRIBUTE_MEDICATION_SELECT,
   attributeTakenToSlot,
   resolveForcedSlotBand,
   type AttributeIntakeMedication,
