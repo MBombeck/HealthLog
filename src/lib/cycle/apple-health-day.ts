@@ -100,7 +100,7 @@ export async function shareOfSample<E extends CycleDayLogInput>(
   id: string,
   entry: E,
 ): Promise<{ day: DayLogWithLinks; entry: E; marks: boolean }> {
-  let day = await readDayWithLinks(id, db);
+  let day: DayLogWithLinks = await readDayWithLinks(id, db);
   if (day.source === "HEALTH_CONNECT") return { day, entry, marks: true };
   if (day.source === "APPLE_HEALTH" && !isMarked(day.hcRecordRefs)) {
     if (!(await personWroteDay(db, day))) return { day, entry, marks: false };

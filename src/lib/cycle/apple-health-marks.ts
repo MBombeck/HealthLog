@@ -161,21 +161,33 @@ export function afterSample(
 /**
  * The marks after the person changed the day. A field they changed is theirs;
  * one they emptied stays empty, whatever the sample sends again. Health
- * Connect's marks go, as `claimChangedDay` says.
+ * Connect's marks go, as `claimChangedDay` says. `said` are fields they spoke
+ * about without changing the value: those are theirs as well.
  */
 export function afterPerson(
   before: DayLogWithLinks,
   after: DayLogWithLinks,
+  said: readonly DayField[] = [],
 ): string[] {
   const was = dayValues(before);
   const is = dayValues(after);
   const next = new Set((after.hcRecordRefs ?? []).filter(isAppleMark));
+  // A day from before the marks names its sample on the row alone.
+  const unmarked =
+    before.source === "APPLE_HEALTH" && !isMarked([...next])
+      ? before.externalId
+      : null;
+  if (unmarked) next.add(sampleMark(unmarked));
   for (const field of DAY_FIELDS) {
-    if (was[field] === is[field]) continue;
+    if (was[field] === is[field] && !said.includes(field)) continue;
+    const emptied = isEmptyValue(is[field]) && !isEmptyValue(was[field]);
     for (const ref of [...next]) {
       if (ref !== mark("filled", field, keyOf(ref))) continue;
       next.delete(ref);
-      if (isEmptyValue(is[field])) next.add(mark("emptied", field, keyOf(ref)));
+      if (emptied) next.add(mark("emptied", field, keyOf(ref)));
+    }
+    if (unmarked && emptied) {
+      next.add(mark("emptied", field, sampleKey(unmarked)));
     }
   }
   const [sample] = next;

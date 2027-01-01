@@ -159,7 +159,7 @@ async function postPeriod(request: NextRequest): Promise<Response> {
     tz,
     cycleId,
     undefined,
-    { deletionMark },
+    { deletionMark, said: ["flow"] },
   );
   if (day.refused) return deletedInHealthLogRefusal("cyclePeriod", null);
 

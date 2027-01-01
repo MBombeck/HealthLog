@@ -14,6 +14,7 @@ import {
 import { POST as postBulk } from "@/app/api/cycle/day-logs/bulk/route";
 import { DELETE as reportDeleted } from "@/app/api/cycle/day-logs/by-external-ids/route";
 import { POST as postDay } from "@/app/api/cycle/day-logs/route";
+import { POST as postPeriod } from "@/app/api/cycle/period/route";
 import { upsertCycleDayLog } from "@/lib/cycle/day-log-write";
 import { dayLogSymptomInclude, toCycleDayLogDTO } from "@/lib/cycle/dto";
 import { buildFullBackupPayload } from "@/lib/export/full-backup-payload";
@@ -208,6 +209,25 @@ describe("a value the person typed", () => {
     expect(await starts(p)).toEqual([DAY]);
   });
 
+  it("is the period start they tapped, also where the flow was there", async () => {
+    const p = await person();
+    await sends(p, { flow: "HEAVY", cervicalMucus: "DRY" });
+    const r = await callRoute(postPeriod, {
+      method: "POST",
+      route: "/api/cycle/period",
+      auth: p.auth,
+      body: { action: "start", date: DAY, loggedAt: `${DAY}T09:00:00.000Z` },
+    });
+    expect(r.status).toBeLessThan(300);
+    await reports(p, id(DAY));
+    expect(await day(p)).toMatchObject({
+      flow: "HEAVY",
+      cervicalMucus: null,
+      deletedAt: null,
+    });
+    expect(await starts(p)).toEqual([DAY]);
+  });
+
   it("includes an emptied field and a symptom taken off", async () => {
     const p = await person();
     await sends(p, { flow: "LIGHT", symptoms: [{ key: "cramps" }] });
@@ -370,6 +390,17 @@ describe("a day from before the marks, under Apple Health's name", () => {
       expect(await day(p)).toMatchObject({ ...typed, deletedAt: null });
       expect(await starts(p)).toEqual([DAY]);
     }
+  });
+
+  it("keeps a flow and a symptom empty that the person takes off", async () => {
+    const p = await person();
+    await sends(p, { flow: "LIGHT", symptoms: [{ key: "cramps" }] });
+    await older(p);
+    await edits(p, { flow: null, symptoms: [], note: "mine" });
+    await sends(p, { flow: "LIGHT", symptoms: [{ key: "cramps" }] });
+    expect(await day(p)).toMatchObject({ flow: null, symptoms: [] });
+    await reports(p, id(DAY));
+    expect(await day(p)).toMatchObject({ note: "mine", deletedAt: null });
   });
 
   it("follows Apple Health when nothing does", async () => {

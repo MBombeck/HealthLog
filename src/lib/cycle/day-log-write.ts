@@ -40,7 +40,7 @@ import {
   shareOfSample,
   writeMarks,
 } from "@/lib/cycle/apple-health-day";
-import { sampleMark } from "@/lib/cycle/apple-health-marks";
+import { sampleMark, type DayField } from "@/lib/cycle/apple-health-marks";
 import { getOrCreateCycleProfile } from "@/lib/cycle/profile";
 import { ensureCycleForBleedingDay } from "@/lib/cycle/cycle-boundaries";
 import {
@@ -226,6 +226,8 @@ export async function upsertCycleDayLog(
      * has deleted all cycle data since, the rest is refused.
      */
     deletionMark?: DeletionMark;
+    /** What the person states with this write (`claimChangedDay`). */
+    said?: readonly DayField[];
   } = {},
 ): Promise<DayLogWriteResult> {
   // Resolve the sensitive-category encryption flag once per write (or reuse the
@@ -272,6 +274,7 @@ async function upsertLockedDay(
   options: {
     refuseDeletedInHealthLog?: boolean;
     refuseDayDeletedInHealthLog?: boolean;
+    said?: readonly DayField[];
   },
 ): Promise<DayLogWriteResult> {
   const { userId } = target;
@@ -407,7 +410,7 @@ async function upsertLockedDay(
     revived,
     sample: marks && entry.externalId ? { id: entry.externalId, entry } : null,
   });
-  if (before) await claimChangedDay(before, db);
+  if (before) await claimChangedDay(before, db, options.said);
 
   return result;
 }

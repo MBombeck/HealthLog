@@ -4,7 +4,7 @@
  * (`./day-log-write.ts`) and the PATCH route.
  */
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
-import { afterPerson } from "@/lib/cycle/apple-health-marks";
+import { afterPerson, type DayField } from "@/lib/cycle/apple-health-marks";
 import {
   dayLogSymptomInclude,
   toCycleDayLogDTO,
@@ -166,7 +166,9 @@ function dayContent(row: DayLogWithLinks): string {
  *
  * Call it after every write by the person, with the day as it read before:
  * the forms send every field, so only the comparison says whether anything
- * changed, and saving a form unchanged takes nothing over.
+ * changed, and saving a form unchanged takes nothing over. `said` names what
+ * the person stated outright, whatever the day already held: the one-tap
+ * period start and end.
  *
  * On a day Apple Health wrote to, the marks of the fields the person left
  * alone stay (`apple-health-marks.ts`), so the next send keeps those up to
@@ -175,13 +177,14 @@ function dayContent(row: DayLogWithLinks): string {
 export async function claimChangedDay(
   before: DayLogWithLinks,
   db: LinkDb = prisma,
+  said: readonly DayField[] = [],
 ) {
   const after = await readDayWithLinks(before.id, db);
   const synced =
     after.source === "HEALTH_CONNECT" || after.source === "APPLE_HEALTH";
   if (
     (!synced && !(after.hcRecordRefs ?? []).length) ||
-    dayContent(before) === dayContent(after)
+    (said.length === 0 && dayContent(before) === dayContent(after))
   ) {
     return after;
   }
@@ -195,7 +198,7 @@ export async function claimChangedDay(
             syncVersion: { increment: 1 },
           }
         : {}),
-      hcRecordRefs: afterPerson(before, after),
+      hcRecordRefs: afterPerson(before, after, said),
     },
   });
   return readDayWithLinks(after.id, db);
