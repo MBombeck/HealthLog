@@ -358,6 +358,17 @@ ask for this schema:
   If any exist, stay on v1.51, restore the dump, or move those rows aside and
   back in the same way. Stop scripts that send these values first; v1.50
   refuses them.
+  Two more values reach further than one list. `DMY_SLASH`, the date format
+  with slashes, makes every signed-in request of that account fail on v1.50,
+  the sign-in included. Set it back before you switch, which changes only how
+  dates are written:
+  `UPDATE users SET date_format = 'AUTO' WHERE date_format = 'DMY_SLASH'`.
+  `CLINIC`, the source of a reading taken at a practice, breaks the start
+  page, the analytics and the exports like the new types above. Check with
+  `SELECT user_id, count(*) FROM measurements WHERE source = 'CLINIC' GROUP BY user_id`
+  and move those rows aside in the same way.
+  The category `GENERAL` of a side effect comes only with the two side-effect
+  entries above.
 
 ### v1.50.3 notes
 
