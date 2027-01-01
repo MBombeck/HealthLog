@@ -50,6 +50,7 @@ import {
 import { mintedBounds } from "@/lib/labs/minted-bounds";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
+import { unitForStorage } from "@/lib/labs/serialise";
 import {
   labReadingDay,
   labReadingDaySearchRange,
@@ -517,7 +518,7 @@ export async function importLabsCsv(args: {
         analyte: biomarker.name,
         value: storedValue,
         valueText: row.valueText,
-        unit: biomarker.unit,
+        unit: unitForStorage(row.valueText, row.unit, biomarker),
         sourceValue: convertedFrom?.sourceValue ?? null,
         sourceUnit: convertedFrom?.sourceUnit ?? null,
         referenceLow: biomarker.lowerBound,

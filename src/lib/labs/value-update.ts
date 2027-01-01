@@ -16,6 +16,16 @@ export function valueEditSeed(
 }
 
 /**
+ * A number with the unit it was typed in. The marker may have been given
+ * another unit since the form opened; the server then converts a new reading
+ * and refuses an edit, rather than storing the number in the new unit. A
+ * marker that has no unit yet states none.
+ */
+export function numberTypedIn(value: number | null, unit?: string | null) {
+  return unit ? { value, unit } : { value };
+}
+
+/**
  * What the edit PUT sends for the value. A field the person did not touch is
  * omitted (`undefined`), so the stored full-precision number stays as it is and
  * a converted reading keeps its "converted from" record: sending the rounded

@@ -144,8 +144,23 @@ describe("a no-unit marker given a unit in the editor", () => {
     expect(body).toEqual({ name: "Ratio", unit: "mg/dL", upperBound: 150 });
   });
 
-  it("keeps sending them while the marker stays without a unit", () => {
+  it("leaves them stored as they are while the marker stays without a unit", () => {
     const body = buildBiomarkerBody({ ...fields, unit: "1" }, initial);
-    expect(body).toEqual({ name: "Ratio", lowerBound: 10, upperBound: 20 });
+    expect(body).toEqual({ name: "Ratio" });
+  });
+
+  it("leaves a bound as it opened to the server when the unit changes", () => {
+    // 70 came with mg/dL: sent beside mmol/L it would read as 70 mmol/L.
+    const marker = { ...initial, unit: "mg/dL", lowerBound: 70 };
+    expect(
+      buildBiomarkerBody(
+        { ...fields, unit: "mmol/L", lower: 70, upper: 5.6 },
+        marker,
+      ),
+    ).toEqual({ name: "Ratio", unit: "mmol/L", upperBound: 5.6 });
+    expect(buildBiomarkerBody({ ...fields, lower: null }, marker)).toEqual({
+      name: "Ratio",
+      lowerBound: null,
+    });
   });
 });

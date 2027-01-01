@@ -313,7 +313,6 @@ export function shapeLabHistory(
 const COACH_LAB_SELECT = {
   ...LAB_READING_SELECT,
   id: true,
-  valueText: true,
   takenAt: true,
 } as const satisfies Prisma.LabResultSelect;
 
@@ -341,7 +340,9 @@ function labReading(
       ? sanitizeForPrompt(resolved.panel, MAX_ANALYTE_CHARS)
       : null,
     value: resolved.value,
-    valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
+    valueText: resolved.valueText
+      ? sanitizeValueText(resolved.valueText)
+      : null,
     // A value without a unit is stored as "1"; the model is shown none,
     // so it never writes "3.6 1".
     unit: sanitizeForPrompt(labUnitDisplay(resolved.unit), MAX_UNIT_CHARS),

@@ -37,7 +37,11 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import { formatLabReading } from "@/lib/labs/format-value";
 import { LabConvertedNote } from "./lab-converted-note";
 import { resolveNoteForUpdate } from "@/lib/labs/note-update";
-import { resolveValueForUpdate, valueEditSeed } from "@/lib/labs/value-update";
+import {
+  numberTypedIn,
+  resolveValueForUpdate,
+  valueEditSeed,
+} from "@/lib/labs/value-update";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
 import { parseDecimalEntry } from "@/lib/measurements/entry-units";
@@ -122,8 +126,9 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
   const timeZone = useFormTimezone(editingId);
   const editFormId = useId();
   const [editValue, setEditValue] = useState("");
-  // A qualitative reading: a text field, and the PUT carries `valueText`.
-  const [editIsQualitative, setEditIsQualitative] = useState(false);
+  // The unit the number is edited in; null for a qualitative reading, which has
+  // a text field and a PUT with `valueText`.
+  const [editUnit, setEditUnit] = useState<string | null>(null);
   const [editValueText, setEditValueText] = useState("");
   const [editTakenAt, setEditTakenAt] = useState("");
   const [editNote, setEditNote] = useState("");
@@ -181,7 +186,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       note: string | null | undefined;
     }) =>
       apiPut<LabResultDto>(`/api/labs/${body.id}`, {
-        ...(body.value !== null ? { value: body.value } : {}),
+        ...(body.value !== null ? numberTypedIn(body.value, editUnit) : {}),
         ...(body.valueText !== null ? { valueText: body.valueText } : {}),
         takenAt: body.takenAt,
         ...(body.note === undefined ? {} : { note: body.note }),
@@ -220,8 +225,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
       note: "",
     };
     setEditingId(reading.id);
-    const qualitative = reading.value === null;
-    setEditIsQualitative(qualitative);
+    setEditUnit(reading.value === null ? null : reading.unit);
     setEditValue(seed.value);
     setEditValueText(seed.valueText);
     setEditTakenAt(seed.takenAt);
@@ -263,7 +267,7 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
     if (!editingId) return;
     let numericValue: number | null = null;
     let qualitativeValue: string | null = null;
-    if (editIsQualitative) {
+    if (editUnit === null) {
       const trimmed = editValueText.trim();
       if (trimmed === "") {
         setEditError(t("labs.form.requiredError"));
@@ -530,11 +534,11 @@ export function LabHistoryList({ readings }: { readings: LabResultDto[] }) {
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="lab-edit-value">
-                {editIsQualitative
+                {editUnit === null
                   ? t("labs.form.qualitativeResult")
                   : t("labs.form.value")}
               </Label>
-              {editIsQualitative ? (
+              {editUnit === null ? (
                 <Input
                   id="lab-edit-value"
                   value={editValueText}

@@ -22877,9 +22877,12 @@ paths:
       tags:
         - Labs
       summary: Edit a lab result
-      description: Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound. A
-        changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with
-        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). Audits as `labResult.update`.
+      description: "Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound.
+        A changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with
+        422 `labs.value.outOfRange` (`meta.min`, `meta.max`). On a linked reading a `unit` sent beside a `value` names
+        the unit the value was typed in and is not stored (v1.51): when it is not the unit the reading is now shown in,
+        because the marker changed its unit since, the edit is refused with 409 `biomarkers.unit.moved`. Audits as
+        `labResult.update`."
       parameters:
         - in: path
           name: id
@@ -22903,6 +22906,13 @@ paths:
         "401": *a1
         "403": *a22
         "404": *a51
+        "409":
+          description: "`biomarkers.unit.moved` (v1.51): the marker's unit changed since the reading was read, so the typed value
+            is not in it. Nothing was written; read the reading again."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
         "413": *a4
         "415": *a5
         "422": *a7
@@ -23276,13 +23286,24 @@ paths:
         `biomarkers.unit.locked` while a live numeric reading is linked to the marker (`meta.readingCount` carries how
         many; a deleted reading does not lock it, and its undo refuses to bring the number back under a unit it was not
         written in): readers label every linked number with the marker's unit, so a change would relabel stored numbers
-        without converting them. Sending the current unit or another spelling of it (`mg/dl` for `mg/dL`), or changing
-        it on a marker whose readings are all text or that has none, is accepted. A marker without a unit is never
-        locked: one minted from a text result has an empty unit, and one kept in the unity `\"1\"` holds numbers that
-        state none. Since v1.50.0 a unit may be set on either while numeric readings are linked, once confirmed with
-        `confirmUnitStamp: true` (otherwise 409 `biomarkers.unit.confirmStamp`); those readings are stored under the new
-        unit with their values unchanged, since there is no unit to convert from. From then on the lock applies, and the
-        stamp is not undone: the readings are then indistinguishable from ones entered under that unit."
+        without converting them. Since v1.51 the change goes through together with the numbers: that refusal carries
+        `meta.conversion` `{ from, factorNeeded, value, converted }`, the newest reading before and after, for the
+        question to the person; send the same edit again with `unitConversion: { from, factor? }`, where `factor` (how
+        much of the new unit one of the old is) is needed only when `factorNeeded` is true. In one transaction every
+        numeric reading, its printed window, the marker's range (a bound the edit sends is taken as already in the new
+        unit) and its further units are converted; a converted reading keeps what was printed as `sourceValue` /
+        `sourceUnit`, and changing the unit back restores the numbers. A factor the person entered stays on the marker
+        as the old unit's entry in `units`, so later readings in it convert. Text results are not changed: one stored in
+        the old unit keeps it as its `unit`, and a bound is read with it (`<0.5 mg/dL`). A `from` that is no longer the
+        marker's unit is answered with the question again. Without `meta.conversion` (the new unit is empty or `\"1\"`)
+        the change is not possible; 422 `biomarkers.unit.notConvertible` when the marker's further units cannot follow
+        it. Sending the current unit or another spelling of it (`mg/dl` for `mg/dL`), or changing it on a marker whose
+        readings are all text or that has none, is accepted. A marker without a unit is never locked: one minted from a
+        text result has an empty unit, and one kept in the unity `\"1\"` holds numbers that state none. Since v1.50.0 a
+        unit may be set on either while numeric readings are linked, once confirmed with `confirmUnitStamp: true`
+        (otherwise 409 `biomarkers.unit.confirmStamp`); those readings are stored under the new unit with their values
+        unchanged, since there is no unit to convert from. From then on the lock applies, and the stamp is not undone:
+        the readings are then indistinguishable from ones entered under that unit."
       parameters:
         - in: path
           name: id
@@ -23312,7 +23333,9 @@ paths:
             `meta.alias` names the spelling and `meta.biomarkerId` the marker that answers to it.
             `biomarkers.unit.confirmStamp` (v1.50.0): the edit gives a marker without a unit its first unit while
             numeric readings are linked, and `confirmUnitStamp` was not `true`; `meta.readingCount` says how many live
-            numbers would take the unit. Ask, then send the same edit with `confirmUnitStamp: true`."
+            numbers would take the unit. Ask, then send the same edit with `confirmUnitStamp: true`.
+            `biomarkers.unit.moved` (v1.51): the marker was edited while its values were being converted; nothing was
+            written, so read it again."
           content:
             application/json:
               schema:
@@ -47523,13 +47546,31 @@ components:
         confirmUnitStamp:
           description: Confirms that the numeric readings of a marker without a unit take the unit being set, for good.
           type: boolean
+        unitConversion:
+          description: Confirms that every stored value of the marker is converted into the `unit` being set, together with its
+            reference range and further units. Not together with `units`.
+          type: object
+          properties:
+            from:
+              type: string
+              minLength: 1
+              maxLength: 40
+              description: The marker's unit before the change.
+            factor:
+              description: How much of the new unit one of the old unit is. Needed only when the refusal said `factorNeeded`.
+              type: number
+              minimum: 1e-12
+              maximum: 1000000000000
+          required:
+            - from
       description: Partial edit of a biomarker. An omitted key leaves the column untouched; an explicit `null` on `context` /
         `panel` / a bound clears it. Set `hidden` to drop / restore the marker in the active list + lab-entry pickers. A
         rename that collides with another of the caller's markers is rejected 409. Since v1.51 `units` (0..10) replaces
         the marker's set of further units, each `{ unit, factor }` with a positive factor into the marker's unit;
-        omitted leaves them, and a unit change that omits them drops them, since each factor pointed into the old unit.
-        422 `biomarkers.units.marker_unit_unset` when the marker has no unit, `biomarkers.units.same_as_marker_unit` or
-        `biomarkers.units.duplicate` (`meta.unit` names it) for a unit that is the marker's own or listed twice.
+        omitted leaves them, and a unit change that omits them drops them, since each factor pointed into the old unit,
+        unless `unitConversion` moves them along. 422 `biomarkers.units.marker_unit_unset` when the marker has no unit,
+        `biomarkers.units.same_as_marker_unit` or `biomarkers.units.duplicate` (`meta.unit` names it) for a unit that is
+        the marker's own or listed twice.
     BiomarkerMergeRequest:
       type: object
       properties:
@@ -54705,28 +54746,29 @@ components:
                 backup.target.managed_profile, backup.target.not_found, backup.target.pending_deletion,
                 backup.target.unconfirmed, backup.target.username_taken, backup.upload.newer_version,
                 backup.upload.too_large, backup.upload.unreadable; biomarkers — biomarkers.unit.confirmStamp,
-                biomarkers.unit.locked; body-site — body-site.invalid; care — care.feed.api_disabled,
-                care.feed.cookie_only, care.feed.exists, care.feed.none, care.feed.notFound, care.feed.rateLimited;
-                coach — coach.budget.exceeded, coach.conversation.invalidTitle, coach.conversation.notFound,
-                coach.fenced.attachmentConflict, coach.fenced.attachmentLimit, coach.fenced.attachmentNotFound,
-                coach.fenced.attachmentNotIndexed, coach.fenced.attachmentRequired, coach.fenced.attachmentUnavailable,
-                coach.fenced.invalid, coach.request.invalid; coach-prefs — coach-prefs.body.invalid_json,
-                coach-prefs.body.invalid_shape; consent — consent.ai.confirmRequired, consent.ai.required; customMetric
-                — customMetric.name_taken; cycle — cycle.bulk.invalid, cycle.bulk.too_large, cycle.calendar.invalid,
-                cycle.calendar.range, cycle.cycles.invalid, cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog,
-                cycle.day-log.invalid, cycle.disabled, cycle.feed.api_disabled, cycle.feed.cookie_only,
-                cycle.feed.exists, cycle.feed.fertile_goal, cycle.feed.none, cycle.feed.notFound,
-                cycle.feed.rateLimited, cycle.period.deleted_in_healthlog, cycle.period.invalid,
-                cycle.symptom.custom.deleted_in_healthlog, cycle.symptom.custom.invalid, cycle.symptom.custom.limit;
-                cycle-prefs — cycle-prefs.body.invalid_json, cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid,
-                cycle-prefs.pregnancy.delivery_in_future, cycle-prefs.pregnancy.delivery_required,
-                cycle-prefs.pregnancy.due_before_start, cycle-prefs.pregnancy.start_in_future; disable-coach —
-                disable-coach.body.invalid_json; data_wipe — data_wipe.copy_failed; dawarich —
-                dawarich.credentials_rejected, dawarich.home_place_unknown, dawarich.https_required, dawarich.invalid,
-                dawarich.not_connected, dawarich.rate_limited, dawarich.unreachable; day — day.invalid; demo —
-                demo.readOnly; documents — documents.chat.conversationNotFound, documents.chat.invalid,
-                documents.folders.adminOnly, documents.folders.browserOnly, documents.folders.notConfigured,
-                documents.folders.rate_limited, documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
+                biomarkers.unit.locked, biomarkers.unit.moved, biomarkers.unit.notConvertible; body-site —
+                body-site.invalid; care — care.feed.api_disabled, care.feed.cookie_only, care.feed.exists,
+                care.feed.none, care.feed.notFound, care.feed.rateLimited; coach — coach.budget.exceeded,
+                coach.conversation.invalidTitle, coach.conversation.notFound, coach.fenced.attachmentConflict,
+                coach.fenced.attachmentLimit, coach.fenced.attachmentNotFound, coach.fenced.attachmentNotIndexed,
+                coach.fenced.attachmentRequired, coach.fenced.attachmentUnavailable, coach.fenced.invalid,
+                coach.request.invalid; coach-prefs — coach-prefs.body.invalid_json, coach-prefs.body.invalid_shape;
+                consent — consent.ai.confirmRequired, consent.ai.required; customMetric — customMetric.name_taken; cycle
+                — cycle.bulk.invalid, cycle.bulk.too_large, cycle.calendar.invalid, cycle.calendar.range,
+                cycle.cycles.invalid, cycle.day-log.conflict, cycle.day-log.deleted_in_healthlog, cycle.day-log.invalid,
+                cycle.disabled, cycle.feed.api_disabled, cycle.feed.cookie_only, cycle.feed.exists,
+                cycle.feed.fertile_goal, cycle.feed.none, cycle.feed.notFound, cycle.feed.rateLimited,
+                cycle.period.deleted_in_healthlog, cycle.period.invalid, cycle.symptom.custom.deleted_in_healthlog,
+                cycle.symptom.custom.invalid, cycle.symptom.custom.limit; cycle-prefs — cycle-prefs.body.invalid_json,
+                cycle-prefs.deleted_in_healthlog, cycle-prefs.invalid, cycle-prefs.pregnancy.delivery_in_future,
+                cycle-prefs.pregnancy.delivery_required, cycle-prefs.pregnancy.due_before_start,
+                cycle-prefs.pregnancy.start_in_future; disable-coach — disable-coach.body.invalid_json; data_wipe —
+                data_wipe.copy_failed; dawarich — dawarich.credentials_rejected, dawarich.home_place_unknown,
+                dawarich.https_required, dawarich.invalid, dawarich.not_connected, dawarich.rate_limited,
+                dawarich.unreachable; day — day.invalid; demo — demo.readOnly; documents —
+                documents.chat.conversationNotFound, documents.chat.invalid, documents.folders.adminOnly,
+                documents.folders.browserOnly, documents.folders.notConfigured, documents.folders.rate_limited,
+                documents.folders.serverUnavailable, documents.inbound.alreadyConfirmed,
                 documents.inbound.alreadyPartlyConfirmed, documents.inbound.budgetExceeded,
                 documents.inbound.decryptFailed, documents.inbound.encounterNotFound, documents.inbound.episodeNotFound,
                 documents.inbound.extractFailed, documents.inbound.factNotFound, documents.inbound.factNotPending,
@@ -58990,28 +59032,32 @@ components:
             without the key refuses the list, so send it only when the key is listed. `labs.marker-units`: A lab marker
             takes readings in further units: PUT /api/biomarkers/{id} takes units [{ unit, factor }] (at most 10,
             replaces the whole set; factor is how much of the marker's own unit one of it is), and the marker reads and
-            the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. A server without the
-            key drops units without an error. `medication.topical`: deliveryForm takes and serves TOPICAL, on the skin,
-            in POST and PUT /api/medications and every medication read, and the dose unit applications means an amount
-            nobody weighed: such a medication takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining
-            and runwayDays are null, GET /api/medications/{id}/inventory carries summary null and items with
-            unitsRemaining null until the pack is used up (0; send markAsUsedUp true). A pack is recorded without
-            unitsTotal, and its contents stay unknown (unitsTotal null, and no stock figure, no days, no notice) also
-            once the dose counts again, until a PATCH sends unitsRemaining, which then counts as both; under
-            applications a number above 0 only takes a used-up pack back, as a full one; unitsTotal is served only where
-            a request gave it. Over Bearer all of this comes only when the request names this key in the
-            X-HealthLog-Hero-Item-Kinds header: without it deliveryForm is OTHER, dose (also in GET /api/emergency-card
-            and GET /api/insights/comprehensive) and the dose of each schedule and each archived plan are worded in the
-            response language, unitsTotal is null too, and a PUT that sends deliveryForm OTHER back keeps TOPICAL.
-            `mental-health.wording`: GET /api/mental-health/wording?locale= (an app language, required; 422 otherwise)
-            answers { language, instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated,
-            source (validated entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9,
-            functional. language is the language the text is in, not the one asked for: zh-CN answers en. Behind the
-            mentalHealth module, READ on mind for a shared record. Show the text and the attribution as given, and say
-            so beside an entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever
-            the total. `medication.intake-edit-dose`: PUT /api/medications/{id}/intake/{eventId} takes doseTaken, the
-            amount of a taken dose (free text, 1 to 50 characters): null takes it off, absent keeps it. It changes no
-            stock. A server without the key ignores the field and answers 200, so offer the field only with it.
+            the scan's rows (markerUnits) carry them. A reading in such a unit is stored converted. The marker's own
+            unit changes with its stored values: PUT with a new unit answers 422 biomarkers.unit.locked with
+            meta.conversion { from, factorNeeded, value, converted } and meta.readingCount; ask, then send it again with
+            unitConversion { from, factor? }. Send unit beside value on PUT /api/labs/{id} and POST /api/labs, so a
+            number typed before such a change is not stored in the new unit. A server without the key drops units
+            without an error. `medication.topical`: deliveryForm takes and serves TOPICAL, on the skin, in POST and PUT
+            /api/medications and every medication read, and the dose unit applications means an amount nobody weighed:
+            such a medication takes nothing from the supply, stockUnitsRemaining, stockDosesRemaining and runwayDays are
+            null, GET /api/medications/{id}/inventory carries summary null and items with unitsRemaining null until the
+            pack is used up (0; send markAsUsedUp true). A pack is recorded without unitsTotal, and its contents stay
+            unknown (unitsTotal null, and no stock figure, no days, no notice) also once the dose counts again, until a
+            PATCH sends unitsRemaining, which then counts as both; under applications a number above 0 only takes a
+            used-up pack back, as a full one; unitsTotal is served only where a request gave it. Over Bearer all of this
+            comes only when the request names this key in the X-HealthLog-Hero-Item-Kinds header: without it
+            deliveryForm is OTHER, dose (also in GET /api/emergency-card and GET /api/insights/comprehensive) and the
+            dose of each schedule and each archived plan are worded in the response language, unitsTotal is null too,
+            and a PUT that sends deliveryForm OTHER back keeps TOPICAL. `mental-health.wording`: GET
+            /api/mental-health/wording?locale= (an app language, required; 422 otherwise) answers { language,
+            instruments }: the text of PHQ9, GAD7, WHO5 and SCI word for word, each with validated, source (validated
+            entries only), attribution, stems, items, anchors (by group, then by score) and, for PHQ9, functional.
+            language is the language the text is in, not the one asked for: zh-CN answers en. Behind the mentalHealth
+            module, READ on mind for a shared record. Show the text and the attribution as given, and say so beside an
+            entry with validated false. An answer above 0 on PHQ9 items[8] shows the crisis card whatever the total.
+            `medication.intake-edit-dose`: PUT /api/medications/{id}/intake/{eventId} takes doseTaken, the amount of a
+            taken dose (free text, 1 to 50 characters): null takes it off, absent keeps it. It changes no stock. A
+            server without the key ignores the field and answers 200, so offer the field only with it.
             `medication.dose-history-earlier-slots`: GET /api/medications/{id}/dose-history?earlierSlots=true adds
             earlierSlots: [{ at, timeOfDay }], the scheduled slots in the window from before the medication's createdAt
             that no recorded row answers, never one before a course began. They stay out of rows and are never missed; a

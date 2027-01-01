@@ -245,7 +245,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Questo marcatore ha già dei valori, quindi non puoi cambiarne l'unità. I valori salvati verrebbero mostrati nella nuova unità senza essere convertiti."
+        "locked": "Questo marcatore ha dei valori salvati, quindi non puoi toglierne l'unità.",
+        "moved": "Questo marcatore è stato modificato nel frattempo. Ricarica la pagina e riprova.",
+        "notConvertible": "I valori non si possono convertire in questa unità. Rimuovi le altre unità del marcatore e riprova."
       }
     },
     "symptoms": {
@@ -10797,10 +10799,13 @@
         "namePlaceholder": "es. Colesterolo LDL",
         "unit": "Unità",
         "unitPlaceholder": "es. mg/dL",
-        "unitLockedHint": "L'unità resta fissa quando ci sono valori.",
+        "unitLockedHint": "Cambiando l'unità, i valori salvati vengono convertiti.",
         "unitStampTitle": "Assegnare a questo marcatore l'unità {unit}?",
         "unitStampBody": "{count, plural, one {Anche il # valore già salvato la adotta} other {Anche tutti i # valori già salvati la adottano}}, senza modifiche. Non si può annullare, quindi controlla che l'unità sia corretta.",
         "unitStampConfirm": "Imposta unità",
+        "unitConvertTitle": "Cambiare l'unità in {unit}?",
+        "unitConvertBody": "{count, plural, one {Il # valore salvato} other {Tutti i # valori salvati}} e l'intervallo di riferimento vengono convertiti.",
+        "unitConvertConfirm": "Converti",
         "panel": "Panel",
         "panelPlaceholder": "es. Lipidi",
         "lowerBound": "Riferimento minimo",

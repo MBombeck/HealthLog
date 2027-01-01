@@ -466,7 +466,6 @@ export async function readLabsBriefingBlock(
     take: LABS_MAX_FLAGGED * 16,
     select: {
       ...LAB_READING_SELECT,
-      valueText: true,
       takenAt: true,
       biomarker: {
         select: { ...LAB_READING_SELECT.biomarker.select, hidden: true },
@@ -520,7 +519,9 @@ export async function readLabsBriefingBlock(
     flagged.push({
       analyte: resolved.analyte,
       value: resolved.value,
-      valueText: latest.valueText ? sanitizeLabel(latest.valueText, 60) : null,
+      valueText: resolved.valueText
+        ? sanitizeLabel(resolved.valueText, 60)
+        : null,
       unit: labUnitDisplay(resolved.unit),
       rangeStatus,
       trend,

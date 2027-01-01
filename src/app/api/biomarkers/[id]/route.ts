@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import type { Prisma } from "@/generated/prisma/client";
+import type { Biomarker, Prisma } from "@/generated/prisma/client";
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import {
   apiError,
@@ -30,7 +30,14 @@ import {
   unitsByMarker,
   unitsOf,
 } from "@/lib/labs/biomarker-units";
+import {
+  MarkerMovedError,
+  convertMarkerReadings,
+  planMarkerUnitChange,
+  type MarkerUnitChange,
+} from "@/lib/labs/marker-unit-change";
 import { reconvertMarkerReadings } from "@/lib/labs/marker-unit-reconvert";
+import { biomarkerStatusScope } from "@/lib/insights/biomarker-status";
 import { mergedInto } from "@/lib/labs/biomarker-merge";
 import { encryptContextToBytes } from "@/lib/labs/biomarker-store";
 import { matchAnalyteKey } from "@/lib/labs/analyte-match";
@@ -156,7 +163,7 @@ function dropUnitlessBounds(
     lowerBound?: number | null;
     upperBound?: number | null;
   },
-  data: Record<string, unknown>,
+  data: Prisma.BiomarkerUncheckedUpdateInput,
 ): boolean {
   if (edit.unit === undefined) return false;
   if (!markerHasNoUnit(storedUnit) || markerHasNoUnit(edit.unit)) return false;
@@ -182,35 +189,99 @@ function liveNumericReadings(userId: string, biomarkerId: string) {
 
 /**
  * A marker's unit labels every number linked to it: readers resolve the unit
- * from the marker, and the stored numbers are in the old unit. A change while
- * numeric readings exist would relabel history without converting a single
- * value, so it is refused. Only live readings count (`liveNumericReadings`).
+ * from the marker, and the stored numbers are in the old unit. So a unit
+ * changes only together with the numbers (`marker-unit-change.ts`), and only
+ * once the person has seen what that does and said so (`unitConversion`).
+ * Without it, or when it was given for another unit than the marker now has,
+ * the edit is refused with what the question needs: how many live numbers
+ * change, and the newest one before and after. `converted` is null when
+ * nothing knows the pair; the person then sends the factor.
  *
- * Only a real change is one: another spelling of the same unit relabels
- * nothing, and the caller does not ask. And only numbers lock it: a text
- * result ("negative") carries no value the unit could misstate.
+ * Only live readings ask (`liveNumericReadings`), and only a real change does:
+ * another spelling of the same unit relabels nothing. A marker cannot go back
+ * to having no unit while it holds numbers; there is nothing to convert into.
  *
- * A marker without a unit (empty, or the unity) is not locked and never gets
- * here. Its numbers state no unit, so there is none to convert from: naming
- * one is the person's statement about every number the marker holds, and
- * those readings take it with the marker (`stampFirstUnit`). Older reports
- * that printed a count bare and newer ones that print its unit meet this way
- * (#1785). Once it has a real unit the lock holds as for any other.
+ * A marker without a unit (empty, or the unity) never gets here. Its numbers
+ * state no unit, so there is none to convert from: naming one is the person's
+ * statement about every number the marker holds, and those readings take it
+ * with the marker (`stampFirstUnit`).
  */
-async function refuseLockedUnit(userId: string, biomarkerId: string) {
-  const readingCount = await prisma.labResult.count({
-    where: liveNumericReadings(userId, biomarkerId),
+async function planUnitChange(
+  userId: string,
+  marker: { id: string; name: string } & Parameters<
+    typeof planMarkerUnitChange
+  >[0]["marker"],
+  units: readonly MarkerUnitFactor[],
+  edit: {
+    name?: string;
+    unit: string;
+    unitConversion?: { from: string; factor?: number };
+  },
+): Promise<{ change: MarkerUnitChange | null } | { error: Response }> {
+  const where = liveNumericReadings(userId, marker.id);
+  const readingCount = await prisma.labResult.count({ where });
+  const agreed =
+    edit.unitConversion !== undefined &&
+    sameLabUnit(edit.unitConversion.from, marker.unit);
+  if (readingCount === 0 && !agreed) return { change: null };
+
+  const logRefusal = (reason: string) =>
+    annotate({
+      action: { name: "labs.biomarker.update.unit-locked" },
+      meta: { biomarkerId: marker.id, readingCount, reason },
+    });
+  const locked = (conversion?: Record<string, unknown>) => {
+    logRefusal(conversion ? "unconfirmed" : "no_unit");
+    return {
+      error: apiError(
+        "The unit of a biomarker with readings changes only with its values",
+        422,
+        {
+          errorCode: "biomarkers.unit.locked",
+          readingCount,
+          ...(conversion ? { conversion } : {}),
+        },
+      ),
+    };
+  };
+  if (markerHasNoUnit(edit.unit)) return locked();
+
+  const plan = planMarkerUnitChange({
+    marker,
+    units,
+    to: edit.unit,
+    analyteKey: matchAnalyteKey({
+      name: edit.name ?? marker.name,
+      unit: edit.unit,
+    }),
+    factor: agreed ? edit.unitConversion?.factor : undefined,
   });
-  if (readingCount === 0) return null;
-  annotate({
-    action: { name: "labs.biomarker.update.unit-locked" },
-    meta: { biomarkerId, readingCount },
+  if (plan.kind === "refused") {
+    logRefusal("not_convertible");
+    return {
+      error: apiError("The readings cannot be converted to this unit", 422, {
+        errorCode: "biomarkers.unit.notConvertible",
+        readingCount,
+      }),
+    };
+  }
+  if (agreed && plan.kind === "ok") return { change: plan.change };
+
+  const newest = await prisma.labResult.findMany({
+    where,
+    orderBy: [{ takenAt: "desc" }, { id: "desc" }],
+    take: 50,
+    select: { value: true, unit: true },
   });
-  return apiError(
-    "The unit of a biomarker with readings cannot be changed",
-    422,
-    { errorCode: "biomarkers.unit.locked", readingCount },
-  );
+  const value =
+    newest.find((r) => sameLabUnit(r.unit, marker.unit))?.value ?? null;
+  return locked({
+    from: marker.unit,
+    factorNeeded: plan.kind === "factorNeeded",
+    value,
+    converted:
+      plan.kind === "ok" && value !== null ? plan.change.convert(value) : null,
+  });
 }
 
 /**
@@ -270,16 +341,19 @@ async function stampFirstUnit(
 /**
  * The further units an edit stores: the set it sends, checked against the unit
  * the marker has after the edit, or none when the unit changes without them
- * (every factor pointed into the old unit). Null leaves the stored set alone.
+ * (every factor pointed into the old unit). A change that converts the
+ * readings moves the factors with them. Null leaves the stored set alone.
  */
 function unitsForEdit(
   id: string,
   edit: { unit?: string; units?: { unit: string; factor: number }[] },
   storedUnit: string,
   unitChanges: boolean,
+  change: MarkerUnitChange | null,
 ):
   | { ok: true; units: { unit: string; factor: number }[] | null }
   | { ok: false; error: Response } {
+  if (change) return { ok: true, units: change.units };
   if (edit.units === undefined) {
     return { ok: true, units: unitChanges ? [] : null };
   }
@@ -332,6 +406,96 @@ function unitsAudit(units: readonly { unit: string; factor: number }[]) {
     : null;
 }
 
+/**
+ * Write the edit in one transaction: the marker, its aliases and units, and
+ * the stored readings a unit or a factor change moves. Null when the marker
+ * was given another unit since `existing` was read; nothing is written then.
+ */
+async function writeEdit(
+  userId: string,
+  existing: Biomarker,
+  edit: {
+    data: Prisma.BiomarkerUncheckedUpdateInput;
+    namesFirstUnit: boolean;
+    aliases: string[] | undefined;
+    units: MarkerUnitFactor[] | null;
+    unitsBefore: MarkerUnitFactor[];
+    change: MarkerUnitChange | null;
+  },
+) {
+  const { id } = existing;
+  const { change, units } = edit;
+  const write = async (tx: Prisma.TransactionClient) => {
+    // An edit that sends no column of the marker itself (units only) writes
+    // no row of it, so nothing would hold two such edits apart.
+    if ((await lockMarker(tx, userId, id)) !== existing.unit) {
+      throw new MarkerMovedError();
+    }
+    let restamped = 0;
+    let reconverted = 0;
+    if (change) {
+      reconverted = await convertMarkerReadings(
+        tx,
+        userId,
+        { marker: existing, units: edit.unitsBefore },
+        change,
+      );
+      // What a model wrote about the marker names the old numbers.
+      await tx.insightStatusCache.deleteMany({
+        where: { userId, metric: biomarkerStatusScope(id) },
+      });
+    }
+    const updated = await tx.biomarker.update({
+      where: { id },
+      data: edit.data,
+    });
+    if (edit.namesFirstUnit) {
+      restamped = await stampFirstUnit(tx, userId, id, updated.unit);
+    }
+    if (edit.aliases !== undefined) {
+      await replaceAliases(tx, userId, updated, edit.aliases);
+    }
+    if (units) {
+      await replaceMarkerUnits(tx, userId, id, units);
+      reconverted += await reconvertMarkerReadings(tx, userId, updated, units);
+    }
+    return { updated, restamped, reconverted };
+  };
+  try {
+    // A long history is written row by row.
+    return await prisma.$transaction(write, {
+      timeout: 60_000,
+      maxWait: 10_000,
+    });
+  } catch (err) {
+    if (err instanceof MarkerMovedError) return null;
+    throw err;
+  }
+}
+
+/**
+ * The audit breadcrumb of a malformed edit. Through `auditLog()`, the only
+ * writer that stamps `actorUserId`: without it a manager's malformed payload
+ * reads as the owner's own.
+ */
+function auditInvalidUpdate(
+  userId: string,
+  biomarkerId: string,
+  issues: Parameters<typeof sanitiseZodIssues>[0],
+): void {
+  const auditIssues = sanitiseZodIssues(issues, {
+    stripValuesFromMessage: true,
+  });
+  fireAndForget(
+    () =>
+      auditLog("labs.biomarker.update.validation-failed", {
+        userId,
+        details: { issues: auditIssues, biomarkerId },
+      }),
+    { action: "audit.log.write" },
+  );
+}
+
 export const PUT = apiHandler(
   async (request: NextRequest, { params }: RouteParams) => {
     // v1.37.0 — MANAGE, and the closest call in this domain: a reference range
@@ -355,21 +519,7 @@ export const PUT = apiHandler(
       countIssues: true,
       meta: { biomarkerId: id },
       errorCode: "labs.biomarker.update.invalid",
-      onInvalid: (error) => {
-        const auditIssues = sanitiseZodIssues(error.issues, {
-          stripValuesFromMessage: true,
-        });
-        // Through `auditLog()`, the only writer that stamps `actorUserId`: without
-        // it a manager's malformed payload reads as the owner's own.
-        fireAndForget(
-          () =>
-            auditLog("labs.biomarker.update.validation-failed", {
-              userId: user.id,
-              details: { issues: auditIssues, biomarkerId: id },
-            }),
-          { action: "audit.log.write" },
-        );
-      },
+      onInvalid: (error) => auditInvalidUpdate(user.id, id, error.issues),
     });
     if (!parsed.ok) return parsed.error;
 
@@ -391,9 +541,15 @@ export const PUT = apiHandler(
     const unitChanges =
       d.unit !== undefined && !sameLabUnit(d.unit, existing.unit);
     const namesFirstUnit = unitChanges && markerHasNoUnit(existing.unit);
-    if (unitChanges && !namesFirstUnit) {
-      const locked = await refuseLockedUnit(user.id, id);
-      if (locked) return locked;
+    const unitsBefore = await unitsOf(prisma, user.id, id);
+    let change: MarkerUnitChange | null = null;
+    if (d.unit !== undefined && unitChanges && !namesFirstUnit) {
+      const planned = await planUnitChange(user.id, existing, unitsBefore, {
+        ...d,
+        unit: d.unit,
+      });
+      if ("error" in planned) return planned.error;
+      change = planned.change;
     }
     if (namesFirstUnit && d.confirmUnitStamp !== true) {
       const unconfirmed = await askBeforeStamp(user.id, id);
@@ -414,12 +570,12 @@ export const PUT = apiHandler(
       }
     }
 
-    const units = unitsForEdit(id, d, existing.unit, unitChanges);
+    const units = unitsForEdit(id, d, existing.unit, unitChanges, change);
     if (!units.ok) return units.error;
 
     // Build `data` field-by-field. `undefined` → leave the column untouched;
     // an explicit `null` on `context` / `panel` / a bound clears it.
-    const data: Record<string, unknown> = {};
+    const data: Prisma.BiomarkerUncheckedUpdateInput = {};
     if (d.name !== undefined) data.name = d.name;
     if (d.unit !== undefined) data.unit = d.unit;
     if (d.lowerBound !== undefined) data.lowerBound = d.lowerBound;
@@ -438,6 +594,15 @@ export const PUT = apiHandler(
     }
 
     const unitless = dropUnitlessBounds(existing.unit, d, data);
+    // The range moves with the numbers; a bound the edit sends is already in
+    // the new unit.
+    const stored = change ?? existing;
+    if (change && d.lowerBound === undefined) {
+      data.lowerBound = change.lowerBound;
+    }
+    if (change && d.upperBound === undefined) {
+      data.upperBound = change.upperBound;
+    }
     // Inverted-range guard for a PARTIAL bound update. The schema refine only
     // fires when both bounds arrive together; moving a single bound past the
     // row's existing other bound would otherwise persist an inverted window.
@@ -445,8 +610,8 @@ export const PUT = apiHandler(
     // both resolve to concrete numbers with low > high.
     if (
       isInvertedRange(
-        effectiveBound(d.lowerBound, unitless ? null : existing.lowerBound),
-        effectiveBound(d.upperBound, unitless ? null : existing.upperBound),
+        effectiveBound(d.lowerBound, unitless ? null : stored.lowerBound),
+        effectiveBound(d.upperBound, unitless ? null : stored.upperBound),
       )
     ) {
       return apiError("lowerBound must not exceed upperBound", 422, {
@@ -461,31 +626,20 @@ export const PUT = apiHandler(
 
     const aliasesBefore =
       (await aliasNamesByMarker(prisma, user.id, [existing])).get(id) ?? [];
-    const unitsBefore = await unitsOf(prisma, user.id, id);
-    let restamped = 0;
-    let reconverted = 0;
-    const updated = await prisma.$transaction(async (tx) => {
-      // An edit that sends no column of the marker itself (units only) writes
-      // no row of it, so nothing would hold two such edits apart.
-      await lockMarker(tx, user.id, id);
-      const row = await tx.biomarker.update({ where: { id }, data });
-      if (namesFirstUnit) {
-        restamped = await stampFirstUnit(tx, user.id, id, row.unit);
-      }
-      if (d.aliases !== undefined) {
-        await replaceAliases(tx, user.id, row, d.aliases);
-      }
-      if (units.units) {
-        await replaceMarkerUnits(tx, user.id, id, units.units);
-        reconverted = await reconvertMarkerReadings(
-          tx,
-          user.id,
-          row,
-          units.units,
-        );
-      }
-      return row;
+    const written = await writeEdit(user.id, existing, {
+      data,
+      namesFirstUnit,
+      aliases: d.aliases,
+      units: units.units,
+      unitsBefore,
+      change,
     });
+    if (!written) {
+      return apiError("The biomarker was edited in the meantime", 409, {
+        errorCode: "biomarkers.unit.moved",
+      });
+    }
+    const { updated, restamped, reconverted } = written;
     const aliasesAfter =
       (await aliasNamesByMarker(prisma, user.id, [updated])).get(id) ?? [];
     const unitsAfter = await unitsOf(prisma, user.id, id);

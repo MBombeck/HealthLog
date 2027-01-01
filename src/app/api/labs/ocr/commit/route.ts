@@ -48,7 +48,7 @@ import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
-import { serialiseLabResult } from "@/lib/labs/serialise";
+import { serialiseLabResult, unitForStorage } from "@/lib/labs/serialise";
 import {
   linkOcrLabsToVaultDocument,
   type InsertedLabForLink,
@@ -366,7 +366,7 @@ async function commitOcrRows(request: NextRequest) {
         analyte: biomarker.name,
         value: storedValue,
         valueText: row.valueText ?? null,
-        unit: biomarker.unit,
+        unit: unitForStorage(row.valueText, row.unit, biomarker),
         sourceValue: convertedFrom?.sourceValue ?? null,
         sourceUnit: convertedFrom?.sourceUnit ?? null,
         referenceLow: biomarker.lowerBound,

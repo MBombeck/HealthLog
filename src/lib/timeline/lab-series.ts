@@ -53,6 +53,7 @@ export interface LabLineMarker {
 export interface LabLineRow extends LabFieldRow {
   id: string;
   value: number;
+  valueText: string | null;
   sourceValue: number | null;
   takenAt: Date;
   report: { id: string; title: string | null } | null;
@@ -184,6 +185,7 @@ export async function loadLabSeries(args: {
       analyte: true,
       panel: true,
       value: true,
+      valueText: true,
       unit: true,
       sourceValue: true,
       sourceUnit: true,

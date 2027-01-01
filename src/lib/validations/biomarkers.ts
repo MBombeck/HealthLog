@@ -116,6 +116,29 @@ export const updateBiomarkerSchema = z
       .describe(
         "Confirms that the numeric readings of a marker without a unit take the unit being set, for good.",
       ),
+    // The person's yes to changing the unit of a marker with readings. Without
+    // it the edit is answered 422 `biomarkers.unit.locked` with the count and
+    // an example. `from` is the unit the person saw the question for.
+    unitConversion: z
+      .object({
+        from: requiredText(40).describe("The marker's unit before the change."),
+        factor: z
+          .number()
+          .min(1e-12)
+          .max(1e12)
+          .optional()
+          .describe(
+            "How much of the new unit one of the old unit is. Needed only when the refusal said `factorNeeded`.",
+          ),
+      })
+      .optional()
+      .describe(
+        "Confirms that every stored value of the marker is converted into the `unit` being set, together with its reference range and further units. Not together with `units`.",
+      ),
+  })
+  .refine((d) => d.unitConversion === undefined || d.units === undefined, {
+    message: "units cannot be sent with unitConversion",
+    path: ["units"],
   })
   .refine(
     (d) =>

@@ -49,6 +49,7 @@ function row(over: Partial<LabLineRow> & Pick<LabLineRow, "id">): LabLineRow {
     panel: null,
     value: 100,
     unit: "ng/mL",
+    valueText: null,
     sourceValue: null,
     sourceUnit: null,
     referenceLow: null,

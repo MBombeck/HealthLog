@@ -245,7 +245,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "This marker already has readings, so its unit can't be changed. The stored values would be shown in the new unit without being converted."
+        "locked": "This marker has stored values, so its unit can't be removed.",
+        "moved": "This marker was changed in the meantime. Reload the page and try again.",
+        "notConvertible": "The values can't be converted into this unit. Remove the marker's other units and try again."
       }
     },
     "symptoms": {
@@ -10797,10 +10799,13 @@
         "namePlaceholder": "e.g. LDL cholesterol",
         "unit": "Unit",
         "unitPlaceholder": "e.g. mg/dL",
-        "unitLockedHint": "The unit is fixed once readings exist.",
+        "unitLockedHint": "Changing the unit converts the stored values.",
         "unitStampTitle": "Give this marker the unit {unit}?",
         "unitStampBody": "{count, plural, one {The # value already stored takes it over too} other {All # values already stored take it over too}}, unchanged. This can't be undone, so check that the unit is right.",
         "unitStampConfirm": "Set unit",
+        "unitConvertTitle": "Change the unit to {unit}?",
+        "unitConvertBody": "{count, plural, one {The # stored value} other {All # stored values}} and the reference range are converted.",
+        "unitConvertConfirm": "Convert",
         "panel": "Panel",
         "panelPlaceholder": "e.g. Lipids",
         "lowerBound": "Reference low",

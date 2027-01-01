@@ -245,7 +245,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Ce marqueur a déjà des valeurs, son unité ne peut donc pas être modifiée. Les valeurs enregistrées s'afficheraient dans la nouvelle unité sans être converties."
+        "locked": "Ce marqueur a des valeurs enregistrées, son unité ne peut donc pas être retirée.",
+        "moved": "Ce marqueur a été modifié entre-temps. Recharge la page et réessaie.",
+        "notConvertible": "Les valeurs ne peuvent pas être converties dans cette unité. Retire les autres unités du marqueur et réessaie."
       }
     },
     "symptoms": {
@@ -10797,10 +10799,13 @@
         "namePlaceholder": "ex. Cholestérol LDL",
         "unit": "Unité",
         "unitPlaceholder": "ex. mg/dL",
-        "unitLockedHint": "L'unité est figée dès qu'il y a des valeurs.",
+        "unitLockedHint": "Changer l'unité convertit les valeurs enregistrées.",
         "unitStampTitle": "Donner l'unité {unit} à ce marqueur ?",
         "unitStampBody": "{count, plural, one {La # valeur déjà enregistrée la reprend aussi} other {Les # valeurs déjà enregistrées la reprennent aussi}}, sans modification. Ce n'est pas réversible, vérifie donc que l'unité est la bonne.",
         "unitStampConfirm": "Définir l'unité",
+        "unitConvertTitle": "Passer l'unité à {unit} ?",
+        "unitConvertBody": "{count, plural, one {La # valeur enregistrée} other {Les # valeurs enregistrées}} et la plage de référence sont converties.",
+        "unitConvertConfirm": "Convertir",
         "panel": "Panel",
         "panelPlaceholder": "ex. Lipides",
         "lowerBound": "Référence basse",

@@ -69,7 +69,7 @@ export async function loadLabResults(
       deletedAt: null,
     },
     orderBy: { takenAt: "asc" },
-    select: { ...LAB_READING_SELECT, valueText: true, takenAt: true },
+    select: { ...LAB_READING_SELECT, takenAt: true },
   });
   const rows = found.filter(({ takenAt }) => {
     if (!isLabDateOnly(takenAt)) return takenAt >= start && takenAt <= end;
@@ -98,7 +98,7 @@ export async function loadLabResults(
       panel: reading.panel,
       analyte: reading.analyte,
       value: reading.value,
-      valueText: r.valueText,
+      valueText: reading.valueText,
       unit: reading.unit,
       sourceValue: reading.sourceValue,
       referenceLow: range.low,

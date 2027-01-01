@@ -245,7 +245,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Deze marker heeft al meetwaarden, dus de eenheid kan niet worden gewijzigd. De opgeslagen waarden zouden zonder omrekening in de nieuwe eenheid worden getoond."
+        "locked": "Deze marker heeft opgeslagen waarden, dus de eenheid kan niet worden verwijderd.",
+        "moved": "Deze marker is intussen gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+        "notConvertible": "De waarden kunnen niet naar deze eenheid worden omgerekend. Verwijder de andere eenheden van de marker en probeer het opnieuw."
       }
     },
     "symptoms": {
@@ -10797,10 +10799,13 @@
         "namePlaceholder": "bijv. LDL-cholesterol",
         "unit": "Eenheid",
         "unitPlaceholder": "bijv. mg/dL",
-        "unitLockedHint": "De eenheid ligt vast zodra er metingen zijn.",
+        "unitLockedHint": "Als je de eenheid wijzigt, worden de waarden omgerekend.",
         "unitStampTitle": "Deze marker de eenheid {unit} geven?",
         "unitStampBody": "{count, plural, one {De # al opgeslagen waarde neemt die ook over} other {Alle # al opgeslagen waarden nemen die ook over}}, ongewijzigd. Dit kan niet ongedaan worden gemaakt, dus controleer of de eenheid klopt.",
         "unitStampConfirm": "Eenheid instellen",
+        "unitConvertTitle": "Eenheid wijzigen in {unit}?",
+        "unitConvertBody": "{count, plural, one {De # opgeslagen waarde} other {Alle # opgeslagen waarden}} en het referentiebereik worden omgerekend.",
+        "unitConvertConfirm": "Omrekenen",
         "panel": "Groep",
         "panelPlaceholder": "bijv. Lipiden",
         "lowerBound": "Referentie ondergrens",

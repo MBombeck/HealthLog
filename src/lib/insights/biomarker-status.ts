@@ -188,6 +188,7 @@ async function prepareBiomarkerStatus(
       analyte: true,
       panel: true,
       value: true,
+      valueText: true,
       unit: true,
       referenceLow: true,
       referenceHigh: true,

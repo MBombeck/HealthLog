@@ -396,7 +396,7 @@ export const labsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
       tags: ["Labs"],
       summary: "Edit a lab result",
       description:
-        "Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound. A changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with 422 `labs.value.outOfRange` (`meta.min`, `meta.max`). Audits as `labResult.update`.",
+        "Partial edit; omitted fields are untouched, an explicit null clears `panel` / `note` / a reference bound. A changed `value` outside the range its marker's template allows (an eye test's axis, ADD or PD) is refused with 422 `labs.value.outOfRange` (`meta.min`, `meta.max`). On a linked reading a `unit` sent beside a `value` names the unit the value was typed in and is not stored (v1.51): when it is not the unit the reading is now shown in, because the marker changed its unit since, the edit is refused with 409 `biomarkers.unit.moved`. Audits as `labResult.update`.",
       requestParams: { path: z.object({ id: z.string() }) },
       requestBody: {
         required: true,
@@ -411,6 +411,11 @@ export const labsPaths: NonNullable<ZodOpenApiObject["paths"]> = {
               schema: dataEnvelope(labResultRow, "UpdateLabResultResponse"),
             },
           },
+        },
+        "409": {
+          description:
+            "`biomarkers.unit.moved` (v1.51): the marker's unit changed since the reading was read, so the typed value is not in it. Nothing was written; read the reading again.",
+          content: { "application/json": { schema: errorEnvelope } },
         },
         ...notFound,
         ...stdResponses,

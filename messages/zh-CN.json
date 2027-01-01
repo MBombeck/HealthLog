@@ -245,7 +245,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "该标志物已有读数，因此无法更改其单位。已存储的数值会在新单位下显示而不会换算。"
+        "locked": "该标志物已有保存的数值，因此不能去掉单位。",
+        "moved": "该标志物刚刚已被更改。请重新加载页面后重试。",
+        "notConvertible": "数值无法换算为该单位。请移除该标志物的其他单位后重试。"
       }
     },
     "symptoms": {
@@ -10797,10 +10799,13 @@
         "namePlaceholder": "例如：LDL 胆固醇",
         "unit": "单位",
         "unitPlaceholder": "例如：mg/dL",
-        "unitLockedHint": "一旦有读数，单位即固定。",
+        "unitLockedHint": "更改单位时会换算已保存的数值。",
         "unitStampTitle": "将此指标的单位设为 {unit}？",
         "unitStampBody": "{count, plural, other {已保存的 #个数值也会原样使用该单位}}。此操作无法撤销，请确认单位正确。",
         "unitStampConfirm": "设置单位",
+        "unitConvertTitle": "将单位改为 {unit}？",
+        "unitConvertBody": "{count, plural, other {已保存的 #个数值}}和参考范围都会换算。",
+        "unitConvertConfirm": "换算",
         "panel": "分组",
         "panelPlaceholder": "例如：血脂",
         "lowerBound": "参考下限",

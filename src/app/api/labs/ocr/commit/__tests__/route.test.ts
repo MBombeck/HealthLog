@@ -59,7 +59,8 @@ vi.mock("@/lib/jobs/reminder-satisfy", () => ({
 vi.mock("@/lib/labs/biomarker-store", () => ({
   resolveOrMintBiomarker: vi.fn(),
 }));
-vi.mock("@/lib/labs/serialise", () => ({
+vi.mock("@/lib/labs/serialise", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/labs/serialise")>()),
   serialiseLabResult: (created: { id: string }) => ({ id: created.id }),
 }));
 vi.mock("@/lib/logging/transports", () => ({ emitIfSampled: vi.fn() }));

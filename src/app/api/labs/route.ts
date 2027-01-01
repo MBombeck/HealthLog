@@ -29,6 +29,7 @@ import {
 import {
   type ResolvedBiomarker,
   serialiseLabResult,
+  unitForStorage,
 } from "@/lib/labs/serialise";
 import { linkTargets } from "@/lib/links";
 import { grantIdAllows } from "@/lib/sharing/grant-access";
@@ -329,7 +330,7 @@ async function postLabResult(request: NextRequest) {
       // Exactly one of value / valueText is set (the Zod XOR refine).
       value: storedValue,
       valueText: valueText ?? null,
-      unit: biomarker.unit,
+      unit: unitForStorage(valueText, unit, biomarker),
       // What the report printed, when the value above is a conversion of it.
       sourceValue: convertedFrom?.sourceValue ?? null,
       sourceUnit: convertedFrom?.sourceUnit ?? null,

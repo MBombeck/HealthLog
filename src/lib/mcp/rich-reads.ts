@@ -1322,7 +1322,6 @@ export async function getLabHistory(
           select: {
             ...LAB_READING_SELECT,
             id: true,
-            valueText: true,
             takenAt: true,
           },
         });
@@ -1342,7 +1341,7 @@ export async function getLabHistory(
     const resolved = resolveLabReading(row, row.biomarker);
     return {
       value: resolved.value,
-      valueText: row.valueText ? sanitizeValueText(row.valueText) : null,
+      valueText: resolved.valueText && sanitizeValueText(resolved.valueText),
       unit: resolved.unit,
       referenceLow: resolved.referenceLow,
       referenceHigh: resolved.referenceHigh,

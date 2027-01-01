@@ -9,9 +9,9 @@ import { queryKeys } from "@/lib/query-keys";
 import en from "../../../../messages/en.json";
 
 /**
- * The marker editor says, before a save, that a marker's unit stays as it is
- * once readings exist, and the refusal the server sends for such a change
- * reads as that sentence rather than the generic save error.
+ * The marker editor says, before a save, that a new unit converts the stored
+ * values, and the refusal the server sends when a marker with values would
+ * lose its unit reads as its own sentence rather than the generic save error.
  */
 
 vi.mock("@/lib/api/api-fetch", async (importOriginal) => ({
@@ -53,17 +53,17 @@ function render(node: React.ReactNode, customPanels: string[] = []) {
   );
 }
 
-describe("<BiomarkerForm> unit lock", () => {
+describe("<BiomarkerForm> unit note", () => {
   const hint = en.labs.biomarker.form.unitLockedHint;
 
-  it("tells the editor of an existing marker that the unit is locked by readings", () => {
+  it("tells the editor of an existing marker that a new unit converts its values", () => {
     const html = render(<BiomarkerForm existing={MARKER} />);
     expect(hint.length).toBeGreaterThan(0);
     expect(html).toContain(hint.replace(/'/g, "&#x27;"));
     expect(html).toMatch(/aria-describedby="[^"]*-unit-hint"/);
   });
 
-  it("says nothing of a lock on a marker without a unit, which may still be given one", () => {
+  it("says nothing of it on a marker without a unit, which may still be given one", () => {
     for (const unit of ["", "1"]) {
       const html = render(<BiomarkerForm existing={{ ...MARKER, unit }} />);
       expect(html).not.toContain(hint.replace(/'/g, "&#x27;"));
@@ -71,7 +71,7 @@ describe("<BiomarkerForm> unit lock", () => {
     }
   });
 
-  it("says nothing of a lock while a new marker is defined", () => {
+  it("says nothing of it while a new marker is defined", () => {
     const html = render(<BiomarkerForm />);
     expect(html).not.toContain(hint.replace(/'/g, "&#x27;"));
   });
