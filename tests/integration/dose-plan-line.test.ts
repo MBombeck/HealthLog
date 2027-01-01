@@ -318,6 +318,15 @@ describe("an edit of the plan", () => {
     await j.take("page", "9 21:05");
     expect(await facts("9 00:00")).toContainEqual(planned(line, "9 21:00"));
   });
+  it("moves the day's dose with its line, there and back", async () => {
+    const j = await start([daily("08:00")], run("08:00", 1, 7));
+    await j.take("page", "8 08:05");
+    const line = await lineAt(j, "08:00");
+    await j.change("8 12:00", [daily("20:00")]);
+    expect(await facts("8 00:00")).toEqual([planned(line, "8 20:00")]);
+    await j.change("8 12:05", [daily("08:00")]);
+    expect(await facts("8 00:00")).toEqual([planned(line, "8 08:00")]);
+  });
   it("gives an added line its own", async () => {
     const j = await start([daily("08:00")], run("08:00", 1, 7));
     const line = await lineAt(j, "08:00");
@@ -372,7 +381,7 @@ describe.each(["disaster-recovery", "portable-export"] as const)(
       if (purpose === "disaster-recovery") expect(line).toBe(before);
       else expect(line).not.toBe(before);
       const rows = await facts("8 00:00");
-      expect(rows).toContainEqual(planned(line, "8 08:00"));
+      expect(rows).toContainEqual(planned(line, "8 20:00"));
       expect(rows).toContainEqual(noPlan("8 11:00"));
       const [archived] = await prisma.medicationScheduleRevision.findMany();
       expect(archived!.payload).toEqual([
