@@ -376,6 +376,7 @@ export const ERROR_CODE_CATALOGUE: Readonly<Record<string, readonly string[]>> =
       "health-card.item-not-found",
       "health-card.name-missing",
       "health-card.rate-limited",
+      "health-card.vaccine-uncoded",
     ],
     "health-connect": [
       "health-connect.batch.encoding_unsupported",

@@ -54920,9 +54920,10 @@ components:
                 glp1.doseChange.deleted; health_score_config — health_score_config.invalid,
                 health_score_config.too_narrow; health-card — health-card.empty-result, health-card.invalid,
                 health-card.issuer-unavailable, health-card.item-not-found, health-card.name-missing,
-                health-card.rate-limited; health-connect — health-connect.batch.encoding_unsupported,
-                health-connect.batch.gzip_invalid, health-connect.batch.idempotency_key_required,
-                health-connect.batch.invalid, health-connect.batch.payload_too_large, health-connect.batch.too_large,
+                health-card.rate-limited, health-card.vaccine-uncoded; health-connect —
+                health-connect.batch.encoding_unsupported, health-connect.batch.gzip_invalid,
+                health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
+                health-connect.batch.payload_too_large, health-connect.batch.too_large,
                 health-connect.device_token_required, health-connect.device_unpaired, health-connect.pair.api_disabled,
                 health-connect.pair.code_invalid, health-connect.pair.install_taken, health-connect.pair.invalid; http —
                 http.bad_gateway, http.bad_request, http.client_error, http.conflict, http.forbidden,
