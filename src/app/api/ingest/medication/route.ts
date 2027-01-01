@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/db";
-import { isAsNeededBeside } from "@/lib/medications/scheduling/as-needed-take";
+import {
+  isAsNeededBeside,
+  REPEAT_TAP_MS,
+} from "@/lib/medications/scheduling/as-needed-take";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -221,8 +224,8 @@ async function createAdHocIngest(input: {
       deletedAt: null,
       skipped: false,
       takenAt: {
-        gte: new Date(input.takenAt.getTime() - 60_000),
-        lte: new Date(input.takenAt.getTime() + 60_000),
+        gt: new Date(input.takenAt.getTime() - REPEAT_TAP_MS),
+        lt: new Date(input.takenAt.getTime() + REPEAT_TAP_MS),
       },
     },
   });

@@ -120,7 +120,33 @@ async function medication(schedules: object[], asNeeded = false) {
     });
     expect(res.status).toBeLessThan(300);
   };
-  return { id, userId: user.id, page, batch, telegram, taken, tap, ways };
+  /** An entry of the form, in whole minutes, sent without a key. */
+  const type = async (time: string, body: Record<string, unknown>) => {
+    vi.setSystemTime(at("15:00"));
+    const when = at(time).toISOString();
+    const res = await callRoute(intakePOST, {
+      method: "POST",
+      route: "/api/medications/{id}/intake",
+      params: { id },
+      auth,
+      body: {
+        ...body,
+        ...(body.skipped ? { scheduledFor: when } : { takenAt: when }),
+      },
+    });
+    expect(res.status).toBeLessThan(300);
+  };
+  return {
+    id,
+    userId: user.id,
+    page,
+    batch,
+    telegram,
+    taken,
+    tap,
+    type,
+    ways,
+  };
 }
 type Way = keyof Awaited<ReturnType<typeof medication>>["ways"];
 const WAYS: Way[] = [
@@ -164,6 +190,8 @@ describe.each([
 ])("two taps on %s", (_name, schedules, asNeeded) => {
   it.each([
     [2, 1],
+    [59, 1],
+    [60, 2],
     [61, 2],
   ])("%i seconds apart are %i", async (seconds, doses) => {
     const { id, userId, taken, tap } = await medication(schedules, asNeeded);
@@ -188,6 +216,37 @@ describe.each([
       where: { id: stock },
     });
     expect(Number(left?.unitsRemaining)).toBe(100 - 2 * doses);
+  });
+});
+
+describe("two entries typed for 14:00 and 14:01", () => {
+  const typed = async (body: Record<string, unknown>, second = "14:01") => {
+    const { id, type } = await medication([], true);
+    await type("14:00", body);
+    await type(second, body);
+    return getPrismaClient().medicationIntakeEvent.count({
+      where: {
+        medicationId: id,
+        deletedAt: null,
+        OR: [{ takenAt: { not: null } }, { skipped: true }],
+      },
+    });
+  };
+
+  it.each([
+    ["doses", { skipped: false }],
+    ["extra doses", { skipped: false, extraDose: true }],
+    ["skips", { skipped: true }],
+  ])("are two %s", async (_name, body) => {
+    expect(await typed(body)).toBe(2);
+  });
+
+  it.each([
+    ["dose", { skipped: false }],
+    ["extra dose", { skipped: false, extraDose: true }],
+    ["skip", { skipped: true }],
+  ])("are one %s when the minute is the same", async (_name, body) => {
+    expect(await typed(body, "14:00")).toBe(1);
   });
 });
 

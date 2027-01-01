@@ -13,7 +13,7 @@
 - A text lab result with no unit, such as a urine glucose reported as negative, offers a blood marker as a suggestion instead of linking to it automatically. The scan review, document review and their writes use the same guard; an alias saved by the account still wins. A reading whose new marker name is already used, in any capitalization, is not saved until it has a name of its own: the scan review keeps it open for that, and the other readings still save.
 - The next dose of a plan "every 2, 3, 4 or 5 days after the last one" is recorded when it is due. It was answered as "already taken" because of the dose before it, nothing was stored, and the list kept asking. Skipping it works again as well.
 - Taking a dose one to six hours early in the iPhone or Android app is recorded for a plan counted from the last dose, such as once every 7 days. The server refused it, and the app went back to showing the dose as open. The next dose is counted from the time you took this one, as in the browser.
-- Every dose you take when needed beside a daily or weekly plan is recorded. It was answered as "already taken" and stored nowhere. Two taps within a minute still count as one dose.
+- Every dose you take when needed beside a daily or weekly plan is recorded. It was answered as "already taken" and stored nowhere. Two taps less than a minute apart still count as one dose; two doses entered by hand for 14:00 and 14:01 are two.
 - A custom metric you just added is in the list when you go back to Measurements. It was missing there until you reloaded the page (#2324).
 
 ### Security
