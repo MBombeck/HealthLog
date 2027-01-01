@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTranslations } from "@/lib/i18n/context";
+import { onEnterKey } from "@/lib/keyboard/text-entry";
 import { INVITE_PATTERN } from "./push-relay-refusal";
 import type { PushRelaySwitchBody } from "./use-push-relay";
 
@@ -118,6 +119,15 @@ export function PushRelayEnableDialog({
   const inviteTrimmed = invite.trim();
   const inviteInvalid =
     inviteTrimmed !== "" && !INVITE_PATTERN.test(inviteTrimmed);
+  const canConfirm =
+    acceptTerms && readPrivacy && householdOnly && !inviteInvalid;
+  const confirm = () =>
+    onConfirm({
+      enabled: true,
+      acceptTerms: true,
+      householdOnly: true,
+      ...(inviteTrimmed ? { invite: inviteTrimmed } : {}),
+    });
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -177,6 +187,11 @@ export function PushRelayEnableDialog({
                 data-slot="push-relay-invite"
                 value={invite}
                 onChange={(event) => setInvite(event.target.value)}
+                onKeyDown={onEnterKey(() => {
+                  if (!canConfirm) return;
+                  confirm();
+                  onOpenChange(false);
+                })}
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={64}
@@ -198,19 +213,7 @@ export function PushRelayEnableDialog({
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={
-              !acceptTerms || !readPrivacy || !householdOnly || inviteInvalid
-            }
-            onClick={() =>
-              onConfirm({
-                enabled: true,
-                acceptTerms: true,
-                householdOnly: true,
-                ...(inviteTrimmed ? { invite: inviteTrimmed } : {}),
-              })
-            }
-          >
+          <AlertDialogAction disabled={!canConfirm} onClick={confirm}>
             {t(
               mode === "confirm"
                 ? "admin.pushRelay.reconfirm.confirm"

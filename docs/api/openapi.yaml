@@ -126869,9 +126869,6 @@ components:
           items:
             type: object
             properties:
-              date:
-                type: string
-                description: A local calendar date, `YYYY-MM-DD`.
               kind:
                 type: string
                 enum:
@@ -126879,9 +126876,18 @@ components:
                   - extremeLow
                   - firstValue
                   - gap
+              type:
+                description: The `MeasurementType` it is about.
+                type:
+                  - string
+                  - "null"
+              date:
+                type: string
+                description: A local calendar date, `YYYY-MM-DD`.
             required:
-              - date
               - kind
+              - type
+              - date
             additionalProperties: false
       required:
         - zoom

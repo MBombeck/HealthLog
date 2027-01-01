@@ -79,6 +79,9 @@ import { shiftDateKey } from "@/lib/tz/format";
  *     page or any other (`last-day.ts` remembers the day per browser and
  *     account; with nothing remembered the strip holds today). The column
  *     slides open and shut left of the strip the way the conversations do.
+ *     Not in Settings and Admin: beside their section list the column left
+ *     the page about 250 px. A day left open waits there and is back on the
+ *     next page; one opened there is the sheet below.
  *   - from 768 px, a sheet from the right, modal.
  *   - on a phone, a sheet from the bottom at a bit over half the height, so
  *     the chart stays in view above it; dragging the handle up (or tapping
@@ -167,8 +170,12 @@ function subscribeDocked(callback: () => void): () => void {
   return () => mql.removeEventListener("change", callback);
 }
 
-function useWideViewport(): boolean {
-  return useSyncExternalStore(
+/** Settings and Admin keep their own section list beside the content. */
+const CONSOLE_PATH = /^\/(settings|admin)(\/|$)/;
+
+/** Whether the day docks here: a wide window, on a page with room for it. */
+function useDocks(pathname: string): boolean {
+  const wide = useSyncExternalStore(
     subscribeDocked,
     () =>
       typeof window !== "undefined" && !!window.matchMedia
@@ -176,6 +183,7 @@ function useWideViewport(): boolean {
         : false,
     () => false,
   );
+  return wide && !CONSOLE_PATH.test(pathname);
 }
 
 /** True when a modal surface (a dialog, a menu) has the keyboard. */
@@ -250,11 +258,11 @@ function DayLayer() {
     openOn.current = null;
   }, [date, pathname, owner]);
 
-  const wide = useWideViewport();
+  const docks = useDocks(pathname);
   const phone = useIsMobile();
   const shell: "docked" | "sheet" | "bottom" = phone
     ? "bottom"
-    : wide
+    : docks
       ? "docked"
       : "sheet";
 

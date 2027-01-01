@@ -49,6 +49,7 @@ import {
   startOidcReproof,
   type ReauthMethod,
 } from "./existing-factor-reauth-dialog";
+import { ReauthSecretField } from "./reauth-secret-field";
 import { ReproofCancelledError, useRecentProof } from "./use-recent-proof";
 
 interface PasskeyInfo {
@@ -215,6 +216,11 @@ export function PasskeyListSection({
       }
     },
   });
+
+  const submitReauth = () => {
+    if (add.isPending) return;
+    add.mutate({ method: reauthMethod, secret: reauthSecret });
+  };
 
   const rename = useMutation({
     mutationFn: async ({ id, name }: { id: string; name: string }) => {
@@ -472,34 +478,12 @@ export function PasskeyListSection({
               <p className="text-sm">{t("settings.passkeyReauth.oidcHint")}</p>
             )}
 
-            {reauthMethod === "password" && (
-              <Input
-                type="password"
-                autoComplete="current-password"
-                value={reauthSecret}
-                onChange={(event) => setReauthSecret(event.target.value)}
-                placeholder={t("settings.passkeyReauth.currentPassword")}
-                aria-label={t("settings.passkeyReauth.currentPassword")}
-                autoFocus
-              />
-            )}
-            {reauthMethod === "totp" && (
-              <Input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={reauthSecret}
-                onChange={(event) =>
-                  setReauthSecret(event.target.value.replace(/\D/g, ""))
-                }
-                placeholder={t(
-                  "settings.passkeyReauth.authenticatorPlaceholder",
-                )}
-                aria-label={t("settings.passkeyReauth.authenticatorCode")}
-                autoFocus
-              />
-            )}
+            <ReauthSecretField
+              method={reauthMethod}
+              value={reauthSecret}
+              onChange={setReauthSecret}
+              onSubmit={submitReauth}
+            />
 
             {msg && (
               <div
@@ -524,10 +508,7 @@ export function PasskeyListSection({
                 aria-busy={add.isPending || undefined}
                 onClick={(event) => {
                   event.preventDefault();
-                  add.mutate({
-                    method: reauthMethod,
-                    secret: reauthSecret,
-                  });
+                  submitReauth();
                 }}
               >
                 {add.isPending && (

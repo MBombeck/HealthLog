@@ -14,7 +14,7 @@ import { ArrowDown, ArrowUp, Info } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TileHeader } from "@/components/insights/tile-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 
 import { useIllnessCorrelation } from "./use-illness";
 import type { IllnessCorrelationValue, IllnessVitalDeviation } from "./types";
@@ -43,13 +43,14 @@ function DeviationRow({ d }: { d: IllnessVitalDeviation }) {
   );
 }
 
-/** Round asleep-minutes to a friendly hours figure (one decimal). */
-function hoursFromMinutes(minutes: number): string {
-  return (Math.round((minutes / 60) * 10) / 10).toString();
+/** Asleep-minutes as hours, to one decimal. */
+function hoursOf(minutes: number): number {
+  return Math.round((minutes / 60) * 10) / 10;
 }
 
 function CorrelationBody({ value }: { value: IllnessCorrelationValue }) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   const gap = value.recoveryGapDays;
   // Driver-aware copy: when the user's logged symptom curve drove the gap, name
   // the symptoms ("…before your symptoms eased"); otherwise the existing
@@ -125,7 +126,7 @@ function CorrelationBody({ value }: { value: IllnessCorrelationValue }) {
                 sleep.deltaMinutes > 0
                   ? "illness.correlation.sleepContextMore"
                   : "illness.correlation.sleepContextLess",
-                { hours: hoursFromMinutes(Math.abs(sleep.deltaMinutes)) },
+                { hours: fmt.number(hoursOf(Math.abs(sleep.deltaMinutes))) },
               )}
             </p>
           ) : null}

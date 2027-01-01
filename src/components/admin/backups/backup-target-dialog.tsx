@@ -20,6 +20,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Segmented } from "@/components/ui/segmented";
 import { ApiError, apiGet } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
+import { onEnterKey } from "@/lib/keyboard/text-entry";
 import { queryKeys } from "@/lib/query-keys";
 import { accountUsernameSchema } from "@/lib/validations/auth";
 import type { BackupUploadTarget } from "@/lib/validations/backup-upload-target";
@@ -125,12 +126,15 @@ export function targetUploadFailureKey(error: unknown): string {
 export function BackupTargetForm({
   draft,
   onChange,
+  onSubmit,
   disabled,
   users,
   check,
 }: {
   draft: BackupTargetDraft;
   onChange: (next: BackupTargetDraft) => void;
+  /** Enter in a field: sends the file, where the button would. */
+  onSubmit: () => void;
   disabled: boolean;
   /** Every account; null while the list loads. */
   users: readonly AdminUser[] | null;
@@ -176,6 +180,7 @@ export function BackupTargetForm({
             value={draft.username}
             disabled={disabled}
             onChange={(e) => onChange({ ...draft, username: e.target.value })}
+            onKeyDown={onEnterKey(onSubmit)}
             autoComplete="off"
             spellCheck={false}
             aria-invalid={usernameInvalid || usernameTaken}
@@ -258,6 +263,7 @@ export function BackupTargetForm({
                 onChange={(e) =>
                   onChange({ ...draft, confirm: e.target.value })
                 }
+                onKeyDown={onEnterKey(onSubmit)}
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={chosen.username}
@@ -307,6 +313,9 @@ export function BackupTargetDialog({
     retry: false,
   });
   const target = readyTarget(draft, users.data ?? [], check.data);
+  const submit = () => {
+    if (target && !pending) onSubmit(target);
+  };
 
   return (
     <AlertDialog
@@ -331,6 +340,7 @@ export function BackupTargetDialog({
           <BackupTargetForm
             draft={draft}
             onChange={setDraft}
+            onSubmit={submit}
             disabled={pending}
             users={users.isError ? [] : (users.data ?? null)}
             check={{
@@ -352,9 +362,7 @@ export function BackupTargetDialog({
           <Button
             data-testid="backup-target-submit"
             disabled={!target || pending}
-            onClick={() => {
-              if (target) onSubmit(target);
-            }}
+            onClick={submit}
           >
             {pending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />

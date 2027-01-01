@@ -17,11 +17,13 @@
 import { useState } from "react";
 import { ArrowLeftRight, ChevronDown, Flag, Sparkles } from "lucide-react";
 
+import { DAY_NOTABLE_KEY } from "@/components/day/label-keys";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { TimelineResponse } from "@/lib/day/contract";
+import type { DayNotableKind, TimelineResponse } from "@/lib/day/contract";
 import { resolveIntlLocale } from "@/lib/format-locale";
 import { useTranslations } from "@/lib/i18n/context";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { cn } from "@/lib/utils";
 
 import {
@@ -103,6 +105,28 @@ function Rails({ rails }: { rails: ChronicleRails }) {
   );
 }
 
+/** Names a notable row prints before it counts the rest (an import's day). */
+const NAMED_MEASURES = 3;
+
+/** "Weight: Highest value in a long while", as the day names its own. */
+function notableTitle(
+  kind: DayNotableKind,
+  measures: readonly string[],
+  t: (key: string) => string,
+): string {
+  if (measures.length === 0) return t(TIMELINE_CHRONICLE_NOTABLE_KEY[kind]);
+  const names = measures
+    .slice(0, NAMED_MEASURES)
+    .map((measure) => metricName(measure, t).short)
+    .join(", ");
+  const rest = measures.length - NAMED_MEASURES;
+  const text =
+    kind === "firstValue"
+      ? t(DAY_NOTABLE_KEY.firstValue)
+      : t(TIMELINE_CHRONICLE_NOTABLE_KEY[kind]);
+  return `${names}${rest > 0 ? ` +${rest}` : ""}: ${text}`;
+}
+
 /** A chronicle row's title and the muted line under it. */
 function entryText(
   entry: ChronicleEntry,
@@ -119,11 +143,11 @@ function entryText(
   title: string;
   meta: string | null;
 } {
+  // The row opens its day; a line saying so under every notable row repeated
+  // itself down the whole list.
   if (entry.kind === "notable") {
     return {
-      // The row opens its day; a line saying so under every notable row
-      // repeated itself down the whole list.
-      title: t(TIMELINE_CHRONICLE_NOTABLE_KEY[entry.notable]),
+      title: notableTitle(entry.notable, entry.measures, t),
       meta: null,
     };
   }

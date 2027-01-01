@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/medications",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(""),
 }));
@@ -132,7 +133,10 @@ describe("/medications — view renders from the persisted preference", () => {
     // v1.25.11 (#148) — the per-module settings now live on the Appearance
     // subpage `/settings/layout/medications`.
     const html = renderPage({ version: 1, view: "cards", order: [] });
-    expect(html).toContain('href="/settings/layout/medications"');
+    // It carries this page, so the way back from there leads here.
+    expect(html).toContain(
+      'href="/settings/layout/medications?from=%2Fmedications"',
+    );
     expect(html).toContain('data-slot="page-customize"');
     // The in-page order dialog is gone — no dialog trigger remains.
     expect(html).not.toContain('aria-label="Adjust order"');

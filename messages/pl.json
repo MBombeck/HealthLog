@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: zastosowane, {time}, jako dawka z {slot}",
       "toastExtra": "{name}: zastosowane, {time}, jako dodatkowa dawka",
       "alreadyTaken": "{name} był już zapisany jako zastosowany. Nic nowego nie zapisano.",
+      "alreadyRecorded": "{name} jest już zapisany jako zastosowany, {when}",
       "markAsTaken": "Oznacz jako zastosowaną",
       "takenAt": "Zastosowano {time}",
       "title": "Zastosowanie",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: pominięte",
     "intakeToastFailed": "Nie udało się zapisać {name}. Spróbuj ponownie",
     "intakeAlreadyTaken": "{name} był już zapisany jako przyjęty. Nic nowego nie zapisano.",
+    "alreadyRecorded": {
+      "taken": "{name} jest już zapisany jako przyjęty, {when}",
+      "extraHint": "To była kolejna dawka? Zapisz ją jako dodatkową dawkę w „{form}”."
+    },
     "intakeUndoFailed": "Nie udało się cofnąć. Popraw w historii",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}})",
@@ -2905,7 +2910,8 @@
       "timeOnDay": "{time} dnia {date}",
       "skips": "Pomija dawkę z {time}.",
       "nothingToSkip": "Nie znaleziono otwartej dawki do pominięcia. Wybierz inną godzinę.",
-      "extraDose": "Nie wlicza się do przestrzegania zaleceń.",
+      "extraDose": "Dodatkowa dawka, nie wlicza się do przestrzegania zaleceń.",
+      "noPlan": "Nie wlicza się do przestrzegania zaleceń.",
       "scheduleLoading": "Sprawdzanie dawek zaplanowanych na ten dzień…",
       "scheduleUnavailable": "Nie udało się odczytać planu na ten dzień, więc zostanie zapisana jako dodatkowa dawka.",
       "noMedications": "Najpierw dodaj lek, a potem będziesz mógł rejestrować jego przyjęcia."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Środek snu ~{clock}"
       },
       "rating": {
-        "label": "Jakość snu",
         "level5": "Bardzo dobra",
         "level4": "Dobra",
         "level3": "Przeciętna",
@@ -9820,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Ta wersja językowa jest tłumaczona maszynowo, w tym instrukcje krytyczne dla bezpieczeństwa Coacha. Automatyczna kontrola dryftu działa w CI; proszę zgłaszać wszelkie regresje Coacha na GitHubie.",
+      "notice": "Ta wersja jest tłumaczona maszynowo, także zasady bezpieczeństwa Coacha. Widzisz błąd?",
       "cta": "Zgłoś na GitHubie",
       "dismiss": "Zamknij"
     }
@@ -9944,6 +9949,7 @@
     "snoozedFor": "{name} odłożone o {duration}.",
     "skipped": "{name} pominięte.",
     "alreadyRecorded": "{name} było już zarejestrowane.",
+    "extraDoseHint": "To była kolejna dawka? Zapisz ją w HealthLog jako dodatkową dawkę w „{form}”.",
     "recordedAsTaken": "{name} zarejestrowane jako przyjęte.",
     "confirmed": "{name} potwierdzone.",
     "genericConfirmed": "Potwierdzone.",
@@ -13417,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Jesteś w karcie użytkownika {name}",
+      "viewing": "Jesteś w karcie użytkownika {name}.",
       "readOnly": "Możesz ją czytać, nie zmieniać.",
       "canAdd": "Możesz coś dodać, ale nie zmieniać ani usuwać tego, co już jest.",
       "leave": "Wróć do mojej karty",

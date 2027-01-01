@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: applied, {time}, for the {slot} dose",
       "toastExtra": "{name}: applied, {time}, as an extra dose",
       "alreadyTaken": "{name} was already recorded as applied. Nothing new was saved.",
+      "alreadyRecorded": "{name} is already recorded as applied, {when}",
       "markAsTaken": "Mark as applied",
       "takenAt": "Applied {time}",
       "title": "Application",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: skipped",
     "intakeToastFailed": "Could not record {name}. Try again",
     "intakeAlreadyTaken": "{name} was already recorded as taken. Nothing new was saved.",
+    "alreadyRecorded": {
+      "taken": "{name} is already recorded as taken, {when}",
+      "extraHint": "Was this another dose? Record it as an extra dose under “{form}”."
+    },
     "intakeUndoFailed": "Could not undo. Open the history to fix it",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (in {days, plural, one {# day} other {# days}})",
@@ -2905,7 +2910,8 @@
       "timeOnDay": "{date}, {time}",
       "skips": "Skips the {time} dose.",
       "nothingToSkip": "No open dose found to skip. Choose another time.",
-      "extraDose": "Does not count toward adherence.",
+      "extraDose": "Extra dose, doesn't count toward adherence.",
+      "noPlan": "Does not count toward adherence.",
       "scheduleLoading": "Checking which doses that day has…",
       "scheduleUnavailable": "Could not read that day's schedule, so this is recorded as an extra dose.",
       "noMedications": "Add a medication first, then you can log intakes against it."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Sleep midpoint ~{clock}"
       },
       "rating": {
-        "label": "Sleep quality",
         "level5": "Very good",
         "level4": "Good",
         "level3": "Fair",
@@ -9820,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "This locale is machine-translated including the Coach's safety-critical instructions. Automated drift-guard runs in CI; please report any Coach regressions on GitHub.",
+      "notice": "Machine-translated, including the Coach's safety instructions. Found a mistake?",
       "cta": "Report on GitHub",
       "dismiss": "Dismiss"
     }
@@ -9944,6 +9949,7 @@
     "snoozedFor": "{name} snoozed for {duration}.",
     "skipped": "{name} skipped.",
     "alreadyRecorded": "{name} was already recorded.",
+    "extraDoseHint": "Was this another dose? Record it in HealthLog as an extra dose under “{form}”.",
     "recordedAsTaken": "{name} recorded as taken.",
     "confirmed": "{name} confirmed.",
     "genericConfirmed": "Confirmed.",
@@ -13417,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "You are in {name}'s record",
+      "viewing": "You are in {name}'s record.",
       "readOnly": "You can read it, not change it.",
       "canAdd": "You can add to it, but not change or delete what is there.",
       "leave": "Back to my record",

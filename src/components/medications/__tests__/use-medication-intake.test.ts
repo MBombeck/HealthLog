@@ -28,7 +28,7 @@ import { queryKeys } from "@/lib/query-keys";
  */
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 const t = (key: string, params?: Record<string, string | number>) =>
@@ -44,6 +44,7 @@ const medication = { id: "med-1", name: "Mounjaro" };
 
 /** A fixed clock for the toast text; the app passes the reader's formatter. */
 const clock = (at: Date) => at.toISOString().slice(11, 16);
+const day = (at: Date) => at.toISOString().slice(0, 10);
 
 /** A translator that keeps every parameter, for messages built of parts. */
 const named = (key: string, params?: Record<string, string | number>) =>
@@ -53,6 +54,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
+  vi.mocked(toast.info).mockClear();
 });
 
 afterEach(() => {
@@ -71,6 +73,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       t,
@@ -98,6 +101,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: true,
       t,
@@ -131,6 +135,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       t,
@@ -180,6 +185,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       t,
@@ -214,6 +220,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       t,
@@ -244,6 +251,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       slot: { at: morningSlot, binding: "slot" },
@@ -280,6 +288,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       slot: { at: new Date(evening), binding: "pinned" },
@@ -312,6 +321,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       slot: { at: morningSlot, binding: "slot" },
@@ -322,6 +332,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
     });
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       slot: { at: eveningSlot, binding: "slot" },
@@ -353,6 +364,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       slot: null,
@@ -382,6 +394,7 @@ describe("runRecordIntake — shared C1 failure toast + C2 Undo", () => {
 
     await runRecordIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       t,
@@ -408,6 +421,7 @@ describe("runLogIntake — manual backdated intake from the Add choice", () => {
 
     const ok = await runLogIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       takenAt: "2026-06-01T08:30:00.000Z",
@@ -454,6 +468,7 @@ describe("runLogIntake — manual backdated intake from the Add choice", () => {
     await expect(
       runLogIntake({
         formatTime: clock,
+        formatDay: day,
         medication,
         skipped: false,
         takenAt: "2026-06-01T08:30:00.000Z",
@@ -477,6 +492,7 @@ describe("runLogIntake — manual backdated intake from the Add choice", () => {
 
     await runLogIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       takenAt: "2026-06-01T05:10:00.000Z",
@@ -506,6 +522,7 @@ describe("runLogIntake — manual backdated intake from the Add choice", () => {
 
     await runLogIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: true,
       takenAt: "2026-06-01T08:30:00.000Z",
@@ -532,6 +549,7 @@ describe("runLogIntake — manual backdated intake from the Add choice", () => {
 
     const ok = await runLogIntake({
       formatTime: clock,
+      formatDay: day,
       medication,
       skipped: false,
       takenAt: "2026-06-01T08:30:00.000Z",
@@ -667,5 +685,124 @@ describe("intakeToastOptions — the shared toast decision", () => {
     expect(
       intakeToastOptions({ recordName: null, eventId: "evt-1", t }),
     ).toBeUndefined();
+  });
+});
+
+describe("a dose that is already recorded", () => {
+  const TAKEN = "2026-06-05T08:02:00.000Z";
+  const SLOT = "2026-06-05T08:00:00.000Z";
+
+  function answers(over: Record<string, unknown> = {}) {
+    const data = {
+      id: "evt-1",
+      alreadyTaken: true,
+      takenAt: TAKEN,
+      slotInstant: SLOT,
+      ...over,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        headers: new Headers(),
+        text: vi.fn().mockResolvedValue(JSON.stringify({ data })),
+      }),
+    );
+  }
+
+  const tap = (
+    skipped = false,
+    control?: "medications.detail.verlauf.backfill",
+  ) =>
+    runRecordIntake({
+      control,
+      formatTime: clock,
+      formatDay: day,
+      medication,
+      skipped,
+      t: named,
+      queryClient: fakeQueryClient(),
+      setIntakeLoading: vi.fn(),
+      undoIntake: vi.fn(),
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-06-05T09:00:00.000Z"),
+    });
+    return () => vi.useRealTimers();
+  });
+
+  it("names the recorded time and the extra dose on a card tap", async () => {
+    answers();
+    await tap();
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith(
+      'medications.alreadyRecorded.taken{"name":"Mounjaro","when":"08:02"}',
+      expect.objectContaining({
+        description:
+          'medications.alreadyRecorded.extraHint{"form":"medications.intakeForm.title"}',
+      }),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("names the day of a take on another one, from the form too", async () => {
+    answers({ takenAt: "2026-06-04T21:00:00.000Z" });
+    await runLogIntake({
+      formatTime: clock,
+      formatDay: day,
+      medication,
+      skipped: false,
+      takenAt: TAKEN,
+      t: named,
+      queryClient: fakeQueryClient(),
+    });
+    expect(vi.mocked(toast.info).mock.calls[0][0]).toEqual(
+      expect.stringMatching(
+        /alreadyRecorded\.taken.*timeOnDay.*21:00.*2026-06-04/,
+      ),
+    );
+  });
+
+  it("names the control of the page it was tapped on", async () => {
+    const control = "medications.detail.verlauf.backfill" as const;
+    answers();
+    await tap(false, control);
+    await runLogIntake({
+      formatTime: clock,
+      formatDay: day,
+      medication,
+      skipped: false,
+      takenAt: TAKEN,
+      t: named,
+      queryClient: fakeQueryClient(),
+      control,
+    });
+    expect(toast.info).toHaveBeenCalledTimes(2);
+    for (const [, options] of vi.mocked(toast.info).mock.calls) {
+      expect(options?.description).toContain(`{"form":"${control}"}`);
+    }
+  });
+
+  it("keeps the wording without a time when the answer has none", async () => {
+    answers({ takenAt: null });
+    await tap();
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith(
+      'medications.intakeAlreadyTaken{"name":"Mounjaro"}',
+      undefined,
+    );
+  });
+
+  it("offers no extra dose for a skip or without a plan", async () => {
+    answers();
+    await tap(true);
+    answers({ slotInstant: null });
+    await tap();
+    for (const [message, options] of vi.mocked(toast.info).mock.calls) {
+      expect(message).toContain("alreadyRecorded.taken");
+      expect(options).toBeUndefined();
+    }
+    expect(toast.info).toHaveBeenCalledTimes(2);
   });
 });

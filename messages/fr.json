@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name} : appliquée, {time}, pour la dose de {slot}",
       "toastExtra": "{name} : appliquée, {time}, en dose supplémentaire",
       "alreadyTaken": "{name} était déjà enregistré comme appliqué. Rien de nouveau n’a été enregistré.",
+      "alreadyRecorded": "{name} est déjà enregistré comme appliqué, {when}",
       "markAsTaken": "Marquer comme appliquée",
       "takenAt": "Appliquée à {time}",
       "title": "Application",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name} : sautée",
     "intakeToastFailed": "Impossible d'enregistrer {name}. Réessayez",
     "intakeAlreadyTaken": "{name} était déjà enregistré comme pris. Rien de nouveau n’a été enregistré.",
+    "alreadyRecorded": {
+      "taken": "{name} est déjà enregistré comme pris, {when}",
+      "extraHint": "C’était une autre dose ? Enregistrez-la comme dose supplémentaire sous « {form} »."
+    },
     "intakeUndoFailed": "Annulation impossible. Corrigez dans l'historique",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (dans {days, plural, one {# jour} other {# jours}})",
@@ -2905,7 +2910,8 @@
       "timeOnDay": "{time} le {date}",
       "skips": "Saute la dose de {time}.",
       "nothingToSkip": "Aucune dose ouverte à sauter. Choisissez une autre heure.",
-      "extraDose": "Ne compte pas dans l’observance.",
+      "extraDose": "Dose supplémentaire, ne compte pas dans l’observance.",
+      "noPlan": "Ne compte pas dans l’observance.",
       "scheduleLoading": "Vérification des doses prévues ce jour-là…",
       "scheduleUnavailable": "Impossible de lire le planning de ce jour, elle est donc enregistrée comme dose supplémentaire.",
       "noMedications": "Ajoutez d’abord un médicament, puis vous pourrez enregistrer des prises pour celui-ci."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Milieu du sommeil ~{clock}"
       },
       "rating": {
-        "label": "Qualité du sommeil",
         "level5": "Très bonne",
         "level4": "Bonne",
         "level3": "Moyenne",
@@ -9820,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Cette langue est traduite automatiquement, y compris les instructions critiques pour la sécurité du Coach. Un contrôle de dérive automatique tourne en CI ; signalez toute régression du Coach sur GitHub.",
+      "notice": "Langue traduite automatiquement, y compris les consignes de sécurité du Coach. Une erreur ?",
       "cta": "Signaler sur GitHub",
       "dismiss": "Ignorer"
     }
@@ -9944,6 +9949,7 @@
     "snoozedFor": "{name} reporté de {duration}.",
     "skipped": "{name} sauté.",
     "alreadyRecorded": "{name} était déjà enregistré.",
+    "extraDoseHint": "Une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire sous « {form} ».",
     "recordedAsTaken": "{name} enregistré comme pris.",
     "confirmed": "{name} confirmé.",
     "genericConfirmed": "Confirmé.",
@@ -13417,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Vous êtes dans le dossier de {name}",
+      "viewing": "Vous êtes dans le dossier de {name}.",
       "readOnly": "Vous pouvez le lire, pas le modifier.",
       "canAdd": "Vous pouvez y ajouter, mais pas modifier ni supprimer ce qui s'y trouve.",
       "leave": "Revenir à mon dossier",

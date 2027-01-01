@@ -218,6 +218,7 @@ export function useDashboardLayoutDraft() {
 
   return {
     remote,
+    tiles: snapshot?.tiles,
     isLoading,
     read,
     unavailableIds,
