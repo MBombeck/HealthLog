@@ -68,6 +68,11 @@ describe("<DateField>", () => {
     expect(html).toContain('placeholder="MM/DD/YYYY"');
   });
 
+  it("writes that shape in the reader's letters (de → TT.MM.JJJJ)", () => {
+    const html = render(<DateField value="" />, "de");
+    expect(html).toContain('placeholder="TT.MM.JJJJ"');
+  });
+
   it("threads disabled onto the overlay and the hidden mirror input", () => {
     const html = render(
       <DateField

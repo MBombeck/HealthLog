@@ -142,8 +142,7 @@ function TargetEditSheetBody({
   // mmol/L user types glucose thresholds in mmol/L, and the typed number is
   // inverted back to the canonical kg / mg/dL before the PUT. The parent
   // hands `unit` and `initialRange` already in the display unit; the
-  // persisted override and `METRIC_BOUNDS` are canonical and go through the
-  // adapter. Every other metric takes the identity path.
+  // persisted override and `METRIC_BOUNDS` are canonical and go through it.
   // A glucose sheet speaks the unit its panel registered, so the sheet and
   // the band it edits can never disagree.
   const { preference, glucoseUnit: accountGlucoseUnit } = useUnitDisplay();
