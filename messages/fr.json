@@ -1671,7 +1671,7 @@
     "topical": {
       "take": "Appliquer",
       "takeFor": "Appliquer {name}",
-      "takeExtra": "Appliquer une dose supplémentaire",
+      "takeExtra": "Dose en plus",
       "takeExtraFor": "Appliquer une dose supplémentaire de {name}",
       "taken": "Appliquée",
       "takenLate": "Appliquée en retard",
@@ -2865,7 +2865,7 @@
         "undo": "Annuler",
         "takeFor": "Prendre {name}",
         "skipFor": "Sauter {name}",
-        "takeExtra": "Prendre une dose supplémentaire",
+        "takeExtra": "Dose en plus",
         "takeExtraFor": "Prendre une dose supplémentaire de {name}"
       },
       "state": {

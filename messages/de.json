@@ -1671,7 +1671,7 @@
     "topical": {
       "take": "Anwenden",
       "takeFor": "Anwenden: {name}",
-      "takeExtra": "Zusätzlich anwenden",
+      "takeExtra": "Zusatzdosis",
       "takeExtraFor": "{name} zusätzlich anwenden",
       "taken": "Angewendet",
       "takenLate": "Verspätet angewendet",
@@ -2865,7 +2865,7 @@
         "undo": "Rückgängig",
         "takeFor": "Einnehmen: {name}",
         "skipFor": "Überspringen: {name}",
-        "takeExtra": "Zusätzlich einnehmen",
+        "takeExtra": "Zusatzdosis",
         "takeExtraFor": "{name} zusätzlich einnehmen"
       },
       "state": {

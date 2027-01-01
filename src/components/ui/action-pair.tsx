@@ -24,7 +24,8 @@ import { cn } from "@/lib/utils";
  * Labels are written to fit half a phone row. Should one not (a long locale
  * on a narrow phone), the two buttons stack, each the full width, the
  * primary last: a last resort, measured rather than guessed from a
- * breakpoint. A stacked label still wider than the row wraps in its button.
+ * breakpoint. A stacked label still wider than the row wraps in its button, a
+ * single word too wide for it (large text) breaks.
  * The row owns the buttons' height: 44 px on a phone, 36 px on a desktop
  * (`desk:`, the standard control tier), the button's own size between the two. A
  * `compact` pair keeps the 32 px compact tier. Guard: `action-pair-guard.test.ts` (two
@@ -65,15 +66,12 @@ function ActionPair({
       const menu = menuRef.current;
       const gap = 8;
       const room = row.clientWidth - (menu ? menu.offsetWidth + gap : 0);
-      // Too wide for its room, or (filling the row on a phone) a label wider
-      // than its half: the pair's own overflow, or a button's, whose text
-      // would otherwise spill past its edges.
-      const over =
-        pair.offsetWidth > room + 0.5 ||
-        pair.scrollWidth > pair.clientWidth + 1 ||
-        Array.from(pair.children).some(
-          (button) => button.scrollWidth > button.clientWidth + 1,
-        );
+      // The width the pair would take for itself: twice its wider button,
+      // label and padding. Not the buttons' own overflow: a centred label
+      // runs over the padding on both sides before a button reports any.
+      pair.style.width = "max-content";
+      const over = pair.offsetWidth > room;
+      pair.style.width = "";
       pair.dataset.stacked = over ? "true" : "false";
     };
     fit();
@@ -199,7 +197,7 @@ const PAIR_CLASS: Record<ActionPairVariant, string> = {
   // and the reduced-motion rule gives every element a 0.01 ms transition,
   // which would hand it the old width.
   footer:
-    "ml-auto grid transition-none w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row data-[stacked=true]:grid-cols-[minmax(0,1fr)] data-[stacked=true]:*:h-auto data-[stacked=true]:*:text-center data-[stacked=true]:*:whitespace-normal max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
+    "ml-auto grid transition-none w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row data-[stacked=true]:grid-cols-[minmax(0,1fr)] data-[stacked=true]:*:h-auto data-[stacked=true]:*:text-center data-[stacked=true]:*:whitespace-normal data-[stacked=true]:*:wrap-anywhere max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
   compact: "grid w-full grid-cols-[1fr_1fr] gap-2 *:w-full *:only:col-start-2",
 };
 
