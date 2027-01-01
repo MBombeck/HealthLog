@@ -162,6 +162,18 @@
 
 ### Fixed
 
+- The active tab of the Insights pages and of Admin stays in view in the row of tabs on a phone, on every page.
+- An empty date field shows its format in the letters of your language: "TT.MM.JJJJ" in German, not "DD.MM.YYYY".
+- Under Settings, Dashboard, the switches for the pulse and HRV tiles carry the name of the tile they switch: "Resting heart rate" and "HRV (RMSSD)" where the tile shows those.
+- The notice above a machine-translated language is shorter and in plain words.
+- The banner of a shared record ends its first sentence with a full stop.
+- The rating of your own night on the sleep page is called "Sleep rating", so it no longer shares its name with the sleep quality score, and the chosen face is named in words beside it.
+- Enter confirms the password question and the other dialogs with a single field. Restoring a backup and deleting data still ask for the button.
+- The temperature in the cycle day takes and shows a decimal comma where your language writes one. So do sleep hours in the illness comparison, target ranges, mood averages, doses in the efficacy chart and rescue doses, and values read from a document.
+- The back link of a page's settings leads to the page whose wrench you pressed, by its name, instead of to the settings list.
+- An open day no longer squeezes Settings and Admin on a wide screen. There it opens over the page, and the day you left open is back on the next page.
+- The timeline on a phone names the value a notable day is about: "Weight: Highest value in a long while".
+- A long choice in a select box takes a second line instead of being cut off.
 - On the dashboard at common laptop widths, "HRV (RMSSD)" shows in full instead of ending in an ellipsis, so the two heart rate variability statistics stay apart.
 - The legend under the mood calendar uses the words you log with. It named every mood one step better than it was: a day logged as "Bad" had the colour the legend called "Okay".
 - An emergency contact field filled with hundreds of digits no longer keeps the server busy for seconds each time the card is opened.
