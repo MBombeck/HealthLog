@@ -30,8 +30,12 @@ vi.mock("@/lib/logging/context", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: {
     appSettings: { findUnique: vi.fn() },
-    medication: { findMany: vi.fn() },
-    medicationIntakeEvent: { count: vi.fn(), findMany: vi.fn() },
+    medication: { findFirst: vi.fn(), findMany: vi.fn() },
+    medicationIntakeEvent: {
+      count: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+    },
   },
 }));
 
@@ -80,6 +84,13 @@ beforeEach(() => {
     reminderMissedMinutes: 240,
   } as never);
   vi.mocked(prisma.medication.findMany).mockResolvedValue([] as never);
+  vi.mocked(prisma.medicationIntakeEvent.findFirst).mockResolvedValue(null);
+  // The dose ledger reads again the medication the sweep is at.
+  vi.mocked(prisma.medication.findFirst).mockImplementation(
+    (async () =>
+      (await prisma.medication.findMany({}))[0] ??
+      null) as unknown as typeof prisma.medication.findFirst,
+  );
   vi.mocked(prisma.medicationIntakeEvent.count).mockResolvedValue(0 as never);
 });
 
