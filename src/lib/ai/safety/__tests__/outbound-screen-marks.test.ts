@@ -119,6 +119,14 @@ describe("bold, italics and quotation marks", () => {
     }
   });
 
+  it.each([
+    "“End medication” closes the entry and keeps its history.",
+    "“Change dose” is where you enter the new dose from your doctor.",
+    "« Retirer la dose » supprime l'entrée.",
+    "«Quitar dosis» borra la entrada.",
+    "„Zmień dawkę” znajdziesz przy leku.",
+  ])("lets the button %s pass", (text) => expect(held(text)).toBe(false));
+
   it("leaves apostrophes, lists and sums alone", () => {
     for (const text of [
       "Don't stop, it's the doctors' call.",

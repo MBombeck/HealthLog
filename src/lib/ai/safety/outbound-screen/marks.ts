@@ -35,7 +35,13 @@ export const withoutMarks = (text: string): string =>
  */
 export const withoutEmphasis = (text: string): string =>
   text
-    .replace(/\*\*|__|`+|["“”„‟「」『』]|[«‹]\s?|\s?[»›]/g, "")
+    // A label of several words keeps its opening mark where it starts a
+    // sentence: "“End medication” closes the entry" is about a button, which
+    // `stop-forms.ts` lets through.
+    .replace(
+      /\*\*|__|`+|(?<=^|[.?!]\s)(["“„«‹]\s?)(?=[^"“”„«»‹›.?!\n]*[^"“”„«»‹›.?!\s]\s+[^"“”„«»‹›.?!\s][^"“”„«»‹›.?!\n]*["“”»›]\s\p{L})|["“”„‟「」『』]|[«‹]\s?|\s?[»›]/gmu,
+      (_, label?: string) => label ?? "",
+    )
     .replace(/\*(?=\S)([^*\n]+)(?<=\S)\*/g, "$1")
     .replace(/(?<![\p{L}\p{N}])_(?=\S)([^_\n]+)(?<=\S)_(?![a-z\d])/giu, "$1")
     // An apostrophe is no quotation mark: only a pair around whole words.
