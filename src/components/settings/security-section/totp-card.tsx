@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsCardHeader } from "@/components/settings/_card-header";
 import { useTranslations } from "@/lib/i18n/context";
+import { onEnterKey } from "@/lib/keyboard/text-entry";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGet, apiPost } from "@/lib/api/api-fetch";
 import { localizedApiError } from "@/lib/api/localized-error";
@@ -68,6 +69,11 @@ interface ConfirmResult {
   enabled: boolean;
   recoveryCodes: string[];
   recoveryCodesRemaining: number;
+}
+
+/** An authenticator code has six digits; a recovery code has at least that. */
+function codeTyped(method: "totp" | "recovery", code: string): boolean {
+  return method === "totp" ? code.length === 6 : code.length >= 6;
 }
 
 export function TotpCard({
@@ -240,6 +246,8 @@ export function TotpCard({
     },
     onSettled: () => setDisableOpen(false),
   });
+  const canDisable =
+    !disable.isPending && codeTyped(disableMethod, disableCode);
 
   const regenerate = useMutation({
     // Confirms in place: the new recovery codes appear.
@@ -527,6 +535,9 @@ export function TotpCard({
                             : e.target.value,
                         )
                       }
+                      onKeyDown={onEnterKey(() => {
+                        if (canDisable) disable.mutate();
+                      })}
                       inputMode={disableMethod === "totp" ? "numeric" : "text"}
                       autoComplete="one-time-code"
                       placeholder={
@@ -551,12 +562,7 @@ export function TotpCard({
                     <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                     <AlertDialogAction
                       variant="destructive"
-                      disabled={
-                        disable.isPending ||
-                        (disableMethod === "totp"
-                          ? disableCode.length !== 6
-                          : disableCode.length < 6)
-                      }
+                      disabled={!canDisable}
                       aria-busy={disable.isPending || undefined}
                       onClick={(e) => {
                         e.preventDefault();
