@@ -86,32 +86,36 @@ export interface DoseLedger {
  * Whether an open row stands for a dose that is no longer open. A plan
  * counted from the last dose keeps its slot at the minute of the take, so the
  * row put down for the planned time beforehand stays behind unanswered: it
- * said "due" until midnight about a dose just taken or skipped.
+ * said "due" until midnight about a dose just taken or skipped. An imported take
+ * stands on its own minute under every plan, and leaves such a row as well.
  */
 export function isLeftoverPlaceholder(
   medication: DoseLedgerMedication,
   ledger: DoseLedger,
   row: LedgerIntake,
 ): boolean {
+  if (row.takenAt !== null || row.skipped || row.autoMissed) return false;
+  const slots = ledger.rows.filter((r) => r.kind === "slot");
+  if (slots.some((r) => r.intake?.id === row.id)) return false;
+  const own = slots.filter((r) => +r.at === +row.scheduledFor);
+  if (own.length > 0 && own.every((r) => r.intake?.takenAt)) return true;
   return (
-    row.takenAt === null &&
-    !row.skipped &&
-    !row.autoMissed &&
     countsFromLastDose(medication, row.scheduledFor) &&
-    !ledger.rows.some((r) => r.kind === "slot" && r.intake?.id === row.id) &&
     nearestAnchorBand(row.scheduledFor, ledger.openRollingBands) === null
   );
 }
 
-/** Whether a take is the scheduled dose of a plan counted from the last one. */
+/**
+ * Whether a take on its own minute is a scheduled dose: one of a plan counted
+ * from the last dose, or an imported one.
+ */
 export function isTakeOnOwnSlot(
-  medication: DoseLedgerMedication,
+  _medication: DoseLedgerMedication,
   ledger: DoseLedger,
   row: LedgerIntake,
 ): boolean {
   return (
     row.takenAt !== null &&
-    countsFromLastDose(medication, row.scheduledFor) &&
     ledger.rows.some((r) => r.kind === "slot" && r.intake?.id === row.id)
   );
 }
