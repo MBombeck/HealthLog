@@ -20,7 +20,11 @@ vi.mock("@/lib/db", async () => {
       menstrualCycle: { findMany: vi.fn() },
       cycleDayLog: { findMany: vi.fn() },
       measurement: { findMany: vi.fn() },
-      cyclePrediction: { findUnique: vi.fn(), upsert: vi.fn() },
+      cyclePrediction: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+        deleteMany: vi.fn(),
+      },
     }),
   };
 });
@@ -90,16 +94,22 @@ describe("refreshPredictionCacheForUser", () => {
     expect(call.create.generatedAt).toEqual(NOW);
   });
 
-  it("writes nothing for an account with prediction turned off", async () => {
-    vi.mocked(prisma.cycleProfile.findUnique).mockResolvedValue(
-      profile({ predictionEnabled: false }) as never,
-    );
+  it.each([{ predictionEnabled: false }, { rawChartMode: true }])(
+    "drops the stored forecast and writes none: %j",
+    async (off) => {
+      vi.mocked(prisma.cycleProfile.findUnique).mockResolvedValue(
+        profile(off) as never,
+      );
 
-    const outcome = await refreshPredictionCacheForUser("user-1", NOW);
+      const outcome = await refreshPredictionCacheForUser("user-1", NOW);
 
-    expect(outcome).toBe("no-prediction");
-    expect(prisma.cyclePrediction.upsert).not.toHaveBeenCalled();
-  });
+      expect(outcome).toBe("no-prediction");
+      expect(prisma.cyclePrediction.upsert).not.toHaveBeenCalled();
+      expect(prisma.cyclePrediction.deleteMany).toHaveBeenCalledWith({
+        where: { userId: "user-1" },
+      });
+    },
+  );
 
   it("writes nothing for an account that has no cycle profile", async () => {
     vi.mocked(prisma.cycleProfile.findUnique).mockResolvedValue(null as never);

@@ -2777,7 +2777,7 @@
           "name": "Informe médico"
         },
         "it": {
-          "name": "Referto medico"
+          "name": "Report per il medico"
         },
         "pl": {
           "name": "Raport dla lekarza"
@@ -2847,6 +2847,7 @@
         "it": [
           "rapporto sanitario",
           "rapporto personale di salute",
+          "referto medico",
           "referto sanitario",
           "referto per il medico"
         ],

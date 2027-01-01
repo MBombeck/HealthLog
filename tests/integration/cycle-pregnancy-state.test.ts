@@ -168,6 +168,34 @@ describe("pregnancy state", () => {
     expect((await calendar()).prediction).not.toBeNull();
   });
 
+  it.each([{ rawChartMode: true }, { predictionEnabled: false }])(
+    "drops the cached forecast when the settings refuse one: %j",
+    async (off) => {
+      const { refreshPredictionCacheForUser } =
+        await import("@/lib/cycle/prediction-refresh");
+      const { runCyclePredictionRefresh } =
+        await import("@/lib/jobs/cycle-prediction-refresh");
+      const stored = () =>
+        db().cyclePrediction.findUnique({ where: { userId: USER_ID } });
+
+      // An unrelated save keeps the forecast.
+      await calendar();
+      expect(await refreshPredictionCacheForUser(USER_ID)).toBe("persisted");
+      expect((await patchPrefs({ typicalPeriodLength: 6 })).status).toBe(200);
+      const kept = await stored();
+      expect(kept).not.toBeNull();
+
+      // Saving the setting removes it at once.
+      expect((await patchPrefs(off)).status).toBe(200);
+      expect(await stored()).toBeNull();
+
+      // A forecast left over from before the setting goes with the nightly run.
+      await db().cyclePrediction.create({ data: kept! });
+      await runCyclePredictionRefresh();
+      expect(await stored()).toBeNull();
+    },
+  );
+
   it("refuses POSTPARTUM without a delivery date and a future first day", async () => {
     const noDate = await patchPrefs({ pregnancy: { state: "POSTPARTUM" } });
     expect(noDate.status).toBe(422);

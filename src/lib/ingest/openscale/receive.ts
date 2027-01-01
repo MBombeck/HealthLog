@@ -73,8 +73,18 @@ export function openMessage(
   };
 }
 
-/** `failed` counts values the phone has to send again. */
-type Received = { answer: OpenscaleWebhookAnswer; failed: number };
+/**
+ * `failed` counts values the phone has to send again; `outcomes` is for the
+ * audit log and never goes into the answer.
+ */
+type Received = {
+  answer: OpenscaleWebhookAnswer;
+  outcomes: Record<
+    "inserted" | "updated" | "unchanged" | "duplicates" | "kept" | "deleted",
+    number
+  > & { skippedByReason: Record<string, number> };
+  failed: number;
+};
 
 /**
  * The app gives up on a full sync after 30 s and sends it all again, while the
@@ -146,22 +156,35 @@ async function receiveMessage(
       leaveOut(reason, count);
   }
   const single = message.event === "delete" || message.event === "clear";
+  // A value the record holds is found before its metric's exclusion is asked,
+  // so the two have to read the same in the answer.
+  const { sync_excluded: excluded = 0, ...unstorable } = skippedByReason;
   return {
     failed: written.failed,
-    answer: {
-      event: message.event,
-      weighIns: mine.length,
-      otherUsers: single
-        ? Number(!forMe)
-        : message.weighIns.length - mine.length,
+    outcomes: {
       inserted: written.inserted,
       updated: written.updated,
       unchanged: written.unchanged,
       duplicates: written.duplicates,
       kept: written.kept + Number(deletion !== undefined && !fresh),
       deleted: removed.length,
-      skipped: Object.values(skippedByReason).reduce((a, b) => a + b, 0),
       skippedByReason,
+    },
+    answer: {
+      event: message.event,
+      weighIns: mine.length,
+      otherUsers: single
+        ? Number(!forMe)
+        : message.weighIns.length - mine.length,
+      received:
+        written.inserted +
+        written.updated +
+        written.unchanged +
+        written.duplicates +
+        written.kept +
+        excluded,
+      skipped: Object.values(unstorable).reduce((a, b) => a + b, 0),
+      skippedByReason: unstorable,
     },
   };
 }

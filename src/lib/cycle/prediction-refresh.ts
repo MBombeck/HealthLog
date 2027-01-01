@@ -42,8 +42,8 @@ export type PredictionRefreshOutcome =
   | "persisted"
   /** No profile row, so the account has never touched cycle tracking. */
   | "no-profile"
-  /** Prediction is off for this account (raw-chart mode / explicit opt-out),
-   *  or the engine had nothing to forecast from. */
+  /** Prediction is off for this account (raw-chart mode / explicit opt-out);
+   *  the cached row was removed. */
   | "no-prediction"
   /** A pregnancy or postpartum state pauses the forecast; the cached
    *  row was removed. */
@@ -65,20 +65,18 @@ export async function refreshPredictionCacheForUser(
     }),
   ]);
   if (!profile) return "no-profile";
-  if (!profile.predictionEnabled || profile.rawChartMode) {
-    return "no-prediction";
-  }
-
   const tz = user?.timezone ?? DEFAULT_TIMEZONE;
   const today = moodDateKey(now, tz);
 
-  // A pregnancy or postpartum state pauses the forecast. The cached
-  // row is what the reminder cron scans, so a paused account must not keep
-  // one: drop it rather than leave last month's forecast answering for a
-  // period that is not coming.
+  // Prediction switched off, the raw view, or a pregnancy or postpartum state:
+  // no forecast. The cached row is what the reminder cron scans, so such an
+  // account must not keep one: drop it rather than leave last month's forecast
+  // answering for it.
   if (!forecastActive(toProfileInput(profile), today)) {
     await prisma.cyclePrediction.deleteMany({ where: { userId } });
-    return "paused";
+    return profile.predictionEnabled && !profile.rawChartMode
+      ? "paused"
+      : "no-prediction";
   }
 
   const [cycles, dayLogs, nightlyTemps] = await Promise.all([

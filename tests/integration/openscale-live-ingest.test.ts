@@ -76,6 +76,16 @@ type Answer = Record<string, number> & {
   skippedByReason: Record<string, number>;
 };
 
+/** What the audit log counted for each message, oldest first. */
+async function counted(userId = user.id): Promise<Answer[]> {
+  const rows = await prisma.auditLog.findMany({
+    where: { userId, action: "ingest.openscale" },
+    orderBy: { createdAt: "asc" },
+    select: { details: true },
+  });
+  return rows.map((row) => JSON.parse(row.details!) as Answer);
+}
+
 async function post(
   body: unknown,
   opts: { user?: number | null; auth?: BearerFixture } = {},
@@ -87,7 +97,11 @@ async function post(
     query: opts.user === null ? {} : { user: opts.user ?? 1 },
     body,
   });
-  return { ...res, data: res.data as Answer };
+  return {
+    ...res,
+    data: res.data as Answer,
+    counts: (await counted()).at(-1)!,
+  };
 }
 
 const live = (type?: MeasurementType) =>
@@ -169,7 +183,7 @@ describe("getting in", () => {
       ],
     });
     expect(res.status).toBe(200);
-    expect(res.data).toMatchObject({ weighIns: 1, otherUsers: 1, inserted: 4 });
+    expect(res.data).toMatchObject({ weighIns: 1, otherUsers: 1, received: 4 });
     expect((await live("WEIGHT")).map((r) => r.value)).toEqual([80]);
     // Later, one at a time.
     const alone = await post({ event: "insert", ...weighIn({ userId: 2 }) });
@@ -219,18 +233,22 @@ describe("the same weigh-in again", () => {
       event: "insert",
       measurements: [weighIn(), weighIn({ weight: 90 })],
     });
-    expect(res.data).toMatchObject({ inserted: 4, updated: 0 });
+    expect(res.counts).toMatchObject({ inserted: 4, updated: 0 });
     expect((await live("WEIGHT")).map((r) => r.value)).toEqual([80]);
   });
 
   it("is stored once, however often it is sent", async () => {
-    expect((await post({ event: "insert", ...weighIn() })).data.inserted).toBe(
-      4,
-    );
+    expect(
+      (await post({ event: "insert", ...weighIn() })).counts.inserted,
+    ).toBe(4);
     const before = await live();
     for (const event of ["insert", "update"]) {
       const res = await post({ event, measurements: [weighIn()] });
-      expect(res.data).toMatchObject({ inserted: 0, updated: 0, unchanged: 4 });
+      expect(res.counts).toMatchObject({
+        inserted: 0,
+        updated: 0,
+        unchanged: 4,
+      });
     }
     expect(await live()).toEqual(before);
     expect(before.every((r) => r.source === "EXTERNAL")).toBe(true);
@@ -250,7 +268,7 @@ describe("the same weigh-in again", () => {
         ],
       }),
     });
-    expect(res.data).toMatchObject({ deleted: 1 });
+    expect(res.counts).toMatchObject({ deleted: 1 });
     const rows = await live();
     expect(rows.map((r) => [r.type, r.value])).toEqual(
       expect.arrayContaining([
@@ -278,7 +296,7 @@ describe("the same weigh-in another way", () => {
     await csv(CSV + CSV_ROW);
     const before = await live();
     const res = await post({ event: "insert", ...weighIn() });
-    expect(res.data).toMatchObject({ inserted: 0, duplicates: 4 });
+    expect(res.counts).toMatchObject({ inserted: 0, duplicates: 4 });
     expect(await live()).toEqual(before);
   });
 
@@ -295,7 +313,7 @@ describe("the same weigh-in another way", () => {
     await healthConnect();
     expect(await live("WEIGHT")).toHaveLength(1);
     const res = await post({ event: "insert", ...weighIn() });
-    expect(res.data).toMatchObject({ inserted: 3, duplicates: 1 });
+    expect(res.counts).toMatchObject({ inserted: 3, duplicates: 1 });
     expect((await live("WEIGHT")).map((r) => r.source)).toEqual([
       "HEALTH_CONNECT",
     ]);
@@ -313,7 +331,7 @@ describe("the same weigh-in another way", () => {
       measuredAt: new Date("2025-03-01T06:12:00Z"),
     });
     const res = await post({ event: "insert", ...weighIn() });
-    expect(res.data).toMatchObject({ inserted: 3, duplicates: 1 });
+    expect(res.counts).toMatchObject({ inserted: 3, duplicates: 1 });
   });
 });
 
@@ -337,7 +355,7 @@ describe("what the person did in HealthLog stays", () => {
       event: "update",
       ...weighIn({ weight: 82, date: FRESH }),
     });
-    expect(res.data.kept).toBe(1);
+    expect(res.counts.kept).toBe(1);
     await post({ event: "delete", userId: 1, date: FRESH });
     expect((await live()).map((r) => [r.type, r.value])).toEqual([
       ["WEIGHT", 79],
@@ -384,6 +402,44 @@ describe("what the person did in HealthLog stays", () => {
   });
 });
 
+describe("a token that may only write", () => {
+  it.each([
+    ["a reading typed in", false],
+    ["a reading of a metric it does not sync", true],
+  ])("learns nothing about %s", async (_name, excluded) => {
+    // One record holds 80 kg at that minute, the other holds nothing.
+    const empty = await makeUser({ timezone: TZ });
+    const answersOf = async (owner: typeof user, auth: BearerFixture) => {
+      if (excluded) {
+        await prisma.syncExclusion.create({
+          data: { userId: owner.id, source: "EXTERNAL", type: "WEIGHT" },
+        });
+      }
+      const guess = { id: 1, userId: 1, date: FRESH, weight: 80 };
+      const answers = [];
+      for (const body of [
+        { event: "insert", ...guess },
+        { event: "insert", ...guess },
+        { event: "update", ...guess },
+        { event: "delete", userId: 1, date: FRESH },
+        { event: "insert", ...guess },
+      ]) {
+        const { status, data } = await post(body, { auth });
+        answers.push({ status, data });
+      }
+      return answers;
+    };
+    await makeMeasurement(user, { value: 80, measuredAt: new Date(FRESH) });
+
+    expect(await answersOf(user, token)).toEqual(
+      await answersOf(empty, await makeToken(empty, { permissions: [SCOPE] })),
+    );
+    // The log of the person whose record it is still tells them apart.
+    expect((await counted())[0]!.duplicates).toBe(1);
+    expect((await counted(empty.id))[0]!.duplicates).toBe(0);
+  });
+});
+
 describe("delete and clear", () => {
   it("delete takes back this weigh-in only, and a re-send restores it", async () => {
     await makeMeasurement(user, { value: 75, measuredAt: new Date(FRESH) });
@@ -393,12 +449,12 @@ describe("delete and clear", () => {
       ...weighIn({ date: "2025-03-02T06:00:00.000Z" }),
     });
     const res = await post({ event: "delete", userId: 1, date: FRESH });
-    expect(res.data.deleted).toBe(4);
+    expect(res.counts.deleted).toBe(4);
     const left = await live("WEIGHT");
     expect(left.map((r) => r.source).sort()).toEqual(["EXTERNAL", "MANUAL"]);
     // Twice is nothing more.
     expect(
-      (await post({ event: "delete", userId: 1, date: FRESH })).data.deleted,
+      (await post({ event: "delete", userId: 1, date: FRESH })).counts.deleted,
     ).toBe(0);
     await post({ event: "insert", ...weighIn({ date: FRESH }) });
     expect(await live("WEIGHT")).toHaveLength(3);
@@ -427,7 +483,7 @@ describe("delete and clear", () => {
     await post({ event: "insert", ...weighIn() });
     const res = await post({ event: "clear", userId: 1 });
     expect(res.status).toBe(200);
-    expect(res.data.deleted).toBe(0);
+    expect(res.counts.deleted).toBe(0);
     expect(await live()).toHaveLength(4);
   });
 });
@@ -452,8 +508,8 @@ describe("a deletion from openScale is followed for a day", () => {
       event: "insert",
       measurements: [weighIn({ date: fresh }), weighIn({ date: old })],
     });
-    expect((await drop(fresh)).data).toMatchObject({ deleted: 4, kept: 0 });
-    expect((await drop(old)).data).toMatchObject({ deleted: 0, kept: 1 });
+    expect((await drop(fresh)).counts).toMatchObject({ deleted: 4, kept: 0 });
+    expect((await drop(old)).counts).toMatchObject({ deleted: 0, kept: 1 });
     expect(
       (await live("WEIGHT")).map((r) => r.measuredAt.toISOString()),
     ).toEqual([old]);
@@ -553,7 +609,7 @@ describe("the day's figures follow", () => {
     }
     // The app sends it again.
     const again = await post({ event: "update", ...without(81) });
-    expect(again.data).toMatchObject({ deleted: 2 });
+    expect(again.counts).toMatchObject({ deleted: 2 });
     expect(await dayMean("BODY_FAT")).toEqual([]);
   });
 });
@@ -566,7 +622,7 @@ describe("a token whose weigh-ins were all here before", () => {
       event: "update",
       measurements: [weighIn(), other],
     });
-    expect(first.data).toMatchObject({ inserted: 0, duplicates: 4 });
+    expect(first.counts).toMatchObject({ inserted: 0, duplicates: 4 });
     const alone = await post({ event: "insert", ...other });
     expect(alone.status).toBe(200);
     expect(alone.data).toMatchObject({ weighIns: 0, otherUsers: 1 });
@@ -601,9 +657,12 @@ describe("a full sync the app gave up on", () => {
     const measurements = history(5000);
     const send = () => post({ event: "insert", measurements });
     const first = await seconds("first", send);
-    expect(first.result.data).toMatchObject({ inserted: 20_000 });
+    expect(first.result.counts).toMatchObject({ inserted: 20_000 });
     const again = await seconds("repeat", send);
-    expect(again.result.data).toMatchObject({ inserted: 0, unchanged: 20_000 });
+    expect(again.result.counts).toMatchObject({
+      inserted: 0,
+      unchanged: 20_000,
+    });
     await expectOnce(20_000);
     // openScale-sync waits 30 s for the answer (`WebhookService.kt`).
     // Measured 4 s on a free machine and 13 s on a crowded one.
@@ -616,9 +675,9 @@ describe("a full sync the app gave up on", () => {
     const send = () => post({ event: "insert", measurements });
     const answers = await Promise.all([send(), send()]);
     expect(answers.map((a) => a.status)).toEqual([200, 200]);
-    expect(answers.map((a) => a.data.inserted).sort((a, b) => a - b)).toEqual([
-      0, 4000,
-    ]);
+    expect(
+      (await counted()).map((c) => c.inserted).sort((a, b) => a - b),
+    ).toEqual([0, 4000]);
     await expectOnce(4000);
   }, 120_000);
 
@@ -666,7 +725,7 @@ describe("a full sync the app gave up on", () => {
     const stored = (await live()).length;
     expect(stored).toBeGreaterThan(0);
     expect(stored).toBeLessThan(1200);
-    expect((await send()).data).toMatchObject({
+    expect((await send()).counts).toMatchObject({
       inserted: 1200 - stored,
       unchanged: stored,
     });
@@ -677,7 +736,7 @@ describe("a full sync the app gave up on", () => {
 it("reads a whole history in one post", async () => {
   const measurements = history(400);
   const res = await post({ event: "insert", measurements });
-  expect(res.data).toMatchObject({ weighIns: 400, inserted: 1600 });
+  expect(res.data).toMatchObject({ weighIns: 400, received: 1600 });
   const again = await post({ event: "update", measurements });
-  expect(again.data).toMatchObject({ inserted: 0, unchanged: 1600 });
+  expect(again.counts).toMatchObject({ inserted: 0, unchanged: 1600 });
 });
