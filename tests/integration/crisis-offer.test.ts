@@ -144,7 +144,10 @@ const ofDocument: Send = async (body) =>
   );
 
 async function said(send: Send, body: object) {
-  const events = (await (await send(body)).text())
+  const response = await send(body);
+  const raw = await response.text();
+  expect(response.status, raw).toBe(200);
+  const events = raw
     .split("\n\n")
     .filter((part) => part.startsWith("data: "))
     .map((part) => JSON.parse(part.slice(6)));
@@ -263,6 +266,14 @@ describe.each([
       where: { id: "singleton" },
       create: { id: "singleton", ...operator },
       update: operator,
+    });
+    await db().consentReceipt.create({
+      data: {
+        userId: profile.id,
+        kind: "ai_full",
+        artefact: "test",
+        signedAt: new Date(),
+      },
     });
     await db().inboundDocument.update({
       where: { id: documentId },
