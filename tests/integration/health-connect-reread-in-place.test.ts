@@ -1,9 +1,10 @@
 /**
- * Migration 0743: readings that 1.50 updated and deleted in one batch (#2358).
+ * Migrations 0732, 0738 and 0743: what 1.50 lost to a record revised in one
+ * batch comes back, what a person deleted does not (#2358).
  *
  * The rows are written by the sync and deleted by the real routes, then
  * brought to what 1.50 left behind: no mark of who deleted them, and the
- * record id still on them. What a person deleted must come through untouched.
+ * record id still on them.
  */
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ import { POST as bulkDelete } from "@/app/api/measurements/bulk-delete/route";
 import { POST as deleteMatching } from "@/app/api/measurements/delete-matching/route";
 import { auditLog } from "@/lib/auth/audit";
 import { ingestHealthConnectBatch } from "@/lib/health-connect/batch";
+import { personDeletion } from "@/lib/sync/tombstone-repost";
 
 import { callRoute } from "../kit/call-route";
 import { makeSession, makeUser, type SessionFixture } from "../kit/factories";
@@ -51,6 +53,11 @@ const SAME_COUNT = night([
   [0, 50, LIGHT],
   [60, 110, DEEP],
   [120, 170, REM],
+]);
+const MOVED = night([
+  [1, 61, LIGHT],
+  [61, 121, DEEP],
+  [121, 181, REM],
 ]);
 const GAINED = night([
   [0, 60, LIGHT],
@@ -98,20 +105,21 @@ beforeEach(async () => {
   });
 });
 
-const send = async (...records: unknown[]) => {
+const ingest = async (records: unknown[], deletes: string[]) => {
   const out = await ingestHealthConnectBatch(
     {
       userId,
       timezone: "Europe/Berlin",
       records,
       aggregates: [],
-      deletes: [],
+      deletes,
       leavesOut: () => false,
     } as unknown as Parameters<typeof ingestHealthConnectBatch>[0],
     prisma,
   );
   return out.results.map((r) => r.status);
 };
+const send = (...records: unknown[]) => ingest(records, []);
 
 /** The rows as they stand were written hours ago. */
 const hoursLater = () =>
@@ -149,10 +157,18 @@ const migrate = (name: string) =>
       "",
     ),
   );
-/** As a host that ran 0738 before, or runs both in one start. */
+const STAMP = "0732_stamp_deletions_by_a_person";
+const RESENT = "0738_reread_resent_records";
+const IN_PLACE = "0743_reread_records_lost_in_place";
+/** A host coming from 1.50: the three in the order of their names. */
 const upgrade = async () => {
-  await migrate("0738_reread_resent_records");
-  await migrate("0743_reread_records_lost_in_place");
+  for (const name of [STAMP, RESENT, IN_PLACE].sort()) await migrate(name);
+};
+/** A host that ran 0738 first, on an image without the other two. */
+const upgradeLate = async () => {
+  await migrate(RESENT);
+  await migrate(STAMP);
+  await migrate(IN_PLACE);
 };
 
 const live = async () =>
@@ -171,6 +187,9 @@ const asked = async () =>
   ).map((r) => r.kind);
 const stored = () =>
   prisma.measurement.findMany({ where: { userId }, orderBy: { id: "asc" } });
+/** The rows without the stamp, which is all 0732 may change. */
+const unstamped = async () =>
+  (await stored()).map((row) => ({ ...row, deletedByPersonAt: null }));
 const idOf = async (type: string) =>
   (await prisma.measurement.findFirstOrThrow({ where: { type } as never })).id;
 
@@ -213,9 +232,20 @@ describe("what a batch updated and deleted", () => {
     await hoursLater();
     await send(GAINED);
     await oldDelete(uuid(1));
-    await migrate("0743_reread_records_lost_in_place");
+    await migrate(IN_PLACE);
     await send(GAINED);
     expect(await live()).toEqual([60, 60, 60, 60]);
+  });
+
+  it("comes back on a host that ran 0738 first", async () => {
+    await send(hrv(40));
+    await hoursLater();
+    await send(hrv(44));
+    await migrate(RESENT);
+    await oldDelete(uuid(3));
+    await upgradeLate();
+    await send(hrv(44));
+    expect(await live()).toEqual([44]);
   });
 
   it("is asked for once, also behind 0738", async () => {
@@ -257,27 +287,38 @@ describe("what a batch updated and deleted", () => {
 
 describe("what a person deleted stays deleted", () => {
   const everything = [FIRST, pulse(60), hrv(40), weight(80), pressure(128, 82)];
-  /** Nothing moved, nothing is asked for, and a revised resend changes nothing. */
+  /** Nothing is asked for, and a revised resend changes nothing. */
   const staysDeleted = async (...revised: unknown[]) => {
     await unmarked();
     const before = await stored();
     expect(before.length).toBeGreaterThan(0);
-    expect(before.every((r) => r.deletedAt && r.syncVersion > 1)).toBe(true);
     await upgrade();
-    expect(await stored()).toEqual(before);
+    expect(await unstamped()).toEqual(before);
+    for (const row of await stored())
+      expect(row.deletedByPersonAt).toEqual(row.deletedAt);
     expect(await asked()).toEqual([]);
     await send(...revised);
     expect(await live()).toEqual([]);
   };
-  const one = async (type: string) => {
-    const res = await callRoute(DELETE, {
-      method: "DELETE",
-      route: "/api/measurements/{id}",
-      params: { id: await idOf(type) },
+  const several = async () => {
+    const res = await callRoute(bulkDelete, {
+      method: "POST",
+      route: "/api/measurements/bulk-delete",
+      body: { ids: (await stored()).map((r) => r.id) },
       auth,
     });
     expect(res.status).toBe(200);
   };
+  const remove = async (id: string) => {
+    const res = await callRoute(DELETE, {
+      method: "DELETE",
+      route: "/api/measurements/{id}",
+      params: { id },
+      auth,
+    });
+    expect(res.status).toBe(200);
+  };
+  const one = async (type: string) => remove(await idOf(type));
 
   it("one reading at a time, and a blood pressure by one half", async () => {
     await send(...everything.slice(1));
@@ -295,13 +336,7 @@ describe("what a person deleted stays deleted", () => {
   it("several at once", async () => {
     await send(...everything);
     await hoursLater();
-    const res = await callRoute(bulkDelete, {
-      method: "POST",
-      route: "/api/measurements/bulk-delete",
-      body: { ids: (await stored()).map((r) => r.id) },
-      auth,
-    });
-    expect(res.status).toBe(200);
+    await several();
     await staysDeleted(
       SAME_COUNT,
       pulse(58),
@@ -337,12 +372,118 @@ describe("what a person deleted stays deleted", () => {
     await staysDeleted(hrv(44));
   });
 
-  it("when a sync deletes another reading within the same minutes", async () => {
+  it("seconds after it arrived, one or several", async () => {
+    await send(hrv(40));
+    await one("HRV_RMSSD");
+    await staysDeleted(hrv(40));
+    await send(weight(80), pressure(128, 82));
+    await several();
+    await staysDeleted(weight(80), pressure(128, 82));
+  });
+
+  it("a whole night, sent again with one more stage or with every start moved", async () => {
+    await send(FIRST);
+    await hoursLater();
+    await several();
+    await unmarked();
+    // The lost batch comes hours later, far from the person's audit row.
+    await prisma.$executeRaw`UPDATE measurements SET created_at = created_at - interval '3 hours', deleted_at = deleted_at - interval '3 hours'`;
+    await prisma.$executeRaw`UPDATE audit_logs SET created_at = created_at - interval '3 hours'`;
+    expect(await send(GAINED)).toEqual(["inserted"]);
+    await oldDelete(uuid(1));
+    await staysDeleted(GAINED);
+    expect(await send(MOVED)).toEqual(["skipped"]);
+    expect(await live()).toEqual([]);
+  });
+
+  it("one stage of a night, while the others come back", async () => {
+    await send(FIRST);
+    await hoursLater();
+    const deep = await prisma.measurement.findFirstOrThrow({
+      where: { sleepStage: "DEEP" },
+    });
+    await remove(deep.id);
+    await unmarked();
+    await oldDelete(uuid(1));
+    await upgrade();
+    await send(FIRST);
+    expect(
+      (await stored())
+        .filter((r) => r.deletedAt === null)
+        .map((r) => r.sleepStage)
+        .sort(),
+    ).toEqual(["CORE", "REM"]);
+  });
+
+  it("when a sync deletes another reading in the same minutes", async () => {
     await send(hrv(40), weight(80));
     await hoursLater();
+    // The single delete names its reading, so the other one can come back.
     await one("HRV_RMSSD");
     await oldDelete(uuid(4));
+    await unmarked();
+    await upgrade();
+    expect(await asked()).toEqual(["WeightRecord"]);
+    await send(hrv(44), weight(79));
+    expect(await live()).toEqual([79]);
+  });
+
+  it("but several at once name none, so the other one stays away too", async () => {
+    await send(hrv(40));
+    await hoursLater();
+    await several();
+    await send(weight(80));
+    await hoursLater();
+    await oldDelete(uuid(4));
     await staysDeleted(hrv(44), weight(79));
+  });
+
+  it("taken back on a host that ran 0738 first, unless a phone sent it since", async () => {
+    await send(hrv(40), weight(80));
+    await one("HRV_RMSSD");
+    await one("WEIGHT");
+    await unmarked();
+    await migrate(RESENT);
+    expect(await send(weight(80))).toEqual(["inserted"]);
+    await upgradeLate();
+    await send(hrv(40));
+    expect(await live()).toEqual([80]);
+  });
+});
+
+describe("a night deleted whole on this release", () => {
+  const remove = (where: object = {}) =>
+    prisma.measurement.updateMany({
+      where: { userId, deletedAt: null, ...where },
+      data: { ...personDeletion(), syncVersion: { increment: 1 } },
+    });
+  const revise = (...records: unknown[]) => ingest(records, [uuid(1)]);
+
+  it("stays away when its stages move", async () => {
+    await send(FIRST);
+    await remove();
+    expect(await send(MOVED)).toEqual(["skipped"]);
+    expect(await revise(MOVED)).toContain("skipped");
+    expect(await live()).toEqual([]);
+  });
+
+  it("stays away when it was deleted stage by stage", async () => {
+    await send(FIRST);
+    for (const sleepStage of ["CORE", "DEEP", "REM"])
+      await remove({ sleepStage });
+    await revise(MOVED);
+    expect(await live()).toEqual([]);
+  });
+
+  it("comes back but for the stage deleted alone, also over two batches", async () => {
+    await send(FIRST);
+    await remove({ sleepStage: "DEEP" });
+    await revise(FIRST);
+    expect(await live()).toEqual([60, 60]);
+    await ingest([], [uuid(1)]);
+    expect(await live()).toEqual([]);
+    await send(FIRST);
+    expect(await live()).toEqual([60, 60]);
   });
 });
 
@@ -350,7 +491,7 @@ describe("where the log says nothing, the row stays as it is", () => {
   const lostAndMigrated = async () => {
     const before = await stored();
     await upgrade();
-    expect(await stored()).toEqual(before);
+    expect(await unstamped()).toEqual(before);
     expect(await asked()).toEqual([]);
   };
   const lost = async () => {

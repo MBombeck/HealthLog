@@ -68,6 +68,7 @@ import { HcCycleWriter } from "@/lib/import/health-connect/cycle-days";
 import { retireHcFlowDays } from "@/lib/cycle/health-connect-details";
 import {
   deleteRecords,
+  nightsDeletedByPerson,
   retireDroppedStages,
   rowsOfRecords,
 } from "./batch-deletes";
@@ -256,7 +257,11 @@ async function writeRecords(run: BatchRun): Promise<void> {
   const details: Array<SentCycleRecord & { detail: HcCycleDetail }> = [];
   const heights: Array<{ index: number; heightCm: number; at: Date }> = [];
   const pendingRecords = new Map<number, string[]>();
-  const nights: Array<{ uuid: string; rows: readonly PendingRow[] }> = [];
+  const nights: Array<{
+    index: number;
+    uuid: string;
+    rows: readonly PendingRow[];
+  }> = [];
   run.input.records.forEach((raw, index) => {
     const type =
       typeof raw === "object" && raw !== null && "type" in raw
@@ -350,7 +355,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
     }
     pendingRecords.set(index, mapped.skipped);
     if (record.type === "SleepSessionRecord" && mapped.rows.length > 0) {
-      nights.push({ uuid: record.id, rows: mapped.rows });
+      nights.push({ index, uuid: record.id, rows: mapped.rows });
     }
     const target = mapped.sameReadingCheck ? spot : dense;
     for (const row of mapped.rows) target.push({ row, record: index });
@@ -367,6 +372,17 @@ async function writeRecords(run: BatchRun): Promise<void> {
     if (outcome.status !== "skipped") run.delivered = true;
   };
   await run.timer.time("records", async () => {
+    const gone = await nightsDeletedByPerson(
+      run.prisma,
+      run.input.userId,
+      nights,
+    );
+    const keptOut = new Set<number>();
+    for (const { index, uuid } of nights) {
+      if (!gone.has(uuid)) continue;
+      keptOut.add(index);
+      pendingRecords.set(index, [DELETED_IN_HEALTHLOG_ENTRY.reason]);
+    }
     await retireDroppedStages(
       run.prisma,
       run.input.userId,
@@ -376,7 +392,7 @@ async function writeRecords(run: BatchRun): Promise<void> {
     );
     for (const [stream, sameReadingCheck] of [
       [spot, true],
-      [dense, false],
+      [dense.filter((d) => !keptOut.has(d.record)), false],
     ] as const) {
       for (let at = 0; at < stream.length; at += WRITE_BATCH) {
         const chunk = stream.slice(at, at + WRITE_BATCH);

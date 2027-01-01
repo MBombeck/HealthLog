@@ -20,6 +20,7 @@ import { HC_SOURCE } from "@/lib/import/health-connect/sink";
 import { MEAL_SOURCE } from "@/lib/nutrition/meals/shared";
 import { refreshHealthConnectDayTotals } from "@/lib/nutrition/meals/day-totals";
 import { deleteMealsByExternalId } from "@/lib/nutrition/meals/write";
+import { deletedByPerson } from "@/lib/sync/tombstone-repost";
 import { userDayKey } from "@/lib/tz/format";
 import { deleteSourceWorkouts } from "@/lib/workouts/delete-by-external-ids";
 
@@ -35,6 +36,64 @@ export function rowsOfRecords(uuids: readonly string[]) {
     { externalId: hcExternalId(uuid) },
     { externalId: { startsWith: `${hcExternalId(uuid)}:` } },
   ]);
+}
+
+/**
+ * The sleep sessions among `nights` the person deleted whole. A stage is keyed
+ * by where it starts, so a revised night would come back under new ids. A
+ * night is deleted whole when no stage written before the person's last
+ * deletion outlived it: not under the record id, and not as a row Health
+ * Connect took back since, which no longer names its record.
+ */
+export async function nightsDeletedByPerson(
+  prisma: PrismaClient,
+  userId: string,
+  nights: ReadonlyArray<{ uuid: string; rows: readonly PendingRow[] }>,
+): Promise<Set<string>> {
+  const whole = new Set<string>();
+  if (nights.length === 0) return whole;
+  const sleep = { userId, source: HC_SOURCE, type: "SLEEP_DURATION" } as const;
+  const stored = await prisma.measurement.findMany({
+    where: {
+      ...sleep,
+      OR: rowsOfRecords([...new Set(nights.map((n) => n.uuid))]),
+    },
+    select: {
+      externalId: true,
+      createdAt: true,
+      deletedAt: true,
+      deletedByPersonAt: true,
+    },
+  });
+  for (const { uuid, rows } of nights) {
+    const own = stored.filter((r) => r.externalId?.split(":")[1] === uuid);
+    const byPerson = own.filter(deletedByPerson);
+    if (byPerson.length === 0) continue;
+    const last = new Date(
+      Math.max(...byPerson.map((r) => r.deletedAt!.getTime())),
+    );
+    const outlived = own.some(
+      (r) => r.createdAt < last && (r.deletedAt === null || r.deletedAt > last),
+    );
+    if (outlived) continue;
+    const ends = rows.map((r) => r.measuredAt.getTime());
+    const starts = rows.map((r) => r.measuredAt.getTime() - r.value * 60_000);
+    const takenBack = await prisma.measurement.findFirst({
+      where: {
+        ...sleep,
+        externalId: null,
+        createdAt: { lt: last },
+        deletedAt: { gt: last },
+        measuredAt: {
+          gt: new Date(Math.min(...starts)),
+          lte: new Date(Math.max(...ends)),
+        },
+      },
+      select: { id: true },
+    });
+    if (!takenBack) whole.add(uuid);
+  }
+  return whole;
 }
 
 /**
