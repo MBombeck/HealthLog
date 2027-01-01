@@ -191,7 +191,10 @@ async function namedDoseOf(
     ...input,
     slotInstant: rowScheduledFor,
   });
-  if (!own || !bandSlot || bandSlot.getTime() === own.getTime()) return own;
+  // The plan was changed since: the dose has no slot in it any more, and the
+  // clock gave it to the evening one, which was not asked for.
+  if (!own) return rowScheduledFor;
+  if (!bandSlot || bandSlot.getTime() === own.getTime()) return own;
   const before = await resolveSlotForWriteByBand({ ...input, takenAt: was });
   if (before.slotInstant?.getTime() === bandSlot.getTime()) return own;
   const rows = await findSlotRows(
@@ -236,10 +239,10 @@ async function doseOfTake(input: {
       ...input,
       slotInstant: rowScheduledFor,
     });
-    if (!slot)
-      return rowScheduledFor.getTime() === was.getTime() ? "extra" : null;
+    if (!slot && rowScheduledFor.getTime() === was.getTime()) return "extra";
+    // Without a slot the plan was changed since, and it is still its dose.
     return userDayKey(was, userTz) === userDayKey(takenAt, userTz)
-      ? slot
+      ? (slot ?? rowScheduledFor)
       : null;
   }
   const [from, to] = was < takenAt ? [was, takenAt] : [takenAt, was];

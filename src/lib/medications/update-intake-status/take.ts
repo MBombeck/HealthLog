@@ -9,10 +9,8 @@
  */
 import { annotate } from "@/lib/logging/context";
 import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
-import {
-  applyCanonicalSlotWrite,
-  resolveForcedSlotForWrite,
-} from "@/lib/medications/scheduling/slot-upsert";
+import { slotOfPin } from "@/lib/medications/scheduling/named-slot";
+import { applyCanonicalSlotWrite } from "@/lib/medications/scheduling/slot-upsert";
 import { decideDose } from "@/lib/medications/scheduling/dose-rule";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
@@ -70,7 +68,7 @@ async function targetSlotOf(
 ): Promise<TargetSlot | IntakeStatusRefusal> {
   const { userId, existing, intakeId, forceSlotInstant, userTz } = input;
   if (forceSlotInstant !== undefined) {
-    const forced = await resolveForcedSlotForWrite({
+    const forced = await slotOfPin({
       userId,
       medicationId: existing.medicationId,
       userTz,

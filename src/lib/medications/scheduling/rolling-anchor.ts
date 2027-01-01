@@ -44,6 +44,31 @@ export interface RollingSkip {
   updatedAt: Date;
 }
 
+/** A context that knows the dose its last take was recorded for. */
+export interface TakeContext extends RecurrenceContext {
+  lastTake?: { takenAt: Date | null; scheduledFor: Date };
+}
+
+/**
+ * What a plan counts from after its last take. A daily dose due after midnight
+ * and taken the evening before counted from that evening, and the next one came
+ * out at the dose just taken. Such a take counts from the dose it was for.
+ */
+function countedFrom(plan: CanonicalSchedule, ctx: TakeContext): Date | null {
+  const { lastIntakeAt, lastTake } = ctx;
+  if (!lastIntakeAt || +(lastTake?.takenAt ?? 0) !== +lastIntakeAt) {
+    return lastIntakeAt;
+  }
+  const { scheduledFor } = lastTake!;
+  if (scheduledFor <= lastIntakeAt) return lastIntakeAt;
+  const due = nextOccurrenceAfter(plan, lastIntakeAt, ctx);
+  if (!due) return lastIntakeAt;
+  // By the day: the plan may have another time since.
+  const isSameDose =
+    userDayKey(due.at, ctx.timeZone) <= userDayKey(scheduledFor, ctx.timeZone);
+  return isSameDose ? scheduledFor : lastIntakeAt;
+}
+
 export interface RollingAnchorMedication extends WorkerMedicationRow {
   schedules: readonly WorkerScheduleRow[];
   scheduleRevisions?: ArchivedPlans | null;
@@ -115,7 +140,7 @@ export function anchorAtChange(
     before: CanonicalSchedule | null;
     after: CanonicalSchedule;
   },
-  ctx: RecurrenceContext,
+  ctx: TakeContext,
   skips: readonly RollingSkip[],
   origin: { take: Date | null; skips: readonly RollingSkip[] },
 ): Date | null {
@@ -155,7 +180,7 @@ export function anchorAtChange(
 export function rollingPosition(
   schedules: readonly CanonicalSchedule[],
   archived: ArchivedPlans | null | undefined,
-  ctx: RecurrenceContext,
+  ctx: TakeContext,
   skips: readonly RollingSkip[],
 ): Date | null {
   const { oneShot } = ctx.medication;
@@ -194,15 +219,18 @@ export function rollingPosition(
   return anchorPastSkips(schedules, { ...ctx, lastIntakeAt }, left);
 }
 
-/** The rule itself, on the engine's own shapes. `ctx` carries the last take. */
+/** The rule itself, on the engine's own shapes. `take` carries the last take. */
 export function anchorPastSkips(
   schedules: readonly CanonicalSchedule[],
-  ctx: RecurrenceContext,
+  take: TakeContext,
   skips: readonly RollingSkip[],
 ): Date | null {
-  const { lastIntakeAt, timeZone, medication } = ctx;
+  const { timeZone, medication } = take;
   const schedule = soleRolling(schedules, medication.oneShot);
-  if (!schedule || skips.length === 0) return lastIntakeAt;
+  if (!schedule) return take.lastIntakeAt;
+  const lastIntakeAt = countedFrom(schedule, take);
+  if (skips.length === 0) return lastIntakeAt;
+  const ctx = { ...take, lastIntakeAt };
   const day = (at: Date) =>
     dayKeyAsUtcMidnight(userDayKey(at, timeZone)).getTime();
 
@@ -259,13 +287,17 @@ export function rollingAnchorPastSkips(input: {
   medication: RollingAnchorMedication;
   userTz: string;
   lastIntakeAt: Date | null;
+  lastTake?: TakeContext["lastTake"];
   skips: readonly RollingSkip[];
 }): Date | null {
-  const { medication, userTz, lastIntakeAt, skips } = input;
+  const { medication, userTz, lastIntakeAt, lastTake, skips } = input;
   return rollingPosition(
     medication.schedules.map(buildCanonicalSchedule),
     medication.scheduleRevisions,
-    buildRecurrenceContext({ medication, userTz, lastIntakeAt }),
+    {
+      ...buildRecurrenceContext({ medication, userTz, lastIntakeAt }),
+      lastTake,
+    },
     skips,
   );
 }
@@ -285,35 +317,58 @@ export async function loadRollingAnchors(
   const { userId, userTz, lastIntakeAt } = input;
   const rolling = input.medications.filter((m) => rollingScheduleOf(m));
   if (rolling.length === 0) return lastIntakeAt;
-  const skips = await client.medicationIntakeEvent.findMany({
+  const rows = await client.medicationIntakeEvent.findMany({
     where: {
       userId,
       deletedAt: null,
       ...(input.without && { id: { notIn: [...input.without] } }),
-      // Also with a time on it (an edit that sent only the time): it reads as
-      // skipped everywhere else.
-      skipped: true,
-      autoMissed: false,
-      OR: rolling.map((m) => {
+      OR: rolling.flatMap((m) => {
         const last = lastIntakeAt(m.id);
-        return {
-          medicationId: m.id,
-          ...(last && { scheduledFor: { gt: last } }),
-        };
+        return [
+          {
+            medicationId: m.id,
+            // Also with a time on it (an edit that sent only the time): it
+            // reads as skipped everywhere else.
+            skipped: true,
+            autoMissed: false,
+            ...(last && { scheduledFor: { gt: last } }),
+          },
+          // The dose the last take was for, when that one was still ahead.
+          ...(last
+            ? [
+                {
+                  medicationId: m.id,
+                  skipped: false,
+                  takenAt: last,
+                  scheduledFor: { gt: last },
+                },
+              ]
+            : []),
+        ];
       }),
     },
-    select: { medicationId: true, scheduledFor: true, updatedAt: true },
+    select: {
+      medicationId: true,
+      scheduledFor: true,
+      updatedAt: true,
+      skipped: true,
+      takenAt: true,
+    },
   });
   const anchors = new Map(
-    rolling.map((medication) => [
-      medication.id,
-      rollingAnchorPastSkips({
-        medication,
-        userTz,
-        lastIntakeAt: lastIntakeAt(medication.id),
-        skips: skips.filter((s) => s.medicationId === medication.id),
-      }),
-    ]),
+    rolling.map((medication) => {
+      const own = rows.filter((r) => r.medicationId === medication.id);
+      return [
+        medication.id,
+        rollingAnchorPastSkips({
+          medication,
+          userTz,
+          lastIntakeAt: lastIntakeAt(medication.id),
+          lastTake: own.find((r) => !r.skipped),
+          skips: own.filter((r) => r.skipped),
+        }),
+      ];
+    }),
   );
   return (id) => (anchors.has(id) ? anchors.get(id)! : lastIntakeAt(id));
 }
@@ -388,4 +443,27 @@ export async function openRollingSlotsForSkip(
   return openDoseOfEachPlan(medication, userTz, anchorOf)
     .map((dose) => dose.at)
     .filter((at) => at <= instant);
+}
+
+/**
+ * What the one plan of a medication counts from: its last take, or the dose
+ * skipped since. A skip answers its dose, and the one open is the one after.
+ */
+export async function anchorPastSkipsOf(
+  loaded: {
+    medication: RollingAnchorMedication & { rollingPlans?: unknown };
+    lastIntakeAt: Date | null;
+  },
+  { userId, userTz }: { userId: string; userTz: string },
+  client: Pick<PrismaClient, "medicationIntakeEvent">,
+): Promise<Date | null> {
+  const { medication, lastIntakeAt } = loaded;
+  if (medication.rollingPlans) return lastIntakeAt;
+  const anchorOf = await loadRollingAnchors(client, {
+    userId,
+    userTz,
+    medications: [medication],
+    lastIntakeAt: () => lastIntakeAt,
+  });
+  return anchorOf(medication.id);
 }

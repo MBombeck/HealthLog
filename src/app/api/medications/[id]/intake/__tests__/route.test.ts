@@ -588,9 +588,11 @@ describe("POST /api/medications/[id]/intake — v1.8.2 reconcile (M2 inventory)"
     vi.mocked(prisma.medication.findFirst).mockResolvedValueOnce(
       SCHEDULED_MED as never,
     );
-    // First slot find → empty. Create throws P2002. Re-find → the racing
-    // pending row. Update applies the taken write onto it.
+    // No take on the named minute, seconds beside the slot. First slot find →
+    // empty. Create throws P2002. Re-find → the racing pending row. Update
+    // applies the taken write onto it.
     vi.mocked(prisma.medicationIntakeEvent.findMany)
+      .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([
         {

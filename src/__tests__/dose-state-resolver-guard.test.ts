@@ -44,6 +44,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
     "keeps a dose a plan change moved open for as long as before",
   "lib/medications/scheduling/superseded-tail.ts":
     "ends a dose left open at a plan change where the new plan's dose begins",
+  "lib/medications/scheduling/replaced-dose.ts":
+    "ends a fixed dose left open at a plan change once the counted one is due",
   "lib/medications/scheduling/reminder-slots.ts":
     "reminds of a moved dose for as long as the ledger has it open",
   "lib/medications/scheduling/attribute-intake.ts":

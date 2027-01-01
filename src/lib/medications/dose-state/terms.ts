@@ -137,8 +137,11 @@ export function doseStateOfHistoryRow(row: {
     case "taken_late":
       return "taken_late";
     case "skipped":
-    case "missed":
       return row.status;
+    case "missed":
+      // Counted as missed, and a take still answers it: the dose of a plan
+      // counted from the last one is overdue until then.
+      return row.state === "overdue" ? "overdue" : "missed";
     case "upcoming": {
       const resolved = doseStateFromWire(row.state, row.takenLate);
       return resolved === "due" || resolved === "overdue"

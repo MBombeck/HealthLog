@@ -50,6 +50,7 @@ import {
 import {
   openDosesFor,
   rowsWithOpenDoses,
+  stillOpenRow,
 } from "@/lib/medications/dose-state/open-doses";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 
@@ -245,7 +246,7 @@ export const GET = apiHandler(
     });
     const { start: todayStart } = getUserTodayBounds(now, userTz);
     const serialized: SerializedDoseHistoryRow[] = rows.map((row) => {
-      const resolved = resolveLedgerSlot(row, now);
+      const resolved = resolveLedgerSlot(stillOpenRow(row, ledger), now);
       const wire = resolved
         ? wireDoseState(resolved.state)
         : { state: null, takenLate: false };

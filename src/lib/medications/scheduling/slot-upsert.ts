@@ -29,6 +29,7 @@ import {
   type AttributeIntakeMedication,
 } from "@/lib/medications/scheduling/attribute-intake";
 import { slotSinceMoved } from "@/lib/medications/scheduling/moved-slots";
+import { anchorPastSkipsOf } from "@/lib/medications/scheduling/rolling-anchor";
 import { withPlans } from "@/lib/medications/scheduling/rolling-plans-load";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import type { WorkerScheduleRow } from "@/lib/medications/scheduling/worker-helpers";
@@ -677,7 +678,8 @@ export async function resolveSlotForWriteByBand(
     medication: loaded.medication,
     userTz: input.userTz,
     takenAt: input.takenAt,
-    lastIntakeAt: loaded.lastIntakeAt,
+    // A take late for the dose skipped days ago is today's.
+    lastIntakeAt: await anchorPastSkipsOf(loaded, input, client),
     intakeInstants,
     now: input.now,
   });
@@ -736,25 +738,35 @@ async function bandNamed(input: ResolveForcedSlotInput) {
   });
   if (!loaded) return { band: null, revisions: undefined };
 
-  const band = resolveForcedSlotBand({
-    medication: loaded.medication,
-    userTz: input.userTz,
-    slotInstant: input.slotInstant,
-    lastIntakeAt: loaded.lastIntakeAt,
-    intakeInstants: await rollingIntakeInstantsIfNeeded(
-      loaded.medication,
-      input.userId,
-      input.medicationId,
-      input.slotInstant,
-      client,
-    ),
-    now: input.now,
-    // Beside another plan the open dose is named like any other slot.
-    includeOpenRollingOccurrence:
-      input.includeOpenRollingOccurrence ||
-      loaded.medication.rollingPlans !== undefined,
-  });
-  return { band, revisions: loaded.medication.scheduleRevisions };
+  const { medication, lastIntakeAt } = loaded;
+  const intakeInstants = await rollingIntakeInstantsIfNeeded(
+    medication,
+    input.userId,
+    input.medicationId,
+    input.slotInstant,
+    client,
+  );
+  const bandFrom = (last: Date | null) =>
+    resolveForcedSlotBand({
+      medication,
+      userTz: input.userTz,
+      slotInstant: input.slotInstant,
+      lastIntakeAt: last,
+      intakeInstants,
+      now: input.now,
+      // Beside another plan the open dose is named like any other slot.
+      includeOpenRollingOccurrence:
+        input.includeOpenRollingOccurrence ||
+        medication.rollingPlans !== undefined,
+    });
+  let band = bandFrom(lastIntakeAt);
+  if (!band && input.includeOpenRollingOccurrence && !medication.rollingPlans) {
+    // After a skip the open dose of the one plan is the one after it. Counted
+    // from the last take alone it was the skipped one, and today's dose, named
+    // on its row or its card, went there and was asked for again.
+    band = bandFrom(await anchorPastSkipsOf(loaded, input, client));
+  }
+  return { band, revisions: medication.scheduleRevisions };
 }
 
 /**

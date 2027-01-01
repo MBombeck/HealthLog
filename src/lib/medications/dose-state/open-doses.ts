@@ -66,6 +66,23 @@ export function rowsWithOpenDoses(
 }
 
 /**
+ * The row as its state is read: the dose of a plan counted from the last one
+ * counts as missed once its window is over, and a take still answers it. It is
+ * overdue until then, as on the list, the card and in Today; the row's own
+ * `status` and with it the adherence rate stay.
+ */
+export function stillOpenRow(
+  row: DoseHistoryRow,
+  ledger: Pick<DoseLedger, "stillOpenRollingBands">,
+): DoseHistoryRow {
+  if (row.kind !== "slot" || row.status !== "missed") return row;
+  const band = ledger.stillOpenRollingBands.find(({ at }) =>
+    isSameSlot(at, row.at),
+  );
+  return band ? { ...row, band, intake: null } : row;
+}
+
+/**
  * The doses a take in the window can still answer, from whatever day: a fixed
  * one whose time has come and whose own window reaches into this one, and the
  * open dose of each plan counted from the last one. `ledger` has to reach back

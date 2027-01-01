@@ -175,6 +175,13 @@ describe("dose vocabulary", () => {
     expect(doseStateFromWire("bogus")).toBeNull();
     expect(doseStateOfHistoryRow({ status: "taken_on_time" })).toBe("taken");
     expect(doseStateOfHistoryRow({ status: "ad_hoc" })).toBeNull();
+    expect(doseStateOfHistoryRow({ status: "missed", state: "missed" })).toBe(
+      "missed",
+    );
+    // Counted as missed, still answered by a take.
+    expect(doseStateOfHistoryRow({ status: "missed", state: "overdue" })).toBe(
+      "overdue",
+    );
     expect(doseStateOfHistoryRow({ status: "upcoming", state: "taken" })).toBe(
       "pending",
     );

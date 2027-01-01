@@ -136,6 +136,14 @@ function skipsAfter(
   );
 }
 
+/** The dose the last take was recorded for. */
+const lastTakeIn = (intakes: ComplianceIntakeInstant[], at: Date | null) =>
+  intakes.flatMap(({ takenAt, scheduledFor, skipped }) =>
+    takenAt && scheduledFor && !skipped && +takenAt === +(at ?? 0)
+      ? [{ takenAt, scheduledFor }]
+      : [],
+  )[0];
+
 /** Where a rolling plan stands: the last take, past the doses skipped since. */
 export function rollingPositionOf(
   schedules: ComplianceSchedule[],
@@ -146,7 +154,11 @@ export function rollingPositionOf(
   return rollingPosition(
     schedules.map((s, i) => toCanonicalSchedule(s, `position-${i}`)),
     ctx.scheduleRevisions,
-    { ...toRecurrenceCtx(ctx, "position"), lastIntakeAt },
+    {
+      ...toRecurrenceCtx(ctx, "position"),
+      lastIntakeAt,
+      lastTake: lastTakeIn(intakes, lastIntakeAt),
+    },
     skipsAfter(lastIntakeAt, intakes),
   );
 }
@@ -197,7 +209,11 @@ export function buildCurrentCycle(
   const lastIntakeAt = rollingPosition(
     canonicals,
     ctx.scheduleRevisions,
-    { ...recurrenceCtx, lastIntakeAt: lastTake },
+    {
+      ...recurrenceCtx,
+      lastIntakeAt: lastTake,
+      lastTake: lastTakeIn(allIntakes, lastTake),
+    },
     skipsAfter(lastTake, allIntakes),
   );
   // Skips the anchor already went past must not answer the next dose as well.

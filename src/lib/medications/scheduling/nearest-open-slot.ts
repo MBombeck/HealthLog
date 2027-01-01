@@ -46,7 +46,10 @@ import type {
   MedicationIntakeEvent,
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { slotOfTakeBeforeChange } from "@/lib/medications/scheduling/take-before-change";
+import {
+  doseMovedAhead,
+  slotOfTakeBeforeChange,
+} from "@/lib/medications/scheduling/take-before-change";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { expectedSlots } from "@/lib/medications/scheduling/project-today-intakes";
@@ -247,7 +250,8 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
   const found = await resolveOnOpenDoses(take);
   if (found.kind !== "adHoc") return found;
   // Entered late, a dose the plan change has put on another time since.
-  const slot = await slotOfTakeBeforeChange(take);
+  const slot =
+    (await slotOfTakeBeforeChange(take)) ?? (await doseMovedAhead(take));
   return slot
     ? { kind: "slot", slot, attributionSource: pinSource(slot, take.takenAt) }
     : found;
