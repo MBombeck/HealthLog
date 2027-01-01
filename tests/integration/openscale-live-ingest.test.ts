@@ -606,8 +606,9 @@ describe("a full sync the app gave up on", () => {
     expect(again.result.data).toMatchObject({ inserted: 0, unchanged: 20_000 });
     await expectOnce(20_000);
     // openScale-sync waits 30 s for the answer (`WebhookService.kt`).
-    expect(first.took).toBeLessThan(15);
-    expect(again.took).toBeLessThan(10);
+    // Measured 4 s on a free machine and 13 s on a crowded one.
+    expect(first.took).toBeLessThan(20);
+    expect(again.took).toBeLessThan(20);
   }, 300_000);
 
   it("a repeat sent meanwhile waits its turn and stores nothing twice", async () => {

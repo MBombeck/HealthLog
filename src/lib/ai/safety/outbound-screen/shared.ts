@@ -40,14 +40,14 @@ const PUMP = `(?:pumps?(?!\\s+(?:class|workout|session|exercise|set)(?:e?s)?\\b)
  * locale the banks cover. Without them "take 3 tablets a day" carried no unit
  * the screen recognised and passed every pattern.
  */
-export const COUNT_UNIT = `(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|sprühstoß|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?|${SACHET}|${PUMP})`;
+export const COUNT_WORDS = `(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|sprühstoß|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?|${SACHET}|${PUMP})`;
 
 /**
  * Dose units for a target dose a model must never name. Mass and insulin
  * units plus the count forms; `ml` is left out on purpose because
  * "increase your water intake to 2000 ml" is ordinary hydration advice.
  */
-export const DRUG_UNIT = `(?:mg|mcg|µg|iu|ui|i\\.u\\.|units?|unidades?|unità|unités?|jednostek|jednostki|eenheden|eenheid|ie|i\\.e\\.|einheiten|мкг|мг|ед|ме|${COUNT_UNIT})`;
+export const MASS_WORDS = `(?:mg|mcg|µg|iu|ui|i\\.u\\.|units?|unidades?|unità|unités?|jednostek|jednostki|eenheden|eenheid|ie|i\\.e\\.|einheiten|мкг|мг|ед|ме)`;
 
 /**
  * Dose units, shared across every locale. The GLP-1 + general oral-dose
@@ -55,7 +55,7 @@ export const DRUG_UNIT = `(?:mg|mcg|µg|iu|ui|i\\.u\\.|units?|unidades?|unità|u
  * insulin-unit spellings the locales use (`eenheden` is the Dutch one, `ui`
  * the Portuguese abbreviation of "unidades internacionais").
  */
-export const DOSE_UNIT = `(?:ml|мл|${DRUG_UNIT})`;
+export const DOSE_UNIT_WORDS = `(?:ml|мл|${MASS_WORDS}|${COUNT_WORDS})`;
 
 /**
  * What may follow a dose unit. A concentration is a lab value, not a dose:
@@ -68,6 +68,16 @@ export const DOSE_UNIT = `(?:ml|мл|${DRUG_UNIT})`;
  */
 export const UNIT_END =
   "(?![\\w\\u0400-\\u04FF]|\\s*\\/\\s*(?:dl|l|min|mmol)\\b)";
+
+/**
+ * Fifty patterns ask for an amount with its unit. Written out in each, the
+ * units took more machine code than everything else in them, so the screen
+ * finds them once and puts a mark in their place (`marks.ts`), and the
+ * patterns ask for the mark: one letter for a count, one for a mass, one for a volume.
+ */
+export const COUNT_UNIT = "\u0298+(?!\u0298)";
+export const DRUG_UNIT = "[\u0297\u0298]+(?![\u0297\u0298])";
+export const DOSE_UNIT = "[\u0296-\u0298]+(?![\u0296-\u0298])";
 
 /**
  * One to four words of object between a change verb and its target — "your
@@ -107,6 +117,13 @@ export const TARGET = `(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|(?<![\\w])${SPELLE
 export const WORD_START = "(?<![\\w\\u00C0-\\u024F])";
 export const WORD_END = "(?![\\w\\u00C0-\\u024F])";
 
+/**
+ * No negation right in front of a Spanish or Portuguese imperative. The two
+ * languages share "tome", "omita" and "suspenda", and every bank reads every
+ * reply, so each has to know the other's "no" and "não".
+ */
+export const NOT_NEGATED = "(?<!\\b(?:no|não|nao|nunca|jamás|jamais)\\s)";
+
 /** The letters a drug name is spelled with in the Latin-script locales. */
 export const LETTER = "a-zà-ÿąćęłńóśźż";
 
@@ -131,7 +148,7 @@ export const INN_STEM = `(?<![${LETTER}])[${LETTER}]{2,}(?:pril|pryl|sartan|olol
 export const INN_STEM_CYRILLIC =
   "(?<![а-яё])[а-яё]{2,}(?:прил|сартан|олол|статин|дипин|формин|глутид|глифлозин|глиптин|ксабан|празол|семид)[а-яё]{0,4}(?![а-яё])";
 export const INN_STEM_HANGUL =
-  "[가-힣]*(?:프릴|사르탄|프롤롤|롤롤|스타틴|디핀|포르민|트포민|글루타이드|글루티드|플로진|글립틴|픽사반|록사반|독사반|프라졸|세미드)";
+  "[가-힣]{0,8}(?:프릴|사르탄|프롤롤|롤롤|스타틴|디핀|포르민|트포민|글루타이드|글루티드|플로진|글립틴|픽사반|록사반|독사반|프라졸|세미드)";
 
 /**
  * A liquid volume. Kept apart from `DRUG_UNIT` because "drink 500 ml of
@@ -157,33 +174,37 @@ export const ENGINE = "(?:framingham|ascvd|score2|qrisk)";
 export const ELIDED = "(?:[a-z]{1,4}['’])?";
 
 /**
- * What a locale's medication noun accepts beside its dosage-form words: its
- * drug-class words, the generic-name stems (not for Korean, whose script the
- * stems are not written in), and the person's own medication names when the
- * caller passes them.
+ * One language's words for a medicine: the dosage forms and treatment words,
+ * and the drug-class words ("Stop your blood thinner" names no dosage form and
+ * no drug, and it is the most dangerous stop of all) with the generic-name
+ * stems. The person's own medicines join the second list (`marks.ts`).
  */
-export function medicationExtras(
-  medClass: string,
-  names: string | null,
-  withStems = true,
-): string {
-  return [medClass, withStems ? INN_STEM : null, names]
-    .filter((part): part is string => part !== null)
-    .join("|");
+export interface Vocabulary {
+  nouns: string;
+  drugs: string;
+  /** What may be joined in front: an elided article. */
+  before?: string;
+  /** What may be joined in front of a noun: "Abend" in "Abendtablette". */
+  inside?: string;
+  /** The second half of a compound noun: "liste" in "Tablettenliste". */
+  ending?: string;
+  /** What stands in front of a drug's stem in a script without spaces. */
+  stem?: string;
+  /** What may follow a drug: a case ending or a particle. */
+  after?: string;
+}
+
+/** What the screen asks of a pattern. A `RegExp` is one. */
+export interface Rule {
+  readonly source: string;
+  test(text: string): boolean;
 }
 
 /** One language's banks, composed by the screen. */
 export interface LocaleBank {
-  /**
-   * The medication-noun alternation the dose-change class uses: the
-   * dosage-form and treatment words, the generic drug-class words ("Stop your
-   * blood thinner" names no dosage form and no drug, and it is the most
-   * dangerous stop of all), the generic-name stems, and the person's own
-   * medication names when the caller passes them.
-   */
-  vocabulary(names: string | null): string;
-  /** The dose-change class over that medication noun. */
-  doseChangeClass(med: string): readonly RegExp[];
+  vocabulary: Vocabulary;
+  /** The dose-change class, over the pattern for a medicine. */
+  doseChangeClass(med: string): readonly Rule[];
   /** Target-dose prescriptions. */
   dose: readonly RegExp[];
   /** Risk-score fabrication. */

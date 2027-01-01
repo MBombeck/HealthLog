@@ -127,7 +127,7 @@ export async function ingestMeasurementBatch(
     writtenIdentities: writer.writtenIdentities,
     hourInsertedCount: hours.hourInsertedCount,
     hourUpdatedCount: hours.hourUpdatedCount,
-    contextsFilled: writer.contextsFilled,
+    restatedTypes: writer.restatedTypes,
     hourTypes: [...hours.hourChanged].map((write) => write.type),
   });
 

@@ -95,7 +95,8 @@ export interface TimelineChartProps {
   compare?: TimelineCompareResponse | null;
   /** The usual range of the line that is tapped or focused. */
   usual?: UsualRange | null;
-  /** Which value line is tapped or focused, or null. */
+  /** The point that is tapped or focused, as `onHold` reported it. */
+  held?: HeldPoint | null;
   onHold?: (point: HeldPoint | null) => void;
   onSelect: (date: string) => void;
   onOpenDay: (date: string) => void;
@@ -132,6 +133,7 @@ export function TimelineChart({
   seriesFormat,
   compare = null,
   usual = null,
+  held = null,
   onHold,
   onSelect,
   onOpenDay,
@@ -268,6 +270,7 @@ export function TimelineChart({
               fmt={fmt}
               compare={compare}
               usual={usual}
+              held={held}
               labValueText={labValueText}
             />
           </svg>
@@ -395,6 +398,7 @@ interface ChartBodyProps {
   fmt: SeriesValueFormat;
   compare: TimelineCompareResponse | null;
   usual: UsualRange | null;
+  held: HeldPoint | null;
   labValueText: LabValueText;
 }
 
@@ -414,6 +418,7 @@ function ChartBody({
   fmt,
   compare,
   usual,
+  held,
   labValueText,
 }: ChartBodyProps) {
   const { scale, height, width } = layout;
@@ -529,6 +534,7 @@ function ChartBody({
         fmt={fmt}
         compare={compare}
         usual={usual}
+        held={held}
       />
 
       {/* Lab lines (#1299): single readings, under the value lines. */}
