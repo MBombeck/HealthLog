@@ -398,12 +398,7 @@ describe("doctor-report — module enable/disable gating", () => {
       where: { id: userId },
       data: {
         thresholdsJson: {
-          BLOOD_GLUCOSE_FASTING: {
-            greenMin: 85,
-            greenMax: 120,
-            orangeMin: 75,
-            orangeMax: 140,
-          },
+          BLOOD_GLUCOSE_FASTING: { min: 85, max: 120 },
         },
       },
     });
