@@ -6,9 +6,13 @@
 import { expect, vi } from "vitest";
 
 import { GET as complianceGET } from "@/app/api/medications/[id]/compliance/route";
+import { PUT as intakePUT } from "@/app/api/medications/[id]/intake/[eventId]/route";
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
 import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
-import { GET as todayGET } from "@/app/api/medications/intake/route";
+import {
+  GET as todayGET,
+  POST as statusPOST,
+} from "@/app/api/medications/intake/route";
 import { GET as resolvedSlotsGET } from "@/app/api/medications/resolved-slots/route";
 import { GET as listGET } from "@/app/api/medications/route";
 import { buildMedsTodayBlock } from "@/lib/dashboard/meds-today";
@@ -177,6 +181,100 @@ export async function start(plans: Plan[], taken: string[]) {
       const [entry] = (res.data as { entries: Array<{ status: string }> })
         .entries;
       return outcome(when, entry!.status === "alreadyTaken");
+    },
+    /** Apple Health reports a dose, `planned` or as an extra one. */
+    health: async (when: string, taken: string, planned?: string) => {
+      vi.setSystemTime(at(when));
+      await prisma.medication.update({
+        where: { id },
+        data: { externalSource: "APPLE_HEALTH", externalId: `hk-${id}` },
+      });
+      const res = await callRoute(bulkPOST, {
+        method: "POST",
+        route: "/api/medications/intake/bulk",
+        auth,
+        body: {
+          entries: [
+            {
+              medicationId: id,
+              skipped: false,
+              source: "APPLE_HEALTH",
+              externalId: `dose-${at(when).getTime()}`,
+              takenAt: at(taken).toISOString(),
+              scheduledFor: at(planned ?? taken).toISOString(),
+            },
+          ],
+        },
+      });
+      expect(res.status).toBeLessThan(300);
+      return outcome(taken, false);
+    },
+    /** Correct the time of the take recorded at `was`. */
+    correct: async (when: string, was: string, takenAt: string) => {
+      vi.setSystemTime(at(when));
+      const row = await prisma.medicationIntakeEvent.findFirstOrThrow({
+        where: { medicationId: id, takenAt: at(was), deletedAt: null },
+      });
+      const res = await callRoute(intakePUT, {
+        method: "PUT",
+        route: "/api/medications/{id}/intake/{eventId}",
+        params: { id, eventId: row.id },
+        auth,
+        body: { takenAt: at(takenAt).toISOString() },
+      });
+      expect(res.status).toBeLessThan(300);
+      return outcome(takenAt, false);
+    },
+    /** Assign the take recorded at `was` to a dose, or release it (null). */
+    assign: async (when: string, was: string, slot: string | null) => {
+      vi.setSystemTime(at(when));
+      const row = await prisma.medicationIntakeEvent.findFirstOrThrow({
+        where: { medicationId: id, takenAt: at(was), deletedAt: null },
+      });
+      const res = await callRoute(intakePUT, {
+        method: "PUT",
+        route: "/api/medications/{id}/intake/{eventId}",
+        params: { id, eventId: row.id },
+        auth,
+        body: { forceSlotInstant: slot && at(slot).toISOString() },
+      });
+      expect(res.status).toBeLessThan(300);
+      return outcome(was, false);
+    },
+    /** Mark the row Today shows for `slot` as taken. */
+    mark: async (when: string, slot: string) => {
+      vi.setSystemTime(at(when));
+      const row = await prisma.medicationIntakeEvent.findFirstOrThrow({
+        where: { medicationId: id, scheduledFor: at(slot), deletedAt: null },
+      });
+      const res = await callRoute(statusPOST, {
+        method: "POST",
+        route: "/api/medications/intake",
+        auth,
+        body: {
+          intakeId: row.id,
+          status: "taken",
+          takenAt: at(when).toISOString(),
+        },
+      });
+      expect(res.status).toBeLessThan(300);
+      return outcome(when, false);
+    },
+    /** One request on the page, sent twice under its key. */
+    sentTwice: async (when: string) => {
+      vi.setSystemTime(at(when));
+      const key = crypto.randomUUID();
+      for (let copy = 0; copy < 2; copy++) {
+        const res = await callRoute(intakePOST, {
+          method: "POST",
+          route: "/api/medications/{id}/intake",
+          params: { id },
+          auth,
+          headers: { "idempotency-key": key },
+          body: { takenAt: at(when).toISOString(), skipped: false },
+        });
+        expect(res.status).toBe(201);
+      }
     },
     /** What each surface asks for at `when`. */
     asked: async (when: string | Date) => {

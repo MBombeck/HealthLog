@@ -43,6 +43,7 @@ import {
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { openDoseOfOwnPlan } from "@/lib/medications/scheduling/own-rolling-dose";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
 import {
   findSlotRows,
@@ -95,11 +96,16 @@ export async function bindNamedTake(input: {
   pinned?: boolean;
   /** A dose record of Apple Health: it keeps its own rules. */
   external?: boolean;
+  /** The id of that record. */
+  externalId?: string;
 }): Promise<NamedTakeBinding> {
   const byBand: NamedTakeBinding = {
     canonicalSlot: input.bandSlot,
     attributionSource: "AUTO",
   };
+  if (input.externalId && (await hasSeveralRollingPlans(input))) {
+    return bindRecordAmongPlans(input);
+  }
   if (input.namedSlot === undefined) return bindByClock(input, byBand);
   // The usual case: the band already put the take on the slot it names. No
   // second read of the schedule (the bulk route runs this per entry).
@@ -139,6 +145,40 @@ const EXTRA_DOSE: NamedTakeBinding = {
   attributionSource: "USER_PIN",
 };
 
+const onDose = (slot: Date, takenAt: Date): NamedTakeBinding => ({
+  canonicalSlot: slot,
+  attributionSource: pinSource(slot, takenAt),
+});
+
+/**
+ * A dose record of Apple Health beside several plans counted from the last dose.
+ * The band knows only the day-wide slot at the last take: the copy of the first
+ * plan's tablet landed there, on no plan's time, and the second plan's dose was
+ * no longer asked for. Always a pin, so that no reader binds it by the clock.
+ */
+async function bindRecordAmongPlans(
+  input: NamedTake,
+): Promise<NamedTakeBinding> {
+  const { userId, medicationId, takenAt, namedSlot: named } = input;
+  if (
+    named &&
+    named.getTime() !== takenAt.getTime() &&
+    isWithinReach(named, takenAt)
+  ) {
+    const rows = await findSlotRows(prisma, userId, medicationId, named);
+    const slot =
+      rows.length > 0 ? named : await openDoseOfOwnPlan({ ...input, named });
+    if (slot) return onDose(slot, takenAt);
+  }
+  const among = await takeAmongPlans(input);
+  if (among?.kind === "repeat") {
+    return onDose(among.row.scheduledFor, takenAt);
+  }
+  return among?.kind === "dose"
+    ? onDose(among.at, takenAt)
+    : { ...EXTRA_DOSE, heldByAnotherDose: true };
+}
+
 /** A take no name places. With one plan it is the band's. */
 async function bindByClock(
   input: NamedTake,
@@ -157,7 +197,9 @@ async function bindByClock(
     case "dose":
       return {
         canonicalSlot: among.at,
-        attributionSource: among.isSlot ? "AUTO" : "USER_PIN",
+        attributionSource: among.isSlot
+          ? "AUTO"
+          : pinSource(among.at, input.takenAt),
       };
     case "window":
       return { canonicalSlot: among.slot, attributionSource: "AUTO" };
@@ -208,11 +250,14 @@ async function bindOpenRollingDose(
           includeOpenRollingOccurrence: true,
         });
   if (!open) return bindDoseOfOwnPlan(input, named, byBand);
-  // On no slot of its own yet, the take will be the slot.
-  if (input.bandSlot === null) return byBand;
+  // On no slot of its own yet, the take will be the slot. With several such
+  // plans it stands on the dose it names, which says what plan it is for.
+  if (input.bandSlot === null && !(await hasSeveralRollingPlans(input))) {
+    return byBand;
+  }
   return namedSlotCountsForTake(open, takenAt) ||
     isWithinReach(open.at, takenAt)
-    ? { canonicalSlot: open.at, attributionSource: "USER_PIN" }
+    ? onDose(open.at, takenAt)
     : bindBesideHeld(input, byBand);
 }
 
@@ -230,8 +275,24 @@ async function bindDoseOfOwnPlan(
       ? null
       : await openDoseOfOwnPlan({ ...input, named });
   return own && isWithinReach(own, input.takenAt)
-    ? { canonicalSlot: own, attributionSource: "USER_PIN" }
+    ? onDose(own, input.takenAt)
     : bindByClock(input, byBand);
+}
+
+/** Whether the medication has several plans counted from the last dose. */
+export async function hasSeveralRollingPlans({
+  userId,
+  medicationId,
+}: Pick<NamedTake, "userId" | "medicationId">): Promise<boolean> {
+  const plans = await prisma.medicationSchedule.count({
+    where: {
+      medicationId,
+      medication: { userId },
+      rollingIntervalDays: { gt: 0 },
+      scheduleType: { not: "PRN" },
+    },
+  });
+  return plans > 1;
 }
 
 /** The shortest rhythm of the medication's plans counted from the last take. */
@@ -322,5 +383,5 @@ export async function pinnedOpenRollingDose(input: {
     slotInstant: pin,
     includeOpenRollingOccurrence: true,
   });
-  return band?.at ?? null;
+  return band?.at ?? openDoseOfOwnPlan({ ...medication, takenAt, named: pin });
 }

@@ -179,6 +179,14 @@ async function live(from: number, to: number) {
     await runIntakeAutoSkipPass(getPrismaClient());
   }
 }
+/** The doses the worker sent a reminder for. */
+const remindedOf = () => [
+  ...new Set(
+    vi
+      .mocked(dispatchNotification)
+      .mock.calls.map(([{ metadata }]) => metadata!.scheduledAt),
+  ),
+];
 const BY = {
   web: async ({ call }: World, body: Record<string, unknown>) =>
     call(
@@ -396,6 +404,47 @@ describe("a weekly dose nobody recorded", () => {
       });
       expect((await said(world, at(24, "14:00"))).named).toEqual(
         everywhere(at(24, "09:00"), false),
+      );
+    }
+  });
+
+  it.each(["phone", "web"] as const)(
+    "is reminded of after two skips the day before (%s)",
+    async (by) => {
+      const world = await weekly();
+      await live(8, 27);
+      // The first answers the forgotten dose, the second is the same decision
+      // again and no answer to the dose of the next day.
+      for (const time of ["11:00", "11:03"]) {
+        vi.setSystemTime(at(28, time));
+        await BY[by](world, skipNow());
+      }
+      vi.mocked(dispatchNotification).mockClear();
+      expect((await said(world, at(29, "09:30"))).named).toEqual(
+        everywhere(at(29, "09:00"), false),
+      );
+      await live(29, 30);
+      expect(remindedOf()).toEqual([at(29, "09:00").toISOString()]);
+    },
+  );
+
+  it("sends no reminder for a dose from before the start", async () => {
+    // Taken on the 1st; every 7 days, and a start on the 10th.
+    for (const [start, day] of [
+      ["2026-07-10", 10],
+      ["2026-07-08", 8],
+    ] as const) {
+      await truncateAllTables(getPrismaClient());
+      const world = await weekly();
+      await getPrismaClient().medication.update({
+        where: { id: world.id },
+        data: { startsOn: new Date(`${start}T00:00:00Z`) },
+      });
+      vi.mocked(dispatchNotification).mockClear();
+      await live(8, 16);
+      expect(remindedOf(), start).toEqual([at(day, "09:00").toISOString()]);
+      expect((await said(world, at(16, "14:00"))).named).toEqual(
+        everywhere(at(day, "09:00"), true),
       );
     }
   });

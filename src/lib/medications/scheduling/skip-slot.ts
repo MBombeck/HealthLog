@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import type { SlotWriteClient } from "./auto-take-correction";
 
-import { openRollingSlotForSkip } from "./rolling-anchor";
+import { openRollingSlotForSkip, ownSlotForSkip } from "./rolling-anchor";
 import {
   loadAttributeMedication,
   resolveForcedSlotForWrite,
@@ -25,14 +25,21 @@ export async function resolveNamedSlotForWrite(input: {
   client?: SlotWriteClient;
 }): Promise<Date | null> {
   const { instant, skip, ...rest } = input;
-  const slot =
-    (await resolveForcedSlotForWrite({ ...rest, slotInstant: instant })) ??
-    (await resolveSlotForWriteByBand({ ...rest, takenAt: instant }))
-      .slotInstant;
-  if (slot || !skip) return slot;
+  const named = await resolveForcedSlotForWrite({
+    ...rest,
+    slotInstant: instant,
+  });
+  if (named) return named;
+  const { slotInstant: bandSlot } = await resolveSlotForWriteByBand({
+    ...rest,
+    takenAt: instant,
+  });
+  if (!skip) return bandSlot;
   const client = input.client ?? prisma;
   const loaded = await loadAttributeMedication({ ...rest, client });
-  return (
-    loaded && openRollingSlotForSkip(client, { ...rest, ...loaded, instant })
-  );
+  if (!loaded) return bandSlot;
+  const open = { ...rest, ...loaded, instant };
+  const own = await ownSlotForSkip(client, { ...open, bandSlot });
+  if (own !== undefined) return own;
+  return bandSlot ?? openRollingSlotForSkip(client, open);
 }

@@ -65,6 +65,8 @@ export interface DoseLedger {
   lastIntakeAt: Date | null;
   /** `lastIntakeAt` moved past the doses skipped since: the next is counted from here. */
   rollingAnchor: Date | null;
+  /** The same for one plan, which has a count of its own among several. */
+  rollingAnchorOf?: (scheduleId: string) => Date | null;
   /** The window's intake rows the ledger placed (slot and ad-hoc alike). */
   intakes: HistoryIntake[];
 }
@@ -510,6 +512,7 @@ function composeDoseLedger(input: {
     horizon,
     lastIntakeAt,
     rollingAnchor,
+    rollingAnchorOf: input.rollingAnchorOf,
     intakes: historyIntakes,
   };
 }

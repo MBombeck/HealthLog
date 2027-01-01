@@ -35,7 +35,10 @@ import {
 } from "@/lib/medications/scheduling/live-era";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { pauseTookSlot } from "@/lib/medications/scheduling/pause-eras";
-import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  countsPlansApart,
+  loadRollingAnchors,
+} from "@/lib/medications/scheduling/rolling-anchor";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -164,23 +167,30 @@ type RecordedDose = SlotOutcome & {
  * name. A released pin (`scheduledFor` is `takenAt`) answers none. Each binds
  * to one slot, over all schedule rows of the medication at once. Two rows with
  * a slot on the same minute mean one dose, so it answers both.
+ *
+ * With several plans counted from the last dose (`isApart`) a take that stands
+ * on a slot answers that one only: the day-wide window of the 09:00 dose holds
+ * the 08:00 tablet of the other plan too.
  */
 function answeredSlots(
   bands: ReadonlyArray<{ scheduleId: string; band: SlotBand }>,
   recorded: readonly RecordedDose[],
+  isApart: boolean,
 ): Set<string> {
   const pool = bands.map((b) => b.band);
   const out = new Set<string>();
   for (const dose of recorded) {
+    const isExtra = dose.scheduledFor.getTime() === dose.takenAt?.getTime();
     const pinned = dose.attributionSource === "USER_PIN";
     let band: SlotBand | null | undefined = null;
     if (dose.skipped) band = nearestAnchorBand(dose.scheduledFor, pool);
-    else if (dose.takenAt && !pinned) {
+    else if (dose.takenAt && isApart) {
+      // Off every dose it answers none here; the plans are counted past it.
+      band =
+        pinned && isExtra ? null : nearestAnchorBand(dose.scheduledFor, pool);
+    } else if (dose.takenAt && !pinned) {
       band = attributeIntakeToSlot(dose.takenAt, pool)?.band;
-    } else if (
-      dose.takenAt &&
-      dose.scheduledFor.getTime() !== dose.takenAt.getTime()
-    ) {
+    } else if (dose.takenAt && !isExtra) {
       band = nearestAnchorBand(dose.scheduledFor, pool);
     }
     if (!band) continue;
@@ -317,7 +327,14 @@ export async function loadReminderSlots(
     return actionAt !== null && actionAt.getTime() >= era;
   });
   slots.sort((a, b) => a.slotInstant.getTime() - b.slotInstant.getTime());
-  const answered = answeredSlots(owned, ofThisEra);
+  const answered = answeredSlots(
+    owned,
+    ofThisEra,
+    countsPlansApart(
+      medication.schedules.map(buildCanonicalSchedule),
+      medication.oneShot,
+    ),
+  );
 
   // The doses a snooze can hold, by the today list's own rule.
   const open = slots.filter((s) => !answered.has(reminderSlotKey(s)));

@@ -19,8 +19,13 @@
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
  *
+ * With several plans counted from the last dose, a take hours after an open
+ * dose is that dose: on no slot it could be either plan's and hid both.
+ *
  * A take that names a dose repeats only a take of that dose (`named-slot.ts`),
- * and records of Apple Health have rules of their own (`extra-dose.ts`).
+ * and records of Apple Health have rules of their own (`extra-dose.ts`). Beside
+ * several plans counted from the last dose such a record is never refused. It
+ * is a recorded take again or the open dose, whichever is nearer in time.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -43,6 +48,8 @@ interface NewTake {
   medicationId: string;
   userTz: string;
   takenAt: Date;
+  /** The dose record of Apple Health this take is. */
+  externalId?: string;
 }
 
 export type TakeAmongPlans =
@@ -57,6 +64,8 @@ interface DosesAround {
   answered: Date[];
   open: Array<{ at: Date; isSlot: boolean }>;
   window: Date | null;
+  /** The latest open dose before the take that is not missed yet. */
+  behind: Date | null;
 }
 
 /**
@@ -78,6 +87,16 @@ function lastOwnTake(
   return null;
 }
 
+function latestBehind(
+  open: ReadonlyArray<{ at: Date; overdueEnd: Date }>,
+  takenAt: Date,
+): Date | null {
+  const behind = open
+    .filter(({ at, overdueEnd }) => at <= takenAt && takenAt <= overdueEnd)
+    .map(({ at }) => at.getTime());
+  return behind.length > 0 ? new Date(Math.max(...behind)) : null;
+}
+
 /** The doses around the take, by whether a take is recorded for them. */
 async function dosesAround(
   { userId, medicationId, userTz, takenAt }: NewTake,
@@ -88,7 +107,9 @@ async function dosesAround(
     medicationId,
     client: prisma,
   });
-  if (!loaded) return { answered: [], open: [], window: null };
+  if (!loaded) {
+    return { answered: [], open: [], window: null, behind: null };
+  }
   const { medication, lastIntakeAt } = loaded;
   const bandsOf = (
     schedules: typeof medication.schedules,
@@ -142,12 +163,14 @@ async function dosesAround(
     );
     return own === undefined ? [] : bandsOf([plan], takenAt, own);
   });
-  const openRolling = new Map(
-    [...(hasRolling ? bandsOf(rolling) : []), ...ownBands].flatMap(({ at }) => {
-      const t = at.getTime();
-      return slots.has(t) || held.has(t) || takenThen.has(t) ? [] : [[t, at]];
-    }),
-  );
+  const openBands = [
+    ...(hasRolling ? bandsOf(rolling) : []),
+    ...ownBands,
+  ].filter(({ at }) => {
+    const t = at.getTime();
+    return !slots.has(t) && !held.has(t) && !takenThen.has(t);
+  });
+  const openRolling = new Map(openBands.map(({ at }) => [at.getTime(), at]));
   return {
     answered,
     open: [
@@ -155,6 +178,10 @@ async function dosesAround(
       ...[...openRolling.values()].map((at) => ({ at, isSlot: false })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime()),
     window: attributeIntakeToSlot(takenAt, openSlots)?.band.at ?? null,
+    behind:
+      rolling.filter((s) => s.scheduleType !== "PRN").length > 1
+        ? latestBehind([...openSlots, ...openBands], takenAt)
+        : null,
   };
 }
 
@@ -191,22 +218,43 @@ export async function takeAmongPlans(
     Math.abs((at as Date).getTime() - takenAt.getTime());
   const near = doses.open.filter(({ at }) => gap(at) <= REPEAT_WINDOW_MS);
 
+  if (take.externalId) return recordAmongPlans(take.externalId);
+
   const reach = near.length > 0 ? UNSCHEDULED_SAME_DOSE_MS : REPEAT_WINDOW_MS;
   const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
   if (last && gap(last.takenAt) <= reach) return { kind: "repeat", row: last };
-  if (near.length === 0) return { kind: "window", slot: doses.window };
-
-  const past = near.findLast(({ at }) => at <= takenAt);
-  const coming = near.find(({ at }) => at > takenAt);
-  const dose =
-    past && coming
-      ? pastOrComing(past.at, coming.at, takenAt) === "past"
-        ? past
-        : coming
-      : (past ?? coming)!;
+  if (near.length === 0) {
+    return doses.behind
+      ? { kind: "dose", at: doses.behind, isSlot: false }
+      : { kind: "window", slot: doses.window };
+  }
+  const dose = nearestOpen();
   const isRollingDose =
     !dose.isSlot && gap(dose.at) <= ON_TIME_MINUTES * 60_000;
   return !isRollingDose && doses.answered.some((at) => gap(at) < gap(dose.at))
     ? { kind: "extra" }
     : { kind: "dose", ...dose };
+
+  function nearestOpen() {
+    const past = near.findLast(({ at }) => at <= takenAt);
+    const coming = near.find(({ at }) => at > takenAt);
+    return past && coming
+      ? pastOrComing(past.at, coming.at, takenAt) === "past"
+        ? past
+        : coming
+      : (past ?? coming)!;
+  }
+
+  function recordAmongPlans(externalId: string): TakeAmongPlans {
+    const same = takes.find((row) => row.externalId === externalId);
+    const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
+    if (same) return { kind: "repeat", row: same };
+    if (last && gap(last.takenAt) <= UNSCHEDULED_SAME_DOSE_MS) {
+      return { kind: "repeat", row: last };
+    }
+    const at = near.length > 0 ? nearestOpen().at : doses.behind;
+    return at && !(last && gap(last.takenAt) <= gap(at))
+      ? { kind: "dose", at, isSlot: false }
+      : { kind: "extra" };
+  }
 }

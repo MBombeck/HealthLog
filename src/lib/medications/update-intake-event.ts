@@ -35,6 +35,7 @@ import {
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
+import { hasSeveralRollingPlans } from "@/lib/medications/scheduling/named-slot";
 import { resolveTakeSlotForExistingRow } from "@/lib/medications/scheduling/existing-row-slot";
 import {
   CHANGED_SINCE_SEEN,
@@ -288,7 +289,14 @@ async function resolveEditAttribution(
           userTz: user.timezone,
           takenAt: nextTakenAt,
         });
-        resolvedScheduledFor = attribution.slotInstant ?? nextTakenAt;
+        // With several plans counted from the last dose the band is the slot
+        // at any plan's last take, no dose of this one.
+        resolvedScheduledFor = (await hasSeveralRollingPlans({
+          userId: user.id,
+          medicationId: id,
+        }))
+          ? nextTakenAt
+          : (attribution.slotInstant ?? nextTakenAt);
         attributionSource = "USER_PIN";
       } else {
         // A corrected time or outcome on a row keeps the dose the row names
@@ -299,6 +307,7 @@ async function resolveEditAttribution(
           userTz: user.timezone,
           rowScheduledFor: ctx.event.scheduledFor,
           rowWasTaken: ctx.event.takenAt !== null && !ctx.event.skipped,
+          rowBefore: ctx.event,
           takenAt: nextTakenAt,
         });
         resolvedScheduledFor = bound.slotInstant;

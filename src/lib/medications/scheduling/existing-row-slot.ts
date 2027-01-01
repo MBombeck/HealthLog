@@ -26,7 +26,16 @@
  * row's anchor holds it, it is USER_PIN, which is what the read ledger and the
  * compliance engine bind by anchor rather than by clock. Everything else is
  * band attribution, ad-hoc at the take's time on a miss.
+ *
+ * With several plans counted from the last dose the row keeps what it is,
+ * whatever the new time. The band there is the day-wide slot at any plan's last
+ * take: a time corrected by three minutes moved the take onto the other plan's
+ * dose, and its own was asked for again.
  */
+import { prisma } from "@/lib/db";
+import { hasSeveralRollingPlans } from "@/lib/medications/scheduling/named-slot";
+import { isOnTimeOf } from "@/lib/medications/scheduling/plan-of-take";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import {
   mayConvergeOntoSuppliedSlot,
   resolveForcedSlotForWrite,
@@ -38,6 +47,32 @@ export interface ExistingRowTakeSlot {
   attributionSource: "AUTO" | "USER_PIN";
 }
 
+/**
+ * Whether the row stood on its own time and not on a dose. One taken at the
+ * very minute of its dose stands on both.
+ */
+async function isOnNoDose(input: {
+  userId: string;
+  medicationId: string;
+  userTz: string;
+  rowScheduledFor: Date;
+  rowBefore: { takenAt: Date | null; attributionSource: "AUTO" | "USER_PIN" };
+}): Promise<boolean> {
+  const { userId, medicationId, userTz, rowScheduledFor, rowBefore } = input;
+  if (rowBefore.takenAt?.getTime() !== rowScheduledFor.getTime()) return false;
+  if (rowBefore.attributionSource === "USER_PIN") return true;
+  const plans = await prisma.medicationSchedule.findMany({
+    where: { medicationId, medication: { userId } },
+    select: { timesOfDay: true, windowStart: true },
+  });
+  return !plans.some((plan) =>
+    (plan.timesOfDay.length > 0 ? plan.timesOfDay : [plan.windowStart]).some(
+      (time) =>
+        isOnTimeOf({ ...plan, timesOfDay: [time] }, rowScheduledFor, userTz),
+    ),
+  );
+}
+
 export async function resolveTakeSlotForExistingRow(input: {
   userId: string;
   medicationId: string;
@@ -45,9 +80,23 @@ export async function resolveTakeSlotForExistingRow(input: {
   rowScheduledFor: Date;
   /** Whether the row was already taken before this write. */
   rowWasTaken: boolean;
+  /** The time and the binding the row had before this write. */
+  rowBefore: {
+    takenAt: Date | null;
+    attributionSource: "AUTO" | "USER_PIN";
+  };
   takenAt: Date;
 }): Promise<ExistingRowTakeSlot> {
   const { userId, medicationId, userTz, rowScheduledFor, takenAt } = input;
+  if (await hasSeveralRollingPlans(input)) {
+    const { attributionSource } = input.rowBefore;
+    return (await isOnNoDose(input))
+      ? { slotInstant: takenAt, attributionSource }
+      : {
+          slotInstant: rowScheduledFor,
+          attributionSource: pinSource(rowScheduledFor, takenAt),
+        };
+  }
   const band = await resolveSlotForWriteByBand({
     userId,
     medicationId,

@@ -154,16 +154,22 @@ export function computeNextDue(input: {
   now: Date;
   userTz: string;
   lastIntakeAt: Date | null;
+  /** Where one plan is counted from, when each has a count of its own. */
+  anchorOf?: (scheduleId: string) => Date | null;
   resolvedSlots?: ResolvedSlotMark[];
   eraStart?: Date | null;
 }): DueCandidate | null {
   const { medication, schedules, now, userTz, lastIntakeAt } = input;
   if (schedules.length === 0) return null;
 
-  const ctx = buildRecurrenceContext({ medication, userTz, lastIntakeAt });
   const canonicals = schedules.map(buildCanonicalSchedule);
   let earliest: DueCandidate | null = null;
   for (const canonical of canonicals) {
+    const ctx = buildRecurrenceContext({
+      medication,
+      userTz,
+      lastIntakeAt: input.anchorOf?.(canonical.id) ?? lastIntakeAt,
+    });
     const isResolved = buildIsResolved(input.resolvedSlots ?? [], {
       schedule: canonical,
       schedules: canonicals,

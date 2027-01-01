@@ -129,6 +129,7 @@ async function attributeTake(
     namedSlot: pin ?? entry.scheduledFor,
     pinned: pin !== undefined,
     external: entry.externalId !== undefined,
+    externalId: entry.externalId,
   });
   let canonicalSlot = bound.canonicalSlot;
   let heldByAnotherDose = bound.heldByAnotherDose === true;

@@ -21,6 +21,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  expandRollingRetrospective,
   matchesInstant,
   nextOccurrenceAfter,
   occurrencesBetween,
@@ -1360,5 +1361,42 @@ describe("a course ended at an instant (#1280)", () => {
     expect(
       nextOccurrenceAfter(rolling, d("2026-06-10T10:30:00Z"), ctx),
     ).toBeNull();
+  });
+});
+
+describe("the missed dose of a rolling plan whose start lies after the last take", () => {
+  const every2 = makeSchedule({
+    rollingIntervalDays: 2,
+    timesOfDay: ["08:00"],
+  });
+  const taken = new Date("2026-07-16T06:05:00Z");
+  const july = (day: number) => new Date(Date.UTC(2026, 6, day, 6));
+  /** What is due up to 25 July, with the last take on the 16th. */
+  const due = (startsOn: number | null, rollingAnchor?: "courseStart") =>
+    expandRollingRetrospective(
+      every2,
+      makeCtx({
+        rollingAnchor,
+        lastIntakeAt: taken,
+        medication: { startsOn: startsOn ? july(startsOn) : null },
+      }),
+      july(1),
+      july(25),
+      [taken],
+      july(25),
+    ).map(({ at }) => at);
+
+  it("is the one of the start day, never one before", () => {
+    expect(due(20, "courseStart")).toEqual([taken, july(20)]);
+  });
+
+  it("stays where the take puts it from the start day on", () => {
+    expect(due(18, "courseStart")).toEqual([taken, july(18)]);
+    expect(due(10, "courseStart")).toEqual([taken, july(18)]);
+    expect(due(null, "courseStart")).toEqual([taken, july(18)]);
+  });
+
+  it("leaves a reminder whose start is only an anchor as it was", () => {
+    expect(due(20)).toEqual([taken, july(18)]);
   });
 });

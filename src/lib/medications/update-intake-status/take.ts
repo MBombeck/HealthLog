@@ -109,6 +109,7 @@ async function targetSlotOf(
     userTz,
     rowScheduledFor: existing.scheduledFor,
     rowWasTaken: existing.takenAt !== null && !existing.skipped,
+    rowBefore: existing,
     takenAt: resolvedTakenAt,
   });
   return {

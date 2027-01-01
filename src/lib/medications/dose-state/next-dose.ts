@@ -187,6 +187,7 @@ function nextBeyondLedger(
     now,
     userTz,
     lastIntakeAt,
+    ...(!medication.autoMarkTaken && { anchorOf: ledger.rollingAnchorOf }),
     // An occurrence already answered (taken, skipped or closed by the
     // auto-miss pass) is nobody's next dose: the search walks past it.
     resolvedSlots: ledger.intakes

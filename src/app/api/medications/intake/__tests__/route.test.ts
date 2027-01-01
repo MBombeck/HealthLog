@@ -38,6 +38,8 @@ vi.mock("@/lib/db", () => ({
       // v1.15.18 — the band resolver loads the medication via findFirst.
       findFirst: vi.fn(),
     },
+    // One plan: the row's slot is settled by the band.
+    medicationSchedule: { count: vi.fn(async () => 1) },
     // v1.4.43 — audit-ledger breadcrumb for validation-failed paths.
     auditLog: { create: vi.fn() },
     $transaction: vi.fn(),

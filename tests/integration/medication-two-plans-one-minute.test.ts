@@ -52,6 +52,18 @@ describe("two plans on the same minute are one dose", () => {
     expect(naming(await j.asked("2 10:20"), "2 10:15")).toContain("reminders");
   });
 
+  it.each(["take", "skip"] as const)(
+    "daily and on Wednesdays, overdue, answered by name: %s",
+    async (answer) => {
+      const j = await start([daily("08:00"), onDays("WE", "08:00")], []);
+      await j.asked("8 07:30");
+      const when = answer === "take" ? "8 11:40" : "8 09:17";
+      if (answer === "take") await j.take("page", when, "8 08:00");
+      else await j.skip(when, "8 08:00");
+      await neverAskedAgain(j, "8 08:00", when);
+    },
+  );
+
   it("taken again: already on record", async () => {
     const j = await start(twins, []);
     await j.take("page", "1 10:16", "1 10:15");

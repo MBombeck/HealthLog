@@ -1,9 +1,11 @@
 // Extracted from the former single-file `compliance.ts`. See `../compliance.ts`
 // (the barrel) for the module map. Pure move — no logic changes.
 
+import { isOnTimeOf } from "@/lib/medications/scheduling/plan-of-take";
 import {
   anchorPastSkips,
   countsPlansApart,
+  isPastCutoff,
   ownRollingAnchor,
   type PlanDose,
   type RollingSkip,
@@ -204,9 +206,10 @@ export function buildCurrentCycle(
       ? allIntakes
       : allIntakes.filter((e) => !e.skipped || e.autoMissed);
   // Several plans counted from the last dose have a count each, like the list.
-  const planDoses = countsPlansApart(canonicals, ctx.oneShot)
-    ? allIntakes.flatMap(planDoseOf)
-    : null;
+  const planDoses =
+    !ctx.autoMarkTaken && countsPlansApart(canonicals, ctx.oneShot)
+      ? allIntakes.flatMap(planDoseOf)
+      : null;
   const anchorOf = (plan: CanonicalSchedule) =>
     planDoses
       ? ownRollingAnchor({
@@ -217,6 +220,16 @@ export function buildCurrentCycle(
           now,
         })
       : lastIntakeAt;
+  // The own count is past every take and skip; a dose closed as missed is not.
+  const autoMissedOf = (plan: CanonicalSchedule) =>
+    allIntakes.filter(
+      (e) =>
+        e.autoMissed &&
+        e.scheduledFor &&
+        isOnTimeOf(plan, e.scheduledFor, ctx.timeZone),
+    );
+  // A missed dose of one plan does not stand before the open one of another.
+  const missed: Occurrence[] = [];
   const nearestCache: NearestOccurrenceCache = new Map();
   for (const canonical of canonicals) {
     if (canonical.scheduleType === "PRN") continue;
@@ -236,7 +249,7 @@ export function buildCurrentCycle(
         open &&
         slotIsResolved(
           open.at,
-          rollingAnswers,
+          planDoses ? autoMissedOf(canonical) : rollingAnswers,
           canonical,
           canonicals,
           recurrenceCtx,
@@ -246,7 +259,9 @@ export function buildCurrentCycle(
       ) {
         open = advanceRollingOccurrence(canonical, open, rollingCtx);
       }
-      if (open) consider(open.at, open.graceUntil);
+      if (open && planDoses && isPastCutoff(canonical, open.at, now)) {
+        missed.push(open);
+      } else if (open) consider(open.at, open.graceUntil);
       continue;
     }
     // v1.15.10 — advance past slots the user has already resolved. The
@@ -279,6 +294,10 @@ export function buildCurrentCycle(
       after = new Date(occ.at.getTime());
     }
     if (picked) consider(picked.at, picked.graceUntil);
+  }
+
+  if (dueAt === null) {
+    for (const { at, graceUntil: until } of missed) consider(at, until);
   }
 
   const hasClosedCycles = expectedShort > 0;

@@ -594,17 +594,13 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     vi.useRealTimers();
   });
 
-  it("records an early taken-write standalone; it does NOT snap forward onto the future slot's pending row", async () => {
-    // Dose-safety invariant: a taken dose must never be attributed to a slot
-    // whose anchor is still in the future (a late-morning take must not
-    // consume the evening slot just because the card / client supplied it as
-    // `scheduledFor`). Band attribution already refused this off-window take
-    // (resolver null); the convergence probe must honour the same
-    // `mayConvergeOntoSuppliedSlot` guard rather than re-binding the take
-    // forward onto the pre-minted REMINDER row. It records standalone instead.
+  it("records a dose named hours ahead for that dose", async () => {
+    // Four and a half hours early, under the dose's own name: the person said
+    // which dose it is, and the reminders for it must stop. Past six hours it
+    // stays an extra dose (next test).
     vi.mocked(prisma.medicationIntakeEvent.create).mockImplementationOnce(
       (async ({ data }: { data: object }) => ({
-        id: "row-standalone",
+        id: "row-named",
         ...data,
       })) as never,
     );
@@ -628,19 +624,14 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
         entries: Array<{ status: string; id?: string }>;
       };
     };
-    // Records as a fresh ad-hoc row — the future slot is left untouched.
     expect(body.data.inserted).toBe(1);
     expect(body.data.updated).toBe(0);
     expect(body.data.entries[0].status).toBe("inserted");
-    // The guard short-circuits the convergence probe (no findFirst) and the
-    // future pending row is never updated.
-    expect(prisma.medicationIntakeEvent.findFirst).not.toHaveBeenCalled();
-    expect(prisma.medicationIntakeEvent.update).not.toHaveBeenCalled();
-    // Ad-hoc contract: the row anchors on its own intake instant.
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          scheduledFor: new Date("2026-06-15T00:30:00.000Z"),
+          scheduledFor: new Date("2026-06-15T05:00:00.000Z"),
+          attributionSource: "USER_PIN",
           takenAt: new Date("2026-06-15T00:30:00.000Z"),
         }),
       }),
@@ -667,7 +658,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
           {
             medicationId: "med-1",
             scheduledFor: "2026-06-15T05:00:00.000Z",
-            takenAt: "2026-06-15T00:30:00.000Z",
+            takenAt: "2026-06-14T22:00:00.000Z",
           },
         ],
       }),
@@ -681,8 +672,8 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          scheduledFor: new Date("2026-06-15T00:30:00.000Z"),
-          takenAt: new Date("2026-06-15T00:30:00.000Z"),
+          scheduledFor: new Date("2026-06-14T22:00:00.000Z"),
+          takenAt: new Date("2026-06-14T22:00:00.000Z"),
         }),
       }),
     );
