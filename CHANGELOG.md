@@ -4,8 +4,6 @@
 
 Nutrition is now read over weeks and months instead of single days, your sleep apnea device and your own rating of the night sit next to your sleep, and the timeline compares the weeks before and after a change. Lab results and vaccinations can go into Apple Health. SparkyFitness, Daylio, openScale and Google Drive join the sources, and Turkish joins the languages. Settings and Modules are sorted anew, with far less text.
 
-One fix is a reason to update soon: on 1.50, a dose of a medication due every two to five days, counted from the last dose, could be lost without being stored. It is the first entry under "Fixed".
-
 Three figures can look different after the update, and that is intended: readiness moves more from day to day, the activity score counts exercise as well as steps, and a normal resting pulse is 60 to 100 bpm everywhere. Please read "Updating" before you pull the image.
 
 ### Added
@@ -154,12 +152,14 @@ Three figures can look different after the update, and that is intended: readine
 
 #### Medications
 
-- **A lost dose on 1.50.** If a medication was due every two to five days, counted from the last dose, the next dose could be lost: the server took it for the dose before, answered "already taken" and stored nothing. This could happen on the web and in the apps. With five days between doses it took a dose ticked before its time. 1.50 could also store such a dose twice when you ticked it on two devices. Medications taken daily or every seven days did not lose a dose this way. Please update soon, then look through the history of such a medication once: HealthLog cannot know which doses are missing there.
 - Which dose a tap counts for, and what you are asked for:
+  - With a medication due every two to five days, counted from the last dose, 1.50 could take the next dose for the one before, answer "already taken" and store nothing. This could happen on the web and in the apps; with five days between doses, only when the dose was ticked before its time. Ticked on two devices, such a dose could also be stored twice. Medications taken daily or every seven days did not lose a dose this way. If you have such a medication, it is worth looking through its history once, because HealthLog cannot tell which doses are missing.
   - The same dose ticked on two devices or in Telegram counts once, whatever time each of them sends.
-  - Ticked up to six hours early, a dose counts for the coming dose, also after one you skipped. Further ahead it is an extra dose. Until now, the 20:00 dose ticked at 17:00 was stored as an extra one and asked for again at 20:00.
-  - A dose you have taken is not asked for again after you change its plan, and correcting its time afterwards does not move it to another dose. That holds too when you took it before the change and enter it after.
+  - Ticked up to six hours early, a dose counts for the coming dose, also after one you skipped. Further ahead it is an extra dose. A dose counted from the last one has no such limit: ticked on its own line, it counts however early. Until now, the 20:00 dose ticked at 17:00 was stored as an extra one and asked for again at 20:00.
+  - A button on a Telegram reminder answers the dose of its own message, however old the message is, and the reply names that dose. Before, tapping a second message of a dose you had already taken could record the next one, which was then not asked for. If HealthLog can no longer tell which dose a message means, it stores nothing and asks you to record the dose in the app. "Remind me later" on a dose that is recorded or over no longer puts off another one.
+  - A dose you have taken is not asked for again after you change its plan, and correcting its time afterwards does not move it to another dose. That holds too when you took it before the change and enter it after. A dose you skipped is not asked for again either, with one exception: if it is taken once a week or less often and you move it to another weekday, you are asked for the first new date.
   - When you change a plan, a dose still open is asked for once: at its new time if the change moves it, otherwise at its old time until the new plan's next dose is due. A dose of the new plan on another day is a dose of its own, except when both plans are once a week or rarer. A plan you removed asks for nothing any more.
+  - After you change the day or time of a dose taken once a week or less often, the next one is no longer shown as due too early.
   - A dose you take after moving it to a later time or day counts as that dose. Before, it was stored as an extra one and you were asked again.
   - A daily dose due shortly after midnight that you take the evening before is not asked for again.
   - An open dose counted from the last one stays on the list as overdue until you take or skip it, and you are reminded once in each rhythm. Before, it went quiet after a few days. Beside another plan, you are reminded of the dose that is due.
@@ -235,6 +235,7 @@ Three figures can look different after the update, and that is intended: readine
 - The targets card grades blood pressure by the 30-day average, like the other pages. One or two readings no longer raise an alert about your share in range; a dangerous value is still named at once.
 - Reference ranges by age are the ones for that age. Neighbouring groups were blended.
 - The mood page names a best and a hardest weekday only with enough entries, and its figures agree with the other pages. The legend under the mood calendar uses the words you log with; it named every mood one step too good.
+- The mood list shows the tags you picked for an entry, and its rated factors by name. It used to show a dash unless the entry also had free-text tags.
 - Miles, feet, pounds and degrees Fahrenheit are used everywhere you chose them, in charts, descriptions, sentences and the value you send to the Telegram bot. If you use pounds and answered the bot before, check your weights from Telegram.
 - A number typed the way your language writes it is read that way. "10.000" steps in German were stored as 10.
 - Workouts from two sources count once for more sports, and two Android apps that recorded the same session give one workout. Every source files a sport the same way.
@@ -278,6 +279,7 @@ Three figures can look different after the update, and that is intended: readine
 - Oura: last night's sleep with its HRV, pulse and breathing rate, and today's steps and workouts, arrive with the next sync instead of a day later. (#2379)
 - The history from Apple Health arrives faster after an export was imported first, and the server no longer keeps memory for every page it receives. (#2174)
 - Nothing is lost any more when the database is busy for a moment, and one entry it cannot store no longer holds up the rest.
+- A stand hour the iPhone sends before the hour is over is stored. Until now it was skipped and stayed missing. ([healthlog-iOS#65](https://github.com/MBombeck/healthlog-iOS/issues/65))
 - An iPhone app you have not updated no longer gets stuck on a workout or a reading the server cannot store.
 - A new phone that knows only part of a day, or part of a meal, no longer replaces the fuller one. An older total that arrives late stays out. Some of this needs an app version that supports it.
 - A meal you deleted stays deleted, and one your tracker deleted by mistake can come back.
@@ -525,7 +527,7 @@ Three figures can look different after the update, and that is intended: readine
 - @paramedya for asking for Turkish, for reading the 39 most important texts as a native speaker, and for a better name for the Coach. (#2320)
 - @BloodRedTape for asking to keep unwanted readings out and to delete the ones already there. (#1814, #1815)
 - @341-Bishop for asking for Google Drive, and @pejotigrek for the idea with the service account and for testing it. (#1617)
-- @AntonPalmqvist for reporting the slow history from Apple Health and for asking for the values a clinic recorded, and @magicdude4eva for timing that history page by page. (#2174, #2175)
+- @AntonPalmqvist for reporting the slow history from Apple Health and for asking for the values a clinic recorded, and @magicdude4eva for timing that history page by page and for finding out why stand hours went missing. (#2174, #2175, [healthlog-iOS#65](https://github.com/MBombeck/healthlog-iOS/issues/65))
 - @ferges123 for the saved homes, tested with a real automation, and for the pull request that lets the Coach show tables. (#1759, #2028)
 - @michael-bohr for two pull requests: text results stay out of numeric markers, and US units and test names find theirs. (#2307, #2245)
 - @l1137l for the pull request that showed how many Garmin and Withings readings never arrived, with the FIT download. (#1941)
