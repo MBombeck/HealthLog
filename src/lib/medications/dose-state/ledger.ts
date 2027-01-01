@@ -78,6 +78,8 @@ export interface DoseLedger {
   rollingPlans?: RollingPlans;
   /** The window's intake rows the ledger placed (slot and ad-hoc alike). */
   intakes: HistoryIntake[];
+  /** The rows past the window: a dose recorded for a slot days ahead. */
+  intakesAhead: HistoryIntake[];
 }
 
 /**
@@ -596,5 +598,6 @@ function composeDoseLedger(input: {
     rollingAnchor,
     ...(ledger.rollingPlans && { rollingPlans: ledger.rollingPlans }),
     intakes: historyIntakes,
+    intakesAhead: mapped.filter((e) => e.scheduledFor > horizon),
   };
 }

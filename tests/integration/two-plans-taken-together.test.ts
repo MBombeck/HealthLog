@@ -123,6 +123,28 @@ const PAIRS: Array<[How, How]> = [
   ["batch", "batch unnamed"],
 ];
 
+it.each(["page", "batch"] as const)(
+  "both due at one minute are one dose, and no take of it is refused: %s",
+  async (way) => {
+    const j = await world("14:00");
+    const first = await j.take(way, "8 14:07", INJECTION);
+    expect(first).toMatchObject({ stored: INJECTION });
+    for (const again of [
+      await j.pin("8 14:09", INJECTION),
+      await j.take(way, "8 14:10", INJECTION),
+      await j.take(way, "8 14:11"),
+    ]) {
+      expect(again.alreadyTaken).toBe(true);
+    }
+    const onRecord = { takenAt: { gte: at("8 00:00") }, deletedAt: null };
+    expect(
+      await getPrismaClient().medicationIntakeEvent.count({ where: onRecord }),
+    ).toBe(1);
+    const { list, reminders } = await j.asked("8 14:20");
+    expect([list, reminders]).toEqual(["11 14:00", []]);
+  },
+);
+
 const FULL = process.env.DOSE_GRID === "full";
 const TABLETS = FULL
   ? ["13:00", "13:40", "14:20", "15:30"]

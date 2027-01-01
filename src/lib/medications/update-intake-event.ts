@@ -336,16 +336,61 @@ async function resolveEditAttribution(
       attributionSource = "AUTO";
     }
     // skip / pending edits leave `scheduledFor` on the existing anchor.
-  } else if (
-    !nextSkipped &&
-    resolvedScheduledFor.getTime() === nextTakenAt?.getTime() &&
-    ctx.event.scheduledFor.getTime() !== ctx.event.takenAt?.getTime()
-  ) {
-    // A pinned dose corrected to the minute it names is no released one
-    // (`pinSource`); one released before stays so.
-    attributionSource = "AUTO";
+  } else {
+    const taken = nextSkipped ? null : nextTakenAt;
+    const named = await resolveNamedSlot(ctx, resolvedScheduledFor, taken);
+    return { ok: true, ...named };
   }
   return { ok: true, resolvedScheduledFor, attributionSource };
+}
+
+/**
+ * The slot an edit names in `scheduledFor`, and how the take is bound to it: by
+ * the clock where that says the same, else held there. Left to the clock, 08:00
+ * put on 13:01 read as missed beside an extra dose, and 13:00 put on 08:01 was
+ * asked for again. A time the plan had before a change names the dose since
+ * moved; one that is no dose's is stored as it came.
+ */
+async function resolveNamedSlot(
+  { user, medicationId, event }: EditContext,
+  named: Date,
+  takenAt: Date | null,
+): Promise<{
+  resolvedScheduledFor: Date;
+  attributionSource: AttributionSource | undefined;
+}> {
+  const isOwnInstant = named.getTime() === takenAt?.getTime();
+  // An extra dose, or one released before, stays so.
+  if (
+    isOwnInstant &&
+    event.scheduledFor.getTime() === event.takenAt?.getTime()
+  ) {
+    return { resolvedScheduledFor: named, attributionSource: undefined };
+  }
+  const of = { userId: user.id, medicationId, userTz: user.timezone };
+  const slot = await resolveForcedSlotForWrite({ ...of, slotInstant: named });
+  const off = slot ? Math.abs(slot.getTime() - named.getTime()) : 0;
+  // Seconds beside a slot is no name of it: an extra dose stands there.
+  if (!slot || (off > 0 && off <= 60_000)) {
+    return {
+      resolvedScheduledFor: named,
+      attributionSource:
+        isOwnInstant && named.getTime() !== event.scheduledFor.getTime()
+          ? "AUTO"
+          : undefined,
+    };
+  }
+  if (!takenAt) {
+    return { resolvedScheduledFor: slot, attributionSource: undefined };
+  }
+  const byClock = await resolveSlotForWriteByBand({ ...of, takenAt });
+  const isPinned =
+    slot.getTime() !== takenAt.getTime() &&
+    slot.getTime() !== byClock.slotInstant?.getTime();
+  return {
+    resolvedScheduledFor: slot,
+    attributionSource: isPinned ? "USER_PIN" : "AUTO",
+  };
 }
 
 /**

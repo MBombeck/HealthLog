@@ -11,7 +11,7 @@
 import { resolveNamedSlotForWrite } from "@/lib/medications/scheduling/skip-slot";
 import type { SessionUser } from "@/lib/auth/session-user";
 import {
-  findPinConflictRow,
+  findPinConflictOfNewTake,
   pinConflictWire,
   pinSource,
 } from "@/lib/medications/scheduling/pin-conflict";
@@ -88,7 +88,7 @@ async function attributePin(
   // Refuse to pin onto a slot that holds a recorded take; a skip, a missed
   // dose and an automatic record give way (`pin-conflict.ts`). Per-entry skip,
   // mirroring the single route's 422 `medications.intake.force_slot.occupied`.
-  const held = await findPinConflictRow({
+  const held = await findPinConflictOfNewTake({
     userId: user.id,
     medicationId: entry.medicationId,
     canonicalSlot,

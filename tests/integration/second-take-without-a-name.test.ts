@@ -138,3 +138,19 @@ it.each(WAYS)(
     expect((await j.asked("9 06:05")).list).toBe("9 06:00");
   },
 );
+
+it.each(WAYS.flatMap((way) => [1, 8, 90].map((minutes) => ({ way, minutes }))))(
+  "is one $minutes minutes after the weekly dose, the daily one missed, $way",
+  async ({ way, minutes }) => {
+    const j = await start(
+      [daily("08:00"), fromLast(7, "09:00")],
+      [...run("08:00", 1, 7), "1 09:00"],
+    );
+    await j.take(way, "8 13:55", "8 09:00");
+    const again = clockOf(later("8 13:55", minutes));
+    expect(await j.take(way, again)).toEqual({
+      stored: null,
+      alreadyTaken: true,
+    });
+  },
+);

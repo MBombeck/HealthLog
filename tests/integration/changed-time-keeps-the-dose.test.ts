@@ -10,7 +10,9 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
 }));
 
 import {
+  at,
   daily,
+  fromLast,
   naming,
   neverAskedAgain,
   onDays,
@@ -123,6 +125,19 @@ describe("another time on the same day", () => {
       await expectNext(j, "8 11:59", "9 06:30");
     },
   );
+
+  it("a dose missed before the change stays missed", async () => {
+    const j = await start([daily("08:00")], mornings);
+    await j.change("8 14:30", [daily("09:00")]);
+    await expectNext(j, "8 14:31", "9 09:00");
+    expect((await j.asked("8 14:31")).reminders).toEqual([]);
+  });
+
+  it("and can still be taken at a time to come", async () => {
+    const j = await start([daily("08:00")], mornings);
+    await j.change("8 14:30", [daily("20:00")]);
+    await expectOpen(j, "8 20:05", "8 20:00");
+  });
 
   it("put on an earlier time, it ends where it would have", async () => {
     const j = await start([daily("08:00")], mornings);
@@ -262,6 +277,19 @@ describe("another weekday", () => {
     await expectNext(j, "15 10:01", "29 08:00");
   });
 
+  it.each([
+    ["7 08:00", "15 08:00"],
+    ["9 08:00", "29 08:00"],
+  ])(
+    "a day early it is asked for, a day late it is not, taken at %s",
+    async (taken, next) => {
+      const j = await start([onDays("WE", "08:00")], ["1 08:00"]);
+      await j.take("page", taken, "8 08:00");
+      await j.change("9 12:00", [fortnight("WE")]);
+      await expectNext(j, "9 12:01", next);
+    },
+  );
+
   it.each(["8 07:58", "8 08:02"])(
     "asks for the date half a rhythm away, taken at %s",
     async (taken) => {
@@ -308,4 +336,27 @@ describe("another weekday", () => {
     await neverAskedAgain(j, "6 08:00", "6 10:06");
     await expectNext(j, "6 10:06", "13 08:00");
   });
+});
+
+describe("the open dose of a plan counted from the last one", () => {
+  it.each([
+    [["5 00:45"], "8 15:00", "8 01:45", "11 01:45"],
+    [["5 00:45"], "9 14:40", "8 01:45", "12 01:45"],
+    [["5 00:45"], "16 14:40", "8 01:45", "19 01:45"],
+    // Never taken, it is open since the first day.
+    [[], "9 14:40", "1 01:45", "12 01:45"],
+  ])(
+    "can be pinned after its time was changed: %j, taken at %s",
+    async (takes, when, due, next) => {
+      const j = await start([fromLast(3, "00:45")], takes);
+      await j.change("8 14:40", [fromLast(3, "01:45")]);
+      expect((await j.asked(when)).list).toBe(due);
+      expect(await j.pin(when, due)).toEqual({
+        stored: due,
+        alreadyTaken: false,
+      });
+      const { list, reminders } = await j.asked(new Date(+at(when) + 60_000));
+      expect([list, reminders]).toEqual([next, []]);
+    },
+  );
 });

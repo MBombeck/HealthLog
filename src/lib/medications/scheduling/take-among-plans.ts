@@ -268,7 +268,8 @@ export async function takeAmongPlans(
   const isOneDue =
     near.some(({ at }) => at <= takenAt) ||
     (doses.window !== null && doses.window <= takenAt) ||
-    Boolean(doses.timePassed?.length);
+    // A missed tablet is nothing the take can be, so it may still be a repeat.
+    Boolean(doses.timePassed?.some((dose) => !dose.isSlot));
   const reach =
     isOneDue && take.takenVia !== "INTEGRATION"
       ? DOUBLE_TAP_MS

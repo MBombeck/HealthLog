@@ -221,6 +221,8 @@ function onePerMinute(slots: readonly ReminderSlot[]): ReminderSlot[] {
 }
 
 interface OpenOnLedger {
+  /** When each open dose is missed: a moved one stays open for longer. */
+  missedAfter: ReadonlyMap<string, Date>;
   /** {@link reminderSlotKey} of every open dose. */
   keys: ReadonlySet<string>;
   /** When an open dose is due, whichever plan it is filed under. */
@@ -247,6 +249,7 @@ async function openOnLedger(
   });
   if (!medication) {
     return {
+      missedAfter: new Map(),
       keys: new Set(),
       instants: new Set(),
       rolling: [],
@@ -275,6 +278,9 @@ async function openOnLedger(
   );
   const open = [...withOwnWindow.values(), ...rolling.values()];
   return {
+    missedAfter: new Map(
+      [...withOwnWindow].map(([key, band]) => [key, band.overdueEnd]),
+    ),
     keys: new Set([...withOwnWindow.keys(), ...rolling.keys()]),
     instants: new Set(open.map((band) => band.at.getTime())),
     rolling: [...rolling.values()],
@@ -293,11 +299,14 @@ function openOfPlanBefore(
 ): OpenOnLedger["ofPlanBefore"] {
   const revisions = medication.scheduleRevisions ?? [];
   if (revisions.length === 0) return [];
+  // One missed before the change had its last word then.
+  const changedAt = Math.max(...revisions.map((r) => +r.validUntil));
   const live = medication.schedules.map(buildCanonicalSchedule);
   const doses = plannedDosesOf(
     erasOfPlan(revisions, live, { oneShot: medication.oneShot }),
   ).flat();
   return open.flatMap((band) => {
+    if (+band.overdueEnd <= changedAt) return [];
     const clock = clockAt(band.at, timeZone);
     let dose = doses.find(
       (d) => d.scheduleId === band.scheduleId && d.clock === clock,
@@ -385,9 +394,19 @@ export async function loadReminderSlots(
     const before = onLedger.ofPlanBefore.filter(
       (dose) => dose.scheduleId === schedule.id,
     );
-    const ofLivePlan = bands.filter(
-      ({ at }) => rolling || !isBeforeLiveEra(at, medication.scheduleRevisions),
-    );
+    const ofLivePlan = bands
+      .filter(
+        ({ at }) =>
+          rolling || !isBeforeLiveEra(at, medication.scheduleRevisions),
+      )
+      .map((band) => {
+        const key = reminderSlotKey({
+          scheduleId: schedule.id,
+          slotInstant: band.at,
+        });
+        const overdueEnd = onLedger.missedAfter.get(key) ?? band.overdueEnd;
+        return overdueEnd > band.overdueEnd ? { ...band, overdueEnd } : band;
+      });
     for (const band of [
       ...ofLivePlan,
       ...before.map(({ band, time }) => ({ ...band, timeOfDay: time })),

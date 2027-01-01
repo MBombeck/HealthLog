@@ -425,8 +425,8 @@ describe("medication-intake-status parity walk", { shuffle: false }, () => {
     });
 
     it("20 a delegate who marks an open dose, a snooze, a correction, a reader and nobody", async () => {
-      // Taken now, the evening dose binds to the morning slot, which already
-      // holds a take: refused, and nothing changes.
+      // Ticked eight hours ahead, the evening dose is not taken by it: the take
+      // is stored as an extra one, and the evening dose stays open.
       await post(
         "20a-writer-take",
         { intakeId: ev.todayEvening, status: "taken" },
