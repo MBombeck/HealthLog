@@ -4,12 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarRange } from "lucide-react";
 
-import {
-  useTranslations,
-  useFormatters,
-  useDisplayTimezone,
-} from "@/lib/i18n/context";
-import { formatUpdatedLabel } from "@/lib/i18n/relative-time";
+import { useTranslations } from "@/lib/i18n/context";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { Segmented } from "@/components/ui/segmented";
@@ -19,6 +14,7 @@ import { AskCoachIconButton } from "@/components/insights/ask-coach-action";
 import { ProseBlocks } from "@/components/insights/prose-blocks";
 import { apiGet } from "@/lib/api/api-fetch";
 import { InsightSectionCard } from "./insight-section-card";
+import { UpdatedStamp } from "./updated-stamp";
 import { QueryErrorRow } from "@/components/ui/query-error-row";
 
 /**
@@ -80,10 +76,6 @@ export function PeriodNarrativeCard({
   className,
 }: PeriodNarrativeCardProps) {
   const { t, locale } = useTranslations();
-  const fmt = useFormatters();
-  // Issue #490 — the SAME resolved zone `fmt.time` renders in (mirror →
-  // Berlin), so the today/yesterday boundary and the clock can never split.
-  const displayTz = useDisplayTimezone();
   const [period, setPeriod] = useState<NarrativePeriod>("week");
 
   const query = useQuery({
@@ -204,18 +196,7 @@ export function PeriodNarrativeCard({
           <ProseBlocks text={narrative.text} />
         </div>
 
-        <p
-          data-slot="updated-stamp"
-          className="text-muted-foreground text-right text-xs"
-        >
-          {formatUpdatedLabel(
-            narrative.updatedAt,
-            t,
-            fmt.dateShort,
-            fmt.time,
-            displayTz,
-          )}
-        </p>
+        <UpdatedStamp at={narrative.updatedAt} />
       </InsightSectionCard>
     </section>
   );

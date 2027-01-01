@@ -414,7 +414,7 @@ const notificationPrefsResolved = z
       detail: z
         .enum(["generic", "detailed"])
         .describe(
-          'What a notification may show. "generic" (default) names what it is about with no health figure; "detailed" adds figures such as the morning score. Tap targets and quick answers are the same in both.',
+          'Whether the morning briefing notification carries the score: "generic" (default) leaves it out, "detailed" puts it in the title. No other notification reads it; a dose reminder names medication and dose in both. Tap targets and quick answers are the same in both.',
         ),
     }),
   })

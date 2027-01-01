@@ -75,12 +75,20 @@ export function foldSymptomSeries(
   /** The account's first day of the week (`loadUserWeekStart`). */
   weekStart: IsoWeekday,
 ): TimelineSymptomPoint[] {
-  const days = new Map<string, DayCell>();
-  for (const [day, peak] of symptomDayPeaks(rows, window)) {
-    // Each logged day weighs one, so `count` sums to the logged days.
-    days.set(day, { value: peak, count: 1 });
-  }
-  return foldDays(days, bucket, weekStart);
+  return foldDays(peakCells(rows, window), bucket, weekStart);
+}
+
+/** Each logged day at its peak and weighing one, so `count` sums the days. */
+function peakCells(
+  rows: readonly SymptomOccurrence[],
+  window: { from: string; to: string; tz: string },
+): Map<string, DayCell> {
+  return new Map(
+    [...symptomDayPeaks(rows, window)].map(([day, peak]) => [
+      day,
+      { value: peak, count: 1 },
+    ]),
+  );
 }
 
 const DEFINITION_SELECT = {
@@ -89,6 +97,63 @@ const DEFINITION_SELECT = {
   icon: true,
   isActive: true,
 } as const;
+
+/** The occurrences of the named symptoms over the window, by symptom. */
+async function readOccurrences(
+  recordId: string,
+  ids: readonly string[],
+  window: { from: string; to: string; tz: string },
+): Promise<Map<string, SymptomOccurrence[]>> {
+  const rows = await prisma.symptomEvent.findMany({
+    where: {
+      userId: recordId,
+      deletedAt: null,
+      definitionId: { in: [...ids] },
+      occurredAt: {
+        gte: startOfLocalDayKey(window.from, window.tz),
+        lt: startOfLocalDayKey(shiftDateKey(window.to, 1), window.tz),
+      },
+    },
+    select: { definitionId: true, occurredAt: true, intensity: true },
+  });
+  const byDefinition = new Map<string, SymptomOccurrence[]>();
+  for (const row of rows) {
+    const list = byDefinition.get(row.definitionId) ?? [];
+    list.push(row);
+    byDefinition.set(row.definitionId, list);
+  }
+  return byDefinition;
+}
+
+/**
+ * The day peaks of the symptoms `ids` names over `[from, to]`, by id. An id
+ * the record does not have is left out; one not logged in the window is
+ * there without a day.
+ */
+export async function readSymptomCells(args: {
+  recordId: string;
+  ids: readonly string[];
+  from: string;
+  to: string;
+  tz: string;
+  access: TimelineAccess;
+}): Promise<Map<string, Map<string, DayCell>>> {
+  const { recordId, ids, access, ...window } = args;
+  if (ids.length === 0 || !laneVisible("illness", access)) return new Map();
+  const [definitions, occurrences] = await Promise.all([
+    prisma.symptomDefinition.findMany({
+      where: { userId: recordId, id: { in: [...ids] } },
+      select: { id: true },
+    }),
+    readOccurrences(recordId, ids, window),
+  ]);
+  return new Map(
+    definitions.map(({ id }) => [
+      id,
+      peakCells(occurrences.get(id) ?? [], window),
+    ]),
+  );
+}
 
 /**
  * The lines of the symptoms `ids` names, in that order, over `[from, to]`.
@@ -113,24 +178,11 @@ export async function loadSymptomSeries(args: {
     select: DEFINITION_SELECT,
   });
   if (definitions.length === 0) return [];
-  const rows = await prisma.symptomEvent.findMany({
-    where: {
-      userId: recordId,
-      deletedAt: null,
-      definitionId: { in: definitions.map((d) => d.id) },
-      occurredAt: {
-        gte: startOfLocalDayKey(from, tz),
-        lt: startOfLocalDayKey(shiftDateKey(to, 1), tz),
-      },
-    },
-    select: { definitionId: true, occurredAt: true, intensity: true },
-  });
-  const byDefinition = new Map<string, SymptomOccurrence[]>();
-  for (const row of rows) {
-    const list = byDefinition.get(row.definitionId) ?? [];
-    list.push(row);
-    byDefinition.set(row.definitionId, list);
-  }
+  const byDefinition = await readOccurrences(
+    recordId,
+    definitions.map((d) => d.id),
+    { from, to, tz },
+  );
   const found = new Map(definitions.map((d) => [d.id, d]));
   const weekStart = await loadUserWeekStart(recordId);
   return ids.flatMap((id) => {

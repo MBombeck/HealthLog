@@ -146,6 +146,7 @@ describe("a row label has no colon", () => {
     "settings.googleHealthResourceFailuresTitle",
     "settings.integrationRedirectGuide.step2",
     "admin.aiServerKey.legacyGrantOrigins",
+    "coach.crisis.offer",
     "coachNudges.reminderSurfacedLeadOne",
     "coachNudges.reminderSurfacedLeadMany",
     "labs.merge.aliasesAdded",

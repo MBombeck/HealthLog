@@ -110,7 +110,6 @@ const KEPT =
  * they need no entry here.
  */
 const ALLOWED: Record<string, [number, string]> = {
-  "src/components/admin/backups/database-dump-row.tsx": [1, DATA],
   "src/components/auth/mfa-login-step.tsx": [1, STATE],
   "src/components/body-sites/body-sites-section.tsx": [1, DATA],
   "src/components/clinician/identity-sections.tsx": [

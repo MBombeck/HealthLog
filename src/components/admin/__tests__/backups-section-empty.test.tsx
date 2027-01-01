@@ -202,6 +202,10 @@ describe("BackupsSection — schedule health", () => {
     expect(html).toContain("job timed out");
   });
 
+  it("shows no count beside the title while there is nothing to count", () => {
+    expect(render()).not.toContain('data-slot="badge"');
+  });
+
   it("says so when the last run completed without every account", () => {
     const html = withSchedule({
       ...healthySchedule,

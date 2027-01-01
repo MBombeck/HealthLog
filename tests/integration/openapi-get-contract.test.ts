@@ -231,6 +231,11 @@ function queriesFor(
       return [{ nutrient: "vitamin_d" }];
     case "/api/day/index":
       return [{ from: day(14), to: day(0) }];
+    case "/api/timeline/compare":
+      // Seeded readings on both sides, and entries that begin in between.
+      return [{ date: day(30), values: "WEIGHT,PULSE" }];
+    case "/api/timeline/usual-range":
+      return [{ value: "WEIGHT", date: day(2) }];
     case "/api/measurements/provenance":
       return [
         { type: "ACTIVITY_STEPS", date: day(2) },

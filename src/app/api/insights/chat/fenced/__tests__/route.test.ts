@@ -37,7 +37,7 @@ vi.mock("@/lib/documents/fenced-chat", () => ({
   screenFencedInbound: vi.fn(() => ({ refuse: false })),
   streamFencedReply: vi.fn(async () => new Response("stream", { status: 200 })),
   streamFencedRefusal: vi.fn(
-    async () => new Response("refusal", { status: 200 }),
+    async () => new Response('data: {"type":"done"}\n\n', { status: 200 }),
   ),
 }));
 vi.mock("@/lib/auth/audit", () => ({
@@ -317,7 +317,7 @@ describe("fenced route: a plain crisis", () => {
 
   it("is answered in the thread, without screening or a model", async () => {
     const res = await POST(req(crisis));
-    expect(await res.text()).toBe("refusal");
+    expect(await res.text()).toBe('data: {"type":"done","fixedFrom":0}\n\n');
     expect(vi.mocked(streamFencedRefusal).mock.calls[0][0]).toMatchObject({
       conversationId: "conv-new",
       refusalText: expect.stringContaining("112"),

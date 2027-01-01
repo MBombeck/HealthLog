@@ -3,14 +3,10 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TileHeader } from "@/components/insights/tile-header";
-import {
-  useTranslations,
-  useFormatters,
-  useDisplayTimezone,
-} from "@/lib/i18n/context";
-import { formatUpdatedLabel } from "@/lib/i18n/relative-time";
+import { useTranslations } from "@/lib/i18n/context";
 import { stripChartTokens } from "@/lib/insights/chart-tokens";
 import { ProseBlocks } from "@/components/insights/prose-blocks";
+import { UpdatedStamp } from "@/components/insights/updated-stamp";
 import { cn } from "@/lib/utils";
 import { useAiCapability } from "@/hooks/use-ai-capability";
 import { AskCoachIconButton } from "@/components/insights/ask-coach-action";
@@ -254,7 +250,7 @@ export function InsightStatusCard({
             this consumer-side wrap keeps existing caches clean while
             they roll forward. */}
         <StatusBody text={stripChartTokens(displayText)} />
-        <LastUpdatedFooter updatedAt={updatedAt} />
+        {updatedAt ? <UpdatedStamp at={updatedAt} /> : null}
       </CardContent>
     </Card>
   );
@@ -284,29 +280,5 @@ function StatusBody({ text }: { text: string }) {
     <div className="text-foreground text-sm">
       <ProseBlocks text={text} />
     </div>
-  );
-}
-
-function LastUpdatedFooter({ updatedAt }: { updatedAt: string | null }) {
-  const { t } = useTranslations();
-  const fmt = useFormatters();
-  // Issue #490 — boundary zone == the zone `fmt.time` renders in (mirror →
-  // Berlin), so the today/yesterday bucket and the clock can never split.
-  const displayTz = useDisplayTimezone();
-  if (!updatedAt) return null;
-  return (
-    // v1.11.5 — right-aligned so the timestamp tucks to the trailing edge
-    // of the card for a tidier read against the left-aligned prose above.
-    //
-    // v1.22 — the freshness caption is the calendar-bucketed
-    // `formatUpdatedLabel` ("Updated today, 14:30" / "yesterday" / "on DD.MM."),
-    // matching the briefing + per-metric cards. The day boundary follows the
-    // user's profile timezone, not the browser's.
-    <p
-      data-slot="updated-stamp"
-      className="text-muted-foreground text-right text-xs"
-    >
-      {formatUpdatedLabel(updatedAt, t, fmt.dateShort, fmt.time, displayTz)}
-    </p>
   );
 }

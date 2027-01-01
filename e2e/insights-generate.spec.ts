@@ -5,7 +5,7 @@ import { aiBlockAvailable, serveAiBlock } from "./setup/ai-capabilities";
 
 /**
  * Insights generation flow — `/settings/ai` exposes a "Regenerate
- * insights" button that POSTs `/api/insights/generate` and re-renders
+ * daily briefing" button that POSTs `/api/insights/generate` and re-renders
  * the AI-generated text in the surrounding cards.
  *
  * The real endpoint hits an AI provider (OpenAI / Codex) which we can't
@@ -100,18 +100,16 @@ test.describe("insights generation flow (mocked)", () => {
     await page.goto("/settings/ai", { waitUntil: "domcontentloaded" });
 
     const regenerateBtn = page.getByRole("button", {
-      name: /regenerate (insights|reports)|insights aktualisieren|neu erstellen|berichte/i,
+      name: /regenerate daily briefing/i,
     });
     await expect(regenerateBtn).toBeVisible({ timeout: 10_000 });
     await regenerateBtn.click();
 
     // The settings page surfaces an inline alert after the mutation
-    // completes. The exact copy comes from i18n, so match permissively.
-    await expect(
-      page.getByText(
-        /reports? regenerated|insight.*regenerated|berichte.*aktualisiert|generated successfully|erfolgreich/i,
-      ),
-    ).toBeVisible({ timeout: 10_000 });
+    // completes.
+    await expect(page.getByText(/daily briefing regenerated/i)).toBeVisible({
+      timeout: 10_000,
+    });
 
     expect(generateCalls).toBeGreaterThanOrEqual(1);
   });

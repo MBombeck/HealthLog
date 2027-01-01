@@ -1,10 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Activity, HeartPulse, Footprints, Wind, Info } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Activity, HeartPulse, Footprints, Wind, Info, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
+import { useDismissedHints } from "@/hooks/use-dismissed-hints";
+import { Button } from "@/components/ui/button";
 import { queryKeys } from "@/lib/query-keys";
 import { apiGetList } from "@/lib/api/api-fetch";
 import { ListCapNotice } from "@/components/ui/list-cap-notice";
@@ -32,7 +34,10 @@ import { DayLinkAt } from "@/components/day/day-link";
  * permanent, non-dismissible part of the surface.
  *
  * Data-availability-gated: the card un-mounts entirely (`return null`) when
- * the user has no such events — never an empty / alarming card.
+ * there is nothing new to show — never an empty / alarming card. What is new
+ * the server decides (`src/lib/insights/device-notice-card.ts`): the last
+ * thirty days, minus what this person has put away. Older notices stay in the
+ * measurement list.
  */
 
 interface RhythmEvent {
@@ -47,6 +52,8 @@ interface RhythmEvent {
 interface RhythmEventsResponse {
   events: RhythmEvent[];
   hasEvents: boolean;
+  /** Which of `events` the card shows, resolved by the server. */
+  card: { days: number; eventIds: string[]; putAwayId: string | null };
 }
 
 const EVENT_ICONS: Record<string, LucideIcon> = {
@@ -96,6 +103,8 @@ export function RhythmEventsCard({
   const { isAuthenticated } = useAuth();
   const { t } = useTranslations();
   const fmt = useFormatters();
+  const hints = useDismissedHints();
+  const queryClient = useQueryClient();
 
   const {
     data: page,
@@ -137,7 +146,19 @@ export function RhythmEventsCard({
   }
 
   // Data-availability gate — never paint an empty / alarming card.
-  if (isLoading || !data || !data.hasEvents) return null;
+  const putAwayId = data?.card?.putAwayId;
+  if (isLoading || !data || !putAwayId) return null;
+  if (hints.ids.includes(putAwayId)) return null;
+  const shownIds = new Set(data.card.eventIds);
+  const events = data.events.filter((event) => shownIds.has(event.id));
+
+  async function putAway(id: string) {
+    if (await hints.dismiss(id)) {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.insightsRhythmEvents(),
+      });
+    }
+  }
 
   return (
     <section
@@ -148,10 +169,24 @@ export function RhythmEventsCard({
       <SectionHeading
         icon={Activity}
         title={t("insights.rhythmEvents.sectionTitle")}
+        action={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => void putAway(putAwayId)}
+            aria-label={t("insights.rhythmEvents.dismiss")}
+            title={t("insights.rhythmEvents.dismiss")}
+            data-slot="rhythm-events-dismiss"
+            className="shrink-0"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        }
       />
       <InsightSectionCard slot="rhythm-events-card">
         <ol data-slot="rhythm-events-timeline" className="space-y-3">
-          {data.events.map((event) => {
+          {events.map((event) => {
             const Icon = EVENT_ICONS[event.type] ?? Activity;
             const labelKey = EVENT_LABEL_KEYS[event.type];
             const label = labelKey ? t(labelKey) : event.type;
@@ -190,7 +225,10 @@ export function RhythmEventsCard({
             );
           })}
         </ol>
-        <ListCapNotice cap={page?.cap} />
+        {/* The list is cut only when the cut falls inside the days shown. */}
+        <ListCapNotice
+          cap={events.length === data.events.length ? page?.cap : null}
+        />
 
         {/* Load-bearing regulatory disclaimer — permanent, non-dismissible.
           Plain React text children (no markdown library — XSS rule). */}

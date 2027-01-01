@@ -4,10 +4,7 @@ import { ChevronDown, LogIn, LogOut, Shield } from "lucide-react";
 import { CommandPaletteTrigger } from "@/components/command-palette/command-palette-trigger";
 import { AccountMenuRecordItems } from "@/components/layout/account-menu-record-items";
 import { AccountSwitcherMenuItems } from "@/components/layout/account-switcher-menu";
-import {
-  isSettingsUtilityDestination,
-  visibleUtilityDestinations,
-} from "@/components/layout/nav-model";
+import { visibleUtilityDestinations } from "@/components/layout/nav-model";
 import { SHELL_HEADER_BAND } from "@/components/layout/shell-metrics";
 import {
   TopBarActionsOutlet,
@@ -140,9 +137,8 @@ export function TopBar() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               {/* The account utilities come from the list the desktop sidebar
-                  reads. Inside somebody else's record Notifications and Admin
-                  drop out — every route behind them refuses under a switch —
-                  and Settings stays only where the record has Settings pages,
+                  reads. Inside somebody else's record Admin drops out, its
+                  routes refuse under a switch, and Settings stays only where the record has Settings pages,
                   pointing at the first one the shell opens. The switcher
                   below is how the person gets back. */}
               {utilityItems.map((item) => {
@@ -152,11 +148,7 @@ export function TopBar() {
                     <Link
                       href={item.href}
                       className="cursor-pointer"
-                      data-slot={
-                        isSettingsUtilityDestination(item)
-                          ? "nav-settings-link"
-                          : undefined
-                      }
+                      data-slot="nav-settings-link"
                     >
                       <Icon className="mr-2 h-4 w-4" />
                       {t(item.tKey)}
@@ -178,13 +170,7 @@ export function TopBar() {
                   Settings row (`/settings/about`), the server's sits in the
                   Admin console (`/admin/about`). */}
               <DropdownMenuSub>
-                {/* v1.22.1 — the shared sub-trigger ships `py-1.5` and no
-                    min-height, while every sibling `DropdownMenuItem` carries
-                    `min-h-11 py-2`. Left as-is the Theme row sits a few pixels
-                    shorter than the rows around it and the menu reads as
-                    unevenly spaced. Match the item height here (instance-level
-                    override, so no other dropdown's sub-trigger is touched). */}
-                <DropdownMenuSubTrigger className="min-h-11 py-2">
+                <DropdownMenuSubTrigger>
                   <ThemeChoiceIcon />
                   <span className="ml-2">{t("nav.theme")}</span>
                 </DropdownMenuSubTrigger>

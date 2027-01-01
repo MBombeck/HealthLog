@@ -92,6 +92,8 @@ const OWN_BUCKET: Record<string, string> = {
     "The nutrient sync sends 500-row batches in sequence; the route's own batch bucket meters it, with a separate bucket for bridge tokens.",
   "app/api/labs/fhir-batch/route.ts":
     "The Health Records lab sync sends 200-record batches in sequence on a first sync; the route's own 60-a-minute batch bucket meters it.",
+  "app/api/ingest/openscale/route.ts":
+    "openScale-sync replays what it kept one weigh-in at a time; the route's own 600-a-minute bucket meters it.",
   "app/api/insights/chat/route.ts":
     "A Coach turn is metered by the Coach's own buckets: 20 turns a minute (`coach-chat`) and one turn slot at a time.",
   "app/api/insights/chat/fenced/route.ts":

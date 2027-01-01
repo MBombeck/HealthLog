@@ -15,3 +15,7 @@ export const MAX_PASTE_CHARS = 16 * 1024 * 1024;
  * because both cards point at the same guide.
  */
 export const IMPORT_GUIDE_URL = "https://docs.healthlog.dev/guides/import-csv/";
+
+/** How openScale-sync sends new weigh-ins by itself. */
+export const OPENSCALE_LIVE_GUIDE_URL =
+  "https://github.com/MBombeck/HealthLog/blob/main/docs/integrations/openscale.md";

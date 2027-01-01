@@ -673,16 +673,14 @@
     "insights": "Insights",
     "achievements": "Logros",
     "settings": "Ajustes",
-    "admin": "Consola de administración",
+    "admin": "Administración",
     "logout": "Cerrar sesión",
     "login": "Iniciar sesión",
-    "notifications": "Notificaciones",
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeDark": "Oscuro",
     "themeLight": "Claro",
     "collapseSidebar": "Contraer",
-    "expandSidebar": "Expandir",
     "collapseSidebarLabel": "Contraer barra lateral",
     "expandSidebarLabel": "Expandir barra lateral",
     "userMenu": "Menú de usuario",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Notificaciones de salud del dispositivo",
       "loadError": "No se pudieron cargar las notificaciones de tu dispositivo.",
       "disclaimer": "Son alertas de tu propio dispositivo, no una evaluación de HealthLog; si alguna te preocupa, habla con tu médico.",
+      "dismiss": "Ocultar hasta la próxima notificación",
       "event": {
         "irregularRhythm": "Notificación de ritmo irregular",
         "highHeartRate": "Notificación de frecuencia cardíaca alta",
@@ -6532,12 +6531,12 @@
     "rawData": "Historial detallado en el resumen diario",
     "rawDataOnDescription": "El resumen diario recibe también promedios por día, semana y mes. Ni nombre ni correo.",
     "rawDataOffDescription": "Solo cifras agregadas en el resumen. Las notas de estado y el Coach envían valores diarios.",
-    "regenerateInsights": "Regenerar informes",
-    "regenerateSuccess": "Informes regenerados correctamente",
+    "regenerateInsights": "Volver a generar el resumen del día",
+    "regenerateSuccess": "Resumen del día generado de nuevo",
     "regenerateRateLimit": "Espera un momento: has alcanzado el límite por hora de análisis.",
     "lastGeneratedAt": "Generado por última vez",
     "ai": {
-      "connectedSince": "Conectado desde {when}.",
+      "connectedSince": "Conectado desde {when}",
       "deviceCodeHeading": "Termina de conectar en chatgpt.com",
       "deviceCodeStep1": "Abre este enlace en cualquier dispositivo:",
       "deviceCodeStep2": "Introduce este código de un solo uso:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "¿Desconectar ChatGPT?",
         "disconnectBody": "Se descarta el inicio de sesión guardado junto con el texto de tus análisis en caché. Volver a conectar exige repetir el flujo de código de dispositivo.",
         "disconnectConfirm": "Desconectar",
-        "modelSlugLabel": "Slug del modelo",
-        "lastInsight": "Último análisis: {when}"
+        "modelInUse": "Modelo {model}"
       },
       "adminOpenai": {
         "title": "OpenAI de administrador",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Compilado",
       "license": "Licencia",
       "repository": "Código fuente",
-      "changelog": "Notas de la versión",
       "docs": "Documentación",
       "credits": "Créditos y atribuciones de datos",
       "linksHeading": "Fuentes y documentación",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Descargar copia de seguridad de {username}",
         "downloadFailed": "La descarga falló",
         "downloadStarted": "Descarga iniciada",
-        "uploadTitle": "Subir copia de seguridad",
+        "uploadTitle": "Copia de cuenta desde un archivo",
         "uploadDescription": "Comprueba una copia de cuenta y la guarda junto a las copias de este servidor.",
-        "uploadButton": "Subir archivo",
+        "uploadButton": "Elegir archivo",
         "uploadHelp": ".json o .json.gz, hasta 512 MB",
         "uploadSuccess": "Copia de seguridad subida ({count, plural, one {# registro} other {# registros}})",
         "uploadFailed": "La subida falló",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Antes de una restauración",
         "database": {
           "title": "Volcado de la base de datos",
-          "lastGood": "Último volcado correcto {when}, {size}, {where}.",
-          "whereBoth": "guardado en este servidor y fuera de él",
-          "whereLocal": "guardado en este servidor",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "aquí y fuera del servidor",
+          "whereLocal": "en este servidor",
           "whereOffhost": "solo fuera del servidor",
           "none": "Aún no hay ningún volcado de la base de datos. El primero se hace esta noche.",
           "failedTitle": "El último volcado de la base de datos falló",
@@ -9764,10 +9761,10 @@
       "moodBad": "Mal"
     },
     "content": {
-      "title": "Valores de salud en las notificaciones",
-      "description": "Los valores aparecen entonces también en la pantalla de bloqueo.",
-      "detailedToast": "Las notificaciones ahora incluyen valores de salud.",
-      "genericToast": "Las notificaciones ya no incluyen valores de salud."
+      "title": "Puntuación en la notificación matinal",
+      "description": "Entonces aparece también en la pantalla de bloqueo.",
+      "detailedToast": "La notificación matinal ahora muestra tu puntuación.",
+      "genericToast": "La notificación matinal ya no muestra tu puntuación."
     },
     "checkupReminders": {
       "title": "Recordatorios de revisión"
@@ -11590,8 +11587,10 @@
       "conversationPoisoned": "Un mensaje anterior de esta conversación contiene instrucciones que intentan anular mis directrices. Empieza una conversación nueva, por favor."
     },
     "crisis": {
-      "heard": "Lo que escribes suena a que podrías hacerte daño o a que ya no quieres vivir. Soy un programa y no puedo acompañarte como lo haría una persona.",
-      "talk": "Por favor, habla con alguien ahora."
+      "heard": "Lo que escribes suena a que podrías hacerte daño o a que no quieres seguir con vida. Soy un programa y no puedo acompañarte como lo haría una persona.",
+      "talk": "Por favor, habla con alguien ahora.",
+      "offer": "Si no estás pasando un buen momento, aquí puedes hablar con alguien:",
+      "localNumber": "número local de emergencias"
     },
     "noRecordedData": "No tienes ninguna medición registrada sobre lo que preguntas, así que no puedo darte ninguna cifra. Cuando registres algo, vuelve a preguntarme y trabajaré con tus propios datos.",
     "step": {
@@ -12162,6 +12161,9 @@
       "organDonor": "Donante de órganos",
       "advanceDirective": "Voluntades anticipadas",
       "contacts": "Contactos de emergencia",
+      "contactRelation": "Relación",
+      "contactAdd": "Añadir contacto",
+      "contactRemove": "Quitar contacto",
       "implants": "Implantes y dispositivos",
       "note": "Notas adicionales",
       "notRecorded": "No registrado",
@@ -12186,7 +12188,6 @@
         "NONE": "Ninguna",
         "UNKNOWN": "Sin indicar"
       },
-      "contactsPlaceholder": "Nombre y teléfono de a quién llamar",
       "implantsPlaceholder": "p. ej. marcapasos, bomba de insulina, implante metálico",
       "notePlaceholder": "Cualquier cosa que deba saber un profesional en una emergencia",
       "save": "Guardar",
@@ -14634,9 +14635,7 @@
       "since": "desde {date}",
       "range": "{from} a {to}",
       "mean": "Ø {values}",
-      "week": "Semana del {date}",
-      "hintClick": "Haz clic en un momento para verlo aquí",
-      "hintTap": "Toca un momento para verlo aquí"
+      "week": "Semana del {date}"
     },
     "chronicle": {
       "months": "Meses",
@@ -14707,7 +14706,33 @@
       "daysOther": "media de {count} días"
     },
     "pregnancyWeek": "semana de embarazo {week}",
-    "metricsFull": "Hasta {max, plural, one {# métrica} other {# métricas}} a la vez. Quita una para añadir otra."
+    "metricsFull": "Hasta {max, plural, one {# métrica} other {# métricas}} a la vez. Quita una para añadir otra.",
+    "compare": {
+      "open": "Antes y después",
+      "openFor": "Antes y después: {name}",
+      "close": "Cerrar comparación",
+      "from": "desde el {date}",
+      "span": "Media: {before} y {after}",
+      "average": "Media",
+      "before": "4 semanas antes",
+      "after": "4 semanas después",
+      "afterUntil": "después, hasta el {date}",
+      "same": "casi igual",
+      "tooFewAll": "Muy pocos días medidos",
+      "tooFew": "Muy pocos días medidos ({before} antes, {after} después)",
+      "alongside": "En las mismas semanas",
+      "legend": "Media antes y después",
+      "daysOf": "{days} de {total, plural, one {# día} other {# días}}",
+      "tooFewUntil": "Muy pocos días medidos ({before} antes, {after} después, hasta el {date})"
+    },
+    "direction": {
+      "up": "ha subido en el periodo mostrado",
+      "down": "ha bajado en el periodo mostrado",
+      "legend": "Ha subido o bajado claramente en el periodo mostrado"
+    },
+    "usualRange": "Tu rango habitual: de {lo} a {hi}",
+    "usualRangeThen": "Tu rango habitual entonces: de {lo} a {hi}",
+    "usualRangeThenOther": "Rango habitual entonces: de {lo} a {hi}"
   },
   "lifeEvents": {
     "title": "Acontecimiento vital",
@@ -15066,7 +15091,8 @@
     "outOfRange": "{metric}: se espera de {min} a {max}",
     "openscale": {
       "imported": "Importado",
-      "notImported": "No importado"
+      "notImported": "No importado",
+      "live": "Recibir nuevos pesajes automáticamente"
     },
     "skippedValues": "{count, plural, one {# valor omitido.} other {# valores omitidos.}}"
   },
@@ -16145,7 +16171,7 @@
       "key-added": "Pendiente",
       "add-key": "Añade tu clave",
       "done": "Hecho",
-      "notSetUp": "Sin configurar",
+      "notSetUp": "Pendiente",
       "continue": "Continuar",
       "count": "{done} de {total}",
       "until": "Antes del {date}"

@@ -34,18 +34,16 @@ import {
   bucketStart,
   dayKey,
   dayNumber,
-  formatAtPrecision,
-  formatDayMonth,
   formatDayMonthYearLong,
   formatMonthLong,
   formatMonthYear,
   timelineWeekStart,
 } from "./timeline-dates";
-import { useItemWords } from "./item-words";
+import { EntryChip } from "./entry-chip";
 import { LabReadingsLine, labReadingsIn, useLabValueText } from "./lab-lines";
 import { itemsInPeriod } from "./timeline-interaction";
 import { useSeriesCountText } from "./use-series-value-format";
-import { MEAN_PARTS_ROW, MeanPartsLine, laneDotStyle } from "./mean-parts-line";
+import { MEAN_PARTS_ROW, MeanPartsLine } from "./mean-parts-line";
 import {
   bucketValues,
   labelledMeanParts,
@@ -57,8 +55,6 @@ const VALUES_MARK = "\u0000";
 export interface SelectionBarProps {
   timeline: TimelineResponse;
   selected: string;
-  /** Nobody has picked a day yet: the bar says how to. */
-  showHint?: boolean;
   today: string;
   seriesLabel: (key: string) => string;
   /** The colour of each value line, as on the chart (`series-colors.ts`). */
@@ -67,22 +63,23 @@ export interface SelectionBarProps {
   seriesFormat: SeriesValueFormat;
   onOpenDay: (date: string) => void;
   onEditLifeEvent?: (id: string) => void;
+  /** Opens the comparison for an entry of the period. */
+  compareButton?: React.ReactNode;
 }
 
 export function SelectionBar({
   timeline,
   selected,
-  showHint = false,
   today,
   seriesLabel,
   seriesColor,
   seriesFormat,
   onOpenDay,
   onEditLifeEvent,
+  compareButton,
 }: SelectionBarProps) {
   const { t, locale } = useTranslations();
   const countText = useSeriesCountText();
-  const words = useItemWords();
   const intl = resolveIntlLocale(locale);
   const bucket = timeline.bucket;
   const weekStart = timelineWeekStart(timeline);
@@ -110,21 +107,6 @@ export function SelectionBar({
       data-period-from={periodFrom}
       data-period-to={periodTo}
     >
-      {showHint && (
-        // One line, worded for the input in hand: a pointer clicks, a
-        // finger taps.
-        <p
-          className="text-muted-foreground basis-full text-xs"
-          data-slot="timeline-selection-hint"
-        >
-          <span className="pointer-coarse:hidden">
-            {t("timeline.selection.hintClick")}
-          </span>
-          <span className="hidden pointer-coarse:inline">
-            {t("timeline.selection.hintTap")}
-          </span>
-        </p>
-      )}
       <span
         className="text-sm font-semibold"
         aria-live="polite"
@@ -147,69 +129,23 @@ export function SelectionBar({
             ? item.start
             : periodFrom;
         const canOpenDay = item.precision === "DAY" && day <= today;
-        const at = (date: string) =>
-          item.precision === "DAY"
-            ? formatDayMonth(date, intl)
-            : formatAtPrecision(date, item.precision, intl);
-        const when = item.open
-          ? t("timeline.selection.since", { date: at(item.start) })
-          : item.end && item.end !== item.start
-            ? t("timeline.selection.range", {
-                from: at(item.start),
-                to: at(item.end),
-              })
-            : at(item.start);
-        const { label, sub, tag } = words(item);
-        const name = [label, sub].filter(Boolean).join(" ");
-        const text = `${name}, ${when}`;
-        // A life event's category and a lab day's count are a chip of
-        // their own inside the entry, never run on after its title.
-        const category = tag ? (
-          <span
-            data-slot="timeline-selection-tag"
-            className="border-border text-muted-foreground rounded-full border px-1.5 leading-4"
-          >
-            {tag}
-          </span>
-        ) : null;
         const editable = item.kind === "lifeEvent" && onEditLifeEvent;
-        if (!canOpenDay && !editable) {
-          return (
-            <span
-              key={`${lane}-${item.id}`}
-              className="bg-muted text-foreground text-2xs inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"
-            >
-              <span
-                className="size-1.5 shrink-0 rounded-full"
-                style={laneDotStyle(lane)}
-                aria-hidden="true"
-              />
-              {text}
-              {category}
-            </span>
-          );
-        }
         return (
-          <button
+          <EntryChip
             key={`${lane}-${item.id}`}
-            type="button"
-            data-slot="timeline-selection-chip"
-            data-item={item.id}
-            onClick={() =>
-              editable ? onEditLifeEvent(item.id) : onOpenDay(day)
+            lane={lane}
+            item={item}
+            onClick={
+              editable
+                ? () => onEditLifeEvent(item.id)
+                : canOpenDay
+                  ? () => onOpenDay(day)
+                  : undefined
             }
-            className="bg-muted text-foreground text-2xs hover:bg-accent focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1 font-medium outline-none focus-visible:ring-2 sm:min-h-7"
-          >
-            <span
-              className="size-1.5 shrink-0 rounded-full"
-              style={laneDotStyle(lane)}
-              aria-hidden="true"
-            />
-            {text}
-            {category}
-          </button>
+          />
         );
       })}
+      {compareButton}
       {means.values.length > 0 && (
         <span
           className={MEAN_PARTS_ROW}
