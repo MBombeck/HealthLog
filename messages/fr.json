@@ -4597,10 +4597,6 @@
       "logLink": "Enregistrer une humeur",
       "heatmapTitle": "Calendrier d'humeur",
       "heatmapNoEntry": "Aucune entrée",
-      "legendGreat": "Excellent",
-      "legendGood": "Bien",
-      "legendOkay": "Correct",
-      "legendLow": "Bas",
       "distributionTitle": "Répartition de l'humeur",
       "distributionDaysUnit": "jours",
       "weekdayTitle": "Moyenne par jour de la semaine",
@@ -11590,7 +11586,7 @@
       "heard": "Ce que vous écrivez laisse penser que vous pourriez vous faire du mal ou que vous ne voulez plus vivre. Je suis un programme et je ne peux pas être là pour vous comme une personne.",
       "talk": "Parlez à quelqu’un maintenant, s’il vous plaît.",
       "offer": "Si ça ne va pas en ce moment, vous pouvez joindre quelqu’un ici :",
-      "localNumber": "le numéro d'urgence local"
+      "localNumber": "numéro d'urgence local"
     },
     "noRecordedData": "Aucune mesure n'est enregistrée pour ce que vous demandez, je ne peux donc vous donner aucun chiffre. Dès que vous en aurez saisi, reposez-moi la question et je partirai de vos propres valeurs.",
     "step": {

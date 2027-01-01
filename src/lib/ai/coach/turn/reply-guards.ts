@@ -24,6 +24,7 @@ import {
 } from "@/lib/ai/coach/grounding-ledger";
 import {
   cutsEmergencyCall,
+  insteadOf,
   namesEmergency,
   withEmergencyNumber,
   type EmergencyHelp,
@@ -212,9 +213,8 @@ export async function guardReply(args: {
   // reply, before persistence and streaming. The inbound `detectRefusal`
   // guards the user's message; this guards the model's reply for a
   // dose-prescription or a fabricated clinical risk score that slipped past
-  // the system-prompt GLP-1/grounding contracts. On a trip the turn is
-  // replaced with a calm, grounded fallback and any reminder suggestion /
-  // key-value provenance is dropped — the user never sees the unsafe text.
+  // the system-prompt contracts. On a trip a calm fallback replaces the turn
+  // and its reminder and key values: the user never sees the unsafe text.
   const outbound = screenCoachReply(
     replyText,
     locale,
@@ -222,7 +222,8 @@ export async function guardReply(args: {
     ctx.medicationNames,
   );
   if (outbound.block && outbound.reason) {
-    replyText = coachOutboundFallback(outbound.reason, locale);
+    const fallback = coachOutboundFallback(outbound.reason, locale);
+    replyText = insteadOf(replyText, fallback, args.emergency);
     annotate({
       action: { name: "insights.coach.outbound_blocked" },
       meta: { reason: outbound.reason, promptVersion: PROMPT_VERSION },

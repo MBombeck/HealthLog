@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { categoryCodepoint } from "@/lib/measurements/apple-health-category-values";
+import { parseRecordValue } from "@/lib/measurements/import-apple-health-export-handlers";
 import {
   APPLE_HEALTH_SLEEP_STAGE_MAP,
   APPLE_HEALTH_TYPE_MAP,
@@ -1109,10 +1111,48 @@ describe("v1.10.0 categorical events (WX-B)", () => {
       unit: "event",
       startDate: ts,
       endDate: ts,
-      categoryValue: 3, // initialVeryLow
+      categoryValue: 2, // initialVeryLow
     });
     expect(veryLow!.rhythmClassification).toBe("VERY_LOW");
   });
+
+  // The integers and names of `HKCategoryValues.h`. Codes 2 and 3 were once
+  // swapped here, which stored a first "very low" warning as "low".
+  it.each([
+    [1, "InitialLow", "LOW"],
+    [2, "InitialVeryLow", "VERY_LOW"],
+    [3, "RepeatLow", "LOW"],
+    [4, "RepeatVeryLow", "VERY_LOW"],
+  ])(
+    "reads walking steadiness code %i (%s) as %s from the phone and the export",
+    (code, name, verdict) => {
+      const type = "HKCategoryTypeIdentifierAppleWalkingSteadinessEvent";
+      expect(
+        categoryCodepoint(`HKCategoryValueAppleWalkingSteadinessEvent${name}`),
+      ).toBe(code);
+      const sample = {
+        hkIdentifier: type,
+        unit: "event",
+        startDate: "2026-05-14T06:00:00Z",
+        endDate: "2026-05-14T06:00:00Z",
+      };
+      const phone = mapAppleHealthEntry({
+        ...sample,
+        value: 1,
+        categoryValue: code,
+      });
+      const parsed = parseRecordValue(
+        type,
+        `HKCategoryValueAppleWalkingSteadinessEvent${name}`,
+        sample.startDate,
+        sample.endDate,
+      );
+      expect(phone?.rhythmClassification).toBe(verdict);
+      expect(
+        mapAppleHealthEntry({ ...sample, ...parsed! })?.rhythmClassification,
+      ).toBe(verdict);
+    },
+  );
 
   it("falls back to FIRED for the neutral high/low-HR + breathing events", () => {
     for (const hkId of [

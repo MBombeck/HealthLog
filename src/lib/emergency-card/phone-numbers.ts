@@ -74,6 +74,8 @@ const digitsIn = (text: string) => text.replace(/\D/g, "").length;
 
 /** The longest number the plan allows; more digits are more than one number. */
 const MAX_DIGITS = 15;
+/** A run with more is no row of numbers anybody dials: no link. */
+const MAX_RUN_DIGITS = 60;
 /** Fewer than this beside something cut away is a piece, not a number. */
 const MIN_BESIDE_A_CUT = 8;
 
@@ -334,6 +336,8 @@ function splits(piece: Piece, nonzero: boolean): Piece[][] {
 
 /** One piece as one number, as the several it holds, or as nothing. */
 function readPiece(piece: Piece, nonzero: boolean): PhoneInText[] {
+  // `splits` tries every cut: a long run would hold the server for seconds.
+  if (digitsIn(piece.text) > MAX_RUN_DIGITS) return [];
   const read = (p: Piece, own: boolean): PhoneInText[] => {
     const dial = dialOf(p.text, own);
     if (!dial || (p.cut && digitsIn(dial) < MIN_BESIDE_A_CUT)) return [];

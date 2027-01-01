@@ -94,8 +94,9 @@ interface Reader {
 /**
  * The tag for the numbers, and the emergency number when the country is
  * known. A region the account or the app names always wins, on a journey too.
- * Without one, and where the language leaves it open, the account's time zone
- * names it; a zone in Germany says nothing, every account starts with one.
+ * Without one the account's time zone names it, where the language leaves the
+ * number open or names another; a zone in Germany says nothing, every account
+ * starts with one.
  */
 function countryOf({ request, locale, userLocale, timezone }: Reader): {
   tag: string;
@@ -103,11 +104,14 @@ function countryOf({ request, locale, userLocale, timezone }: Reader): {
 } {
   const tag = regionTag(request, locale, userLocale);
   const number = knownEmergencyNumber(tag);
-  const zone = regionOf(tag) || number ? null : registryOfZone(timezone);
+  const zone = regionOf(tag) ? null : registryOfZone(timezone);
   if (!zone || zone === "DE") return { tag, number };
   // "und" is no language: "pt-BR" alone means the web's Portuguese bundle.
   const zoned = `und-${zone}`;
-  return { tag: zoned, number: knownEmergencyNumber(zoned) };
+  const there = knownEmergencyNumber(zoned);
+  return there && there !== number
+    ? { tag: zoned, number: there }
+    : { tag, number };
 }
 
 /** The emergency line and one entry per helpline, for the reader's country. */
@@ -187,9 +191,12 @@ export function emergencyHelp(
   const { locale: userLocale, timezone } = auth.actor;
   const reader = { request, locale, userLocale, timezone };
   const { number } = countryOf(reader);
+  const { t } = getServerTranslator(locale);
+  const inWords = t("coach.crisis.localNumber");
   return {
     number,
-    inWords: getServerTranslator(locale).t("coach.crisis.localNumber"),
+    inWords,
+    line: t("mentalHealth.crisis.ifDanger", { emergency: number ?? inWords }),
     offerUnder: (messageId) => offerUnder(reader, auth, messageId, true),
   };
 }

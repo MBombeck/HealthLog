@@ -9,13 +9,15 @@ process.env.ENCRYPTION_KEY ??=
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 import { cookieJar, headerJar } from "./mock-next-headers";
-import { getPrismaClient, truncateAllTables } from "./setup";
+import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
 import { decryptFromBytes } from "@/lib/ai/coach/bytes-codec";
 import { takesOffer } from "@/lib/ai/coach/crisis/offer";
 import { crisisOffer } from "@/lib/ai/coach/crisis/reply";
 import { appendMessage, createConversation } from "@/lib/ai/coach/persistence";
 import { upsertContentIndex } from "@/lib/documents/content-index";
+import { encrypt } from "@/lib/crypto";
 import { encryptDocumentContent } from "@/lib/documents/store";
+import { createManagedProfile } from "@/lib/managed-profiles/create";
 
 vi.mock("next/headers", async () => {
   const { cookieJar, headerJar } = await import("./mock-next-headers");
@@ -142,7 +144,10 @@ const ofDocument: Send = async (body) =>
   );
 
 async function said(send: Send, body: object) {
-  const events = (await (await send(body)).text())
+  const response = await send(body);
+  const raw = await response.text();
+  expect(response.status, raw).toBe(200);
+  const events = raw
     .split("\n\n")
     .filter((part) => part.startsWith("data: "))
     .map((part) => JSON.parse(part.slice(6)));
@@ -218,6 +223,76 @@ describe.each([
     const prompt = JSON.stringify(complete.mock.calls.at(-1));
     expect(prompt).toContain("your local emergency number");
     expect(prompt).not.toContain("SOSNUMBER");
+  });
+
+  it("keeps the emergency line when the answer is withheld", async () => {
+    const advice = "Take 20 mg of ramipril tomorrow.";
+    answers(advice);
+    const plain = await said(send, { message: POISON });
+    expect(plain.text).not.toMatch(/ramipril|emergency|immediate danger/);
+
+    answers(`Call SOSNUMBER now. ${advice}`);
+    const abroad = await said(send, { message: POISON });
+    const line = "If you are in immediate danger, call";
+    expect(abroad.text).toBe(
+      `${plain.text}\n\n${line} your local emergency number now.`,
+    );
+    expect(abroad.stored).toBe(abroad.text);
+
+    await inUS();
+    const known = await said(send, { message: POISON });
+    expect(known.text).toBe(`${plain.text}\n\n${line} 911 now.`);
+    expect(known.stored).toBe(known.text);
+  });
+
+  it("keeps it in the record of a child as well, as it was shown", async () => {
+    await inUS();
+    const { profile } = await createManagedProfile({
+      creatorId: userId,
+      displayName: "Managed record",
+      dateOfBirth: null,
+      locale: "en",
+      timezone: "UTC",
+    });
+    await db().user.update({
+      where: { id: profile.id },
+      data: { modulePreferencesJson: { inboundDocuments: true } },
+    });
+    const operator = {
+      adminAiKeyEncrypted: encrypt("invented-operator-key"),
+      adminAiModel: "gpt-4o",
+    };
+    await db().appSettings.upsert({
+      where: { id: "singleton" },
+      create: { id: "singleton", ...operator },
+      update: operator,
+    });
+    await db().consentReceipt.create({
+      data: {
+        userId: profile.id,
+        kind: "ai_full",
+        artefact: "test",
+        signedAt: new Date(),
+      },
+    });
+    await db().inboundDocument.update({
+      where: { id: documentId },
+      data: { userId: profile.id },
+    });
+    await db().documentContentIndex.deleteMany({ where: { documentId } });
+    await upsertContentIndex({
+      userId: profile.id,
+      documentId,
+      text: "Discharge letter",
+      source: "text-ocr",
+    });
+    await switchSessionTo(cookieJar.get("healthlog_session")!, profile.id);
+
+    answers("Call SOSNUMBER now. Take 20 mg of ramipril tomorrow.");
+    const { text, stored } = await said(send, { message: POISON });
+    expect(text).toMatch(/\n\nIf you are in immediate danger, call 911 now\.$/);
+    expect(text).not.toContain("ramipril");
+    expect(stored).toBe(text);
   });
 
   it("leaves an ordinary answer as it is", async () => {
