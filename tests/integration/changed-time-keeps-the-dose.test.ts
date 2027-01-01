@@ -262,6 +262,17 @@ describe("another weekday", () => {
     await expectNext(j, "15 10:01", "29 08:00");
   });
 
+  it.each(["8 07:58", "8 08:02"])(
+    "asks for the date half a rhythm away, taken at %s",
+    async (taken) => {
+      const j = await start([onDays("WE", "08:00")], ["1 08:00"]);
+      await j.take("page", taken, "8 08:00");
+      await j.change("8 12:00", [fortnight("WE")]);
+      await expectNext(j, "8 12:01", "15 08:00");
+      await expectOpen(j, "15 08:05", "15 08:00");
+    },
+  );
+
   it("asks on the first date for an open dose, and only then", async () => {
     const j = await start([monday], []);
     await j.change("6 10:00", [onDays("TU", "08:00")]);

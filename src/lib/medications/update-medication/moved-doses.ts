@@ -25,6 +25,7 @@ import {
 } from "@/lib/medications/scheduling/recurrence";
 import type { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
+import { userDayKey } from "@/lib/tz/format";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import type { MovedDose } from "./plan-handover";
 
@@ -32,7 +33,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** A rhythm of a week, also over the night the clocks change. */
 const WEEK_MS = 7 * DAY_MS - 2 * 60 * 60 * 1000;
 /** How far apart the doses of a plan can be, and how far it is looked through. */
-const REACH_MS = 400 * DAY_MS;
+const REACH_DAYS = 400;
+const REACH_MS = REACH_DAYS * DAY_MS;
+
+/** How many days of the user's calendar lie between two instants. */
+const daysApart = (a: Date, b: Date, userTz: string): number =>
+  Math.abs(
+    Date.parse(userDayKey(a, userTz)) - Date.parse(userDayKey(b, userTz)),
+  ) / DAY_MS;
 
 export interface ShiftedDose {
   /** The plan it was a dose of. */
@@ -156,15 +164,17 @@ export async function shiftedDoses(
     if (old.some((slot, i) => i > 0 && +slot - +old[i - 1]! < WEEK_MS)) {
       return undefined;
     }
-    const half = (second ? +second - +to : REACH_MS) / 2;
+    // By the calendar: two minutes late is not nearer to the next date.
+    const half = (second ? daysApart(second, to, userTz) : REACH_DAYS) / 2;
+    const isNear = (at: Date) => daysApart(to, at, userTz) < half;
     const near = old.filter(
       (slot) => slot < new Date(+now + WEEK_MS) && isExpected(slot),
     );
     const from = near.findLast((slot) => {
       const row = recordOf(slot);
-      if (row && isTake(row)) return Math.abs(+to - +row.takenAt!) < half;
+      if (row && isTake(row)) return isNear(row.takenAt!);
       if (row?.skipped) return false;
-      return slot <= now && Math.abs(+to - +slot) < half && isOpen(slot);
+      return slot <= now && isNear(slot) && isOpen(slot);
     });
     return from && { from, to };
   };
