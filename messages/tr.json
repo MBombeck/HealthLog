@@ -9953,6 +9953,7 @@
     "alreadyRecorded": "{name} zaten kaydedilmişti.",
     "extraDoseHint": "Bu başka bir doz muydu? HealthLog'da “{form}” üzerinden ek doz olarak kaydedin.",
     "doseStillOpen": "{slot} dozu hâlâ açık.",
+    "reminderNotAnswerable": "Bu hatırlatma artık buradan yanıtlanamıyor. Lütfen dozu HealthLog’da kaydedin.",
     "recordedAsTaken": "{name} alındı olarak kaydedildi.",
     "confirmed": "{name} onaylandı.",
     "genericConfirmed": "Onaylandı.",

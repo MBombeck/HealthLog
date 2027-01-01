@@ -4,6 +4,7 @@
  * and the person's reminder timing.
  */
 
+import { doseSuffix, type NamedDose } from "@/lib/telegram-dose-button";
 import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { formatDose } from "@/lib/medications/format-dose";
 import {
@@ -362,11 +363,15 @@ export function getPhaseKeyboard(
   snoozeMinutes: number = DEFAULT_SNOOZE_MINUTES,
   /** The form the API shows (`shownDeliveryForm`): a cream is applied. */
   deliveryForm?: string | null,
+  /** The dose the message is about: its buttons answer that one for good. */
+  dose?: NamedDose | null,
 ): { inline_keyboard: { text: string; callback_data: string }[][] } {
   const t = doseTranslator(
     getServerTranslator(resolveLocale(locale)).t,
     deliveryForm,
   );
+
+  const named = doseSuffix(dose);
 
   // The RED phase is the resolved state `missed` (`dose-state/resolve.ts`):
   // a take recorded now still counts, late, so the take button says so and
@@ -377,7 +382,7 @@ export function getPhaseKeyboard(
         [
           {
             text: t("medicationReminders.buttonTakenLate"),
-            callback_data: `taken:${medicationId}`,
+            callback_data: `taken:${medicationId}${named}`,
           },
           {
             text: t("medicationReminders.buttonConfirm"),
@@ -393,7 +398,7 @@ export function getPhaseKeyboard(
       [
         {
           text: t("medicationReminders.buttonTaken"),
-          callback_data: `taken:${medicationId}`,
+          callback_data: `taken:${medicationId}${named}`,
         },
       ],
       [
@@ -401,11 +406,11 @@ export function getPhaseKeyboard(
           text: t("medicationReminders.buttonSnooze", {
             minutes: snoozeMinutes,
           }),
-          callback_data: `snooze:${medicationId}:${snoozeMinutes}`,
+          callback_data: `snooze:${medicationId}:${snoozeMinutes}${named}`,
         },
         {
           text: t("medicationReminders.buttonSkip"),
-          callback_data: `skip:${medicationId}`,
+          callback_data: `skip:${medicationId}${named}`,
         },
       ],
     ],

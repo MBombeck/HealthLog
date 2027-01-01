@@ -9953,6 +9953,7 @@
     "alreadyRecorded": "{name}: 이미 기록돼 있어요.",
     "extraDoseHint": "한 번 더 사용한 건가요? HealthLog의 ‘{form}’에서 추가 복용으로 기록해 주세요.",
     "doseStillOpen": "{slot} 복용분은 아직 기록되지 않았어요.",
+    "reminderNotAnswerable": "이 알림에는 이제 여기에서 답할 수 없어요. 복용은 HealthLog에서 기록해 주세요.",
     "recordedAsTaken": "{name}: 복용으로 기록했어요.",
     "confirmed": "{name}: 확인했어요.",
     "genericConfirmed": "확인했어요.",

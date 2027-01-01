@@ -1,3 +1,4 @@
+import { doseOfCallback } from "@/lib/telegram-dose-button";
 import { describe, it, expect } from "vitest";
 
 import {
@@ -281,6 +282,25 @@ describe("getPhaseKeyboard — localised", () => {
       expect(cb).toContain("taken:med-x");
       expect(cb).toContain("snooze:med-x:30");
       expect(cb).toContain("skip:med-x");
+    }
+  });
+});
+
+describe("getPhaseKeyboard — the dose of the message", () => {
+  // Telegram refuses a button with more than 64 bytes.
+  const id = "0b6ef4c2-6a0e-4f0c-9a40-3a5b8f0a1c2d";
+  const dose = { date: "2026-07-08", timeOfDay: "08:00" };
+
+  it.each(["GREEN", "RED"] as const)("rides on every answer: %s", (phase) => {
+    const data = getPhaseKeyboard(phase, id, "en", 240, null, dose)
+      .inline_keyboard.flat()
+      .map((b) => b.callback_data)
+      .filter((d) => !d.startsWith("ack:"));
+    expect(data.length).toBeGreaterThan(0);
+    for (const d of data) {
+      expect(doseOfCallback(d)).toEqual(dose);
+      expect(d.split(":")[1]).toBe(id);
+      expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
     }
   });
 });

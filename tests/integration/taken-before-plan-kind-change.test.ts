@@ -189,7 +189,7 @@ describe.each([2, 3, 7])("every %i days", (every) => {
       "telegram:cb:1:7",
       "en",
       TZ,
-      { chatId: "1", messageId: 7 },
+      { chatId: "1", messageId: 7, dose: null },
     );
     const takes = await prisma.medicationIntakeEvent.count({
       where: { deletedAt: null, takenAt: { gte: at("8 00:00") } },

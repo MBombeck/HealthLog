@@ -9953,6 +9953,7 @@
     "alreadyRecorded": "{name} was al geregistreerd.",
     "extraDoseHint": "Was dit nog een dosis? Leg die in HealthLog vast als extra dosis onder “{form}”.",
     "doseStillOpen": "De dosis van {slot} staat nog open.",
+    "reminderNotAnswerable": "Deze herinnering kan hier niet meer worden beantwoord. Leg de dosis vast in HealthLog, alsjeblieft.",
     "recordedAsTaken": "{name} geregistreerd als ingenomen.",
     "confirmed": "{name} bevestigd.",
     "genericConfirmed": "Bevestigd.",

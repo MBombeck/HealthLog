@@ -15,6 +15,7 @@ import {
   markMedicationSkipped,
   markMedicationTaken,
 } from "@/lib/telegram-dose-writes";
+import { namedDoseOf } from "@/lib/telegram-dose-button";
 
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { cookieJar } from "./mock-next-headers";
@@ -155,8 +156,11 @@ async function record(way: Way, id: string, skipped: boolean, due: number) {
       userId: USER_ID,
       userTz: TZ,
       medicationId: id,
-      chatId: "1",
-      messageId: undefined,
+      tap: {
+        chatId: "1",
+        messageId: due,
+        dose: namedDoseOf(new Date(due), TZ),
+      },
     });
   } else {
     const done = await markMedicationTaken(USER_ID, id, `t-${now}`, "en", TZ);
