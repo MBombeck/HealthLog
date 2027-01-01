@@ -271,10 +271,23 @@ async function openOnLedger(
   const withOwnWindow = new Map(
     [...onRows, ...ledger.openRollingBands].map((band) => [keyOf(band), band]),
   );
+  // Half a rhythm late it is on a row, also with its window still open: a daily
+  // dose of six in the evening, the last one taken early in the morning before.
+  const counted = new Set(
+    medication.schedules.flatMap((s) => (s.rollingIntervalDays ? [s.id] : [])),
+  );
+  const lateOnRow = onRows.filter(
+    (band) =>
+      counted.has(band.scheduleId ?? "") &&
+      band.at <= window.now &&
+      window.now <= band.overdueEnd,
+  );
   const rolling = new Map(
-    [...ledger.stillOpenRollingBands, ...ledger.openRollingBands].map(
-      (band) => [keyOf(band), withOwnWindow.get(keyOf(band)) ?? band],
-    ),
+    [
+      ...lateOnRow,
+      ...ledger.stillOpenRollingBands,
+      ...ledger.openRollingBands,
+    ].map((band) => [keyOf(band), withOwnWindow.get(keyOf(band)) ?? band]),
   );
   const open = [...withOwnWindow.values(), ...rolling.values()];
   return {
