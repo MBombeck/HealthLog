@@ -124,6 +124,19 @@ describe("another time on the same day", () => {
     },
   );
 
+  it("a dose missed before the change stays missed", async () => {
+    const j = await start([daily("08:00")], mornings);
+    await j.change("8 14:30", [daily("09:00")]);
+    await expectNext(j, "8 14:31", "9 09:00");
+    expect((await j.asked("8 14:31")).reminders).toEqual([]);
+  });
+
+  it("and can still be taken at a time to come", async () => {
+    const j = await start([daily("08:00")], mornings);
+    await j.change("8 14:30", [daily("20:00")]);
+    await expectOpen(j, "8 20:05", "8 20:00");
+  });
+
   it("put on an earlier time, it ends where it would have", async () => {
     const j = await start([daily("08:00")], mornings);
     await j.change("8 11:00", [daily("07:00")]);
@@ -261,6 +274,19 @@ describe("another weekday", () => {
     await neverAskedAgain(j, "15 08:00", "15 06:00");
     await expectNext(j, "15 10:01", "29 08:00");
   });
+
+  it.each([
+    ["7 08:00", "15 08:00"],
+    ["9 08:00", "29 08:00"],
+  ])(
+    "a day early it is asked for, a day late it is not, taken at %s",
+    async (taken, next) => {
+      const j = await start([onDays("WE", "08:00")], ["1 08:00"]);
+      await j.take("page", taken, "8 08:00");
+      await j.change("9 12:00", [fortnight("WE")]);
+      await expectNext(j, "9 12:01", next);
+    },
+  );
 
   it.each(["8 07:58", "8 08:02"])(
     "asks for the date half a rhythm away, taken at %s",

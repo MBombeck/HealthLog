@@ -42,6 +42,24 @@ const daysApart = (a: Date, b: Date, userTz: string): number =>
     Date.parse(userDayKey(a, userTz)) - Date.parse(userDayKey(b, userTz)),
   ) / DAY_MS;
 
+/**
+ * Whether the first date of a changed plan is the dose of `at`: fewer days of
+ * the calendar away than half the new rhythm. Exactly half is not, and two
+ * minutes never decide: weekly put on every other week falls a week after the
+ * last take, and that date is asked for, not the one two weeks later.
+ */
+export function isSameDose(input: {
+  at: Date;
+  to: Date;
+  /** The date after `to`; absent for the only one within reach. */
+  next: Date | undefined;
+  userTz: string;
+}): boolean {
+  const { at, to, next, userTz } = input;
+  const rhythm = next ? daysApart(next, to, userTz) : REACH_DAYS;
+  return daysApart(to, at, userTz) < rhythm / 2;
+}
+
 export interface ShiftedDose {
   /** The plan it was a dose of. */
   scheduleId: string;
@@ -152,7 +170,12 @@ export async function shiftedDoses(
     if (dose.clock === dose.next!.clock) return undefined;
     const [from] = slotsOf(before, dose, start, end);
     const [to] = slotsOf(after, dose.next!, start, end);
-    return from && to && isExpected(from) ? { from, to } : undefined;
+    if (!from || !to || !isExpected(from)) return undefined;
+    // One missed before the change stays missed, unless it can still be taken
+    // at the new time.
+    const row = recordOf(from);
+    const isMissed = !row?.takenAt && !row?.skipped && !isOpen(from);
+    return isMissed && from <= now && to <= now ? undefined : { from, to };
   };
 
   /** The dose of this week, on another day. */
@@ -164,9 +187,7 @@ export async function shiftedDoses(
     if (old.some((slot, i) => i > 0 && +slot - +old[i - 1]! < WEEK_MS)) {
       return undefined;
     }
-    // By the calendar: two minutes late is not nearer to the next date.
-    const half = (second ? daysApart(second, to, userTz) : REACH_DAYS) / 2;
-    const isNear = (at: Date) => daysApart(to, at, userTz) < half;
+    const isNear = (at: Date) => isSameDose({ at, to, next: second, userTz });
     const near = old.filter(
       (slot) => slot < new Date(+now + WEEK_MS) && isExpected(slot),
     );
