@@ -60554,6 +60554,11 @@ components:
                       anyOf:
                         - {}
                         - type: "null"
+                    lineId:
+                      anyOf:
+                        - type: string
+                          minLength: 1
+                        - type: "null"
                   required:
                     - windowStart
                     - windowEnd
@@ -61274,6 +61279,25 @@ components:
                   - type: string
                     minLength: 1
                   - type: "null"
+              planLineId:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              plannedAt:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              plannedZone:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                  - type: "null"
+              outsidePlan:
+                type:
+                  - boolean
+                  - "null"
             required:
               - medication
               - scheduledFor

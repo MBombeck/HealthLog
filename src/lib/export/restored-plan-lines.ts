@@ -54,7 +54,7 @@ export function payloadWithLines(
   });
 }
 
-/** What a dose knows about its plan; empty in a file written before v1.51. */
+/** What a dose knows about its plan; empty in an older file. */
 export function restoredPlanFact(e: BackupDose, lines: RestoredLines) {
   return {
     planLineId: lines(e.planLineId),

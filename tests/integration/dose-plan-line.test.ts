@@ -244,12 +244,10 @@ describe("the one plan counted from the last dose", () => {
       planned(await lineAt(j, "08:00"), "8 08:00", "10 21:30"),
     ]);
   });
-  it("leaves a take far ahead of the next dose empty", async () => {
+  it("has a take far ahead of the next dose as an extra one", async () => {
     const j = await start([fromLast(7, "08:00")], ["1 08:00"]);
     await j.take("page", "3 21:30");
-    expect(await facts("3 00:00")).toEqual([
-      { ...noPlan("3 21:30"), outside: null },
-    ]);
+    expect(await facts("3 00:00")).toEqual([noPlan("3 21:30")]);
   });
 });
 
@@ -348,45 +346,131 @@ it("is on no answer", async () => {
   }
 });
 
+/** The account's file of this kind, deleted and restored from it. */
+async function throughFile(
+  j: Journey,
+  purpose: "disaster-recovery" | "portable-export",
+  {
+    edit = (json) => json,
+    intoEmpty = true,
+  }: { edit?: (json: string) => string; intoEmpty?: boolean } = {},
+): Promise<Journey> {
+  const { payload } = await buildFullBackupPayload(prisma, j.user.id, {
+    purpose,
+  });
+  const json = JSON.stringify(
+    parseBackupPayload(edit(JSON.stringify(payload))),
+  );
+  const { id } = await prisma.dataBackup.create({
+    data: { userId: j.user.id, type: "PLAN_LINES", data: encrypt(json) },
+  });
+  if (intoEmpty) {
+    await prisma.medication.deleteMany({ where: { userId: j.user.id } });
+  }
+  await restoreBackup({
+    backup: await prisma.dataBackup.findUniqueOrThrow({
+      where: { id },
+      select: STORED_BACKUP_SELECT,
+    }),
+    actorUserId: j.user.id,
+    ipAddress: null,
+    restoreInstanceSettings: false,
+  });
+  const { id: medicationId } = await prisma.medication.findFirstOrThrow();
+  return { ...j, medicationId };
+}
+
+/** As a file of an earlier release holds it. */
+const withoutTheFields = (json: string) =>
+  JSON.stringify(
+    JSON.parse(json, (key, value) =>
+      [...Object.keys(FACT), "lineId"].includes(key) ? undefined : value,
+    ),
+  );
+
+const notKnown = (stored: string) => ({
+  ...noPlan(stored),
+  outside: null,
+});
+
 describe.each(["disaster-recovery", "portable-export"] as const)(
   "a %s file",
   (purpose) => {
-    it("brings the lines back together with their doses", async () => {
+    /** A planned dose moved by an edit, an extra one and one not known. */
+    async function recorded(): Promise<Journey> {
       const j = await start([daily("08:00")], run("08:00", 1, 7));
       await j.take("page", "8 08:05");
       await j.extra("8 11:00");
+      await j.extra("8 11:30");
+      await prisma.medicationIntakeEvent.updateMany({
+        where: { scheduledFor: at("8 11:30") },
+        data: { outsidePlan: null },
+      });
       await j.change("8 12:00", [daily("20:00")]);
+      return j;
+    }
+
+    it("brings the lines back together with their doses", async () => {
+      const j = await recorded();
       const before = await lineAt(j, "20:00");
+      const restored = await throughFile(j, purpose);
 
-      const { payload } = await buildFullBackupPayload(prisma, j.user.id, {
-        purpose,
-      });
-      const json = JSON.stringify(parseBackupPayload(JSON.stringify(payload)));
-      const { id } = await prisma.dataBackup.create({
-        data: { userId: j.user.id, type: "PLAN_LINES", data: encrypt(json) },
-      });
-      await prisma.medication.deleteMany({ where: { userId: j.user.id } });
-      await restoreBackup({
-        backup: await prisma.dataBackup.findUniqueOrThrow({
-          where: { id },
-          select: STORED_BACKUP_SELECT,
-        }),
-        actorUserId: j.user.id,
-        ipAddress: null,
-        restoreInstanceSettings: false,
-      });
-
-      const { id: medicationId } = await prisma.medication.findFirstOrThrow();
-      const line = await lineAt({ ...j, medicationId }, "20:00");
+      const line = await lineAt(restored, "20:00");
       if (purpose === "disaster-recovery") expect(line).toBe(before);
       else expect(line).not.toBe(before);
-      const rows = await facts("8 00:00");
-      expect(rows).toContainEqual(planned(line, "8 20:00"));
-      expect(rows).toContainEqual(noPlan("8 11:00"));
+      expect(await facts("8 00:00")).toEqual([
+        noPlan("8 11:00"),
+        notKnown("8 11:30"),
+        planned(line, "8 20:00"),
+      ]);
       const [archived] = await prisma.medicationScheduleRevision.findMany();
       expect(archived!.payload).toEqual([
         expect.objectContaining({ lineId: line }),
       ]);
+    });
+
+    it("goes back into the same account, a deleted dose too", async () => {
+      const j = await recorded();
+      await j.take("page", "9 20:05");
+      await prisma.medicationIntakeEvent.updateMany({
+        where: { scheduledFor: at("9 20:00") },
+        data: { deletedAt: at("9 21:00") },
+      });
+      const restored = await throughFile(j, purpose, { intoEmpty: false });
+
+      const line = await lineAt(restored, "20:00");
+      expect(await facts("8 00:00")).toEqual([
+        noPlan("8 11:00"),
+        notKnown("8 11:30"),
+        planned(line, "8 20:00"),
+      ]);
+      const gone = await prisma.medicationIntakeEvent.findMany({
+        where: { deletedAt: { not: null } },
+        omit: FACT,
+      });
+      // A file for another account leaves deleted doses out.
+      for (const row of gone) expect(row.planLineId).toBe(line);
+      if (purpose === "disaster-recovery") expect(gone).toHaveLength(1);
+    });
+
+    it("restores as before where it is older than the fields", async () => {
+      const j = await recorded();
+      const stored = (await facts("1 00:00")).map((row) => row.stored);
+      const restored = await throughFile(j, purpose, {
+        edit: withoutTheFields,
+      });
+
+      expect(await facts("1 00:00")).toEqual(stored.map(notKnown));
+      const schedule = await prisma.medicationSchedule.findFirstOrThrow({
+        where: { medicationId: restored.medicationId },
+        omit: { lineId: false },
+      });
+      expect(schedule).toMatchObject({ timesOfDay: ["20:00"], lineId: null });
+      const [archived] = await prisma.medicationScheduleRevision.findMany();
+      expect(archived!.payload).toEqual([
+        expect.objectContaining({ timesOfDay: ["08:00"] }),
+      ]);
+      expect(JSON.stringify(archived!.payload)).not.toContain("lineId");
     });
   },
 );
