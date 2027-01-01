@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
+import { createAdHocTake } from "@/lib/medications/ad-hoc-take";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
@@ -37,10 +37,7 @@ import { findKeyedIntake } from "@/lib/medications/scheduling/replaced-outcome";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import { ingestAnswer, type IngestCall } from "@/lib/medications/ingest-answer";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
-import {
-  plannedDoseOfSameTap,
-  sameTapAs,
-} from "@/lib/medications/scheduling/as-needed-take";
+import { plannedDoseOfSameTap } from "@/lib/medications/scheduling/as-needed-take";
 import { isP2002 } from "@/lib/prisma-errors";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
@@ -267,20 +264,8 @@ async function createAdHocIngest(input: {
   /** Beside an open dose it is not (`nearest-open-slot.ts`). */
   extra?: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
-  const { userId, medicationId } = input;
-  const recent = await prisma.medicationIntakeEvent.findFirst({
-    where: {
-      userId,
-      medicationId,
-      deletedAt: null,
-      skipped: false,
-      takenAt: sameTapAs(input.takenAt),
-    },
-  });
-  const held = recent && (await claimTake(prisma, recent, "INTEGRATION"));
-  if (held) return { kind: "existing", row: held };
   try {
-    const row = await createAdHocIntake(prisma, {
+    const { row, isRepeat } = await createAdHocTake(prisma, {
       userId: input.userId,
       medicationId: input.medicationId,
       scheduledFor: input.takenAt,
@@ -291,7 +276,8 @@ async function createAdHocIngest(input: {
       idempotencyKey: input.idempotencyKey,
       ...(input.extra && { attributionSource: "USER_PIN" as const }),
     });
-    return { kind: "created", row };
+    const held = isRepeat && (await claimTake(prisma, row, "INTEGRATION"));
+    return { kind: isRepeat ? "existing" : "created", row: held || row };
   } catch (err) {
     if (!isP2002(err)) throw err;
     const raced = await prisma.medicationIntakeEvent.findFirst({

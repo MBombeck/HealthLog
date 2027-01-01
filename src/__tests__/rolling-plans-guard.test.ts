@@ -21,6 +21,8 @@ const EXEMPT: Record<string, string> = {
     "places what the caller's medication carries",
   "lib/medications/scheduling/take-before-move.ts":
     "places what the loaded medication carries, and counts such a plan by its interval",
+  "lib/medications/scheduling/take-before-change.ts":
+    "places the fixed days of a past plan, never one counted from a take",
   "lib/analytics/compliance/adapters.ts":
     "the card's own calculation adds the plans to the context it gets",
 };

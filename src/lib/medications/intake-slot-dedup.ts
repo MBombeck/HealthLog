@@ -34,6 +34,7 @@ import {
 import { annotate } from "@/lib/logging/context";
 import { getGlobalBoss } from "@/lib/jobs/boss-instance";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import { plansOfRows } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
   buildMedicationDayBands,
@@ -312,7 +313,7 @@ function openRowsServedByTakes(input: {
 }): DedupIntakeRow[] {
   const { med, rows, userTz, lastIntakeAt } = input;
 
-  const isRolling = med.schedules.some((s) => s.rollingIntervalDays !== null);
+  const isRolling = hadRollingPlan(med);
   // Only a take near an open row can serve it, and reading the plans as they
   // stood before a take walks the whole history.
   const open = rows.filter(isOpen).map((r) => r.scheduledFor.getTime());

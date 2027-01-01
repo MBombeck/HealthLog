@@ -292,8 +292,8 @@ async function bindUnnamedTake(
 }
 
 /**
- * The planned dose a tap repeats beside a plan for as needed: one without a key
- * in its body that names no dose and is no extra one.
+ * The planned dose a tap repeats beside a plan for as needed: one that names no
+ * dose and is no extra one. A key of its own makes it no second dose.
  */
 async function answerSameTap(
   ctx: RecordIntakeContext,
@@ -304,7 +304,7 @@ async function answerSameTap(
     data.forceSlotInstant !== undefined ||
     (data.scheduledFor !== undefined &&
       data.scheduledFor.getTime() !== takenAt?.getTime());
-  if (!takenAt || data.idempotencyKey || data.extraDose || namesDose) {
+  if (!takenAt || data.extraDose || namesDose) {
     return null;
   }
   const same = await plannedDoseOfSameTap({

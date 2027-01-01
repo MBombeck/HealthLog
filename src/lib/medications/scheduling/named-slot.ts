@@ -56,6 +56,7 @@ import {
   isTakenAsNeeded,
   takeAmongPlans,
 } from "@/lib/medications/scheduling/take-among-plans";
+import { slotOfTakeBeforeChange } from "@/lib/medications/scheduling/take-before-change";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import {
   findSlotRows,
@@ -103,7 +104,15 @@ export async function bindNamedTake(
   const same = await sameTakeOnItsSlot(input);
   if (same) return { canonicalSlot: same, attributionSource: "AUTO" };
   const bound = await bindToSlot(input);
-  if (input.external || !bound.canonicalSlot) return bound;
+  if (input.external) return bound;
+  if (!bound.canonicalSlot) {
+    const { namedSlot, takenAt } = input;
+    const isUnnamed = !namedSlot || +namedSlot === +takenAt;
+    const moved = isUnnamed ? await slotOfTakeBeforeChange(input) : null;
+    return moved
+      ? { canonicalSlot: moved, attributionSource: pinSource(moved, takenAt) }
+      : bound;
+  }
   const taken = await takeBeforeMove({
     userId: input.userId,
     medicationId: input.medicationId,

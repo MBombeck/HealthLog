@@ -245,9 +245,9 @@ describe("buildBandsForSchedulesWithEras", () => {
     ).toBe(false);
   });
 
-  it("ends the last dose of an archived plan by no slot that plan never had", () => {
+  it("ends the last dose of an archived plan where the next plan's dose can be taken", () => {
     // Every other day from 1 May: the plan's last slot is 31 May, 08:00 in
-    // Berlin, and the next one, 2 June, belongs to the plan that followed.
+    // Berlin. Left open, it is not asked for beside the plan that followed.
     const last = buildBandsForSchedulesWithEras({
       medication,
       schedules: [liveSchedule],
@@ -268,8 +268,8 @@ describe("buildBandsForSchedulesWithEras", () => {
       .filter((b) => b.at.getTime() < replaceAt.getTime())
       .at(-1);
     expect(last?.at).toEqual(new Date("2026-05-31T06:00:00.000Z"));
-    // One day on time, four days late.
-    expect(last?.overdueEnd).toEqual(new Date("2026-06-05T06:00:00.000Z"));
+    // Alone five days, but the new plan has a dose at 21:00 that evening.
+    expect(last?.overdueEnd).toEqual(new Date("2026-05-31T18:00:00.000Z"));
   });
 
   it("is a pass-through with zero revisions", () => {

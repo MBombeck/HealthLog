@@ -44,6 +44,7 @@ import { writeIntake } from "@/lib/medications/record-intake/write";
 import { localDayWindow } from "@/lib/tz/local-day";
 import { daysBetweenDateKeys } from "@/lib/tz/format";
 import type { DoseHistoryRow } from "@/lib/medications/scheduling/dose-history";
+import { hadRollingPlan } from "@/lib/medications/scheduling/planned-doses";
 import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedger,
@@ -128,9 +129,7 @@ export async function planBackfill(input: {
   });
   if (!medication) return null;
   if (medication.asNeeded) return { slots: [], stockUnits: null };
-  const rolling = medication.schedules.some(
-    (schedule) => (schedule.rollingIntervalDays ?? 0) > 0,
-  );
+  const rolling = hadRollingPlan(medication);
 
   const from = localDayWindow(range.from, userTz).dayStart;
   const dayEnd = localDayWindow(range.to, userTz).dayEnd;

@@ -24,6 +24,7 @@ vi.mock("@/lib/db", () => ({
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationInventoryItem: {},
     // No plan counted from the last take; those run against Postgres.
+    medicationScheduleRevision: { findMany: async () => [] },
     medicationSchedule: {
       findFirst: async () => null,
       findMany: async () => [],
@@ -1512,11 +1513,12 @@ describe("POST /api/medications/intake/bulk — v1.28 Apple Health dose events",
       data: { inserted: number; entries: Array<{ status: string }> };
     };
     expect(body.data.inserted).toBe(1);
-    // Three reads: the open doses around the take, the ad-hoc insert's
+    // Five reads: the open doses around the take, whether it is the tap before
+    // once more (as extra dose, as planned one), the ad-hoc insert's
     // free-instant probe, and the settled-version read after the batch, by row
     // id. None is an externalId lookup.
     const reads = vi.mocked(prisma.medicationIntakeEvent.findMany).mock.calls;
-    expect(reads).toHaveLength(3);
+    expect(reads).toHaveLength(5);
     for (const read of reads) {
       expect(JSON.stringify(read[0])).not.toContain("externalId");
     }

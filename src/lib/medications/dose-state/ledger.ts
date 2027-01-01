@@ -86,32 +86,36 @@ export interface DoseLedger {
  * Whether an open row stands for a dose that is no longer open. A plan
  * counted from the last dose keeps its slot at the minute of the take, so the
  * row put down for the planned time beforehand stays behind unanswered: it
- * said "due" until midnight about a dose just taken or skipped.
+ * said "due" until midnight about a dose just taken or skipped. An imported take
+ * stands on its own minute under every plan, and leaves such a row as well.
  */
 export function isLeftoverPlaceholder(
   medication: DoseLedgerMedication,
   ledger: DoseLedger,
   row: LedgerIntake,
 ): boolean {
+  if (row.takenAt !== null || row.skipped || row.autoMissed) return false;
+  const slots = ledger.rows.filter((r) => r.kind === "slot");
+  if (slots.some((r) => r.intake?.id === row.id)) return false;
+  const own = slots.filter((r) => +r.at === +row.scheduledFor);
+  if (own.length > 0 && own.every((r) => r.intake?.takenAt)) return true;
   return (
-    row.takenAt === null &&
-    !row.skipped &&
-    !row.autoMissed &&
-    countsFromLastDose(medication) &&
-    !ledger.rows.some((r) => r.kind === "slot" && r.intake?.id === row.id) &&
+    countsFromLastDose(medication, row.scheduledFor) &&
     nearestAnchorBand(row.scheduledFor, ledger.openRollingBands) === null
   );
 }
 
-/** Whether a take is the scheduled dose of a plan counted from the last one. */
+/**
+ * Whether a take on its own minute is a scheduled dose: one of a plan counted
+ * from the last dose, or an imported one.
+ */
 export function isTakeOnOwnSlot(
-  medication: DoseLedgerMedication,
+  _medication: DoseLedgerMedication,
   ledger: DoseLedger,
   row: LedgerIntake,
 ): boolean {
   return (
     row.takenAt !== null &&
-    countsFromLastDose(medication) &&
     ledger.rows.some((r) => r.kind === "slot" && r.intake?.id === row.id)
   );
 }
@@ -121,8 +125,14 @@ type LedgerIntake = Pick<
   "id" | "scheduledFor" | "takenAt" | "skipped" | "autoMissed"
 >;
 
-const countsFromLastDose = (medication: DoseLedgerMedication) =>
-  medication.schedules.some((s) => s.rollingIntervalDays !== null);
+/**
+ * Whether a plan counts from the last dose, or did at `at`: a dose taken under
+ * it stays taken, and its row a leftover, when the plan is changed after.
+ */
+const countsFromLastDose = (medication: DoseLedgerMedication, at: Date) =>
+  [medication.schedules, plansAt(medication)(at)].some((plans) =>
+    plans.some((p) => p?.rollingIntervalDays),
+  );
 
 /** The columns {@link withoutAnsweredMisses} needs, for a reader that selects. */
 export const ANSWERED_MISS_SELECT = {
@@ -135,27 +145,40 @@ export const ANSWERED_MISS_SELECT = {
 
 type Counted = { rollingIntervalDays?: number | null };
 
-/**
- * The interval of the plan in force at an instant, where that plan was the
- * only one and counted from the last dose; else null.
- */
-function soleIntervalAt(medication: {
+interface PlansOverTime {
   schedules: readonly Counted[];
   scheduleRevisions?: readonly {
     validUntil: Date;
     payload: unknown;
     supersededByRevisionId?: string | null;
   }[];
-}): (at: Date) => number | null {
+}
+
+/** The plans in force at an instant. */
+function plansAt(
+  medication: PlansOverTime,
+): (at: Date) => readonly (Counted | null)[] {
   const past = (medication.scheduleRevisions ?? [])
     .filter((r) => !r.supersededByRevisionId)
     .sort((a, b) => a.validUntil.getTime() - b.validUntil.getTime());
   return (at) => {
     const plans =
       past.find((r) => at < r.validUntil)?.payload ?? medication.schedules;
-    return Array.isArray(plans) && plans.length === 1
-      ? ((plans[0] as Counted | null)?.rollingIntervalDays ?? null)
-      : null;
+    return Array.isArray(plans) ? plans : [];
+  };
+}
+
+/**
+ * The interval of the plan in force at an instant, where that plan was the
+ * only one and counted from the last dose; else null.
+ */
+function soleIntervalAt(
+  medication: PlansOverTime,
+): (at: Date) => number | null {
+  const inForce = plansAt(medication);
+  return (at) => {
+    const plans = inForce(at);
+    return plans.length === 1 ? (plans[0]?.rollingIntervalDays ?? null) : null;
   };
 }
 
@@ -177,11 +200,7 @@ export function withoutAnsweredMisses<
     skipped: boolean;
     autoMissed: boolean;
   },
->(
-  medication: Parameters<typeof soleIntervalAt>[0],
-  rows: readonly R[],
-  timeZone: string,
-): R[] {
+>(medication: PlansOverTime, rows: readonly R[], timeZone: string): R[] {
   const intervalAt = soleIntervalAt(medication);
   const day = (at: Date) =>
     dayKeyAsUtcMidnight(userDayKey(at, timeZone)).getTime() / DAY_MS;

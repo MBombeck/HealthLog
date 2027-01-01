@@ -88,6 +88,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the last takes of one plan, moved onto the slot of the plan after it",
   "lib/medications/update-medication/moved-doses.ts":
     "the recent doses of one plan, moved with its changed time, no rate",
+  "lib/medications/update-medication/open-rolling-dose.ts":
+    "today's skips of one medication, moved with its changed plan, no rate",
   "lib/medications/course-end-placeholders.ts":
     "gives back the open slots one medication's End course took, no rate",
   "lib/medications/intake-bulk/ingest.ts": "writes recorded doses",
@@ -101,8 +103,10 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "binds a recorded dose to its slot",
   "lib/medications/ad-hoc-intake.ts":
     "the instants one medication's rows hold, for the ad-hoc insert",
-  "lib/medications/record-intake/write.ts":
-    "the repeat check of one write against one medication's recorded doses",
+  "lib/medications/ad-hoc-take.ts":
+    "the repeat check of one take against one medication's recorded doses",
+  "lib/medications/scheduling/take-before-change.ts":
+    "whether the slot a plan change moved a dose to holds a take, no rate",
   "lib/medications/scheduling/as-needed-take.ts":
     "the take a second tap within a minute repeats, no rate",
   "lib/medications/scheduling/extra-dose.ts":
@@ -134,8 +138,6 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
 const MAY_READ_EVERY_ROW: Record<string, string> = {
   "lib/medications/ad-hoc-intake.ts":
     "asks only whether an extra dose being recorded falls on the time of a plan counted from the last one",
-  "lib/medications/dose-state/today.ts":
-    "asks only whether a medication has a plan counted from the last dose; what is due comes from loadDoseLedgers, which reads dueSchedules()",
   // Record-keeping: a backup, a restore and an export carry the medication
   // as stored, schedule and switch included.
   "lib/export/medications-backup.ts": "backup carries the stored rows",

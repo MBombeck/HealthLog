@@ -1,7 +1,7 @@
 /**
  * When a second dose is the same tap as the one before. Doses taken when needed
  * have no slot that could tell, and two of them close together are common: only
- * within a minute, and without a key of its own, is one the same again.
+ * within a minute is one the same again, whatever key it carries.
  */
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -26,13 +26,12 @@ export const sameTapAs = (at: Date) => ({
  * The first tap went to the 08:00 dose and the second, two seconds later, was a
  * dose taken when needed. One on no slot is found by `findReplayedIntake`.
  */
-export async function plannedDoseOfSameTap(tap: {
-  userId: string;
-  medicationId: string;
-  takenAt: Date;
-}): Promise<MedicationIntakeEvent | null> {
+export async function plannedDoseOfSameTap(
+  tap: { userId: string; medicationId: string; takenAt: Date },
+  client: Pick<typeof prisma, "medicationIntakeEvent"> = prisma,
+): Promise<MedicationIntakeEvent | null> {
   const { userId, medicationId, takenAt } = tap;
-  const rows = await prisma.medicationIntakeEvent.findMany({
+  const rows = await client.medicationIntakeEvent.findMany({
     where: {
       userId,
       medicationId,

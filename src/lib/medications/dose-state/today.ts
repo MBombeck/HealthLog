@@ -68,6 +68,12 @@ export async function resolveDosesByRow(input: {
   from: Date;
   to: Date;
   now: Date;
+  /**
+   * Nothing comes after the open dose of a plan counted from the last one
+   * until it is taken: once its window is over it stays overdue, as on the
+   * list, the card and in the history. The lock screen lets it go.
+   */
+  keepsOpenDoses?: boolean;
 }): Promise<RowDoses> {
   const out: RowDoses = {
     doses: new Map(),
@@ -119,7 +125,10 @@ export async function resolveDosesByRow(input: {
         out.leftover.add(id);
       } else if (!intake.takenAt && !intake.skipped && !intake.autoMissed) {
         // The open dose of a rolling cadence is on no row of the ledger.
-        const band = nearestAnchorBand(scheduledFor, ledger.openRollingBands);
+        const band = nearestAnchorBand(scheduledFor, [
+          ...(input.keepsOpenDoses ? ledger.stillOpenRollingBands : []),
+          ...ledger.openRollingBands,
+        ]);
         if (band) out.doses.set(id, resolveDoseState(band, null, input.now));
       }
       if (medication.snoozedUntil && held.has(scheduledFor.getTime())) {
@@ -131,8 +140,8 @@ export async function resolveDosesByRow(input: {
 }
 
 /**
- * Whether the open row at `slot` stands for a dose of a plan counted from the
- * last one that was answered on another row, for a reader that holds a slot
+ * Whether the open row at `slot` stands for a dose that was answered on another
+ * row, for a reader that holds a slot
  * and not a day: the lock screen kept a dose taken before its planned minute.
  */
 export async function openRowIsLeftover(input: {
@@ -151,9 +160,6 @@ export async function openRowIsLeftover(input: {
       takenAt: null,
       skipped: false,
       autoMissed: false,
-      medication: {
-        schedules: { some: { rollingIntervalDays: { not: null } } },
-      },
     },
     select: { id: true, scheduledFor: true },
   });

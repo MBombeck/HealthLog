@@ -15,6 +15,7 @@ import {
   createAdHocIntake,
   slotOfStoredRow,
 } from "@/lib/medications/ad-hoc-intake";
+import { createAdHocTake } from "@/lib/medications/ad-hoc-take";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { Locale } from "@/lib/i18n/config";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
@@ -229,7 +230,7 @@ export async function markMedicationTaken(
       } else {
         // Ad-hoc / PRN — standalone row under the documented contract
         // (`scheduledFor = takenAt`), off any slot row on the same instant.
-        const created = await createAdHocIntake(tx, {
+        const { row: created, isRepeat } = await createAdHocTake(tx, {
           userId,
           medicationId: medication.id,
           scheduledFor: takenAt,
@@ -240,6 +241,7 @@ export async function markMedicationTaken(
           idempotencyKey,
           attributionSource,
         });
+        if (isRepeat) alreadyTaken = created;
         slotScheduledFor = created.scheduledFor;
         eventId = created.id;
       }
