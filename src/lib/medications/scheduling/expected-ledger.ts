@@ -371,7 +371,9 @@ export function buildExpectedLedger(
           : []),
       ].map((at) => at.getTime()),
     ),
-    rollingPlans !== undefined,
+    // One plan after the other overlaps at the change just as well.
+    rollingPlans !== undefined ||
+      (groups.some((g) => g.rolling) && groups.some((g) => !g.rolling)),
   );
 
   const openSince = (since: Date, isPaused: typeof paused, until: Date) =>

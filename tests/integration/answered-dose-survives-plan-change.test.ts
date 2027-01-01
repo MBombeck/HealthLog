@@ -11,6 +11,7 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
 }));
 
 import {
+  at,
   daily,
   fromLast,
   naming,
@@ -120,6 +121,41 @@ describe("a dose answered before the change", () => {
     await j.change("9 18:00", [fromLast(1, "20:00")]);
     await isAskedNowhere(j, "8 20:00", ["9 18:05", "9 20:05"]);
     expect((await j.asked("9 20:05")).list).toBe("9 20:00");
+  });
+});
+
+// The next take has a window a day wide, which drew the dose before it off.
+describe("a late dose with another one recorded after the change", () => {
+  it.each([
+    ["8 22:25", daily("20:00"), fromLast(3, "08:00"), "8 20:00"],
+    ["8 11:30", daily("08:00"), fromLast(3, "08:00"), "8 08:00"],
+    ["8 22:25", onDays("WE", "20:00"), fromLast(7, "20:00"), "8 20:00"],
+  ])("taken at %s", async (taken, before, after, due) => {
+    const time = due.slice(2);
+    const days = before.days ? [`1 ${time}`] : run(time, 1, 7);
+    const j = await start([before], days);
+    await j.take("page", taken, due);
+    await j.change("8 23:10", [after]);
+    for (const now of ["8 23:42", "9 12:00"]) {
+      const prisma = getPrismaClient();
+      await prisma.medicationIntakeEvent.create({
+        data: {
+          userId: j.user.id,
+          medicationId: j.medicationId,
+          scheduledFor: at(now),
+          takenAt: at(now),
+          source: "IMPORT",
+        },
+      });
+      await isAskedNowhere(j, due, [now]);
+      const { rows } = await j.history(now);
+      expect(
+        rows.find((row) => row.at === at(due).toISOString()),
+      ).toMatchObject({
+        kind: "slot",
+        intake: { takenAt: at(taken).toISOString() },
+      });
+    }
   });
 });
 
