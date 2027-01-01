@@ -12,7 +12,7 @@ import {
   type CanonicalSchedule,
 } from "@/lib/medications/scheduling/recurrence";
 import { loadRollingAnchors } from "@/lib/medications/scheduling/rolling-anchor";
-import { isOnOwnTime } from "@/lib/medications/scheduling/rolling-plans";
+import { isOnOwnTime } from "@/lib/medications/scheduling/rows-before-change";
 import type { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
 import { getUserTodayBounds } from "@/lib/tz/local-day";

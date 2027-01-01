@@ -14,6 +14,7 @@
  *
  * Pure: no database access.
  */
+import { isOnOwnTime } from "@/lib/medications/scheduling/rows-before-change";
 import {
   complianceMintWindow,
   courseIsOverAt,
@@ -42,7 +43,10 @@ import {
 } from "@/lib/medications/scheduling/pause-eras";
 import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
 import { replacedByRollingDose } from "@/lib/medications/scheduling/replaced-dose";
-import { removalOfSlots } from "@/lib/medications/scheduling/removed-doses";
+import {
+  removalOfSlots,
+  timesOfRemovedDoses,
+} from "@/lib/medications/scheduling/removed-doses";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
@@ -51,7 +55,6 @@ import {
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
 import {
-  isOnOwnTime,
   rollingPlansOf,
   type PlanRow,
 } from "@/lib/medications/scheduling/rolling-plans";
@@ -149,7 +152,7 @@ function onceAcrossPlans(
  * answers both. Until then it is asked for at its old time.
  */
 function openWhenRemoved(
-  { plan, intakes, intakeInstants, now }: ExpectedLedgerInput,
+  { plan, intakes, intakeInstants, now, rollingAnchor }: ExpectedLedgerInput,
   schedules: readonly CanonicalSchedule[],
   rollingPlans: RollingPlans | undefined,
   openDoses: () => readonly SlotBand[],
@@ -164,14 +167,15 @@ function openWhenRemoved(
     oneShot: plan.oneShot,
     timeZone: plan.timeZone,
   });
+  const since = rollingSince(
+    erasOfPlan(plan.scheduleRevisions ?? [], schedules, {
+      oneShot: plan.oneShot,
+    }),
+  );
   const handedOn = new Map(
-    [
-      ...rollingSince(
-        erasOfPlan(plan.scheduleRevisions ?? [], schedules, {
-          oneShot: plan.oneShot,
-        }),
-      ),
-    ].flatMap(([id, to]) => (to === "rolling" ? [[id, endOf(id)]] : [])),
+    [...since].flatMap(([id, to]) =>
+      to === "rolling" ? [[id, endOf(id)]] : [],
+    ),
   );
   const isReplaced = replacedByRollingDose(plan, schedules, {
     endOf,
@@ -187,8 +191,32 @@ function openWhenRemoved(
       .map((at) => at.getTime()),
   );
   const gone = new Set<number>();
+  const changedAt = Math.max(
+    ...(plan.scheduleRevisions ?? [])
+      .filter((r) => !r.supersededByRevisionId)
+      .map((r) => +r.validUntil),
+  );
+  /**
+   * A dose skipped before the change, at the time it would have by the plan
+   * since. The plan counts on from after it, and no row stands on that time: it
+   * was asked for again the next day, beside the dose that followed it.
+   */
+  const isPassedOver = ({ at, scheduleId = "" }: SlotBand): boolean => {
+    const isLive = schedules.some(
+      (s) => s.id === scheduleId && s.rollingIntervalDays !== null,
+    );
+    const own = rollingPlans?.get(scheduleId);
+    const anchor = own ? own.anchor : rollingAnchor;
+    const last = takesOf(scheduleId).at(-1);
+    return (
+      isLive &&
+      Boolean(anchor && at <= anchor) &&
+      (!last || (at > last && +last < changedAt))
+    );
+  };
   return {
     has: (slot: SlotBand): boolean => {
+      if (!answered.has(+slot.at) && isPassedOver(slot)) return true;
       const removedAt = removalOf(slot);
       const at = slot.at.getTime();
       const handedOnAt = handedOn.get(slot.scheduleId ?? "");
@@ -205,7 +233,18 @@ function openWhenRemoved(
         if (isLast) gone.add(at);
         return isLast;
       }
-      if (!answered.has(at) && isReplaced(slot)) {
+      // Counted again after fixed days in between: a take is the slot of its own.
+      const changedAt = endOf(slot.scheduleId ?? "");
+      const isTakenSince =
+        since.get(slot.scheduleId ?? "") === "fixed" &&
+        intakes.some(
+          ({ scheduledFor, takenAt }) =>
+            +scheduledFor === at &&
+            takenAt !== null &&
+            changedAt !== undefined &&
+            takenAt > changedAt,
+        );
+      if ((!answered.has(at) || isTakenSince) && isReplaced(slot)) {
         gone.add(at);
         return true;
       }
@@ -275,7 +314,47 @@ function slotsOfPlans(
         return slot;
       });
   });
-  return { perPlan, slotsOfTakes };
+  // Left open by the first plan and taken under a third, such a take is no
+  // longer on the slot it was recorded for: that one was asked for again.
+  const own = new Set(slotsOfTakes.values());
+  const taken = new Set(
+    intakes.flatMap((i) =>
+      i.takenAt && own.has(+i.takenAt) ? [+i.scheduledFor] : [],
+    ),
+  );
+  return {
+    perPlan: perPlan.filter((b) => slotsOfTakes.has(b) || !taken.has(+b.at)),
+    slotsOfTakes,
+  };
+}
+
+/**
+ * The takes of doses since taken off the medication, held on their slot: by the
+ * clock the tablet of nine, taken early, answered the one of half past nine when
+ * the other was taken off, and nobody was asked for that.
+ */
+function heldByTheirDose(
+  intakes: readonly HistoryIntake[],
+  bands: readonly SlotBand[],
+  plan: ComplianceMedicationContext,
+  schedules: readonly CanonicalSchedule[],
+): HistoryIntake[] {
+  const slots = new Set(bands.map(({ at }) => +at));
+  const isRemoved = timesOfRemovedDoses({
+    schedules,
+    revisions: plan.scheduleRevisions ?? [],
+    oneShot: plan.oneShot,
+    timeZone: plan.timeZone,
+  });
+  return intakes.map((i) =>
+    i.takenAt &&
+    !i.pinned &&
+    !slots.has(+i.scheduledFor) &&
+    Math.abs(+i.takenAt - +i.scheduledFor) > ANCHOR_EPSILON_MS &&
+    isRemoved(i.scheduledFor)
+      ? { ...i, pinned: true }
+      : i,
+  );
 }
 
 export function buildExpectedLedger(
@@ -409,7 +488,7 @@ export function buildExpectedLedger(
     bands,
     // A placeholder or an automatic miss on a paused slot records nothing;
     // without its slot it would come back as an off-schedule row.
-    intakes.filter(
+    heldByTheirDose(intakes, bands, plan, schedules).filter(
       (i) =>
         inRange(i) &&
         (i.takenAt !== null ||

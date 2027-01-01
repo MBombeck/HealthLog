@@ -316,7 +316,10 @@ async function replaceSchedules(
       : null;
   if (previousRows.length > 0 && cadenceChanged) {
     const payload = archivedEntries.map((entry, i) => {
-      const movedSlots = (handover?.shifted ?? [])
+      const movedSlots = [
+        ...(handover?.shifted ?? []),
+        ...(handover?.leftBehind ?? []),
+      ]
         .filter((dose) => dose.scheduleId === previousRows[i]?.id)
         .map(({ from, to }) => ({
           from: from.toISOString(),

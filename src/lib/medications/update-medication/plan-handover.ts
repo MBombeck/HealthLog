@@ -7,7 +7,8 @@
  * A dose counted from the last one is stored at the minute it was taken. When
  * its plan goes over to fixed days later that day, the new plan has a slot of
  * its own for the dose just taken, and asked for it again. The take is moved
- * onto that slot, where every reader finds it.
+ * onto that slot, where every reader finds it. So it is with a date of a weekly
+ * plan too close to the take (`same-dose.ts`).
  *
  * So does a dose of fixed days whose time or weekday was changed
  * (`moved-doses.ts`), and so does one still open under a plan counted from the
@@ -29,6 +30,10 @@ import {
   canonicalSchedulesFromRevision,
   type ScheduleRevisionEntry,
 } from "@/lib/medications/scheduling/schedule-eras";
+import {
+  firstDateOf,
+  isSameDose,
+} from "@/lib/medications/scheduling/same-dose";
 import { lockSlots } from "@/lib/medications/scheduling/slot-lock";
 import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import {
@@ -53,6 +58,8 @@ interface Handover {
   removedClocks: ReadonlySet<string>;
   /** Takes that answer a slot of the new plan. */
   moved: readonly MovedDose[];
+  /** The slots they stood on, for the archived plan: taken, not open. */
+  leftBehind: readonly Omit<ShiftedDose, "intakeId">[];
   /** The doses of fixed days, answered or open, that have another slot now. */
   shifted: readonly ShiftedDose[];
 }
@@ -88,7 +95,7 @@ export async function planHandover(
   const gone = doses.filter((d) => d.rolling && d.next && !d.next.rolling);
   const fixed = doses.filter((d) => !d.rolling && d.next && !d.next.rolling);
   if (gone.length + fixed.length === 0) {
-    return { removedClocks, moved: [], shifted: [] };
+    return { removedClocks, moved: [], leftBehind: [], shifted: [] };
   }
   const loaded = await loadAttributeMedication({
     userId,
@@ -96,13 +103,18 @@ export async function planHandover(
     userTz,
     client: tx,
   });
-  if (!loaded) return { removedClocks, moved: [], shifted: [] };
+  if (!loaded) return { removedClocks, moved: [], leftBehind: [], shifted: [] };
+  const leftBehind: Omit<ShiftedDose, "intakeId">[] = [];
   const moved: MovedDose[] = [];
   for (const dose of gone) {
     const take = await lastTakeOf(tx, input, loaded, dose);
     const to = take && slotAfterChange(loaded, { before, after }, dose, take);
-    if (to) moved.push({ intakeId: take.id, from: take.slot, to });
-    else fixed.push(dose);
+    if (!to) {
+      fixed.push(dose);
+      continue;
+    }
+    moved.push({ intakeId: take.id, from: take.slot, to });
+    leftBehind.push({ scheduleId: dose.scheduleId, from: take.slot, to });
   }
   const shifted = await shiftedDoses(tx, {
     ...input,
@@ -111,7 +123,7 @@ export async function planHandover(
     after,
     doses: fixed,
   });
-  return { removedClocks, moved, shifted };
+  return { removedClocks, moved, leftBehind, shifted };
 
   /** The first slot of the new plan that is the dose this take was for. */
   function slotAfterChange(
@@ -122,11 +134,13 @@ export async function planHandover(
   ): Date | null {
     const old = plans.before.find((s) => s.id === dose.scheduleId)!;
     const next = plans.after.find((s) => s.id === dose.next!.scheduleId)!;
-    const ctx = buildRecurrenceContext({
-      medication: { ...medication, rollingPlans: undefined },
-      userTz,
-      lastIntakeAt: take.previous,
-    });
+    const ctxSince = (lastIntakeAt: Date | null) =>
+      buildRecurrenceContext({
+        medication: { ...medication, rollingPlans: undefined },
+        userTz,
+        lastIntakeAt,
+      });
+    const ctx = ctxSince(take.previous);
     const due = nextOccurrenceAfter(
       old,
       take.previous ?? medication.startsOn ?? medication.createdAt,
@@ -134,13 +148,30 @@ export async function planHandover(
     )?.at;
     const { end } = getUserTodayBounds(take.takenAt, userTz);
     const until = due && due > end ? due : end;
-    if (until < now) return null;
     const slot = occurrencesBetween(next, now, until, ctx).find(
       ({ at }) =>
         clockAt(at, userTz) === dose.next!.clock &&
         (at <= end || (due && Math.abs(+at - +due) <= MINUTE_MS)),
     );
-    return slot?.at ?? null;
+    if (slot) return slot.at;
+    // With the next one open by now, that is the dose that goes over.
+    const open = nextOccurrenceAfter(
+      old,
+      take.takenAt,
+      ctxSince(take.takenAt),
+    )?.at;
+    if (open && open <= now) return null;
+    const first = firstDateOf({
+      plan: next,
+      clock: dose.next!.clock,
+      old: { days: old.rollingIntervalDays!, isCounted: true },
+      now,
+      ctx,
+      userTz,
+    });
+    return first && isSameDose({ at: take.takenAt, ...first, userTz })
+      ? first.to
+      : null;
   }
 }
 

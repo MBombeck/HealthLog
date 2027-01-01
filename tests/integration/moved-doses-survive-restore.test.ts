@@ -174,11 +174,10 @@ const WAYS = [
 ] as const;
 
 describe.each(WAYS)("a %s file into %s", (purpose, into) => {
-  it.each(Object.entries(WORLDS))("%s", async (name, world) => {
+  it.each(Object.entries(WORLDS))("%s", async (_, world) => {
     const j = await world();
     const recorded = await moves(j);
-    // From the last dose to fixed days the row itself moves, not its slot.
-    expect(recorded.flat().length > 0).toBe(!/^taken.*fixed days/.test(name));
+    expect(recorded.flat()).not.toEqual([]);
     const before = await seen(j);
 
     const restored = await throughFile(j, purpose, into);

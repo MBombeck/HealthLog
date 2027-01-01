@@ -126,13 +126,10 @@ export async function bindNamedTake(
   if (!bound.canonicalSlot) {
     const { namedSlot, takenAt } = input;
     const isUnnamed = !namedSlot || +namedSlot === +takenAt;
+    const take = { ...input, named: isUnnamed ? undefined : namedSlot };
     const moved = bound.heldByAnotherDose
       ? null
-      : ((isUnnamed ? await slotOfTakeBeforeChange(input) : null) ??
-        (await doseMovedAhead({
-          ...input,
-          named: isUnnamed ? undefined : namedSlot,
-        })));
+      : ((await slotOfTakeBeforeChange(take)) ?? (await doseMovedAhead(take)));
     return moved
       ? { canonicalSlot: moved, attributionSource: pinSource(moved, takenAt) }
       : bound;

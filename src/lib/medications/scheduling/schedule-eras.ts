@@ -255,6 +255,14 @@ export function segmentRangeIntoEras(
     const into = movedInto(index);
     if (from.getTime() > to.getTime() && into.movedIn.length === 0) continue;
     const moved = movedSlotsOf(revision.payload);
+    // Left behind by a later change, when the plan in between had no dose that
+    // day: taken under the second plan and moved by the third, the dose stood
+    // open again on its first slot.
+    const movedLater = sorted.slice(index + 1).flatMap((later) =>
+      movedSlotsOf(later.payload)
+        .flat()
+        .filter(({ from }) => from < later.validFrom),
+    );
     const schedules = canonicalSchedulesFromRevision(revision, options);
     eras.push({
       from,
@@ -266,7 +274,7 @@ export function segmentRangeIntoEras(
       movedAway: new Map(
         schedules.map(({ id }, i) => [
           id,
-          new Set(moved[i]?.map((slot) => +slot.from)),
+          new Set([...(moved[i] ?? []), ...movedLater].map((s) => +s.from)),
         ]),
       ),
     });
@@ -482,7 +490,21 @@ export function buildBandsForSchedulesWithEras(input: {
       }));
       return ended(era, groups, schedule.id);
     });
-  return eras.flatMap(bandsOf);
+  const groups = eras.flatMap(bandsOf);
+  if (!input.includeOpenRollingOccurrence) return groups;
+  // Due before the plan was changed, the open dose of a plan counted from the
+  // last one is asked for by the plan in force now, and lies before its era.
+  const isKnown = ({ at }: { at: Date }) =>
+    groups.some(({ bands }) => bands.some((band) => +band.at === +at));
+  const open = buildBandsForSchedules({
+    ...input,
+    schedules: input.schedules.filter((s) => s.rollingIntervalDays !== null),
+    intakeInstants: [],
+  }).map((group) => ({
+    ...group,
+    bands: group.bands.filter((band) => !isKnown(band)),
+  }));
+  return [...groups, ...open.filter(({ bands }) => bands.length > 0)];
 }
 
 /**

@@ -3,7 +3,8 @@
  * one: 08:00 on Wednesdays, changed at noon to every three days at 18:00. The
  * new plan's first dose is the same one. Once it is due or taken the old one is
  * gone, or both stayed open and both were reminded, two tablets for one. Until
- * then the old one is asked for at its own time.
+ * then the old one is asked for at its own time. So it is with the open dose of a
+ * plan counted from the last one that stood on fixed days in between.
  */
 import type { ComplianceMedicationContext } from "@/lib/analytics/compliance/types";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
@@ -47,7 +48,9 @@ export function replacedByRollingDose(
   for (const dose of plannedDosesOf(eras).flat()) {
     let last = dose;
     while (last.next) last = last.next;
-    if (!dose.rolling && last.rolling) {
+    // Counted all along, it is the new plan's at once (`expected-ledger.ts`).
+    const isCountedOn = dose.rolling && (!dose.next || dose.next.rolling);
+    if (!isCountedOn && last.rolling) {
       heirs.set(`${dose.scheduleId} ${dose.clock}`, last.scheduleId);
     }
   }
