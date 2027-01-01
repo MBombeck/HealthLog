@@ -9,10 +9,12 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PUT } from "@/app/api/measurements/[id]/route";
 import { ingestHealthConnectBatch } from "@/lib/health-connect/batch";
 import { personDeletion } from "@/lib/sync/tombstone-repost";
 
-import { makeUser } from "../kit/factories";
+import { callRoute } from "../kit/call-route";
+import { makeSession, makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 vi.mock("@/lib/insights/status-invalidation", () => ({
@@ -210,6 +212,117 @@ describe("a sleep session deleted and written again", () => {
     });
     await send([session(FIRST)], [ID]);
     expect(await live()).toEqual([FIRST_ROWS[0], FIRST_ROWS[2]]);
+  });
+});
+
+describe("a sleep session sent again after a person changed it", () => {
+  const MOVED: Stages = [
+    [5, 65, LIGHT],
+    [65, 125, DEEP],
+    [125, 185, REM],
+  ];
+  const MOVED_ROWS = [
+    [5, 65, "CORE"],
+    [65, 125, "DEEP"],
+    [125, 185, "REM"],
+  ];
+  const ends = (stages: Stages) => stages.map(([, end]) => new Date(at(end)));
+  const edit = async (id: string, body: object) => {
+    const user = await getPrismaClient().user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+    const answer = await callRoute(PUT, {
+      method: "PUT",
+      route: "/api/measurements/{id}",
+      params: { id },
+      body,
+      auth: await makeSession(user),
+    });
+    return answer.status;
+  };
+  const stage = (sleepStage: "DEEP") =>
+    getPrismaClient().measurement.findFirstOrThrow({
+      where: { userId, sleepStage },
+    });
+
+  /** The night in both versions, as 1.50 kept it. */
+  const doubled = async () => {
+    await send([session(FIRST)]);
+    for (const [start, end, sleepStage] of MOVED_ROWS) {
+      await getPrismaClient().measurement.create({
+        data: {
+          userId,
+          type: "SLEEP_DURATION",
+          source: "HEALTH_CONNECT",
+          unit: "minutes",
+          value: Number(end) - Number(start),
+          measuredAt: at(Number(end)),
+          externalId: `hc:${ID}:${NIGHT + Number(start) * MIN}`,
+          sleepStage: sleepStage as "CORE",
+        },
+      });
+    }
+  };
+  const removeEndingAt = (stages: Stages) =>
+    getPrismaClient().measurement.updateMany({
+      where: { userId, measuredAt: { in: ends(stages) } },
+      data: personDeletion(),
+    });
+
+  it.each<[string, Stages, unknown[], Stages]>([
+    ["the version it sends", MOVED, FIRST_ROWS, MOVED],
+    [
+      "stages with the same ends",
+      FIRST,
+      MOVED_ROWS,
+      FIRST.map(([s, e, kind]) => [s + 2, e, kind] as const),
+    ],
+  ])(
+    "is not emptied where the person took out %s",
+    async (_name, removed, shown, again) => {
+      await doubled();
+      await removeEndingAt(removed);
+      await send([session(again)]);
+      expect(await live()).toEqual(shown);
+      await send([session(again)], [ID]);
+      expect(await live()).toEqual(shown);
+    },
+  );
+
+  it("reads as sent where the person took out the other version", async () => {
+    await doubled();
+    await removeEndingAt(FIRST);
+    await send([session(MOVED)]);
+    expect(await live()).toEqual(MOVED_ROWS);
+  });
+
+  it("keeps the time and the note a person gave a stage", async () => {
+    await send([session(FIRST)]);
+    const { id } = await stage("DEEP");
+    expect(await edit(id, { measuredAt: at(110), notes: "woke up" })).toBe(200);
+    await send([session(FIRST)]);
+    await send([session([FIRST[0]!, FIRST[1]!, [125, 185, REM]])]);
+    expect(await live()).toEqual([
+      [0, 60, "CORE"],
+      [50, 110, "DEEP"],
+      [125, 185, "REM"],
+    ]);
+    expect((await stage("DEEP")).notesEncrypted).not.toBeNull();
+  });
+
+  it("lets a corrected stage go once the night no longer has it", async () => {
+    await send([session(FIRST)]);
+    await edit((await stage("DEEP")).id, { measuredAt: at(110) });
+    await send([
+      session([
+        [0, 120, LIGHT],
+        [120, 180, REM],
+      ]),
+    ]);
+    expect(await live()).toEqual([
+      [0, 120, "CORE"],
+      [120, 180, "REM"],
+    ]);
   });
 });
 

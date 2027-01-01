@@ -43,6 +43,9 @@ export function rowsOfRecords(uuids: readonly string[]) {
  * The sleep sessions among `nights` the person deleted whole. A stage is keyed
  * by where it starts, so a revised night would come back under new ids.
  *
+ * A night of which every stage sent is one the person deleted is kept out as
+ * well: nothing of it would be written, and the stages still shown would go.
+ *
  * A night is not deleted whole when a stage of it was there after the
  * person's last deletion: one written before (the person left it, or brought
  * it back), or one written since over a deleted stage (an import brought the
@@ -64,6 +67,7 @@ export async function nightsDeletedByPerson(
     externalId: true,
     externalSourceVersion: true,
     measuredAt: true,
+    sleepStage: true,
     value: true,
     createdAt: true,
     deletedAt: true,
@@ -80,6 +84,17 @@ export async function nightsDeletedByPerson(
     const own = stored.filter((r) => r.externalId?.split(":")[1] === uuid);
     const byPerson = own.filter(deletedInHealthLog);
     if (byPerson.length === 0) continue;
+    const refused = (row: PendingRow) =>
+      byPerson.some(
+        (d) =>
+          d.externalId === row.externalId ||
+          (d.measuredAt.getTime() === row.measuredAt.getTime() &&
+            d.sleepStage === row.sleepStage),
+      );
+    if (rows.every(refused)) {
+      whole.add(uuid);
+      continue;
+    }
     const last = new Date(
       Math.max(...byPerson.map((r) => r.deletedAt!.getTime())),
     );
@@ -122,10 +137,31 @@ export async function nightsDeletedByPerson(
   return whole;
 }
 
+/** Which of the rows `ids` had their time edited, as the audit log has it. */
+async function timeCorrectedByPerson(
+  prisma: PrismaClient,
+  userId: string,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const edits = await prisma.auditLog.findMany({
+    where: {
+      userId,
+      action: "measurement.update",
+      details: { contains: '"measuredAt"' },
+    },
+    select: { details: true },
+  });
+  return new Set(
+    ids.filter((id) => edits.some((e) => e.details?.includes(`"${id}"`))),
+  );
+}
+
 /**
  * Take back the stages a sleep session sent again no longer has. Its rows are
  * keyed by where a stage starts, so a night whose stages moved would keep the
  * old ones beside the new. Called before the session's `rows` are written.
+ * A stage whose time the person corrected stays while the session has it.
  */
 export async function retireDroppedStages(
   prisma: PrismaClient,
@@ -157,7 +193,14 @@ export async function retireDroppedStages(
       sleepStage: true,
     },
   });
-  const dropped = stored.filter((r) => !kept.has(key(r)));
+  const moved = stored.filter((r) => !kept.has(key(r)));
+  const sent = new Set(rows.map((r) => r.externalId));
+  const corrected = await timeCorrectedByPerson(
+    prisma,
+    userId,
+    moved.filter((r) => sent.has(r.externalId!)).map((r) => r.id),
+  );
+  const dropped = moved.filter((r) => !corrected.has(r.id));
   if (dropped.length === 0) return;
   await underMeasurementLock(prisma, userId, (tx) =>
     tx.measurement.updateMany({
