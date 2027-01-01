@@ -146,7 +146,6 @@ describe("restore of a document vault under a memory budget", () => {
     const { growth, samples } = await growthForVaultOf(40);
     expect(samples).toBeGreaterThan(5);
     expect(growth).toBeLessThan(GROWTH_BUDGET_BYTES);
-    // A quiet machine needs 40 s, half a slow core about 200 s (reckoned from
-    // a restore of 119 s beside its collections): three times that.
-  }, 600_000);
+    // Three times the 97 s it takes on a CI runner.
+  }, 300_000);
 });
