@@ -13,6 +13,7 @@ import {
   clockOf,
   daily,
   fromLast,
+  later,
   naming,
   neverAskedAgain,
   onDays,
@@ -52,6 +53,39 @@ describe("a take is stored unless it is on record", () => {
     expect(await j.take(way, "9 10:30")).toEqual(repeat);
     // Three hours later it is an extra dose.
     expect(await j.take(way, "9 12:40")).toEqual(stored("9 12:40"));
+  });
+
+  it.each(WAYS)("a tablet tapped after the injection, %s", async (way) => {
+    // The injection every three days at 14:00, the tablet on Wednesdays.
+    const before = ["1 13:00", "2 14:00", "5 14:00"];
+    const plans = [fromLast(3, "14:00"), onDays("WE", "13:00")];
+    for (const [injection, taps] of [
+      ["8 14:07", ["8 15:07", "8 16:07", "8 16:30"]],
+      ["8 15:30", ["8 15:36", "8 16:30", "8 17:30"]],
+      ["8 13:00", ["8 13:06", "8 14:30"]],
+    ] as const) {
+      for (const tap of taps) {
+        await truncateAllTables(getPrismaClient());
+        const j = await start(plans, before);
+        await j.take("page", injection, "8 14:00");
+        expect(await j.take(way, tap)).toEqual(stored("8 13:00"));
+        // Both are on record now: a further tap is one of them again.
+        const again = clockOf(later(tap, 6));
+        expect(await j.take(way, again)).toEqual(repeat);
+      }
+      // Pinned to its dose, the injection leaves the tablet as open.
+      if (injection !== "8 13:00") {
+        await truncateAllTables(getPrismaClient());
+        const j = await start(plans, before);
+        await j.pin(injection, "8 14:00");
+        expect(await j.take(way, taps[1])).toEqual(stored("8 13:00"));
+      }
+    }
+    // Nearer to the injection it is an extra dose, and the tablet stays open.
+    await truncateAllTables(getPrismaClient());
+    const j = await start(plans, before);
+    await j.take("page", "8 14:07", "8 14:00");
+    expect(await j.take(way, "8 14:30")).toEqual(stored("8 14:30"));
   });
 
   it.each(WAYS)("no name, the later dose is still far, %s", async (way) => {

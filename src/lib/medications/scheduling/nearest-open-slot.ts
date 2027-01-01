@@ -203,7 +203,10 @@ async function resolveAmongDoses(take: NewTake): Promise<TakeResolution> {
   const past = open.findLast((slot) => slot.getTime() <= t);
   const coming = open.find((slot) => slot.getTime() > t);
 
-  const repeated = slots.findLast((s) => repeats(s, input.takenAt));
+  // Beside an open dose of another plan, that rule has settled the repeat.
+  const repeated = among?.slot
+    ? undefined
+    : slots.findLast((s) => repeats(s, input.takenAt));
   if (repeated?.answered) {
     const { slot, answered } = repeated;
     const nextIsDue =

@@ -17,7 +17,9 @@
  *      it is that dose all the same.
  *   2. No such dose: it repeats a recorded one within
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
- *      whose window holds it or as an extra one.
+ *      whose window holds it or as an extra one. With a calendar dose open, a
+ *      take for the plan counted from the last one is repeated as in 1: the
+ *      tablet of 13:00, tapped at 15:30, is not the injection of 14:07.
  *
  * With several plans counted from the last dose, a take hours after an open
  * dose is that dose: on no slot it could be either plan's and hid both.
@@ -64,6 +66,8 @@ interface DosesAround {
   answered: Date[];
   open: Array<{ at: Date; isSlot: boolean }>;
   window: Date | null;
+  /** Takes that are doses counted from the last one, each on its own time. */
+  rolling: ReadonlySet<MedicationIntakeEvent>;
   /** The latest open dose before the take that is not missed yet. */
   behind: Date | null;
 }
@@ -108,7 +112,13 @@ async function dosesAround(
     client: prisma,
   });
   if (!loaded) {
-    return { answered: [], open: [], window: null, behind: null };
+    return {
+      answered: [],
+      open: [],
+      window: null,
+      rolling: new Set(),
+      behind: null,
+    };
   }
   const { medication, lastIntakeAt } = loaded;
   const bandsOf = (
@@ -142,10 +152,9 @@ async function dosesAround(
         ? [row.takenAt as Date]
         : [],
   );
-  const held = new Set([
-    ...takes.map((row) => row.scheduledFor.getTime()),
-    ...answered.map((at) => at.getTime()),
-  ]);
+  // By the slot it stands on: an injection for 14:00 taken at 13:00 leaves the
+  // tablet of 13:00 open.
+  const held = new Set(takes.map((row) => row.scheduledFor.getTime()));
   const openSlots = calendar.filter((band) => !held.has(band.at.getTime()));
   // Such a plan has a slot at every take, whatever plan the take was for.
   const takenThen = new Set(takes.map((row) => row.takenAt?.getTime()));
@@ -178,6 +187,14 @@ async function dosesAround(
       ...[...openRolling.values()].map((at) => ({ at, isSlot: false })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime()),
     window: attributeIntakeToSlot(takenAt, openSlots)?.band.at ?? null,
+    rolling: new Set(
+      takes.filter(
+        (row) =>
+          hasRolling &&
+          row.attributionSource !== "USER_PIN" &&
+          !slots.has(row.scheduledFor.getTime()),
+      ),
+    ),
     behind:
       rolling.filter((s) => s.scheduleType !== "PRN").length > 1
         ? latestBehind([...openSlots, ...openBands], takenAt)
@@ -220,8 +237,10 @@ export async function takeAmongPlans(
 
   if (take.externalId) return recordAmongPlans(take.externalId);
 
-  const reach = near.length > 0 ? UNSCHEDULED_SAME_DOSE_MS : REPEAT_WINDOW_MS;
   const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
+  const isOtherDoseOpen =
+    near.length > 0 || (doses.window && last && doses.rolling.has(last));
+  const reach = isOtherDoseOpen ? UNSCHEDULED_SAME_DOSE_MS : REPEAT_WINDOW_MS;
   if (last && gap(last.takenAt) <= reach) return { kind: "repeat", row: last };
   if (near.length === 0) {
     return doses.behind
