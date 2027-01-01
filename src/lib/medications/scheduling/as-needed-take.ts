@@ -1,10 +1,12 @@
 /**
- * A dose taken when needed is always recorded, also a second one a minute after
- * the first: a rescue spray given twice was stored once. Only the very same
- * request (one key) counts once. A double tap is the button's to stop.
+ * A dose taken when needed is recorded beside a planned dose that holds a take
+ * already. Two taps without a key within a minute are one dose, as everywhere.
  */
 import { prisma } from "@/lib/db";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+
+/** How close to a recorded dose a second one is the same tap: a minute. */
+export const REPEAT_TAP_MS = 60_000;
 
 interface Medication {
   userId: string;
@@ -33,14 +35,21 @@ export async function isTakenAsNeeded({
 /**
  * Whether a take that names no dose is one taken when needed: the clock puts it
  * on a dose that holds a take already, and a plan for as needed explains it.
+ * `tapAt` is the time of a tap without a key, which may repeat that take.
  */
 export async function isAsNeededBeside(
-  input: Medication & { slot: Date },
+  input: Medication & { slot: Date; tapAt?: Date },
 ): Promise<boolean> {
-  const { userId, medicationId, slot } = input;
+  const { userId, medicationId, slot, tapAt } = input;
   if (!(await isTakenAsNeeded(input))) return false;
   const rows = await prisma.medicationIntakeEvent.findMany({
     where: { userId, medicationId, scheduledFor: slot, deletedAt: null },
   });
-  return rows.some(holdsTake);
+  const taken = rows.filter(holdsTake);
+  const isSameTap = taken.some(
+    (row) =>
+      tapAt !== undefined &&
+      Math.abs(row.takenAt!.getTime() - tapAt.getTime()) <= REPEAT_TAP_MS,
+  );
+  return taken.length > 0 && !isSameTap;
 }

@@ -1,8 +1,5 @@
 import { prisma } from "@/lib/db";
-import {
-  isAsNeededBeside,
-  isTakenAsNeeded,
-} from "@/lib/medications/scheduling/as-needed-take";
+import { isAsNeededBeside } from "@/lib/medications/scheduling/as-needed-take";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -217,20 +214,18 @@ async function createAdHocIngest(input: {
   /** Taken when needed beside a planned dose. */
   extra: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
-  const recent = (await isTakenAsNeeded(input))
-    ? null
-    : await prisma.medicationIntakeEvent.findFirst({
-        where: {
-          userId: input.userId,
-          medicationId: input.medicationId,
-          deletedAt: null,
-          skipped: false,
-          takenAt: {
-            gte: new Date(input.takenAt.getTime() - 60_000),
-            lte: new Date(input.takenAt.getTime() + 60_000),
-          },
-        },
-      });
+  const recent = await prisma.medicationIntakeEvent.findFirst({
+    where: {
+      userId: input.userId,
+      medicationId: input.medicationId,
+      deletedAt: null,
+      skipped: false,
+      takenAt: {
+        gte: new Date(input.takenAt.getTime() - 60_000),
+        lte: new Date(input.takenAt.getTime() + 60_000),
+      },
+    },
+  });
   if (recent) return { kind: "existing", row: recent };
   try {
     const row = await createAdHocIntake(prisma, {

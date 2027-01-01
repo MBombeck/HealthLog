@@ -334,6 +334,8 @@ async function bindTake(
       userId: ctx.user.id,
       medicationId: ctx.medicationId,
       slot,
+      // Without a key only the minute tells a second tap from a second dose.
+      tapAt: data.idempotencyKey ? undefined : (data.takenAt ?? new Date()),
     }));
   return isAsNeeded
     ? {

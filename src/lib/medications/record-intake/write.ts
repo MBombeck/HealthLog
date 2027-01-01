@@ -3,7 +3,10 @@
  * replay and dedup answers, the canonical slot write, the convergence probe
  * onto a row already on the named instant, or the standalone insert.
  */
-import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
+import {
+  isTakenAsNeeded,
+  REPEAT_TAP_MS,
+} from "@/lib/medications/scheduling/as-needed-take";
 import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
@@ -55,9 +58,6 @@ export type IntakeWriteResult =
       consumedTransition: boolean;
       slotInstant: Date | null;
     };
-
-/** How close to a recorded dose a second one is the same tap: a minute. */
-const REPEAT_TAP_MS = 60_000;
 
 type ReplayedIntake = Extract<
   IntakeWriteResult,
@@ -124,7 +124,6 @@ export async function findReplayedIntake(
   }
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;
-  if (await isTakenAsNeeded({ userId, medicationId: id })) return null;
   const extra = write.attributionSource === "USER_PIN";
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {

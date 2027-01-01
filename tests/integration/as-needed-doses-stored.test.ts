@@ -1,7 +1,7 @@
 /**
  * Every dose taken when needed is recorded, on a medication for as needed and
- * beside a plan. A second one within a minute was answered with the first, and
- * one beside a daily or weekly plan with the planned dose: neither was stored.
+ * beside a plan. One beside a daily or weekly plan was answered with the
+ * planned dose and stored nowhere. Two taps within a minute are one dose.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -107,7 +107,20 @@ async function medication(schedules: object[], asNeeded = false) {
     batch: (time: string) => batch(time),
     Telegram: (time: string) => telegram(time),
   };
-  return { page, batch, telegram, taken, ways };
+  /** The page's own tap: its time is the server's, and each has a new key. */
+  const tap = async (when: Date) => {
+    vi.setSystemTime(when);
+    const res = await callRoute(intakePOST, {
+      method: "POST",
+      route: "/api/medications/{id}/intake",
+      params: { id },
+      auth,
+      headers: { "idempotency-key": crypto.randomUUID() },
+      body: { skipped: false },
+    });
+    expect(res.status).toBeLessThan(300);
+  };
+  return { id, userId: user.id, page, batch, telegram, taken, tap, ways };
 }
 type Way = keyof Awaited<ReturnType<typeof medication>>["ways"];
 const WAYS: Way[] = [
@@ -124,7 +137,7 @@ describe.each(WAYS)("%s", (way) => {
     ["with one plan for as needed", [AS_NEEDED], false],
   ])("a medication %s", async (_name, schedules, asNeeded) => {
     const { ways, taken } = await medication(schedules, asNeeded);
-    for (const [n, time] of ["14:00", "14:01", "14:04", "15:00"].entries()) {
+    for (const [n, time] of ["14:00", "14:02", "14:04", "15:00"].entries()) {
       await ways[way](time);
       expect(await taken(), time).toBe(n + 1);
     }
@@ -137,10 +150,44 @@ describe.each(WAYS)("%s", (way) => {
     const { page, ways, taken } = await medication([planned, AS_NEEDED]);
     const named = { scheduledFor: at("08:00").toISOString() };
     await page("08:02", named);
-    for (const [n, time] of ["09:10", "14:00", "14:01", "14:04"].entries()) {
+    for (const [n, time] of ["09:10", "14:00", "14:02", "14:04"].entries()) {
       await ways[way](time);
       expect(await taken(), time).toBe(n + 2);
     }
+  });
+});
+
+describe.each([
+  ["a medication for as needed", [], true],
+  ["a plan for as needed", [AS_NEEDED], false],
+  ["a plan for as needed beside a daily one", [DAILY, AS_NEEDED], false],
+])("two taps on %s", (_name, schedules, asNeeded) => {
+  it.each([
+    [2, 1],
+    [61, 2],
+  ])("%i seconds apart are %i", async (seconds, doses) => {
+    const { id, userId, taken, tap } = await medication(schedules, asNeeded);
+    const { id: stock } =
+      await getPrismaClient().medicationInventoryItem.create({
+        data: {
+          userId,
+          medicationId: id,
+          state: "IN_USE",
+          containerType: "BOTTLE",
+          unitsTotal: 100,
+          unitsRemaining: 100,
+          firstUseAt: at("00:00"),
+        },
+      });
+    for (const start of [at("08:02"), at("14:00")]) {
+      await tap(start);
+      await tap(new Date(start.getTime() + seconds * 1000));
+    }
+    expect(await taken()).toBe(2 * doses);
+    const left = await getPrismaClient().medicationInventoryItem.findUnique({
+      where: { id: stock },
+    });
+    expect(Number(left?.unitsRemaining)).toBe(100 - 2 * doses);
   });
 });
 
