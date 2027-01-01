@@ -247,8 +247,8 @@
     "biomarkers": {
       "unit": {
         "locked": "Ce marqueur a des valeurs enregistrées, son unité ne peut donc pas être retirée.",
-        "moved": "Ce marqueur a une nouvelle unité. Recharge la page, puis saisis à nouveau le nombre dans la nouvelle unité.",
-        "notConvertible": "Les valeurs ne peuvent pas être converties dans cette unité. Retire les autres unités du marqueur et réessaie."
+        "moved": "Ce marqueur a une nouvelle unité. Rechargez la page, puis saisissez à nouveau le nombre dans la nouvelle unité.",
+        "notConvertible": "Les valeurs ne peuvent pas être converties dans cette unité. Retirez les autres unités du marqueur et réessayez."
       }
     },
     "symptoms": {
