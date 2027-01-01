@@ -343,6 +343,61 @@ describe("two changes in a row", () => {
     expect((await open(j, "9 18:10")).list).toBe("16 18:00");
   });
 
+  it.each([
+    [fromLast(7, "08:00"), fromLast(7, "18:00"), "9 11:45", "16 18:00"],
+    [fromLast(5, "08:00"), fromLast(7, "18:00"), "8 11:45", "15 18:00"],
+  ])(
+    "nor is one left open, beside another plan (%j > %j)",
+    async (old, plan, when, next) => {
+      const rest = daily("22:15");
+      const day = when.split(" ")[0]!;
+      const j = await start(
+        [old, rest],
+        [`${8 - old.every!} 08:00`, ...run("22:15", 1, Number(day) - 1)],
+      );
+      await j.asked("8 08:30");
+      await j.change(`${day} 11:30`, [detour, rest]);
+      await j.change(`${day} 11:40`, [plan, rest]);
+      await j.take("page", when, "8 08:00");
+      const [nextDay] = next.split(" ");
+      for (let d = Number(day); d < Number(nextDay); d++) {
+        expect((await open(j, `${d} 18:10`)).today).not.toContain(`${d} 18:00`);
+        await j.take("page", `${d} 22:20`, `${d} 22:15`);
+      }
+      expect((await open(j, `${nextDay} 18:10`)).today).toContain(next);
+    },
+  );
+
+  it("nor is one of a weekday taken the day before", async () => {
+    const j = await start([onDays("WE", "08:00")], ["1 08:00"]);
+    await j.take("page", "7 20:00", "8 08:00");
+    await j.change("8 11:30", [detour]);
+    await j.change("8 11:40", [onDays("MO,WE,FR", "18:00")]);
+    expect((await open(j, "8 18:10")).list).toBe("10 18:00");
+  });
+
+  it("nor is one with its own name, beside another plan", async () => {
+    const rest = daily("08:00");
+    const j = await start(
+      [fromLast(7, "09:00"), rest],
+      ["1 09:00", ...run("08:00", 1, 8)],
+    );
+    await j.pin("8 18:10", "8 09:00");
+    await j.change("8 21:30", [onDays("TH", "12:00"), rest]);
+    await j.change("8 21:45", [fromLast(3, "12:00"), rest]);
+    expect((await open(j, "8 21:50")).list).toBe("9 08:00");
+    expect((await open(j, "11 12:10")).list).toBe("11 12:00");
+  });
+
+  it("nor is one named late, beside one taken as needed", async () => {
+    const rest: Plan = { times: ["00:45"], asNeeded: true };
+    const j = await start([fromLast(7, "00:45"), rest], ["1 00:45"]);
+    await j.take("batch", "8 22:55", "8 00:45");
+    await j.change("9 00:25", [onDays("FR", "20:30"), rest]);
+    await j.change("9 08:25", [onDays("TU", "18:00"), rest]);
+    expect((await open(j, "9 08:30")).list).toBe("14 18:00");
+  });
+
   it("nor is one taken before a day of daily doses", async () => {
     const j = await start([fromLast(7, "08:00")], ["1 08:00", "8 08:10"]);
     await j.change("8 11:40", [daily("20:00")]);

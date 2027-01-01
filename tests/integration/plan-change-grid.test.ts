@@ -15,7 +15,7 @@
  *
  * The journey then goes on for three doses of the new plan. Each day everything
  * that asks for a dose is read, and what is due is taken: never two at once,
- * none that was taken, none missing.
+ * none that was taken, none missing. DOSE_GRID=full plays every journey.
  */
 import { appendFileSync } from "node:fs";
 
@@ -47,8 +47,14 @@ beforeEach(async () => {
   await truncateAllTables(prisma);
 });
 
+const EARLY_LATER = "early and entered later";
+
 const FULL = process.env.DOSE_GRID === "full";
-/** A change in between, as after a wrong tap: it makes no difference. */
+/**
+ * A change in between, as after a wrong tap. It makes no difference but for
+ * these: the evening dose of two a day is gone with it, a dose left open stays
+ * at its old time until it is taken, and one skipped is asked for once more.
+ */
 const DETOUR = process.env.GRID_DETOUR === "yes";
 
 /** 8 July 2026 is a Wednesday; the last dose of every old plan is due then. */
@@ -91,7 +97,7 @@ const STATES = [
   "late",
   "entered later",
   "entered later without a name",
-  "early and entered later",
+  EARLY_LATER,
   "skipped",
   "open",
 ] as const;
@@ -104,7 +110,8 @@ interface World {
   state: State;
   /** Days between the last dose and the change. */
   wait: number;
-  beside: boolean;
+  /** A second line of the medication, left as it is. */
+  beside: "" | "a daily one" | "one as needed";
 }
 
 /** One number for a pair of plans; 0 leaves no date out. */
@@ -161,8 +168,9 @@ function expectedDoses(world: World): string[] {
     } else {
       // Counted before, it is due at its new time of that day; of fixed days, it
       // is asked for at its old time until the new plan's own is due.
-      due = isCounted ? DUE : DUE - 1;
-      if (!isCounted || at(pad(due, time)) <= change) {
+      const isMoved = isCounted && !DETOUR;
+      due = isMoved ? DUE : DUE - 1;
+      if (!isMoved || at(pad(due, time)) <= change) {
         out.push("now");
         due = changedOn + n;
       }
@@ -185,7 +193,8 @@ function expectedDoses(world: World): string[] {
   const isPast = (slot: (typeof slots)[number]) =>
     at(pad(slot.day, slot.time)) <= change;
   // Two a day and the other way round: the morning's dose is the morning's.
-  const evening = before === "twice a day" && plan.times.length === 1;
+  const evening =
+    before === "twice a day" && plan.times.length === 1 && !DETOUR;
   const ahead = slots.filter((slot) => !isPast(slot));
   let rest = ahead;
   if (before === "as needed") {
@@ -194,13 +203,16 @@ function expectedDoses(world: World): string[] {
   } else if (isOver) {
     const isTaken = state !== "skipped";
     rest = ahead.filter(({ day, time: clock }) => {
-      // Counted from the last dose, a take has no other day than its own.
+      // Counted from the last dose, a take has no other day than its own,
+      // unless it is entered later by the name of the dose.
       const isItsDay =
         day === (isTaken ? takenOn : DUE) ||
-        (day === DUE && !(isTaken && old.of("08:00").every));
+        (day === DUE &&
+          !(isTaken && old.of("08:00").every && state !== EARLY_LATER));
       if (
         isItsDay &&
         !evening &&
+        (isTaken || !DETOUR) &&
         (plan.times.length === 1 || clock === "09:00")
       ) {
         return false;
@@ -259,13 +271,14 @@ async function journey(world: World): Promise<string[]> {
   const { taken, changedOn } = timesOf(world);
   const old = PLANS[before]!;
   const plan = PLANS[after]!.of(time);
-  const second = beside ? [daily(OTHER)] : [];
+  const hasDaily = beside === "a daily one";
+  const second = !beside ? [] : [hasDaily ? daily(OTHER) : asNeeded];
   const previous = DUE - old.rhythm;
   const earlier = old.rhythm > 0 ? [pad(previous, "08:00")] : [];
   if (before === "twice a day") earlier.push("7 20:00");
   const j = await start(
     [old.of("08:00"), ...second],
-    [...earlier, ...(beside ? run(1, 7) : [])],
+    [...earlier, ...(hasDaily ? run(1, 7) : [])],
     // Added with the dose before the last one.
     previous < 1 ? pad(previous, "00:00") : undefined,
   );
@@ -277,7 +290,7 @@ async function journey(world: World): Promise<string[]> {
     await j.take("page", taken, before === "as needed" ? undefined : "8 08:00");
   } else await j.asked("8 08:10");
   const other = async (day: number) => {
-    if (beside) await j.take("page", pad(day, "22:20"), pad(day, OTHER));
+    if (hasDaily) await j.take("page", pad(day, "22:20"), pad(day, OTHER));
   };
   for (let day = DUE; day < changedOn; day++) await other(day);
   // The wrong weekday first, put right ten minutes later.
@@ -346,7 +359,7 @@ function worldsOf(before: string): World[] {
               (rhythm >= 7 && wait === 1),
           )
           .flatMap((wait) =>
-            [false, true].map((beside) => ({
+            (["", "a daily one", "one as needed"] as const).map((beside) => ({
               before,
               after,
               time,
@@ -361,17 +374,17 @@ function worldsOf(before: string): World[] {
 }
 
 const nameOf = (w: World) =>
-  `${w.before} > ${w.after} ${w.time} | ${w.state} | ${w.wait} days later${w.beside ? " | beside a daily one" : ""}`;
+  `${w.before} > ${w.after} ${w.time} | ${w.state} | ${w.wait} days later${w.beside ? ` | beside ${w.beside}` : ""}`;
 
 const PART = process.env.GRID_PLANS?.split(",").map(Number);
 const MATCH = new RegExp(process.env.GRID_MATCH ?? "");
-/** "13/3": every thirteenth world, from the third on. */
-const [STEP = 1, FIRST = 0] =
+/** "13/3": every thirteenth world, from the third on. A few without FULL. */
+const [STEP = FULL ? 1 : 229, FIRST = FULL ? 0 : 101] =
   process.env.GRID_STEP?.split("/").map(Number) ?? [];
 /** Where a run over several machines notes what it played. */
 const OUT = process.env.GRID_OUT;
 const CHOSEN = OLD.filter((_, i) => !PART || PART.includes(i));
-describe.skipIf(!FULL)("every plan to every plan", () => {
+describe("every plan to every plan", () => {
   it.each(CHOSEN)("from %s", { timeout: 3_000_000 }, async (before) => {
     const wrong: string[] = [];
     let played = 0;

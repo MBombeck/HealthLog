@@ -346,7 +346,8 @@ function openingOf(
 
 /**
  * The dose now in the plan that a slot of fixed days from before a change went
- * over to. Recorded after the change, such a slot is that dose's, whatever
+ * over to, or the open dose of a plan counted from the last one that stood on
+ * fixed days in between. Recorded after the change, such a slot is that dose's, whatever
  * other plan stands there alone now; `undefined` for any other row.
  */
 function heirOfSlot(
@@ -366,8 +367,12 @@ function heirOfSlot(
   if (slot >= eras[index]!.from.getTime() || isExtra(row)) return undefined;
   const at = eras.findIndex((era) => slot <= era.to.getTime());
   const clock = rowCtx.clockOf(slot);
-  let dose = doses[at]?.find((d) => !d.rolling && d.clock === clock);
-  if (!dose || !fixedOf[at]!.has(slot)) return undefined;
+  let dose = doses[at]?.find(
+    (d) =>
+      d.clock === clock &&
+      (d.rolling ? d.next?.rolling === false : fixedOf[at]!.has(slot)),
+  );
+  if (!dose) return undefined;
   for (let i = at; i < index; i++) dose = dose?.next;
   return { scheduleId: dose?.rolling ? dose.scheduleId : null };
 }

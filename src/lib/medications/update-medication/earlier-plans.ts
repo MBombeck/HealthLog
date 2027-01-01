@@ -104,7 +104,8 @@ function lastTakeOfLine(
     .sort((a, b) => +b.takenAt! - +a.takenAt!)[0];
   if (!last) return null;
   const takenAt = last.takenAt!;
-  const then = line.find(({ era }) => era.from <= takenAt) ?? line.at(-1);
+  // None where it was taken as needed, before the line began.
+  const then = line.find(({ era }) => era.from <= takenAt);
   return then
     ? { row: last, takenAt, old: rhythmIn(then, takenAt, ctx) }
     : null;
@@ -168,7 +169,9 @@ export function earlierTake(
   const { row, takenAt: at, old } = last;
   const rhythm = rhythmThatDecides(old, days);
   const userTz = ctx.timeZone;
-  return daysApart(to, at, userTz) === 0 ||
+  // Of fixed days it is the dose of its slot's day, also taken the day before.
+  const day = old.isCounted ? at : row.scheduledFor;
+  return daysApart(to, day, userTz) === 0 ||
     isSameDose({ at, to, rhythm, userTz })
     ? { from: row.scheduledFor, to, row }
     : undefined;

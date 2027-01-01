@@ -58,7 +58,7 @@ interface Handover {
   removedClocks: ReadonlySet<string>;
   /** Takes that answer a slot of the new plan. */
   moved: readonly MovedDose[];
-  /** Of these, the ones that stood on a slot of a plan before the last. */
+  /** The slots they stood on, for the archived plan: taken, not open. */
   leftBehind: readonly Omit<ShiftedDose, "intakeId">[];
   /** The doses of fixed days, answered or open, that have another slot now. */
   shifted: readonly ShiftedDose[];
@@ -104,9 +104,6 @@ export async function planHandover(
     client: tx,
   });
   if (!loaded) return { removedClocks, moved: [], leftBehind: [], shifted: [] };
-  const changedAt = (loaded.medication.scheduleRevisions ?? [])
-    .filter((revision) => !revision.supersededByRevisionId)
-    .map(({ validUntil }) => +validUntil);
   const leftBehind: Omit<ShiftedDose, "intakeId">[] = [];
   const moved: MovedDose[] = [];
   for (const dose of gone) {
@@ -117,9 +114,7 @@ export async function planHandover(
       continue;
     }
     moved.push({ intakeId: take.id, from: take.slot, to });
-    if (+take.slot < Math.max(...changedAt)) {
-      leftBehind.push({ scheduleId: dose.scheduleId, from: take.slot, to });
-    }
+    leftBehind.push({ scheduleId: dose.scheduleId, from: take.slot, to });
   }
   const shifted = await shiftedDoses(tx, {
     ...input,
