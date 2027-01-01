@@ -341,7 +341,7 @@ export const VACCINE_CATALOG: readonly VaccineSeed[] = [
     // Three doses, then a refresher every three to five years while the
     // exposure lasts. Sixty months is the longer end of that window.
     slug: "fsme",
-    atc: "J07BA02",
+    atc: "J07BA01",
     components: ["fsme"],
     typicalSeriesDoses: 3,
     boosterIntervalMonths: 60,
@@ -432,7 +432,7 @@ export const VACCINE_CATALOG: readonly VaccineSeed[] = [
   },
   {
     slug: "japanese-encephalitis",
-    atc: "J07BA01",
+    atc: "J07BA02",
     components: ["japanese-encephalitis"],
     typicalSeriesDoses: 2,
     boosterIntervalMonths: 12,

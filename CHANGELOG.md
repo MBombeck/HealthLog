@@ -163,6 +163,7 @@
 
 ### Fixed
 
+- The tick-borne encephalitis and the Japanese encephalitis vaccine had each other's ATC code in the vaccination interface the apps read. Both now carry the code the WHO lists for them, and the codes of all other vaccines were compared with the WHO and CDC lists. Your records need no change: they store the vaccine, not the code.
 - On the dashboard at common laptop widths, "HRV (RMSSD)" shows in full instead of ending in an ellipsis, so the two heart rate variability statistics stay apart.
 - The legend under the mood calendar uses the words you log with. It named every mood one step better than it was: a day logged as "Bad" had the colour the legend called "Okay".
 - An emergency contact field filled with hundreds of digits no longer keeps the server busy for seconds each time the card is opened.
