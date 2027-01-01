@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: son değer {latest} {arrow}",
     "summaryAdherence": "Tedaviye uyum: %{rate} (ağırlıklı ortalama).",
     "chartsTitle": "Eğilim grafikleri",
-    "packageReadme": "HealthLog: doktor için rapor\n\nBu paketin içeriği:\n- report.pdf: doktor için raporun PDF hâli.\n- bundle.json: raporun HL7 FHIR R4 belge paketi (Bundle) hâli, ePA ile uyumlu. PDF’ten fazlasını içerir, örneğin bir aşıda kendi yazdığın ifade, uygulama yeri ve muayenehane.\n\nHealthLog ile oluşturuldu.",
+    "packageReadme": "HealthLog: doktor için rapor\n\nBu paketin içeriği:\n- report.pdf: doktor için raporun PDF hâli.\n- bundle.json: raporun HL7 FHIR R4 belge paketi (Bundle) hâli, ePA ile uyumlu. PDF ile tam olarak aynı değildir: örneğin bir aşının uygulama yeri ve muayenehanesi yalnızca bu dosyada, doktor ziyaretlerin yalnızca PDF’tedir.\n\nHealthLog ile oluşturuldu.",
     "wellnessTitle": "İyi yaşam özeti",
     "wellnessDisclaimer": "Bunlar, takip ettiğiniz verilerden hesaplanan betimleyici puanlardır (0-100). Klinik değerlendirme veya tanı değildir.",
     "wellnessRecovery": "Toparlanma",

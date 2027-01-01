@@ -494,7 +494,7 @@
     "summaryTrend": "{label} : dernier {latest} {arrow}",
     "summaryAdherence": "Observance médicamenteuse : {rate} % (moyenne pondérée).",
     "chartsTitle": "Graphiques de tendance",
-    "packageReadme": "Rapport médical HealthLog\n\nCe paquet contient :\n- report.pdf : le rapport médical au format PDF.\n- bundle.json : le rapport sous forme de Bundle document HL7 FHIR R4, compatible ePA. Il contient plus que le PDF, par exemple vos propres mots, le site d’injection et le cabinet pour une vaccination.\n\nCréé avec HealthLog.",
+    "packageReadme": "Rapport médical HealthLog\n\nCe paquet contient :\n- report.pdf : le rapport médical au format PDF.\n- bundle.json : le rapport sous forme de Bundle document HL7 FHIR R4, compatible ePA. Pas exactement identique au PDF : par exemple, seul ce fichier contient le site d’injection et le cabinet d’une vaccination, et seul le PDF contient vos consultations.\n\nCréé avec HealthLog.",
     "wellnessTitle": "Résumé de bien-être",
     "wellnessDisclaimer": "Ce sont des scores de bien-être descriptifs calculés à partir de vos signaux suivis (0–100). Ce ne sont pas des évaluations cliniques ni des diagnostics.",
     "wellnessRecovery": "Récupération",

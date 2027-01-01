@@ -33,10 +33,7 @@ const FURTHEST_AHEAD_MS = 14 * 60 * 60 * 1000;
  */
 function vaccineCode(dose: Dose): FhirCodeableConcept {
   const entry = resolveCatalogEntry(dose.antigenSlug);
-  if (!entry)
-    return {
-      text: dose.vaccineName ?? dose.antigenSlug ?? "Vaccine not named",
-    };
+  if (!entry) return { text: dose.vaccineName ?? "Vaccine not named" };
   const display = getServerTranslator("en").t(
     `vaccinations.catalog.${entry.slug}`,
   );

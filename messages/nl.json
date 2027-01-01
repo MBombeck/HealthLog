@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: laatste {latest} {arrow}",
     "summaryAdherence": "Therapietrouw medicatie: {rate}% (gewogen gemiddelde).",
     "chartsTitle": "Trendgrafieken",
-    "packageReadme": "HealthLog-artsenrapport\n\nDit pakket bevat:\n- report.pdf: het artsenrapport als PDF.\n- bundle.json: het rapport als HL7 FHIR R4-documentbundel (Bundle), compatibel met de ePA. Dit bestand bevat meer dan de PDF, bijvoorbeeld je eigen bewoording, de prikplaats en de praktijk bij een vaccinatie.\n\nGegenereerd met HealthLog.",
+    "packageReadme": "HealthLog-artsenrapport\n\nDit pakket bevat:\n- report.pdf: het artsenrapport als PDF.\n- bundle.json: het rapport als HL7 FHIR R4-documentbundel (Bundle), compatibel met de ePA. Niet precies hetzelfde als de PDF: alleen dit bestand bevat bijvoorbeeld de prikplaats en de praktijk bij een vaccinatie, alleen de PDF je doktersbezoeken.\n\nGegenereerd met HealthLog.",
     "wellnessTitle": "Overzicht welzijn",
     "wellnessDisclaimer": "Dit zijn beschrijvende welzijnsscores, berekend uit je bijgehouden signalen (0–100). Het zijn geen klinische beoordelingen of diagnoses.",
     "wellnessRecovery": "Herstel",

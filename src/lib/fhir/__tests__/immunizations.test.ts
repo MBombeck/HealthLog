@@ -103,7 +103,7 @@ describe("immunizationsFromReportData", () => {
     const [named] = emit(dose({ antigenSlug: null, vaccineName: "Old card" }));
     expect(named.vaccineCode).toEqual({ text: "Old card" });
     const [retired] = emit(dose({ antigenSlug: "no-such-slug" }));
-    expect(retired.vaccineCode).toEqual({ text: "no-such-slug" });
+    expect(retired.vaccineCode).toEqual({ text: "Vaccine not named" });
   });
 
   it("leaves out every field the dose does not have", () => {
