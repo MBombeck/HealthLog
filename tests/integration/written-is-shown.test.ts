@@ -285,13 +285,11 @@ describe("a blood pressure corrected on one half", () => {
 
   async function reading(measuredAt = T) {
     const { POST } = await import("@/app/api/measurements/route");
-    const made = await call(POST, "POST", "/api/measurements", {
-      measurements: [
-        { type: "BLOOD_PRESSURE_SYS", value: 128, measuredAt },
-        { type: "BLOOD_PRESSURE_DIA", value: 82, measuredAt },
-        { type: "PULSE", value: 64, measuredAt },
-      ],
-    });
+    const made = await call(POST, "POST", "/api/measurements", [
+      { type: "BLOOD_PRESSURE_SYS", value: 128, measuredAt },
+      { type: "BLOOD_PRESSURE_DIA", value: 82, measuredAt },
+      { type: "PULSE", value: 64, measuredAt },
+    ]);
     expect(made.status, JSON.stringify(made.data)).toBe(201);
     return rows();
   }
@@ -414,6 +412,39 @@ describe("a blood pressure corrected on one half", () => {
     await call(POST, "POST", "/api/measurements/restore", { ids: [id] });
     expect(await rows()).toHaveLength(6);
   });
+
+  it.each([
+    ["BLOOD_PRESSURE_SYS", "BLOOD_PRESSURE_DIA"],
+    ["BLOOD_PRESSURE_DIA", "PULSE"],
+  ])(
+    "moves %s onto a time where only a deleted %s lies",
+    async (type, deleted) => {
+      const mine = await reading();
+      const gone = await db().measurement.create({
+        data: {
+          userId: USER,
+          type: deleted as "PULSE",
+          value: 79,
+          unit: deleted === "PULSE" ? "bpm" : "mmHg",
+          source: "MANUAL",
+          measuredAt: new Date(LATER),
+          deletedAt: new Date(),
+        },
+      });
+      const res = await put(idOf(mine, type), { measuredAt: LATER });
+      expect(res.status).toBe(200);
+      expect((await rows()).map((r) => r.measuredAt.toISOString())).toEqual([
+        LATER,
+        LATER,
+        LATER,
+      ]);
+      const kept = await db().measurement.findUniqueOrThrow({
+        where: { id: gone.id },
+      });
+      expect(kept.value).toBe(79);
+      expect(kept.deletedAt).not.toBeNull();
+    },
+  );
 
   it("moves nothing else: a value alone, a pulse alone, another source", async () => {
     const before = await reading();

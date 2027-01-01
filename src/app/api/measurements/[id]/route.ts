@@ -420,13 +420,15 @@ async function writeEdit(
     }
     return prisma.$transaction(async (tx) => {
       const moved = await lockedSiblings(tx, existing);
-      await yieldDeletedReading(tx, {
-        userId: existing.userId,
-        type: existing.type,
-        source: existing.source,
-        sleepStage: existing.sleepStage,
-        measuredAt,
-      });
+      for (const { type } of [existing, ...moved]) {
+        await yieldDeletedReading(tx, {
+          userId: existing.userId,
+          type,
+          source: existing.source,
+          sleepStage: existing.sleepStage,
+          measuredAt,
+        });
+      }
       if (moved.length > 0) {
         await tx.measurement.updateMany({
           where: { id: { in: moved.map((row) => row.id) }, deletedAt: null },
