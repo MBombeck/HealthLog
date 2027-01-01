@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Ta wersja językowa jest tłumaczona maszynowo, w tym instrukcje krytyczne dla bezpieczeństwa Coacha. Automatyczna kontrola dryftu działa w CI; proszę zgłaszać wszelkie regresje Coacha na GitHubie.",
+      "notice": "Ta wersja jest tłumaczona maszynowo, także zasady bezpieczeństwa Coacha. Widzisz błąd?",
       "cta": "Zgłoś na GitHubie",
       "dismiss": "Zamknij"
     }

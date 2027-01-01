@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Deze taal is machinaal vertaald, inclusief de veiligheidskritische instructies van de Coach. In CI draait een automatische controle op afwijkingen; meld eventuele regressies in de Coach op GitHub.",
+      "notice": "Automatisch vertaald, ook de veiligheidsinstructies van de Coach. Fout gezien?",
       "cta": "Melden op GitHub",
       "dismiss": "Sluiten"
     }

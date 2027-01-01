@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "本语言由机器翻译，包括教练中与安全相关的指示。CI 会运行自动漂移检查；若发现与教练相关的回退，请在 GitHub 上反馈。",
+      "notice": "由机器翻译，包括教练的安全提示。发现错误？",
       "cta": "在 GitHub 上反馈",
       "dismiss": "忽略"
     }

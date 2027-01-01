@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Diese Sprachversion ist maschinell übersetzt, inklusive der sicherheitskritischen Coach-Anweisungen. Eine automatische Drift-Prüfung läuft in CI; Coach-Regressionen bitte auf GitHub melden.",
+      "notice": "Maschinell übersetzt, auch die Sicherheitshinweise des Coachs. Fehler gefunden?",
       "cta": "Auf GitHub melden",
       "dismiss": "Schließen"
     }

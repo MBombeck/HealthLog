@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "This locale is machine-translated including the Coach's safety-critical instructions. Automated drift-guard runs in CI; please report any Coach regressions on GitHub.",
+      "notice": "Machine-translated, including the Coach's safety instructions. Found a mistake?",
       "cta": "Report on GitHub",
       "dismiss": "Dismiss"
     }

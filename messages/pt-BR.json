@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Este idioma foi traduzido por máquina, incluindo as instruções críticas de segurança do Coach. Execuções automatizadas de proteção contra desvios rodam na CI; por favor, relate qualquer regressão do Coach no GitHub.",
+      "notice": "Traduzido automaticamente, inclusive as instruções de segurança do Coach. Encontrou um erro?",
       "cta": "Relatar no GitHub",
       "dismiss": "Dispensar"
     }

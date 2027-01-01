@@ -9811,7 +9811,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Este idioma está traducido automáticamente, incluidas las instrucciones críticas para la seguridad del Coach. Un control de deriva automático se ejecuta en CI; informe de cualquier regresión del Coach en GitHub.",
+      "notice": "Traducido automáticamente, también las instrucciones de seguridad del Coach. ¿Algún error?",
       "cta": "Informar en GitHub",
       "dismiss": "Cerrar"
     }
