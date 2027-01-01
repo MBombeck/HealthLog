@@ -47,6 +47,28 @@ export function slotsMovedBehind(revision: ArchivedPlans | undefined): Date[] {
     .flatMap(({ to }) => (to < revision!.validUntil ? [to] : []));
 }
 
+/**
+ * The latest time a moved dose had before, through every change in a row. Moved
+ * to a time long past it is open for as long as it was: 08:00 put on 07:00 at
+ * eleven would be over the moment it was saved.
+ */
+export function latestSlotBefore(
+  changes: readonly ArchivedPlans[],
+  slot: Date,
+): Date {
+  let latest = slot;
+  let at = slot;
+  for (const { payload } of [...changes].reverse()) {
+    const moved = movedSlotsOf(payload)
+      .flat()
+      .find(({ to }) => +to === +at);
+    if (!moved) break;
+    at = moved.from;
+    if (at > latest) latest = at;
+  }
+  return latest;
+}
+
 const MINUTE_MS = 60_000;
 
 /**

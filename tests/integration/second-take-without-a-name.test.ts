@@ -73,3 +73,39 @@ it.each(["page"] as const)("is one within two hours, %s", async (way) => {
   // The way out the answer offers.
   expect(await j.extra("8 09:31")).toMatchObject({ stored: "8 09:31" });
 });
+
+it.each(
+  WAYS.flatMap((way) =>
+    [1, 30, 119].flatMap((minutes) =>
+      [1, 4, 5].map((late) => ({ way, minutes, late })),
+    ),
+  ),
+)(
+  "is one $minutes minutes after a dose $late days late, $way",
+  async ({ way, minutes, late }) => {
+    const j = await start([fromLast(3, "09:00")], ["1 09:00"]);
+    await j.take(way, `${4 + late} 10:00`);
+    const again = `${4 + late} ${10 + Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+    expect(await j.take(way, again)).toEqual({
+      stored: null,
+      alreadyTaken: true,
+    });
+    expect((await j.asked(again)).list).toBe(`${String(7 + late)} 09:00`);
+  },
+);
+
+it.each(WAYS)(
+  "is one after midnight, and the morning dose stays open, %s",
+  async (way) => {
+    const j = await start(
+      [daily("06:00", "20:00")],
+      [...run("06:00", 1, 8), ...run("20:00", 1, 7)],
+    );
+    await j.take(way, "9 00:30", "8 20:00");
+    expect(await j.take(way, "9 00:50")).toEqual({
+      stored: null,
+      alreadyTaken: true,
+    });
+    expect((await j.asked("9 06:05")).list).toBe("9 06:00");
+  },
+);

@@ -232,7 +232,11 @@ export function reconstructDoseHistory(
     // its slot was minted.
     if (recordsNothing(i)) continue;
     const band = nearestAnchorBand(i.scheduledFor, bands);
-    if (band && isOnSecondPass(i.scheduledFor, band)) {
+    // A placeholder records nothing: a take of the slot goes before it. An
+    // imported dose answered its slot only until the list was opened, which
+    // mints one, and again after the night, which removes it.
+    const isPlaceholder = !i.skipped && !i.autoMissed;
+    if (band && (isPlaceholder || isOnSecondPass(i.scheduledFor, band))) {
       onSecondPass.push({ band, intake: i });
       continue;
     }

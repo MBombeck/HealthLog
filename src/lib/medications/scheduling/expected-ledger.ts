@@ -461,6 +461,12 @@ function stillOpenRollingDoses(
     });
 }
 
+/** A dose taken at the minute another was due, and recorded for its own. */
+const isForAnotherDose = ({ at, intake }: DoseHistoryRow): boolean =>
+  Boolean(intake?.takenAt) &&
+  +intake!.scheduledFor !== +intake!.takenAt! &&
+  nearestAnchorBand(intake!.scheduledFor, [{ at }]) === null;
+
 /**
  * The open doses of the plans counted from the last dose: a skip or a
  * recorded miss answers one, and a slot of the ledger holds its place. Beside
@@ -485,7 +491,8 @@ export function openRollingDoses(
           (row) =>
             row.kind === "slot" &&
             row.status !== "missed" &&
-            row.at.getTime() === band.at.getTime(),
+            row.at.getTime() === band.at.getTime() &&
+            !isForAnotherDose(row),
         ),
       )
     : ledger.bands;

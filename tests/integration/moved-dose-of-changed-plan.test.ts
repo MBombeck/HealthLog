@@ -256,8 +256,13 @@ describe("Apple Health after the change", () => {
 it("files the move with the plan change", async () => {
   const j = await start([weekly], ["1 09:00"]);
   await j.take("page", "8 07:57", "8 09:00");
-  const row = await prisma.medicationIntakeEvent.findFirstOrThrow({
+  // Stored on its own time, the way a plan counted from the last dose was.
+  const taken = await prisma.medicationIntakeEvent.findFirstOrThrow({
     where: { takenAt: at("8 07:57") },
+  });
+  const row = await prisma.medicationIntakeEvent.update({
+    where: { id: taken.id },
+    data: { scheduledFor: at("8 07:57"), attributionSource: "AUTO" },
   });
   await j.change("8 07:59", [fixed]);
   const entry = await prisma.auditLog.findFirstOrThrow({

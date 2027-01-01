@@ -146,15 +146,25 @@ async function findSlotsForTake(input: {
       userId,
       medicationId,
       deletedAt: null,
-      scheduledFor: {
-        gte: new Date(
-          Math.min(
-            day.start.getTime(),
-            takenAt.getTime() - TAKE_AHEAD_REACH_MS,
-          ),
-        ),
-        lte: until,
-      },
+      OR: [
+        {
+          scheduledFor: {
+            gte: new Date(
+              Math.min(
+                day.start.getTime(),
+                takenAt.getTime() - TAKE_AHEAD_REACH_MS,
+              ),
+            ),
+            lte: until,
+          },
+        },
+        {
+          takenAt: {
+            gte: new Date(takenAt.getTime() - REPEAT_WINDOW_MS),
+            lte: new Date(takenAt.getTime() + REPEAT_WINDOW_MS),
+          },
+        },
+      ],
     },
     orderBy: [{ scheduledFor: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
@@ -180,15 +190,21 @@ async function findSlotsForTake(input: {
     const answered = byInstant.get(instant)?.find(holdsAnswer) ?? null;
     slots.push({ slot: real, answered });
   }
-  const answered = rows
+  const planned = rows
     .filter(holdsAnswer)
     // An extra dose is no planned one.
     .filter(
       (row) =>
         row.attributionSource !== "USER_PIN" ||
         row.takenAt?.getTime() !== row.scheduledFor.getTime(),
-    )
-    .map((row) => row.scheduledFor);
+    );
+  // A dose of days ago taken a moment ago: the next take can repeat it.
+  for (const row of planned) {
+    if (row.scheduledFor >= day.start) continue;
+    const late = { slot: row.scheduledFor, answered: row };
+    if (repeats(late, takenAt)) slots.push(late);
+  }
+  const answered = planned.map((row) => row.scheduledFor);
   return { slots, isRolling, answered };
 }
 
