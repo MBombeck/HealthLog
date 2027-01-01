@@ -386,15 +386,13 @@ describe("mood backup round trip", () => {
     ).toBe(0);
   });
 
-  it("a file written before contexts existed restores without one", async () => {
+  it("a file written before contexts existed leaves the account's one in place", async () => {
     const prisma = getPrismaClient();
     await seedAdminSession(prisma);
     await seedOwner(prisma);
 
-    // The compatibility floor for this change: no `context` key at all, and a
-    // live row that DOES have one. The restore wipes and rebuilds, so the row
-    // comes back exactly as the file describes it — which means without a
-    // context, not with the one that happened to be on disk.
+    // No `context` key at all, and a live row that does have one: the file
+    // cannot say that the entry had none, so the one there stays.
     await prisma.moodEntry.create({
       data: {
         id: "mood-rt-legacy-context",
@@ -444,7 +442,9 @@ describe("mood backup round trip", () => {
     await prisma.moodEntry.findUniqueOrThrow({
       where: { id: "mood-rt-legacy-context" },
     });
-    expect(await prisma.moodContext.count()).toBe(0);
+    expect(await prisma.moodContext.findMany()).toMatchObject([
+      { moodEntryId: "mood-rt-legacy-context", workStatus: "regular" },
+    ]);
   });
 
   it("carries the context through a portable export, in plain text", async () => {

@@ -16,6 +16,7 @@ import type {
   BackupMeasurement,
   BackupPayload,
 } from "@/lib/validations/backup";
+import type { SectionModel } from "@/lib/export/backup-section-models";
 import type { StreamedBackup } from "@/lib/export/streamed-backup";
 import type { RestoreSkipLog } from "@/lib/export/restore-skips";
 import type { AccountSettingsRestoreResult } from "@/lib/export/account-settings-restore";
@@ -243,6 +244,8 @@ export interface RestoreContext {
    * (`backup-upload-type.ts`); its settings are not the operator's word.
    */
   readonly retargeted: boolean;
+  /** What the file says nothing about; `tx` leaves it as it is. */
+  readonly spared: ReadonlySet<SectionModel>;
   /** What the file's first read noted about its readings. */
   readonly measurementPrepass: MeasurementRestorePrepass;
   readonly links: RestoreLinks;

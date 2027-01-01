@@ -51,6 +51,7 @@ import {
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
 import { mixesRollingPlans } from "@/lib/medications/scheduling/rolling-plans";
+import type { ScheduleRevisionLike } from "@/lib/medications/scheduling/schedule-eras";
 import {
   buildCanonicalSchedule,
   buildRecurrenceContext,
@@ -154,7 +155,12 @@ function reminderSlotOf(
 export type ReminderMedicationRow = WorkerMedicationRow & {
   userId: string;
   schedules: WorkerScheduleRow[];
-  scheduleRevisions?: readonly { validUntil: Date; payload?: unknown }[] | null;
+  scheduleRevisions?:
+    | readonly Pick<
+        ScheduleRevisionLike,
+        "validUntil" | "payload" | "supersededByRevisionId"
+      >[]
+    | null;
   pauseEras: readonly { pausedAt: Date; resumedAt: Date | null }[];
   updatedAt: Date;
   snoozedUntil: Date | null;

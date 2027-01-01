@@ -103,7 +103,9 @@ describe("a dose nobody recorded", () => {
           where: { id: j.medicationId },
           data: {
             active: false,
-            pauseEras: { create: { pausedAt: at("14 10:00") } },
+            pauseEras: {
+              create: { pausedAt: at("14 10:00"), userId: j.user.id },
+            },
           },
         }),
       muted: (j) =>

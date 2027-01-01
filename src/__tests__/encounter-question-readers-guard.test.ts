@@ -52,6 +52,8 @@ const READERS: Record<string, string> = {
   "lib/encounters/question-writes.ts": "the writes",
   "lib/encounters/questions.ts": "the one read shape",
   "lib/encounters/service.ts": "the visit include",
+  "lib/export/backup-section-models.ts":
+    "the name of the table, for a restore that leaves it alone; no read",
   "lib/export/visit-questions-backup.ts": "the backup, both ends",
   "lib/export/visits-backup.ts": "the backup's visit select",
   "lib/fhir/resources/visit-questions.ts": "the FHIR document",
