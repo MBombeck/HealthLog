@@ -657,7 +657,14 @@ export const timelineResponseSchema = z
         "Every own metric with an entry, by name, when the caller may see readings.",
       ),
     notable: z.array(
-      z.object({ date: dateKeySchema, kind: z.enum(DAY_NOTABLE_KINDS) }),
+      z.object({
+        date: dateKeySchema,
+        kind: z.enum(DAY_NOTABLE_KINDS),
+        type: z
+          .string()
+          .nullable()
+          .describe("The `MeasurementType` it is about."),
+      }),
     ),
   })
   .meta({ id: "Timeline" });
