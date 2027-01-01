@@ -18,7 +18,7 @@
  */
 import type { MeasurementType } from "@/generated/prisma/enums";
 
-import type { DayValue } from "@/lib/day/contract";
+import { USUAL_RANGE_DAYS, type DayValue } from "@/lib/day/contract";
 import { readLocalDailyStats } from "@/lib/day/daily-stats";
 import { buildBaselineBand } from "@/lib/insights/derived/baseline";
 import { HIGH_FREQUENCY_MEAN_TYPES } from "@/lib/measurements/apple-health-mapping";
@@ -37,7 +37,7 @@ export const MAX_READINGS_PER_TYPE = 24;
 export const MIN_BAND_DAYS = 7;
 
 /** Local days the usual range looks back over. */
-export const BAND_WINDOW_DAYS = 30;
+export const BAND_WINDOW_DAYS = USUAL_RANGE_DAYS;
 
 /** How a type's readings of one day become entries. */
 export type DayValueShape = "readings" | "total" | "dayValue";

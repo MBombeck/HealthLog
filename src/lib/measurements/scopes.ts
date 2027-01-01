@@ -10,10 +10,12 @@
  * guards all read it, and none of them should inherit an import graph for a
  * string.
  *
- * It opens five doors, all writes on the holder's own record: the single and
+ * It opens six doors, all writes on the holder's own record: the single and
  * batch measurement writes, a custom metric's value write, the nutrient
- * day-total batch (`POST /api/nutrients/batch`, #1402) and the meal batch
- * (`POST /api/nutrition/meals/batch`, #1116). The last two are a
+ * day-total batch (`POST /api/nutrients/batch`, #1402), the meal batch
+ * (`POST /api/nutrition/meals/batch`, #1116) and openScale-sync's webhook
+ * (`POST /api/ingest/openscale`), which is the measurement batch in another
+ * shape. The two nutrition ones are a
  * deliberate reuse rather than a scope of its own, unlike `workouts:write`
  * (`@/lib/workouts/scopes`). That precedent guards against a token pasted into
  * a scale quietly accepting a different kind of record; a food tracker's day
@@ -21,7 +23,12 @@
  * written as source EXTERNAL and never read back, and a bridge that already
  * posts weight should not need a second credential for calories, and one
  * that posts a day's calories should not need a third for the meals behind
- * them. Both routes still refuse while the nutrients module is off.
+ * them. Both of those still refuse while the nutrients module is off.
+ *
+ * The webhook also takes back a weigh-in openScale deleted: only a row this
+ * webhook wrote, only while no other live token holds it, never one the person
+ * corrected (`@/lib/ingest/openscale/write`). Nothing else under the scope
+ * deletes.
  *
  * Deliberately alone. There is no read counterpart and must not be one: the
  * measurement read legs stay cookie-equivalent, so a credential minted for a

@@ -26,6 +26,12 @@ vi.mock("@/hooks/use-auth", () => ({
 const useQueryMock = vi.fn();
 vi.mock("@tanstack/react-query", () => ({
   useQuery: (opts: unknown) => useQueryMock(opts),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
+
+const hintIds = vi.fn<() => string[]>(() => []);
+vi.mock("@/hooks/use-dismissed-hints", () => ({
+  useDismissedHints: () => ({ ids: hintIds(), dismiss: vi.fn() }),
 }));
 
 const apiGetMock = vi.fn();
@@ -47,11 +53,20 @@ interface RhythmEvent {
   deviceType: string | null;
 }
 
+const PUT_AWAY_ID = "rhythm-events.rec1:1";
+
 function renderWith(
-  data: { events: RhythmEvent[]; hasEvents: boolean } | undefined,
+  data: { events: RhythmEvent[]; hasEvents: boolean },
+  /** The events the server says the card shows; all of them by default. */
+  eventIds: string[] = data.events.map((e) => e.id),
 ) {
+  const card = {
+    days: 30,
+    eventIds,
+    putAwayId: eventIds.length > 0 ? PUT_AWAY_ID : null,
+  };
   useQueryMock.mockReturnValue({
-    data: data ? { data, cap: null } : undefined,
+    data: { data: { ...data, card }, cap: null },
     isLoading: false,
   });
   return renderToStaticMarkup(
@@ -121,6 +136,23 @@ describe("<RhythmEventsCard>", () => {
     expect(rows).toBe(2);
     expect(html).toContain('data-event-type="IRREGULAR_RHYTHM_NOTIFICATION"');
     expect(html).toContain('data-event-type="WALKING_STEADINESS_EVENT"');
+  });
+
+  it("shows only the notices the server names, and nothing when it names none", () => {
+    const data = {
+      events: [IRREGULAR_EVENT, STEADINESS_EVENT],
+      hasEvents: true,
+    };
+    const html = renderWith(data, ["evt_1"]);
+    expect(html).toContain('data-event-type="IRREGULAR_RHYTHM_NOTIFICATION"');
+    expect(html).not.toContain('data-event-type="WALKING_STEADINESS_EVENT"');
+    expect(html).toContain('data-slot="rhythm-events-dismiss"');
+    expect(renderWith(data, [])).toBe("");
+  });
+
+  it("is gone at once when its put-away id is on the account", () => {
+    hintIds.mockReturnValueOnce([PUT_AWAY_ID]);
+    expect(renderWith({ events: [IRREGULAR_EVENT], hasEvents: true })).toBe("");
   });
 
   it("frames the verdict as the DEVICE's decision, never HealthLog's", () => {

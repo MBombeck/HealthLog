@@ -8,6 +8,7 @@ import {
   PERSON_TASK_ROWS,
   personTaskHref,
   SETUP_CARD_ICON,
+  SetupTaskList,
   SetupTaskRow,
 } from "@/components/onboarding/setup-task-rows";
 import { useSetupCardDismissal } from "@/components/onboarding/use-setup-state";
@@ -49,7 +50,7 @@ export function SetupCard({ state }: { state: SetupStateDto }) {
           }
         />
       </div>
-      <ul className="divide-border divide-y">
+      <SetupTaskList>
         {visible.map((task) => {
           const row = PERSON_TASK_ROWS[task.id];
           return (
@@ -62,7 +63,7 @@ export function SetupCard({ state }: { state: SetupStateDto }) {
             />
           );
         })}
-      </ul>
+      </SetupTaskList>
       <div className="border-border flex items-center justify-between gap-3 border-t px-4 py-3 md:px-6">
         {done.length > 0 ? (
           <InlineAction

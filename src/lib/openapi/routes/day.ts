@@ -24,6 +24,14 @@ import {
   timelineReadinessResponseSchema,
   timelineResponseSchema,
 } from "@/lib/day/wire-schemas";
+import {
+  timelineUsualRangeQuerySchema,
+  timelineUsualRangeResponseSchema,
+} from "@/lib/day/timeline-usual-range-schemas";
+import {
+  timelineCompareQuerySchema,
+  timelineCompareResponseSchema,
+} from "@/lib/day/timeline-compare-schemas";
 
 import {
   dataEnvelope,
@@ -148,6 +156,54 @@ export const dayPaths: NonNullable<ZodOpenApiObject["paths"]> = {
           content: {
             "application/json": {
               schema: dataEnvelope(timelineResponseSchema, "TimelineEnvelope"),
+            },
+          },
+        },
+        ...stdResponses,
+        ...recordRefusal(TIMELINE_OFF),
+      },
+    },
+  },
+  "/api/timeline/compare": {
+    get: {
+      tags: ["Records"],
+      summary: "Values before and after an entry",
+      description:
+        "The mean of each value series named in `values` over the four weeks before `date` and the four weeks from it on, with the measured days behind each, and what else began or ended in those weeks. The same series and lanes as `GET /api/timeline`, narrowed the same way: what the caller may not see is left out. States a direction only, never a cause. Requires the opt-in `timeline` module.",
+      requestParams: { query: timelineCompareQuerySchema },
+      responses: {
+        "200": {
+          description: "Both sides of the day.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                timelineCompareResponseSchema,
+                "TimelineCompareEnvelope",
+              ),
+            },
+          },
+        },
+        ...stdResponses,
+        ...recordRefusal(TIMELINE_OFF),
+      },
+    },
+  },
+  "/api/timeline/usual-range": {
+    get: {
+      tags: ["Records"],
+      summary: "The usual range behind one value line",
+      description:
+        "The person's own usual range for one series of `GET /api/timeline`, the range the day view shows beside that value. Read when a line is tapped or focused and drawn as a pale band behind it, on the line's own scale. It describes and does not grade. Requires the opt-in `timeline` module.",
+      requestParams: { query: timelineUsualRangeQuerySchema },
+      responses: {
+        "200": {
+          description: "The range, or null without one.",
+          content: {
+            "application/json": {
+              schema: dataEnvelope(
+                timelineUsualRangeResponseSchema,
+                "TimelineUsualRangeEnvelope",
+              ),
             },
           },
         },

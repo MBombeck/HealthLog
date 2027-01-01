@@ -85,12 +85,12 @@ async function json(path: string, handler: unknown): Promise<unknown> {
 
 describe("weight tile trend vs the metric page", () => {
   it("points the way the month-over-month delta does, and names the window", async () => {
-    // Last month around 80.0 kg; this month around 80.2 kg, but the last
-    // week slips from 80.6 to 80.0. First-to-last over seven days reads
-    // "down"; this month against last month is up.
+    // Last month 80.0 kg; this month around 82 kg, but the last week slips
+    // from 82.6 to 82.0. First-to-last over seven days reads "down"; this
+    // month against last month is up.
     for (let d = 59; d >= 30; d--) await weigh(d, 80);
-    for (let d = 29; d >= 7; d--) await weigh(d, 80.1);
-    const lastWeek = [80.6, 80.5, 80.4, 80.3, 80.2, 80.1, 80.0];
+    for (let d = 29; d >= 7; d--) await weigh(d, 82.1);
+    const lastWeek = [82.6, 82.5, 82.4, 82.3, 82.2, 82.1, 82.0];
     for (let i = 0; i < 7; i++) await weigh(6 - i, lastWeek[i]);
     await recomputeUserRollups(USER, { granularities: ["DAY"] });
 
@@ -110,6 +110,25 @@ describe("weight tile trend vs the metric page", () => {
     const weight = summary.metrics.find((m) => m.kind === "weight");
     expect(weight?.trend).toBe(range.trend);
     expect(weight?.trendWindowDays).toBe(30);
+  });
+
+  it("reads a change within the everyday wobble as flat, on both", async () => {
+    for (let d = 59; d >= 30; d--) await weigh(d, 80);
+    for (let d = 29; d >= 0; d--) await weigh(d, 80.2);
+    await recomputeUserRollups(USER, { granularities: ["DAY"] });
+    const range = (await json(
+      "/api/analytics/range?type=WEIGHT&range=30d",
+      (await import("@/app/api/analytics/range/route")).GET,
+    )) as { delta: number; trend: string };
+    expect(range.delta).toBeGreaterThan(0.1);
+    expect(range.trend).toBe("flat");
+    const summary = (await json(
+      "/api/dashboard/summary",
+      (await import("@/app/api/dashboard/summary/route")).GET,
+    )) as { metrics: Array<{ kind: string; trend: string }> };
+    expect(summary.metrics.find((m) => m.kind === "weight")?.trend).toBe(
+      "flat",
+    );
   });
 
   it("falls back to the seven-day line, and says so, without a previous month", async () => {

@@ -4,6 +4,7 @@
  */
 import type { TimelineLaneKey } from "@/lib/day/contract";
 
+import { DirectionSign } from "./direction-sign";
 import { LANE_COLOR } from "./timeline-geometry";
 import type { MeanPart } from "./series-format";
 
@@ -55,6 +56,7 @@ export function MeanPartsLine({
       <span className={part.name ? "shrink-0" : "min-w-0 truncate"}>
         {part.text}
       </span>
+      {part.direction ? <DirectionSign direction={part.direction} /> : null}
       {part.detail ? (
         <span className="sr-only" data-slot="timeline-mean-detail">
           {`, ${part.detail}`}

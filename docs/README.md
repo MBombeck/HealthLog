@@ -109,7 +109,8 @@ notes, and machine-readable specs that ship alongside the source:
   the Apple Health, Health Connect (upload or a WebDAV folder), Gadgetbridge
   ([`gadgetbridge.md`](./integrations/gadgetbridge.md)), FHIR R4 Bundle
   ([`fhir-bundle-import.md`](./integrations/fhir-bundle-import.md)),
-  document and data imports (openScale and Daylio included); AI providers; the push relay for the App Store
+  document and data imports (openScale and Daylio included), live weigh-ins
+  from openScale ([`openscale.md`](./integrations/openscale.md)); AI providers; the push relay for the App Store
   iPhone app ([`push-relay.md`](./integrations/push-relay.md)); and Home
   Assistant with its blueprint. Oura and Polar are covered on the docs site
   only.

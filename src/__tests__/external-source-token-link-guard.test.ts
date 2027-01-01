@@ -27,6 +27,7 @@ const SRC = join(process.cwd(), "src");
 
 /** Files that write measurement rows labelled with the constant. */
 const MEASUREMENT_WRITERS = [
+  "lib/ingest/openscale/write.ts",
   "lib/measurements/batch-ingest/prepare.ts",
   "lib/measurements/create/create-readings.ts",
   "lib/measurements/create/create-sleep-stage.ts",
@@ -38,6 +39,10 @@ const NOT_MEASUREMENT_WRITES: Record<string, string> = {
     "counts the readings that belong to no token (a read)",
   "lib/analytics/sleep-night.ts":
     "reads the token as part of an EXTERNAL stage row's writer",
+  "app/api/measurements/[id]/route.ts":
+    "marks a person's correction on a row openScale wrote",
+  "lib/import/openscale-csv.ts": "finds the weigh-ins openScale already sent",
+  "lib/ingest/openscale/user.ts": "reads which openScale user a token takes",
   "lib/measurements/reconcile-rules.ts":
     "keeps one token's row from being overwritten by another token",
   "lib/validations/measurement.ts": "the source enum and the edit allowlist",
@@ -50,7 +55,9 @@ function usesOfConstant(rel: string): {
   links: number;
 } {
   const code = stripComments(readSourceText(join(SRC, rel)));
-  const assignments = (code.match(/\?\s*EXTERNAL_SOURCE\b/g) ?? []).length;
+  const assignments = (
+    code.match(/(?:\?|\bsource:)\s*EXTERNAL_SOURCE\b/g) ?? []
+  ).length;
   // A value written under the key, or the shorthand. Not a type member
   // (`ingestTokenId: string | null`) and not a read (`writer.ingestTokenId`),
   // which write nothing.

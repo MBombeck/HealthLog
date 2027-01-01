@@ -106,8 +106,7 @@ export async function readPageText(page: Page): Promise<PageText> {
       main.querySelectorAll('[data-slot="hint"]'),
     ).filter((el) => visible(el) && !el.closest('[role="dialog"]')).length;
 
-    const UPDATED_STAMPS =
-      '[data-slot="updated-stamp"], [data-slot="daily-briefing-updated"]';
+    const UPDATED_STAMPS = '[data-slot="updated-stamp"]';
     const probe = document.createElement("span");
     probe.className = "text-muted-foreground";
     main.appendChild(probe);

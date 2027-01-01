@@ -717,7 +717,7 @@
           "name": "Bem-estar mental"
         },
         "ru": {
-          "name": "Психическое благополучие"
+          "name": "Психическое здоровье"
         },
         "tr": {
           "name": "Ruhsal iyilik hâli"
@@ -2509,11 +2509,6 @@
         }
       },
       "anchors": [
-        {
-          "key": "nav.notifications",
-          "form": "name",
-          "match": "exact"
-        },
         {
           "key": "settings.sections.notifications.title",
           "form": "name",

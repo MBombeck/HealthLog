@@ -63,7 +63,7 @@ export function CoachHero({ composer }: CoachHeroProps) {
           reach of the scroller. */}
       <div
         data-slot="coach-hero-scroller"
-        className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain px-4 py-8 sm:px-6"
+        className="flex min-h-0 flex-1 scroll-pb-8 flex-col items-center overflow-y-auto overscroll-contain px-4 py-8 sm:px-6"
       >
         <div className="my-auto flex w-full max-w-2xl shrink-0 flex-col items-center gap-6 text-center">
           {/* Sparkle mark */}

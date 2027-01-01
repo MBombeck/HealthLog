@@ -19,11 +19,11 @@ interface NotificationPrefsShape {
 }
 
 /**
- * Settings → Notifications: what a notification may show on a lock screen.
+ * Settings → Notifications: whether the morning notification carries the score.
  *
- * Off (the default) keeps every notification to what it is about ("Your
- * morning briefing"); on adds the health figures a notification has, today
- * the morning score. Stored as `notificationPrefs.content.detail` through
+ * Off (the default) its title is "Your morning briefing"; on it is the score.
+ * No other notification reads the setting: a dose reminder names its
+ * medication and dose either way. Stored as `notificationPrefs.content.detail` through
  * the same PATCH the iOS app uses, with the optimistic-concurrency token, so
  * a stale web write cannot revert a sibling category.
  */

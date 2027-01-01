@@ -149,7 +149,7 @@ export function foldMonths(
     }));
 }
 
-async function latestUnit(
+export async function latestUnit(
   userId: string,
   type: MeasurementType,
 ): Promise<string | null> {
@@ -419,13 +419,12 @@ async function measurementSeries(args: {
   };
 }
 
-async function moodSeries(args: {
+/** The mood score by the entries' own dates, each day at its mean. */
+export async function readMoodCells(args: {
   userId: string;
   from: string;
   to: string;
-  bucket: TimelineBucket;
-  weekStart: IsoWeekday;
-}): Promise<TimelineSeries | null> {
+}): Promise<Map<string, DayCell>> {
   const rows = await prisma.moodEntry.groupBy({
     by: ["date"],
     where: {
@@ -442,13 +441,23 @@ async function moodSeries(args: {
       days.set(row.date, { value: row._avg.score, count: row._count.score });
     }
   }
-  const points = foldDays(days, args.bucket, args.weekStart);
+  return days;
+}
+
+async function moodSeries(args: {
+  userId: string;
+  from: string;
+  to: string;
+  bucket: TimelineBucket;
+  weekStart: IsoWeekday;
+}): Promise<TimelineSeries | null> {
+  const points = foldDays(
+    await readMoodCells(args),
+    args.bucket,
+    args.weekStart,
+  );
   if (points.length === 0) return null;
-  return {
-    key: MOOD_SERIES_KEY,
-    unit: null,
-    points,
-  };
+  return { key: MOOD_SERIES_KEY, unit: null, points };
 }
 
 export async function loadTimelineSeries(args: {

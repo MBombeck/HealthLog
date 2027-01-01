@@ -44,7 +44,9 @@ describe("RailNavGroups", () => {
   it("draws three headings over the entries, Dashboard alone on top", () => {
     const html = render(NAV_DESTINATIONS, false);
     const headings = [
-      ...html.matchAll(/data-slot="nav-group-heading"[^>]*>([^<]+)</g),
+      ...html.matchAll(
+        /data-slot="nav-group-heading"[^>]*><span[^>]*>([^<]+)</g,
+      ),
     ].map((m) => m[1]);
     expect(headings).toEqual(["Tracking", "Health record", "Analysis"]);
     expect(html.indexOf(">Dashboard<")).toBeLessThan(html.indexOf("Tracking"));
@@ -54,7 +56,8 @@ describe("RailNavGroups", () => {
 
   it("keeps the group names for screen readers when collapsed", () => {
     const html = render(NAV_DESTINATIONS, true);
-    expect(html).toContain('class="sr-only"');
+    expect(html).toMatch(/data-slot="rail-label"[^>]*>Tracking</);
+    expect(html.match(/data-slot="nav-group-line"/g)).toHaveLength(3);
     expect(html).toMatch(/role="group" aria-labelledby="[^"]+-record"/);
     expect(html).toContain('aria-label="Care"');
   });

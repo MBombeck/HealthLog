@@ -7,10 +7,11 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { I18nProvider } from "@/lib/i18n/context";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import type { DatabaseBackupHealth } from "@/lib/database-backup/health";
 import type { LifecycleVerdict } from "@/lib/jobs/offhost-lifecycle";
 
-import { DatabaseDumpRow } from "../database-dump-row";
+import { DatabaseDumpRow, databaseDumpRetention } from "../database-dump-row";
 
 const HEALTHY: DatabaseBackupHealth = {
   enabled: true,
@@ -45,17 +46,39 @@ function render(
   );
 }
 
-describe("<DatabaseDumpRow>", () => {
-  it("names the newest good dump, where it is, and how long dumps keep deleted accounts", () => {
-    const html = render(HEALTHY);
-    expect(html).toContain("kept on this server and off-host");
-    expect(html).toContain(
+const { t } = getServerTranslator("en");
+
+describe("databaseDumpRetention", () => {
+  const rule = { state: "configured" as const, expirationDays: 30 };
+
+  it("says how long the dumps keep a deleted account, here and off-host", () => {
+    const text = databaseDumpRetention(HEALTHY, rule, t);
+    expect(text).toContain(
       "the newest 7 nightly dumps are kept on this server",
     );
-    expect(html).toContain(
+    expect(text).toContain(
       "before the latest update stays until the next update",
     );
-    expect(html).toContain("removed after 30 days");
+    expect(text).toContain("removed after 30 days");
+  });
+
+  it("names only a place that keeps dumps", () => {
+    const layer = { ...HEALTHY, localPersistent: false };
+    const text = databaseDumpRetention(layer, rule, t);
+    expect(text).not.toContain("kept on this server");
+    expect(text).toContain("removed after 30 days");
+    expect(databaseDumpRetention(layer, null, t)).toBeNull();
+  });
+});
+
+describe("<DatabaseDumpRow>", () => {
+  it("is one line: when, how big, where", () => {
+    const html = render(HEALTHY);
+    expect(html).toMatch(
+      /data-slot="database-dump-last-good">[^<]*, 50[^<]*, here and off-host</,
+    );
+    // The retention stands behind the card's (i), not under every visit.
+    expect(html).not.toContain("Deleted accounts");
     expect(html).not.toContain('data-slot="database-dump-failed"');
     expect(html).not.toContain('data-slot="database-dump-setup"');
     expect(html).not.toContain('data-slot="database-dump-no-lifecycle"');
@@ -143,10 +166,8 @@ describe("<DatabaseDumpRow>", () => {
     expect(html).toContain('data-slot="database-dump-setup"');
     expect(html).toContain("lost at the next update");
     expect(html).toContain("Dumps go off-host only");
-    expect(html).not.toContain("kept on this server");
-    expect(html).toContain("removed after 30 days");
+    expect(html).toContain("off-host only");
     const nowhere = render({ ...layer, offhostConfigured: false }, null);
     expect(nowhere).toContain("no database dump is kept anywhere");
-    expect(nowhere).not.toContain('data-slot="database-dump-retention"');
   });
 });

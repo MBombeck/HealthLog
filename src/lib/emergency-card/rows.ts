@@ -13,6 +13,7 @@ import { formatDose } from "@/lib/medications/format-dose";
 
 import type { EmergencyCardAllergy, EmergencyCardView } from "./card-data";
 import type { EmergencyCardTargets } from "./edit-targets";
+import { phoneSegments } from "./phone-numbers";
 
 export type Translate = (
   key: string,
@@ -88,6 +89,19 @@ export type EmergencyCardRow = {
    */
   hrefs?: Array<string | null>;
 };
+
+/**
+ * A line cut into its plain text and the numbers to call. Only the contacts
+ * hold any: a dose or a note beside a figure is never something to dial.
+ */
+export function cardLineSegments(
+  row: EmergencyCardRow,
+  line: string,
+): ReturnType<typeof phoneSegments> {
+  return row.key === "CONTACTS" && !row.empty
+    ? phoneSegments(line)
+    : [{ text: line }];
+}
 
 /**
  * The name as a title line, and the rest. A recorded name is the card's

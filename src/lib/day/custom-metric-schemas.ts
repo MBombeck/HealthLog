@@ -6,6 +6,7 @@
 import { z } from "zod/v4";
 
 import { dateKeySchema } from "./date-key-schema";
+import { timelineDirection } from "./timeline-direction-schema";
 
 const metricFields = {
   metricId: z.string(),
@@ -45,6 +46,7 @@ export const timelineCustomMetricOption = z
 
 export const timelineCustomMetricSeries = timelineCustomMetricOption
   .extend({
+    direction: timelineDirection,
     points: z
       .array(
         z.object({

@@ -589,15 +589,17 @@ skipped meanwhile. A
 Telegram button from an older message keeps the length it was sent with,
 held to the same range.
 
-### Health figures in notifications
+### Score in the morning notification
 
-Settings, Notifications, **Health figures in notifications** decides what a
-notification may say on a lock screen:
+Settings, Notifications, **Score in the morning notification** decides whether
+the morning briefing shows your score, on the lock screen too:
 
-- **Off** (the default): a notification says what it is about and shows no
-  health figure. The morning briefing reads "Your morning briefing".
-- **On**: notifications add their figures. The morning briefing becomes
-  "Morning score 78" with the day's one-line summary underneath.
+- **Off** (the default): it reads "Your morning briefing".
+- **On**: it becomes "Morning score 78" with the day's one-line summary
+  underneath.
+
+It covers the morning briefing only. A dose reminder names the medication and
+the dose either way.
 
 Tap targets and quick answers work the same either way. The setting is
 stored as `content.detail` (`generic` or `detailed`) in the notification

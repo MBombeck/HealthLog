@@ -75,6 +75,32 @@ export async function loadCustomMetricSeries(args: {
   });
 }
 
+/** The day values of the metrics `ids` names over `[from, to]`, by id. */
+export async function readCustomMetricCells(args: {
+  recordId: string;
+  ids: readonly string[];
+  from: string;
+  to: string;
+  tz: string;
+  access: TimelineAccess;
+}): Promise<Map<string, { unit: string; days: Map<string, DayCell> }>> {
+  const { recordId, ids, from, to, tz, access } = args;
+  if (ids.length === 0 || !access.domainVisible("measurements"))
+    return new Map();
+  const metrics = await readCustomMetrics({
+    userId: recordId,
+    ids,
+    from: startOfLocalDayKey(from, tz),
+    to: startOfLocalDayKey(shiftDateKey(to, 1), tz),
+  });
+  return new Map(
+    metrics.map((metric) => [
+      metric.id,
+      { unit: metric.unit, days: dayCells(metric.entries, tz) },
+    ]),
+  );
+}
+
 const optionOf = (metric: {
   id: string;
   name: string;

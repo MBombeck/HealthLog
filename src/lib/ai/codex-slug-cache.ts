@@ -244,8 +244,9 @@ export interface CodexGateMemory {
 
 /**
  * The credential's memory as this process last bound it, for the vision gate
- * alone, which holds no account id (see the module header). Every other
- * reader goes through the account-checked reads above.
+ * and the name shown in the AI settings, which hold no account id (see the
+ * module header). Every reader that sends a request goes through the
+ * account-checked reads above.
  */
 export function codexGateMemory(
   key: string,
@@ -257,6 +258,11 @@ export function codexGateMemory(
     rejected: liveRejected(entry, now),
     catalog: liveCatalog(entry, now),
   };
+}
+
+/** The model that last answered on this credential, to name it on a page. */
+export function codexModelToShow(key: string): string | null {
+  return codexGateMemory(key).working;
 }
 
 /**

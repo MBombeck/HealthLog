@@ -673,16 +673,14 @@
     "insights": "Insights",
     "achievements": "Traguardi",
     "settings": "Impostazioni",
-    "admin": "Console di amministrazione",
+    "admin": "Amministrazione",
     "logout": "Esci",
     "login": "Accedi",
-    "notifications": "Notifiche",
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeDark": "Scuro",
     "themeLight": "Chiaro",
     "collapseSidebar": "Riduci",
-    "expandSidebar": "Espandi",
     "collapseSidebarLabel": "Riduci barra laterale",
     "expandSidebarLabel": "Espandi barra laterale",
     "userMenu": "Menu utente",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Notifiche sulla salute del dispositivo",
       "loadError": "Impossibile caricare le notifiche del dispositivo.",
       "disclaimer": "Sono avvisi del tuo dispositivo, non una valutazione di HealthLog; se uno ti preoccupa, parlane con il tuo medico.",
+      "dismiss": "Nascondi fino alla prossima notifica",
       "event": {
         "irregularRhythm": "Notifica di ritmo irregolare",
         "highHeartRate": "Notifica di frequenza cardiaca alta",
@@ -6532,12 +6531,12 @@
     "rawData": "Cronologia dettagliata nel briefing",
     "rawDataOnDescription": "Il briefing riceve anche medie per giorno, settimana e mese. Né nome né e-mail.",
     "rawDataOffDescription": "Il briefing riceve solo riepiloghi. Note di stato e Coach inviano valori giornalieri.",
-    "regenerateInsights": "Rigenera i report",
-    "regenerateSuccess": "Report rigenerati correttamente",
+    "regenerateInsights": "Rigenera il briefing del giorno",
+    "regenerateSuccess": "Briefing del giorno rigenerato",
     "regenerateRateLimit": "Attendi: hai raggiunto il limite orario di analisi.",
     "lastGeneratedAt": "Ultima generazione",
     "ai": {
-      "connectedSince": "Connesso da {when}.",
+      "connectedSince": "Connesso da {when}",
       "deviceCodeHeading": "Completa la connessione su chatgpt.com",
       "deviceCodeStep1": "Apri questo link su qualsiasi dispositivo:",
       "deviceCodeStep2": "Inserisci questo codice monouso:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "Disconnettere ChatGPT?",
         "disconnectBody": "L’accesso salvato viene eliminato insieme al testo degli approfondimenti in cache. Per riconnetterti dovrai ripetere il flusso con codice dispositivo.",
         "disconnectConfirm": "Disconnetti",
-        "modelSlugLabel": "Slug del modello",
-        "lastInsight": "Ultima analisi: {when}"
+        "modelInUse": "Modello {model}"
       },
       "adminOpenai": {
         "title": "OpenAI amministratore",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Compilato",
       "license": "Licenza",
       "repository": "Codice sorgente",
-      "changelog": "Note di rilascio",
       "docs": "Documentazione",
       "credits": "Crediti e attribuzioni dei dati",
       "linksHeading": "Fonti e documentazione",
@@ -8536,9 +8533,9 @@
         "downloadAria": "Scarica il backup di {username}",
         "downloadFailed": "Download non riuscito",
         "downloadStarted": "Download avviato",
-        "uploadTitle": "Carica backup",
+        "uploadTitle": "Copia dell’account da file",
         "uploadDescription": "Controlla una copia dell’account e la conserva accanto alle copie di questo server.",
-        "uploadButton": "Carica file",
+        "uploadButton": "Scegli file",
         "uploadHelp": ".json o .json.gz, fino a 512 MB",
         "uploadSuccess": "Backup caricato ({count, plural, one {# record} other {# record}})",
         "uploadFailed": "Caricamento non riuscito",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Prima di un ripristino",
         "database": {
           "title": "Dump del database",
-          "lastGood": "Ultimo dump valido {when}, {size}, {where}.",
-          "whereBoth": "conservato su questo server e fuori sede",
-          "whereLocal": "conservato su questo server",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "qui e fuori sede",
+          "whereLocal": "su questo server",
           "whereOffhost": "solo fuori sede",
           "none": "Ancora nessun dump del database. Il primo viene eseguito stanotte.",
           "failedTitle": "L'ultimo dump del database non è riuscito",
@@ -9764,10 +9761,10 @@
       "moodBad": "Male"
     },
     "content": {
-      "title": "Valori di salute nelle notifiche",
-      "description": "I valori compaiono allora anche nella schermata di blocco.",
-      "detailedToast": "Le notifiche ora includono valori di salute.",
-      "genericToast": "Le notifiche non includono più valori di salute."
+      "title": "Punteggio nella notifica del mattino",
+      "description": "Compare allora anche nella schermata di blocco.",
+      "detailedToast": "La notifica del mattino ora mostra il tuo punteggio.",
+      "genericToast": "La notifica del mattino non mostra più il tuo punteggio."
     },
     "checkupReminders": {
       "title": "Promemoria dei controlli"
@@ -12164,6 +12161,9 @@
       "organDonor": "Donatore di organi",
       "advanceDirective": "Disposizioni anticipate di trattamento",
       "contacts": "Contatti di emergenza",
+      "contactRelation": "Relazione",
+      "contactAdd": "Aggiungi contatto",
+      "contactRemove": "Rimuovi contatto",
       "implants": "Impianti e dispositivi",
       "note": "Note aggiuntive",
       "notRecorded": "Non registrato",
@@ -12188,7 +12188,6 @@
         "NONE": "Nessuna",
         "UNKNOWN": "Non indicato"
       },
-      "contactsPlaceholder": "Nome e numero di telefono di chi chiamare",
       "implantsPlaceholder": "es. pacemaker, microinfusore, impianto metallico",
       "notePlaceholder": "Qualsiasi cosa un medico dovrebbe sapere in emergenza",
       "save": "Salva",
@@ -14636,9 +14635,7 @@
       "since": "dal {date}",
       "range": "dal {from} al {to}",
       "mean": "Ø {values}",
-      "week": "Settimana del {date}",
-      "hintClick": "Fai clic su un momento per vederlo qui",
-      "hintTap": "Tocca un momento per vederlo qui"
+      "week": "Settimana del {date}"
     },
     "chronicle": {
       "months": "Mesi",
@@ -14709,7 +14706,33 @@
       "daysOther": "media di {count} giorni"
     },
     "pregnancyWeek": "settimana di gravidanza {week}",
-    "metricsFull": "Fino a {max, plural, one {# metrica} other {# metriche}} alla volta. Rimuovine una per aggiungerne un’altra."
+    "metricsFull": "Fino a {max, plural, one {# metrica} other {# metriche}} alla volta. Rimuovine una per aggiungerne un’altra.",
+    "compare": {
+      "open": "Prima e dopo",
+      "openFor": "Prima e dopo: {name}",
+      "close": "Chiudi confronto",
+      "from": "dal {date}",
+      "span": "Media: {before} e {after}",
+      "average": "Media",
+      "before": "4 settimane prima",
+      "after": "4 settimane dopo",
+      "afterUntil": "dopo, fino al {date}",
+      "same": "quasi uguale",
+      "tooFewAll": "Troppo pochi giorni misurati",
+      "tooFew": "Troppo pochi giorni misurati ({before} prima, {after} dopo)",
+      "alongside": "Nelle stesse settimane",
+      "legend": "Media prima e dopo",
+      "daysOf": "{days} su {total, plural, one {# giorno} other {# giorni}}",
+      "tooFewUntil": "Troppo pochi giorni misurati ({before} prima, {after} dopo, fino al {date})"
+    },
+    "direction": {
+      "up": "salito nel periodo mostrato",
+      "down": "sceso nel periodo mostrato",
+      "legend": "Chiaramente salito o sceso nel periodo mostrato"
+    },
+    "usualRange": "Il tuo intervallo abituale: da {lo} a {hi}",
+    "usualRangeThen": "Il tuo intervallo abituale di allora: da {lo} a {hi}",
+    "usualRangeThenOther": "Intervallo abituale di allora: da {lo} a {hi}"
   },
   "lifeEvents": {
     "title": "Evento di vita",
@@ -15068,7 +15091,8 @@
     "outOfRange": "{metric}: previsto da {min} a {max}",
     "openscale": {
       "imported": "Importato",
-      "notImported": "Non importato"
+      "notImported": "Non importato",
+      "live": "Ricevi le nuove pesate automaticamente"
     },
     "skippedValues": "{count, plural, one {# valore saltato.} other {# valori saltati.}}"
   },
@@ -16147,7 +16171,7 @@
       "key-added": "In sospeso",
       "add-key": "Aggiungi la tua chiave",
       "done": "Fatto",
-      "notSetUp": "Non configurato",
+      "notSetUp": "In sospeso",
       "continue": "Continua",
       "count": "{done} di {total}",
       "until": "Entro il {date}"

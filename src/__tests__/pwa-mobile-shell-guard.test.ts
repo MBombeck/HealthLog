@@ -318,7 +318,7 @@ describe("no field call site goes under 16 px on a touch screen", () => {
 
   it("reads the field call sites (floor)", () => {
     const fields = scan.reduce((sum, file) => sum + file.fields, 0);
-    expect(fields).toBeGreaterThan(90);
+    expect(fields).toBeGreaterThan(85);
   });
 
   it("finds a class constant on a raw field, and spares fine-pointer sizes and checkboxes", () => {

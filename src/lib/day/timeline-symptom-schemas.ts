@@ -8,6 +8,7 @@ import { z } from "zod/v4";
 
 import { TIMELINE_SYMPTOM_SCALE } from "./contract";
 import { dateKeySchema } from "./date-key-schema";
+import { timelineDirection } from "./timeline-direction-schema";
 
 const timelineSymptomPoint = z
   .object({
@@ -31,6 +32,7 @@ const timelineSymptomPoint = z
 
 export const timelineSymptomSeries = z
   .object({
+    direction: timelineDirection,
     key: z.string().describe("`symptom:<definitionId>`, as named in `values`."),
     definitionId: z.string(),
     label: z

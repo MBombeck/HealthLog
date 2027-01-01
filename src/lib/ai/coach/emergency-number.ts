@@ -1,5 +1,3 @@
-import type { Locale } from "@/lib/i18n/config";
-import { instructionLocale } from "@/lib/ai/prompts/output-language";
 import { EMERGENCY_NUMBERS } from "@/lib/mental-health/crisis-resources";
 
 import type { Offer } from "./crisis/offer";
@@ -17,8 +15,11 @@ import type { Offer } from "./crisis/offer";
  * finished before its first word is sent, live model text that holds the
  * mark is dropped (`activity/screen.ts`), and a machine block loses it
  * (`sentinel-block.ts`).
+ *
+ * The browser loads this file with those blocks: the text of the prompt, which
+ * reads files, is in `emergency-note.ts`.
  */
-const MARK = "SOSNUMBER";
+export const MARK = "SOSNUMBER";
 
 const word = String.raw`(?:N[UÚ]M[A-ZÀ-ÿĞİŞı]*|НОМЕР\p{Script=Cyrillic}*|번호|号码|號碼)`;
 const gap = String.raw`[\s*_-]{0,3}`;
@@ -43,6 +44,8 @@ export interface EmergencyHelp {
   number: string | null;
   /** "Your local emergency number", for a mark that has no number. */
   inWords: string;
+  /** "If you are in immediate danger, call 112 now", for that country. */
+  line: string;
   /** Puts the paragraph with the helplines under the answer `messageId`. */
   offerUnder: (messageId: string) => Promise<Offer | null>;
 }
@@ -110,7 +113,7 @@ const READING = new RegExp(
 
 const CLAUSE = /[^.,;!?…()\n。！？，、；]+/gu;
 const NUMBER = new RegExp(
-  `(?<![\\d.,/-])(?:${[...EMERGENCY_NUMBERS].join("|")})(?![\\d%°/]|[.,-]\\d| ?(?:\\d|m?g|kg|ml|mm|bpm|kcal|분|회|次|分))`,
+  `(?<![\\d.,/-])(?:${[...EMERGENCY_NUMBERS].join("|")})(?![\\d%°/]|[.,-]\\d| ?(?:\\d|m?g|kg|ml|mm|bpm|kcal|s[iy]stol|d[iy]ast|систол|диаст|분|회|次|分))`,
   "giu",
 );
 
@@ -164,22 +167,54 @@ export function cutsEmergencyCall(
   });
 }
 
-/** What a chat's system prompt says about it. */
-export function emergencyNote(
-  locale: Locale,
-  help: Pick<EmergencyHelp, "number">,
+/** The emergency services and the poison centre, by name. */
+const SERVICES = new RegExp(
+  [
+    stems(
+      "emergency (?:number|services?|room|department)|ambulance|poison (?:cent|control)|" +
+        "notruf|notarzt|rettungs(?:dienst|wagen)|gift(?:not|info)|" +
+        "(?:numéro|services?) d['’]urgence|secours(?!\\p{L})|samu(?!\\p{L})|(?:centre )?antipoison|" +
+        "(?:número|servicios?|teléfono)(?: \\p{L}+){0,2} emergencias?|ambulancia|toxicol|" +
+        "(?:numero|servizi)(?: \\p{L}+){0,2} emergenza|ambulanza|soccorso|antivelen|" +
+        "numer\\p{L}* alarmow|pogotow|ratunkow|toksykolog|" +
+        "alarmnummer|noodnummer|hulpdienst|antigif|vergiftigingen|" +
+        "(?:número|serviços?)(?: \\p{L}+){0,2} emergência|ambulância|centro de (?:intoxica|informaç)|" +
+        "скор(?:ую|ой) помощ|экстренн|токсиколог",
+    ).source,
+    "응급|긴급|구급|중독",
+    "急救|紧急|急诊|中毒",
+  ].join("|"),
+  "iu",
+);
+
+/**
+ * Whether an answer sends somebody for help: by the mark, by the name of the
+ * services, or by a number the model wrote itself beside a word for calling.
+ * A reading before that number ("if your pulse is over 112") makes it a figure.
+ */
+function sendsForHelp(text: string): boolean {
+  if (namesEmergency(text) || SERVICES.test(text)) return true;
+  return (text.match(CLAUSE) ?? []).some(
+    (clause) =>
+      CALLING.test(clause) &&
+      [...clause.matchAll(NUMBER)].some(
+        ({ index }) => !READING.test(clause.slice(0, index)),
+      ),
+  );
+}
+
+/**
+ * The text shown in place of an answer the outbound screen withheld. When
+ * that answer sent the person for help, the emergency line stands under it:
+ * "call 112 and skip the next dose" must not cost them the number. Nothing of
+ * the withheld answer is in it.
+ */
+export function insteadOf(
+  withheld: string,
+  fallback: string,
+  help: Pick<EmergencyHelp, "line"> | undefined,
 ): string {
-  const german = instructionLocale(locale) === "de";
-  if (!help.number) {
-    return german
-      ? `NOTRUFNUMMER
-In welchem Land die Person ist, ist nicht bekannt. Nennst du bei einem akuten Warnzeichen den Notruf, schreibe in der Sprache deiner Antwort "die örtliche Notrufnummer" und keine Ziffern. Bei einer Vergiftung oder zu viel von einem Medikament, auch aus Versehen und auch bei einem Kind, nenne beides: die örtliche Notrufnummer und die Giftnotrufzentrale des Landes, diese ohne Telefonnummer.`
-      : `EMERGENCY NUMBER
-The person's country is not known. When you point to emergency services for an acute red flag, write "your local emergency number" in the language of your answer, and no digits. For a poisoning or too much of a medicine, by accident and in a child too, name both: the local emergency number and the poison centre of their country, the latter without a phone number.`;
-  }
-  return german
-    ? `NOTRUFNUMMER
-Nennst du bei einem akuten Warnzeichen den Notruf, schreibe anstelle der Nummer genau ${MARK}, unverändert und in jeder Sprache gleich, zum Beispiel "Ruf jetzt den Notruf ${MARK}". Die App setzt dort die Nummer des Landes ein. Eine Nummer, die du selbst schreibst, wird entfernt. Sagt die Person, dass sie in einem anderen Land ist, lass ${MARK} weg und verweise auf den Notruf dort. Bei einer Vergiftung oder zu viel von einem Medikament, auch aus Versehen und auch bei einem Kind, nenne beides: den Notruf ${MARK} und die Giftnotrufzentrale des Landes, diese ohne Telefonnummer. Verwende ${MARK} sonst nirgends.`
-    : `EMERGENCY NUMBER
-When you point to emergency services for an acute red flag, write exactly ${MARK} in place of the number, unchanged and the same in every language, for example "Call ${MARK} now". The app puts the number of the country there. A number you write yourself is removed. If the person says they are in another country, leave ${MARK} out and point to the emergency number there. For a poisoning or too much of a medicine, by accident and in a child too, name both: the emergency number ${MARK} and the poison centre of their country, the latter without a phone number. Use ${MARK} nowhere else.`;
+  return help && sendsForHelp(withheld)
+    ? `${fallback}\n\n${help.line}`
+    : fallback;
 }

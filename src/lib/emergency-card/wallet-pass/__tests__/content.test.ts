@@ -5,7 +5,6 @@ import { locales, type Locale } from "@/lib/i18n/config";
 import {
   buildPassContent,
   contactValue,
-  firstPhoneNumber,
   fitList,
   FOOTER_MAX,
 } from "../content";
@@ -320,17 +319,6 @@ describe("pass.json", () => {
     expect(contacts?.dataDetectorTypes).toEqual([
       "PKDataDetectorTypePhoneNumber",
     ]);
-  });
-
-  it("reads the first phone number in the contacts", () => {
-    expect(firstPhoneNumber("Sam +49 (170) 123-4567")).toBe("+491701234567");
-    expect(firstPhoneNumber("River 030 / 1234 5678")).toBe("03012345678");
-    expect(firstPhoneNumber("Sam, room 101\n+44 20 7946 0000")).toBe(
-      "+442079460000",
-    );
-    expect(firstPhoneNumber("no number here")).toBeNull();
-    expect(firstPhoneNumber("012")).toBeNull();
-    expect(firstPhoneNumber(null)).toBeNull();
   });
 
   it("withdrawn: no code, no button, no name, no health data", () => {
@@ -676,5 +664,15 @@ describe("fitting free text on the front", () => {
       "Someone with no number at…",
     );
     expect(contactValue(" \n ", 26)).toBeNull();
+    // A number is printed whole or not at all.
+    expect(contactValue("Sam 0044 20 7946 0000 (work)", 26)).toBe(
+      "0044 20 7946 0000",
+    );
+    expect(contactValue("Samantha Longname +55 11 2123-1200", 26)).toBe(
+      "+55 11 2123-1200",
+    );
+    expect(contactValue("Samantha Longname 123 4567 89 Sam", 26)).toBe(
+      "Samantha Longname…",
+    );
   });
 });

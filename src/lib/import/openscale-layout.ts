@@ -16,11 +16,14 @@ export type Format = "current" | "legacy";
 /** A header cell as both generations compare: `VISCERAL_FAT` = `visceralFat`. */
 const fold = (header: string) => header.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
+export interface OpenscaleMetric {
+  type: MeasurementType;
+  /** openScale gives a percent of the body; HealthLog keeps kilograms. */
+  percentOfWeight?: true;
+}
+
 /** Columns that hold a measurement HealthLog keeps, by folded header. */
-const METRICS: Record<
-  string,
-  { type: MeasurementType; percentOfWeight?: true }
-> = {
+const METRICS: Record<string, OpenscaleMetric> = {
   WEIGHT: { type: "WEIGHT" },
   BMI: { type: "BODY_MASS_INDEX" },
   BODYFAT: { type: "BODY_FAT" },
@@ -41,6 +44,19 @@ const SKIPPED: Record<string, Skip> = {
   TDEE: "estimate",
   CALIPER: "estimate",
 };
+
+/**
+ * The metric an openScale name stands for: a column of the export or a key of
+ * the webhook (`visceral_fat`). Undefined for one HealthLog does not keep.
+ */
+export function openscaleMetric(name: string): OpenscaleMetric | undefined {
+  return ownValue(METRICS, fold(name));
+}
+
+/** Every type an openScale weigh-in can hold. */
+export const OPENSCALE_TYPES: readonly MeasurementType[] = [
+  ...new Set(Object.values(METRICS).map((metric) => metric.type)),
+];
 
 /** Columns that are not a value: time, provenance, free text. */
 const STRUCTURAL = new Set([
@@ -95,7 +111,7 @@ export function openscaleLayout(
   folded.forEach((name, index) => {
     if (name === "" || STRUCTURAL.has(name) || seen.has(name)) return;
     seen.add(name);
-    const metric = ownValue(METRICS, name);
+    const metric = openscaleMetric(name);
     columns.push({
       index,
       column: header[index]!.trim(),
