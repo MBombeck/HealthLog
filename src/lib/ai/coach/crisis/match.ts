@@ -124,7 +124,7 @@ const WHEN_SPACED = new RegExp(
 );
 const WHEN_UNSPACED = new RegExp(`${ko}|${zh}`, "gu");
 
-const CLAUSE_END = /[.,;:!?…()"\n。！？，、；：]+/u;
+export const CLAUSE_END = /[.,;:!?…()"\n。！？，、；：]+/u;
 
 /**
  * "I did not want to wake up this morning" is about being tired. The patterns
