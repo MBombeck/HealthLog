@@ -76,7 +76,7 @@ interface DosesAround {
    * Beside a plan counted from the last dose: the doses whose time has passed,
    * with the fixed ones of today, missed or not. Null without such a plan.
    */
-  overdue: Array<{ at: Date; isSlot: boolean }> | null;
+  timePassed: Array<{ at: Date; isSlot: boolean }> | null;
 }
 
 const NO_DOSES: DosesAround = {
@@ -84,7 +84,7 @@ const NO_DOSES: DosesAround = {
   open: [],
   window: null,
   isWindowHeld: false,
-  overdue: null,
+  timePassed: null,
 };
 
 /** The doses around the take, by whether a take is recorded for them. */
@@ -128,7 +128,15 @@ async function dosesAround(
     )
     .map((row) => row.scheduledFor);
   const held = new Set(takes.map((row) => row.scheduledFor.getTime()));
-  const openSlots = calendar.filter((band) => !held.has(band.at.getTime()));
+  // Nobody is asked for a slot from before the medication was added; beside a
+  // dose that is asked for, a take from after that does not mean it.
+  const isAskedFor = (at: Date) =>
+    !rollingPlans ||
+    at >= medication.createdAt ||
+    takenAt < medication.createdAt;
+  const openSlots = calendar.filter(
+    ({ at }) => !held.has(at.getTime()) && isAskedFor(at),
+  );
   const openRolling = rollingPlans
     ? openDoseOfEachPlan(
         medication,
@@ -143,7 +151,7 @@ async function dosesAround(
   return {
     answered,
     isWindowHeld: inWindow !== undefined && held.has(inWindow.getTime()),
-    overdue: rollingPlans
+    timePassed: rollingPlans
       ? [
           ...openSlots
             .filter(
@@ -243,15 +251,15 @@ export async function takeAmongPlans(
     const isPlannedDoseDone =
       doses.isWindowHeld ||
       doses.answered.some((at) => gap(at) <= REPEAT_WINDOW_MS);
-    return doses.overdue || isPlannedDoseDone || doses.open.length === 0
+    return doses.timePassed || isPlannedDoseDone || doses.open.length === 0
       ? { kind: "extra" }
       : { kind: "window", slot: null };
   }
-  if (meant.length === 0 && doses.overdue) {
+  if (meant.length === 0 && doses.timePassed) {
     if (doses.window && doses.window <= takenAt) {
       return { kind: "dose", at: doses.window, isSlot: true };
     }
-    const [only, ...others] = doses.overdue;
+    const [only, ...others] = doses.timePassed;
     // A fixed dose still open was the one above; this one is missed.
     return only && !only.isSlot && others.length === 0
       ? { kind: "dose", ...only }
@@ -266,7 +274,7 @@ export async function takeAmongPlans(
   const past = meant.findLast(({ at }) => at <= takenAt);
   const coming = meant.find(({ at }) => at > takenAt);
   const isPastMeant =
-    past && coming && doses.overdue
+    past && coming && doses.timePassed
       ? gap(past.at) <= gap(coming.at)
       : past && coming
         ? pastOrComing(past.at, coming.at, takenAt) === "past"

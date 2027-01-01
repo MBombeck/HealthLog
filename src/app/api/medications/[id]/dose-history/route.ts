@@ -303,7 +303,7 @@ export const GET = apiHandler(
     const openDoses = open?.map((band) => ({
       at: band.at.toISOString(),
       timeOfDay: band.timeOfDay,
-      missedAfter: band.overdueEnd.toISOString(),
+      missedAfter: doseInstantsOfBand(band).missedAfter.toISOString(),
       slotDose: slotDoseOf(
         openSlotDoses ?? undefined,
         { state: resolveDoseState(band, null, now).state, at: band.at },

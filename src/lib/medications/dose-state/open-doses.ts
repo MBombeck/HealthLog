@@ -5,6 +5,7 @@
  * before a dose somebody still owes. A form that reads only the rows files the
  * take of such a dose as an extra one, and the dose is asked for again.
  */
+import { doseInstantsOfBand } from "@/lib/medications/dose-state/resolve";
 import type {
   DoseLedger,
   DoseLedgerMedication,
@@ -79,7 +80,7 @@ export function openDosesFor(
   const rolling = openRolling(ledger, medication).filter(({ at }) => at <= to);
   const fixed = ledger.rows.flatMap(({ band, status }) => {
     if (!band || band.at > to || band.at > now) return [];
-    if (band.overdueEnd < from) return [];
+    if (doseInstantsOfBand(band).missedAfter < from) return [];
     const plan = medication.schedules.find((s) => s.id === band.scheduleId);
     const isOpen =
       status === "upcoming" ||

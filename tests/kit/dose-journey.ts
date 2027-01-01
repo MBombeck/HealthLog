@@ -65,8 +65,12 @@ export const onDays = (days: string, time: string): Plan => ({
   days,
 });
 
-export async function start(plans: Plan[], taken: string[]) {
-  vi.setSystemTime(at("1 00:00"));
+export async function start(
+  plans: Plan[],
+  taken: string[],
+  addedAt = "1 00:00",
+) {
+  vi.setSystemTime(at(addedAt));
   const user = await makeUser({ timezone: TZ });
   const auth = await makeSession(user);
   const { id } = await prisma.medication.create({
@@ -74,7 +78,7 @@ export async function start(plans: Plan[], taken: string[]) {
       userId: user.id,
       name: "Tablet",
       dose: "1",
-      createdAt: at("1 00:00"),
+      createdAt: at(addedAt),
       startsOn: new Date("2026-07-01T00:00:00Z"),
       schedules: {
         create: plans.map(({ times, every, days, asNeeded }) => ({

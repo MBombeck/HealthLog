@@ -471,9 +471,9 @@ function ownersOf(
   const at = row.scheduledFor.getTime();
   const ownTime = isOnOwnTime(row);
 
-  // An extra dose. On the very instant of a dose it reads as that one: up to
-  // v1.50 a named take was stored so too. A new extra dose stands a millisecond
-  // beside it (`ad-hoc-intake.ts`).
+  // An extra dose. On the very instant of a dose it reads as that one: a named
+  // take was once stored so too. A new extra dose stands a millisecond beside
+  // it (`ad-hoc-intake.ts`).
   if (row.takenAt?.getTime() === at && row.attributionSource === "USER_PIN") {
     return lines.filter((line) => dueOf(line, ctx) === at);
   }

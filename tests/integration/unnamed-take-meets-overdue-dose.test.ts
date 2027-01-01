@@ -139,6 +139,15 @@ describe("a take without a dose name", () => {
   }
 });
 
+it("is no dose from before the medication was added", async () => {
+  for (const way of ["page", "batch"] satisfies Way[]) {
+    await truncateAllTables(getPrismaClient());
+    const j = await start([weekly("09:00"), daily("08:00")], [], "1 10:20");
+    expect((await j.asked("1 10:22")).list).toBe("1 09:00");
+    expect((await j.take(way, "1 10:22")).stored).toBe("1 09:00");
+  }
+});
+
 describe("an extra dose on the minute of an open weekly one", () => {
   it.each(["8 19:59", "8 20:00", "8 20:01"])(
     "stays an extra one, at %s",
