@@ -193,6 +193,27 @@ async function untilThePageHolds() {
   throw new Error("the page never reached the newest day");
 }
 
+/**
+ * Whether the page stopped at its first row holds an advisory lock. The hold
+ * sleeps in short steps and is awake between two of them, so this looks until
+ * it finds the page asleep and only then reads its locks.
+ */
+async function heldPageHoldsTheLock(): Promise<boolean> {
+  for (let i = 0; i < 200; i++) {
+    const [page] = await prisma.$queryRaw<Array<{ holds: boolean }>>`
+      SELECT EXISTS (
+               SELECT 1 FROM pg_locks l
+                WHERE l.pid = a.pid AND l.locktype = 'advisory' AND l.granted
+             ) AS holds
+        FROM pg_stat_activity a
+       WHERE a.wait_event = 'PgSleep' AND a.datname = current_database()
+    `;
+    if (page) return page.holds;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("the page is no longer held");
+}
+
 const wipeRequest = (path: string, confirm: string) =>
   new Request(`http://localhost${path}`, {
     method: "DELETE",
@@ -347,16 +368,12 @@ describe("deleting an account's readings while a page writes them", () => {
       await untilThePageHolds();
       // The page has stopped at its first row: it must hold the lock by now,
       // whatever order the database walks the rest in.
-      const locks = await prisma.$queryRaw<Array<{ pid: number }>>`
-        SELECT l.pid FROM pg_locks l JOIN pg_stat_activity a USING (pid)
-         WHERE l.locktype = 'advisory' AND l.granted
-           AND a.wait_event = 'PgSleep' AND a.datname = current_database()
-      `;
+      const holdsTheLock = await heldPageHoldsTheLock();
       const response = await wipeAccount(
         wipeRequest("/api/settings/data", "DELETE"),
       );
 
-      expect(locks).toHaveLength(1);
+      expect(holdsTheLock).toBe(true);
       expect(response.status).toBe(200);
       await expectThePageLanded(page, status);
       expect(await prisma.measurement.count({ where: { userId: OWNER } })).toBe(
