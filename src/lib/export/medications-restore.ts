@@ -17,6 +17,12 @@ import {
   decodeEncryptedBytes,
   type RestoreContext,
 } from "@/lib/export/restore-context";
+import {
+  payloadWithLines,
+  restoredLinesOf,
+  restoredPlanFact,
+  type RestoredLines,
+} from "@/lib/export/restored-plan-lines";
 import { recordUnknownKeys } from "@/lib/export/restore-skips";
 import {
   encryptCategoryLabel,
@@ -238,7 +244,11 @@ function phaseConfigData(m: BackupMedication) {
  * file has it, legacy plaintext encrypted on the way in, and the plaintext
  * column left null either way.
  */
-function medicationChildrenData(m: BackupMedication, ownerId: string) {
+function medicationChildrenData(
+  m: BackupMedication,
+  ownerId: string,
+  lines: RestoredLines,
+) {
   return {
     schedules: {
       create: m.schedules.map((s) => ({
@@ -259,6 +269,7 @@ function medicationChildrenData(m: BackupMedication, ownerId: string) {
         cyclicOnWeeks: s.cyclicOnWeeks ?? null,
         cyclicOffWeeks: s.cyclicOffWeeks ?? null,
         doseWindows: (s.doseWindows ?? null) as never,
+        lineId: s.lineId === s.id ? null : lines(s.lineId),
       })),
     },
     sideEffects: {
@@ -467,6 +478,7 @@ async function restoreScheduleRevisions(
   medicationId: string,
   medicationIndex: number,
   unresolvedRevisionLinks: string[],
+  lines: RestoredLines,
 ): Promise<void> {
   const revisionIds: string[] = [];
   for (const revision of m.scheduleRevisions) {
@@ -476,7 +488,7 @@ async function restoreScheduleRevisions(
         medicationId,
         validFrom: new Date(revision.validFrom),
         validUntil: new Date(revision.validUntil),
-        payload: toJson(revision.payload),
+        payload: toJson(payloadWithLines(revision.payload, lines)),
         source: revision.source ?? "ARCHIVED",
         supersededByRevisionId: null,
         ...(revision.createdAt
@@ -526,6 +538,7 @@ async function restoreScheduleRevisions(
 async function restoreIntakeEvents(
   ctx: RestoreContext,
   medByName: ReadonlyMap<string, string>,
+  linesOf: ReadonlyMap<string, RestoredLines>,
 ): Promise<void> {
   const { tx, ownerId, payload, links } = ctx;
   if (payload.intakeEvents.length === 0) return;
@@ -608,6 +621,7 @@ async function restoreIntakeEvents(
           !isMerged && e.appleHealthDeletedAt
             ? new Date(e.appleHealthDeletedAt)
             : null,
+        ...restoredPlanFact(e, linesOf.get(medId) ?? (() => null)),
       };
     })
     .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -649,6 +663,7 @@ async function restoreIntakeEvents(
 export async function restoreMedications(ctx: RestoreContext): Promise<void> {
   const { tx, ownerId, payload, skips, links } = ctx;
   const medByName = new Map<string, string>();
+  const linesOf = new Map<string, RestoredLines>();
   const unresolvedRevisionLinks: string[] = [];
   const categoryKeyRemap = await restoreCustomCategories(ctx);
   for (const [from, to] of categoryKeyRemap) {
@@ -671,6 +686,7 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
   ctx.reportSection("medications");
   const restoreStartedAt = new Date();
   for (const m of payload.medications) {
+    const lines = restoredLinesOf(m);
     const created = await tx.medication.create({
       data: {
         ...medicationRowData(
@@ -679,10 +695,11 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
           payload.intakeEvents,
           restoreStartedAt,
         ),
-        ...medicationChildrenData(m, ownerId),
+        ...medicationChildrenData(m, ownerId, lines),
       },
     });
     links.restoredMedicationIds.add(created.id);
+    linesOf.set(created.id, lines);
     // The id each medication had in the source account, to the id it got
     // here. A disaster-recovery file keeps the id, so this is the identity
     // there; a portable file names the source row only through `ref`, and
@@ -716,6 +733,7 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
       created.id,
       medicationIndex,
       unresolvedRevisionLinks,
+      lines,
     );
     // The writes above (the course window) moved the row's `updatedAt` to
     // now; a file that carries the row's own last write puts it back.
@@ -736,7 +754,7 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
     [...new Set(unresolvedRevisionLinks)],
     unresolvedRevisionLinks,
   );
-  await restoreIntakeEvents(ctx, medByName);
+  await restoreIntakeEvents(ctx, medByName, linesOf);
 }
 
 /**

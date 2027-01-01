@@ -27,6 +27,10 @@ import {
   type SlotOutcome,
 } from "@/lib/medications/dose-state/resolve";
 import {
+  forgetSharedMinutes,
+  notePlannedDose,
+} from "@/lib/medications/scheduling/plan-line";
+import {
   attributeIntakeToSlot,
   type SlotBand,
 } from "@/lib/medications/scheduling/attribution";
@@ -408,6 +412,8 @@ export async function loadReminderSlots(
       ) {
         continue;
       }
+      // The ledger's bands come without their line; this loop knows it.
+      notePlannedDose(band.at, canonical.lineId, userTz);
       // An open dose of the ledger is answered by nothing recorded.
       if (!rolling) owned.push({ scheduleId: schedule.id, band });
       const slot = reminderSlotOf(band, schedule, {
@@ -433,6 +439,7 @@ export async function loadReminderSlots(
     }
   }
 
+  forgetSharedMinutes(slots.map((slot) => slot.slotInstant));
   const recorded = await prisma.medicationIntakeEvent.findMany({
     where: {
       medicationId: medication.id,

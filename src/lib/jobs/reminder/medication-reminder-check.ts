@@ -15,6 +15,7 @@ import { withBackgroundEvent } from "@/lib/logging/background";
 import { wentUndelivered } from "@/lib/notifications/delivery-outcome";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 import { medicationDoseTag } from "@/lib/notifications/dose-tag";
+import { planFactOf } from "@/lib/medications/scheduling/plan-line";
 import {
   DAY_MS,
   loadReminderSlots,
@@ -199,6 +200,7 @@ export async function handleReminderCheck(
                     takenAt: null,
                     skipped: false,
                     source: "REMINDER",
+                    ...planFactOf(slotScheduledFor),
                   },
                 });
 

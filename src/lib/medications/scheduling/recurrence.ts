@@ -50,6 +50,7 @@
 import { RRule } from "rrule";
 
 import { parseScheduleRecurrence } from "@/lib/medication-schedule";
+import { notePlannedDose } from "@/lib/medications/scheduling/plan-line";
 import { alignedRruleStart } from "@/lib/medications/scheduling/aligned-rrule-start";
 import { distinctInstants } from "@/lib/medications/scheduling/distinct-instants";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
@@ -120,6 +121,8 @@ export interface CanonicalSchedule {
    * `timeOfDay`. NULL / empty = every slot uses the default ±1h derivation.
    */
   doseWindows?: DoseWindowEntry[] | null;
+  /** The line this plan is (`plan-line.ts`); absent when it is not known. */
+  lineId?: string;
 }
 
 /**
@@ -453,7 +456,7 @@ function expandOneShot(
   for (const time of times) {
     const at = applyTimeOfDayToCivilDay(anchor, time, ctx.timeZone);
     if (at.getTime() < from.getTime() || at.getTime() > to.getTime()) continue;
-    slots.push(buildOccurrence(at, time, schedule));
+    slots.push(plannedOccurrence(at, time, schedule, ctx));
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
@@ -561,7 +564,7 @@ function expandRolling(
   const at = applyTimeOfDayToCivilDay(nextDue, time, ctx.timeZone);
   if (at.getTime() < from.getTime() || at.getTime() > to.getTime()) return [];
 
-  return [buildOccurrence(at, time, schedule)];
+  return [plannedOccurrence(at, time, schedule, ctx)];
 }
 
 /**
@@ -588,7 +591,7 @@ export function advanceRollingOccurrence(
   }
   const at = applyTimeOfDayToCivilDay(nextDay, time, ctx.timeZone);
   if (!beforeCourseEnded(at, ctx)) return null;
-  return buildOccurrence(at, time, schedule);
+  return plannedOccurrence(at, time, schedule, ctx);
 }
 
 /**
@@ -718,7 +721,7 @@ export function expandRollingRetrospective(
         ctx.timeZone,
       );
       if (inWindow(at)) {
-        slots.push(buildOccurrence(at, time, schedule));
+        slots.push(plannedOccurrence(at, time, schedule, ctx));
       }
     }
   }
@@ -751,7 +754,7 @@ export function expandRollingRetrospective(
       (s) => Math.abs(s.at.getTime() - at.getTime()) < cycleMs / 2,
     );
     if (inWindow(at) && !alreadyPresent) {
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
 
@@ -819,7 +822,7 @@ function expandRrule(
       const at = applyTimeOfDayToCivilDay(day, time, ctx.timeZone);
       if (at.getTime() < from.getTime()) continue;
       if (at.getTime() > to.getTime()) continue;
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -895,7 +898,7 @@ function expandLegacy(
       const at = applyTimeOfDayToCivilDay(day, time, ctx.timeZone);
       if (at.getTime() < from.getTime()) continue;
       if (at.getTime() > to.getTime()) continue;
-      slots.push(buildOccurrence(at, time, schedule));
+      slots.push(plannedOccurrence(at, time, schedule, ctx));
     }
   }
   return slots.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -1005,6 +1008,17 @@ function buildOccurrence(
     timeOfDay,
     graceUntil: new Date(at.getTime() + graceWindowMs(schedule)),
   };
+}
+
+/** An occurrence the plan itself minted; the line goes along with its instant. */
+function plannedOccurrence(
+  at: Date,
+  timeOfDay: string,
+  schedule: CanonicalSchedule,
+  ctx: Pick<RecurrenceContext, "timeZone">,
+): Occurrence {
+  notePlannedDose(at, schedule.lineId, ctx.timeZone);
+  return buildOccurrence(at, timeOfDay, schedule);
 }
 
 /** The occurrence's grace window: the one rule in `grace.ts`. */

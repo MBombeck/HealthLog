@@ -31,6 +31,7 @@
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { isP2002 } from "@/lib/prisma-errors";
@@ -155,7 +156,14 @@ async function insertWithStock(
   instant: number,
 ): Promise<MedicationIntakeEvent> {
   const dose = atInstant(data, instant);
-  const row = await tx.medicationIntakeEvent.create({ data: dose });
+  const row = await tx.medicationIntakeEvent.create({
+    // Read off the instant the decision was made for, before it moved.
+    data: {
+      ...dose,
+      ...(data.takenAt !== null &&
+        planFactOfDose({ ...data, slot: data.takenAt })),
+    },
+  });
   if (dose.takenAt !== null && !dose.skipped) {
     await consumeForIntake({
       client: tx,

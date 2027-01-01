@@ -67,6 +67,10 @@ import {
   type SlotDecision,
   type SlotRow,
 } from "@/lib/medications/auto-take";
+import {
+  forgetSharedMinutes,
+  planFactOf,
+} from "@/lib/medications/scheduling/plan-line";
 import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import { consumeForIntake } from "@/lib/medications/inventory/consumption";
 import {
@@ -157,6 +161,7 @@ const SCHEDULE_SELECT = {
   cyclicOnWeeks: true,
   cyclicOffWeeks: true,
   doseWindows: true,
+  lineId: true,
 } as const;
 
 interface AutoTakeMedication {
@@ -207,6 +212,7 @@ export function dueAutoTakeSlots(input: {
     (schedule, from, to) => occurrencesBetween(schedule, from, to, ctx),
     { oneShot: medication.oneShot },
   );
+  forgetSharedMinutes(slots.map((slot) => slot.at));
   const seen = new Set<number>();
   return slots.filter((slot) => {
     const t = slot.at.getTime();
@@ -614,6 +620,7 @@ async function applyDecision(
         takenVia: "AUTO",
         doseTaken: null,
         syncVersion: { increment: 1 },
+        ...planFactOf(at),
       },
     });
     return count === 1 ? { id: decision.rowId } : null;
@@ -631,6 +638,7 @@ async function applyDecision(
       source: "REMINDER",
       autoRecorded: true,
       takenVia: "AUTO",
+      ...planFactOf(at),
     },
     select: { id: true },
   });

@@ -251,3 +251,99 @@ describe("medication pack backup completeness", () => {
     }
   });
 });
+
+/**
+ * The same pair for the plan (`MedicationSchedule`) and the recorded doses
+ * (`MedicationIntakeEvent`). Which planned dose a row was for is stored in
+ * columns nothing reads yet, so a backup that left them out would be noticed
+ * only once it is too late to work them out again.
+ */
+const OWNED = "the restoring account and the restored medication";
+const HISTORY_MODELS = [
+  {
+    model: "MedicationSchedule",
+    variable: "s",
+    serialiser: ["schedules: m.schedules.map(", "\n    })),"],
+    builder: ["    schedules: {\n      create:", "\n      })),"],
+    notSerialised: { medicationId: OWNED },
+    notRestored: { medicationId: OWNED },
+    helpers: {},
+  },
+  {
+    model: "MedicationIntakeEvent",
+    variable: "e",
+    serialiser: ["function serialiseIntakeEvent(", "\n}\n"],
+    builder: ["const isMerged = merged.has(e);", "\n      };"],
+    notSerialised: { userId: OWNED },
+    notRestored: {},
+    /** Columns written through a helper, by the call that writes them. */
+    helpers: {
+      "...restoredPlanFact(": [
+        "planLineId",
+        "plannedAt",
+        "plannedZone",
+        "outsidePlan",
+      ],
+    },
+  },
+] as const;
+
+describe.each(HISTORY_MODELS)("$model backup completeness", (spec) => {
+  const schema = readSource(SCHEMA, [`model ${spec.model} {`]);
+  const columns = scalarFields(
+    modelBlock(schema, spec.model),
+    declaredModels(schema),
+  );
+  const serialiser = sliceFrom(
+    readSource(BACKUP_MODULE, [spec.serialiser[0]]),
+    spec.serialiser[0],
+    spec.serialiser[1],
+  );
+  const builder = sliceFrom(
+    readSource(RESTORE_MODULE, [spec.builder[0]]),
+    spec.builder[0],
+    spec.builder[1],
+  );
+  const serialised = new Set(
+    [
+      ...serialiser.matchAll(
+        new RegExp(`\\b${spec.variable}\\.([a-zA-Z_$][\\w$]*)`, "g"),
+      ),
+    ].map((m) => m[1]),
+  );
+  const restored = new Set([
+    ...[
+      ...builder.matchAll(/^ {8}([a-zA-Z_$][\w$]*)[:,]/gm),
+      ...builder.matchAll(/\{ ([a-zA-Z_$][\w$]*): /g),
+    ].map((m) => m[1]),
+    ...Object.entries(spec.helpers).flatMap(([call, written]) =>
+      builder.includes(call) ? written : [],
+    ),
+  ]);
+
+  it("carries every column", () => {
+    expect(columns.length).toBeGreaterThan(15);
+    expect(
+      columns.filter((c) => !serialised.has(c) && !(c in spec.notSerialised)),
+      "Columns the backup never reads. Carry each, or add it to notSerialised with the reason.",
+    ).toEqual([]);
+  });
+
+  it("writes every column back", () => {
+    expect(
+      columns.filter((c) => !restored.has(c) && !(c in spec.notRestored)),
+      "Columns the restore never writes. Write each, or add it to notRestored with the reason.",
+    ).toEqual([]);
+  });
+
+  it("the exclusion lists carry no stale entry", () => {
+    for (const column of Object.keys(spec.notSerialised)) {
+      expect(columns).toContain(column);
+      expect(serialised.has(column), column).toBe(false);
+    }
+    for (const column of Object.keys(spec.notRestored)) {
+      expect(columns).toContain(column);
+      expect(restored.has(column), column).toBe(false);
+    }
+  });
+});

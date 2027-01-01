@@ -25,6 +25,7 @@ import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { reopenedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import { skipOrigin } from "@/lib/medications/scheduling/dose-rule";
 import {
   applyCanonicalSlotWrite,
@@ -356,6 +357,8 @@ async function editIntakeInPlace(
   ctx: EditContext,
   data: IntakeEventEdit,
   edit: {
+    /** The slot the edit was decided for, at the row's own instant. */
+    slot: Date;
     attributionSource: AttributionSource | undefined;
     injectionSite: InjectionSiteKey | null | undefined;
   },
@@ -387,7 +390,14 @@ async function editIntakeInPlace(
         // when the anchor itself did not move (e.g. a pin onto the slot the row
         // already sits on, or an unpin whose band re-attribution lands on the
         // same anchor).
-        ...(attributionSource !== undefined && { attributionSource }),
+        ...(attributionSource !== undefined && {
+          attributionSource,
+          ...planFactOfDose({
+            slot: edit.slot,
+            takenAt: next.takenAt,
+            attributionSource,
+          }),
+        }),
         // An edit of the outcome is the person's own record.
         ...((data.takenAt !== undefined ||
           data.skipped !== undefined ||
@@ -630,6 +640,7 @@ export async function updateIntakeEvent(
 
   const updated = !slotMoved
     ? await editIntakeInPlace(ctx, data, {
+        slot: targetScheduledFor,
         attributionSource,
         injectionSite,
       })

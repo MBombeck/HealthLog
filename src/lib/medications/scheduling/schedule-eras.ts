@@ -86,6 +86,8 @@ export interface ScheduleRevisionEntry {
   /** Its own units; null took the medication's, absent was not recorded. */
   unitsPerDose?: number | null;
   reminderGraceMinutes: number | null;
+  /** The line the row was (`plan-line.ts`); absent before migration 0744. */
+  lineId?: string;
 }
 
 /** One minting era: an inclusive `[from, to]` sub-range + its schedules. */
@@ -139,6 +141,7 @@ export function canonicalSchedulesFromRevision(
       cyclicOffWeeks:
         typeof e.cyclicOffWeeks === "number" ? e.cyclicOffWeeks : null,
       doseWindows: normaliseDoseWindows(e.doseWindows),
+      ...(typeof e.lineId === "string" && { lineId: e.lineId }),
     };
     return withStartAsTimeOfDay(base, options?.oneShot === true);
   });
@@ -382,6 +385,7 @@ export interface ScheduleSnapshotRow {
   /** Left out when nobody said how many units a dose took. */
   unitsPerDose?: { toString(): string } | number | null;
   reminderGraceMinutes: number | null;
+  lineId?: string;
 }
 
 /** Snapshot one schedule row into a revision payload entry. */
@@ -405,6 +409,7 @@ export function toRevisionPayloadEntry(
       unitsPerDose: row.unitsPerDose === null ? null : Number(row.unitsPerDose),
     }),
     reminderGraceMinutes: row.reminderGraceMinutes,
+    ...(row.lineId !== undefined && { lineId: row.lineId }),
   };
 }
 

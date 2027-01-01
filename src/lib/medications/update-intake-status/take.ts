@@ -8,6 +8,7 @@
  * named real slot (422 if it is not one).
  */
 import { annotate } from "@/lib/logging/context";
+import { planFactOfDose } from "@/lib/medications/scheduling/plan-line";
 import {
   applyCanonicalSlotWrite,
   resolveForcedSlotForWrite,
@@ -151,6 +152,8 @@ async function takeInPlace(
   input: TakeInput,
   take: {
     takenAt: Date;
+    /** The slot decided for, at the row's own instant. */
+    slot: Date;
     attributionSource: TargetSlot["attributionSource"];
     /** Adds the injection site to the recorded take; nothing else moves. */
     documents: boolean;
@@ -213,6 +216,7 @@ async function takeInPlace(
         ...(!take.documents && { idempotencyKey }),
         ...(take.attributionSource !== undefined && {
           attributionSource: take.attributionSource,
+          ...planFactOfDose(take),
         }),
         syncVersion: { increment: 1 },
         ...(resolvedInjectionSite !== null && {
@@ -345,9 +349,13 @@ export async function applyTakenStatus(
   const wasTaken = existing.takenAt !== null && !existing.skipped;
   const resolvedTakenAt =
     takenAt ?? (wasTaken ? existing.takenAt : null) ?? new Date();
-  const inPlace = (attributionSource: TargetSlot["attributionSource"]) =>
+  const inPlace = (
+    attributionSource: TargetSlot["attributionSource"],
+    slot = existing.scheduledFor,
+  ) =>
     takeInPlace(input, {
       takenAt: resolvedTakenAt,
+      slot,
       attributionSource,
       documents,
       pins,
@@ -371,7 +379,7 @@ export async function applyTakenStatus(
     if (taken) return { kind: "alreadyTaken", row: taken };
   }
   if (target.slot.getTime() === existing.scheduledFor.getTime()) {
-    return inPlace(target.attributionSource);
+    return inPlace(target.attributionSource, target.slot);
   }
   const moved = await moveTake(
     input,

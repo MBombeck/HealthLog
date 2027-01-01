@@ -24,6 +24,7 @@
  * + threads `lastIntakeAt` / `intakeInstants` in (mirrors
  * `resolve-slot-instant.ts`).
  */
+import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
 import type { PlanRow } from "@/lib/medications/scheduling/rolling-plans";
 import { isTakeOfRollingPlan } from "@/lib/medications/scheduling/rolling-plans-load";
 import {
@@ -184,6 +185,7 @@ export function buildMedicationDayBands(input: {
       bands.push(...g.bands);
     }
   }
+  forgetSharedMinutes(bands.map((band) => band.at));
   return { bands, hasExpectedSlots };
 }
 

@@ -40,6 +40,7 @@ import {
   ON_TIME_MINUTES,
   pastOrComing,
 } from "@/lib/medications/dose-state/take-rule";
+import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
 import { attributeIntakeToSlot } from "@/lib/medications/scheduling/attribution";
 import { buildMedicationDayBands } from "@/lib/medications/scheduling/attribute-intake";
 import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dose";
@@ -160,6 +161,7 @@ async function dosesAround(
         (id) => rollingPlans.get(id)?.anchor ?? null,
       ).filter(({ at }) => !held.has(at.getTime()))
     : [];
+  forgetSharedMinutes([...calendar, ...openRolling].map(({ at }) => at));
   const owed = new Set(openRolling.map(({ at }) => at.getTime()));
   const today = userDayKey(takenAt, userTz);
   const settled = new Set(skipped.map((at) => at.getTime()));

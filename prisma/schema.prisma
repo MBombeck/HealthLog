@@ -3899,6 +3899,11 @@ model MedicationSchedule {
   /// The late tail stays cadence-derived. NULL = every slot uses the
   /// default derivation (unchanged behaviour). Additive + iOS-safe.
   doseWindows          Json?                  @map("dose_windows")
+  /// The id this line of the plan keeps when an edit replaces its row; NULL
+  /// means the row's own id. Archived with the plan, so a dose that names a
+  /// line finds it after any number of edits (`scheduling/plan-line.ts`).
+  /// @internal: names the line on intake rows; left out of every default read.
+  lineId               String?                @map("line_id")
 
   medication       Medication                @relation(fields: [medicationId], references: [id], onDelete: Cascade)
   telegramMessages TelegramReminderMessage[]
@@ -4180,6 +4185,26 @@ model MedicationIntakeEvent {
   /// row deleted in HealthLog is refused, one deleted in Apple Health may
   /// come back (`src/lib/sync/tombstone-repost.ts`).
   appleHealthDeletedAt DateTime?               @map("apple_health_deleted_at")
+  /// Which planned dose the row was decided for, written with the decision
+  /// (`scheduling/plan-line.ts`). Empty wherever the writer did not know it,
+  /// and on every row written before migration 0744; never guessed afterwards
+  /// and no foreign key, so it cannot refuse a dose. Left out of every default
+  /// read (`src/lib/db.ts`).
+  /// The line: `MedicationSchedule.lineId`, or that row's id.
+  /// @internal: written from v1.51 so later readers have a history to stand on; none reads it yet.
+  planLineId           String?                 @map("plan_line_id")
+  /// The instant the line planned the dose at. Not always `scheduledFor`: a
+  /// dose of a plan counted from the last one is stored at the minute taken.
+  /// @internal: written from v1.51 so later readers have a history to stand on; none reads it yet.
+  plannedAt            DateTime?               @map("planned_at") @db.Timestamptz(3)
+  /// The IANA zone the plan was read in; with `plannedAt` it gives the local
+  /// day and clock time the dose was planned for.
+  /// @internal: written from v1.51 so later readers have a history to stand on; none reads it yet.
+  plannedZone          String?                 @map("planned_zone")
+  /// True for a dose decided to be outside the plan (an extra dose, one taken
+  /// as needed). NULL says nothing; false is never written.
+  /// @internal: written from v1.51 so later readers have a history to stand on; none reads it yet.
+  outsidePlan          Boolean?                @map("outside_plan")
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
