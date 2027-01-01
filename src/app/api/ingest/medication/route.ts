@@ -416,9 +416,8 @@ export const POST = apiHandler(async (request: NextRequest) => {
   );
   if (replay) return replay;
 
-  // A record-only medication takes no new dose — the same refusal every
-  // dose-writing route gives (iOS #116, item 15). Checked after the scope
-  // gate so a token without this medication's scope learns nothing about it.
+  // A record-only medication takes no new dose, as on every dose-writing
+  // route. Checked after the scope: a token without it learns nothing here.
   if (isRecordOnly(medication)) return refuseUntrackedIntake();
 
   // v1.16.9 — attribute the take to its scheduled slot by window-band
