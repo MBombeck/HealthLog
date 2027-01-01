@@ -227,3 +227,31 @@ describe("a file from before the record", () => {
     expect(taken).toBe(15);
   });
 });
+
+it.each([
+  "the emptied account",
+  "the account as it is",
+  "another one",
+] as const)(
+  "two stored doses half a minute apart are both there, %s",
+  async (into) => {
+    const j = await start([{ times: ["09:00"], asNeeded: true }], ["8 14:00"]);
+    const second = new Date(+at("8 14:00") + 30_000);
+    await prisma.medicationIntakeEvent.create({
+      data: {
+        userId: j.user.id,
+        medicationId: j.medicationId,
+        scheduledFor: second,
+        takenAt: second,
+        source: "WEB",
+      },
+    });
+    vi.setSystemTime(at("8 20:00"));
+    const restored = await throughFile(j, "disaster-recovery", into);
+    const rows = await prisma.medicationIntakeEvent.findMany({
+      where: { medicationId: restored.medicationId, deletedAt: null },
+      orderBy: { takenAt: "asc" },
+    });
+    expect(rows.map((row) => row.takenAt)).toEqual([at("8 14:00"), second]);
+  },
+);

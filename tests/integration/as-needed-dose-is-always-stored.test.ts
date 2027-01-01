@@ -1,8 +1,8 @@
 /**
- * A dose taken when needed is stored each time, and only the same request
- * counts once. A second emergency dose a minute after the first was answered
- * "already taken", and so was every tablet of the day a weekly dose of the
- * same medication was taken.
+ * A dose taken when needed is stored each time, and only the same tap, within a
+ * minute, counts once. A second emergency dose a minute after the first was
+ * answered "already taken", and so was every tablet of the day a weekly dose of
+ * the same medication was taken.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -143,7 +143,7 @@ describe.each(Object.keys(PLANS) as Array<keyof typeof PLANS>)("%s", (kind) => {
     expect(await w.next()).toEqual(next);
   });
 
-  it("stores two in one minute, each under its own key", async () => {
+  it("stores one for two of one time, each under its own key", async () => {
     const w = await world(kind);
     for (const idempotencyKey of ["first-of-two", "second-of-two"]) {
       // Both name their own time, as the apps do.
@@ -152,7 +152,7 @@ describe.each(Object.keys(PLANS) as Array<keyof typeof PLANS>)("%s", (kind) => {
     }
     await w.send("batch", "15:00", "first-of-batch");
     await w.send("batch", "15:00", "second-of-batch");
-    expect(await w.stored()).toEqual(["14:00", "14:00", "15:00", "15:00"]);
+    expect(await w.stored()).toEqual(["14:00", "15:00"]);
   });
 
   it("keeps no skip beside the recorded dose it names", async () => {

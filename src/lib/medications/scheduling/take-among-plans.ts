@@ -23,6 +23,9 @@
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
  *
+ * An extra dose answered no planned one, so only a take less than a minute
+ * from it repeats it, in all three.
+ *
  * Where one of the plans is counted from the last dose, a dose of another day
  * can still be owed, and the list asks for it. There an open dose is taken in
  * this order: the nearest within two hours past, or an hour ahead (two for one
@@ -97,6 +100,8 @@ export function doseSource(
 
 interface DosesAround {
   answered: Date[];
+  /** The takes that stand on a planned dose, by row id; the rest are extra. */
+  planned: ReadonlySet<string>;
   open: Array<{ at: Date; isSlot: boolean }>;
   window: Date | null;
   /** The slot whose window holds the take has a take of its own. */
@@ -110,6 +115,7 @@ interface DosesAround {
 
 const NO_DOSES: DosesAround = {
   answered: [],
+  planned: new Set(),
   open: [],
   window: null,
   isWindowHeld: false,
@@ -149,13 +155,11 @@ async function dosesAround(
     ),
   );
   // By the time each was planned for; an extra dose is no planned one.
-  const answered = takes
-    .filter(
-      (row) =>
-        slots.has(row.scheduledFor.getTime()) ||
-        rollingTakes.has((row.takenAt as Date).getTime()),
-    )
-    .map((row) => row.scheduledFor);
+  const planned = takes.filter(
+    (row) =>
+      slots.has(row.scheduledFor.getTime()) ||
+      rollingTakes.has((row.takenAt as Date).getTime()),
+  );
   const held = new Set(takes.map((row) => row.scheduledFor.getTime()));
   // Nobody is asked for a slot from before the medication was added; beside a
   // dose that is asked for, a take from after that does not mean it.
@@ -179,7 +183,8 @@ async function dosesAround(
   const settled = new Set(skipped.map((at) => at.getTime()));
   const inWindow = attributeIntakeToSlot(takenAt, calendar)?.band.at;
   return {
-    answered,
+    answered: planned.map((row) => row.scheduledFor),
+    planned: new Set(planned.map((row) => row.id)),
     isWindowHeld: inWindow !== undefined && held.has(inWindow.getTime()),
     timePassed: rollingPlans
       ? [
@@ -276,10 +281,13 @@ export async function takeAmongPlans(
       : near.length > 0
         ? UNSCHEDULED_SAME_DOSE_MS
         : REPEAT_WINDOW_MS;
-  const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
-  if (!isBesideAsNeeded && last && gap(last.takenAt) <= reach) {
-    return { kind: "repeat", row: last };
-  }
+  const [repeated] = takes
+    .filter(
+      ({ id, takenAt: at }) =>
+        gap(at) <= (doses.planned.has(id) ? reach : DOUBLE_TAP_MS),
+    )
+    .sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
+  if (!isBesideAsNeeded && repeated) return { kind: "repeat", row: repeated };
 
   // More than an hour ahead of such a dose the take is an extra one: moving
   // the plan would silence a dose nobody named.

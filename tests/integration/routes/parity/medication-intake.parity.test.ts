@@ -344,7 +344,7 @@ describe("medication-intake parity walk", { shuffle: false }, () => {
     });
 
     it("02 an as-needed take recorded standalone, and its repeat under one key", async () => {
-      // Without the key it is a second dose
+      // A minute later it is a second dose
       // (`as-needed-dose-is-always-stored.test.ts`).
       const headers = {
         "idempotency-key": "0d9c6a52-7b1e-4f3a-9c84-5e2f7a6b8c90",

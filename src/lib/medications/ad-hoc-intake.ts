@@ -38,7 +38,7 @@ import { isP2002 } from "@/lib/prisma-errors";
 
 type Client = Prisma.TransactionClient | typeof prisma;
 
-type AdHocIntakeData = Omit<
+export type AdHocIntakeData = Omit<
   Prisma.MedicationIntakeEventUncheckedCreateInput,
   "scheduledFor" | "takenAt"
 > & {
