@@ -9,13 +9,17 @@
  * two daily plans share a morning, and the second tablet was read as the
  * first one again. Both answered "already taken" and stored nothing.
  *
- *   1. Another dose is due within {@link REPEAT_WINDOW_MS} of the take and
- *      open: the take repeats a recorded one only within
- *      {@link UNSCHEDULED_SAME_DOSE_MS}. Otherwise it is that dose, or an
- *      extra one when the dose nearest to it is answered already, and the open
- *      dose keeps asking. Within an hour of a dose counted from the last one
- *      it is that dose all the same; further ahead of one it is an extra dose.
- *   2. No such dose: it repeats a recorded one within
+ *   1. A dose whose time has passed is open: the take is that dose, unless a
+ *      recorded one is less than a minute away. The tablet of 13:00 taken with
+ *      the injection was answered as the injection again. A device that
+ *      reports on its own repeats one within five minutes all the same.
+ *   2. One is open within {@link REPEAT_WINDOW_MS} ahead: the take repeats a
+ *      recorded one only within {@link UNSCHEDULED_SAME_DOSE_MS}. Otherwise it
+ *      is that dose, or an extra one when the dose nearest to it is answered
+ *      already, and the open dose keeps asking. Within an hour of a dose
+ *      counted from the last one it is that dose all the same; further ahead
+ *      of one it is an extra dose.
+ *   3. No such dose: it repeats a recorded one within
  *      {@link REPEAT_WINDOW_MS}. Beyond that it is recorded, on the open dose
  *      whose window holds it or as an extra one.
  *
@@ -34,7 +38,10 @@
  * A take that names a dose repeats only a take of that dose (`named-slot.ts`),
  * and records of Apple Health have rules of their own (`extra-dose.ts`).
  */
-import type { MedicationIntakeEvent } from "@/generated/prisma/client";
+import type {
+  IntakeTakenVia,
+  MedicationIntakeEvent,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import {
   ON_TIME_MINUTES,
@@ -52,11 +59,16 @@ import { userDayKey } from "@/lib/tz/format";
 /** How close to a recorded take a second one is the same dose: two hours. */
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
 
+/** Two taps less than a minute apart are one. */
+const DOUBLE_TAP_MS = 59_999;
+
 interface NewTake {
   userId: string;
   medicationId: string;
   userTz: string;
   takenAt: Date;
+  /** A device that reports on its own says the same dose twice. */
+  takenVia?: IntakeTakenVia;
 }
 
 export type TakeAmongPlans =
@@ -251,7 +263,16 @@ export async function takeAmongPlans(
     Math.abs((at as Date).getTime() - takenAt.getTime());
   const near = doses.open.filter(({ at }) => gap(at) <= REPEAT_WINDOW_MS);
 
-  const reach = near.length > 0 ? UNSCHEDULED_SAME_DOSE_MS : REPEAT_WINDOW_MS;
+  const isOneDue =
+    near.some(({ at }) => at <= takenAt) ||
+    (doses.window !== null && doses.window <= takenAt) ||
+    Boolean(doses.timePassed?.length);
+  const reach =
+    isOneDue && take.takenVia !== "INTEGRATION"
+      ? DOUBLE_TAP_MS
+      : near.length > 0
+        ? UNSCHEDULED_SAME_DOSE_MS
+        : REPEAT_WINDOW_MS;
   const [last] = [...takes].sort((a, b) => gap(a.takenAt) - gap(b.takenAt));
   if (!isBesideAsNeeded && last && gap(last.takenAt) <= reach) {
     return { kind: "repeat", row: last };
@@ -298,7 +319,9 @@ export async function takeAmongPlans(
   const dose = (isPastMeant ? past : coming)!;
   const isRollingDose =
     !dose.isSlot && gap(dose.at) <= ON_TIME_MINUTES * 60_000;
-  return !isRollingDose && doses.answered.some((at) => gap(at) < gap(dose.at))
+  return !isRollingDose &&
+    !isPastMeant &&
+    doses.answered.some((at) => gap(at) < gap(dose.at))
     ? { kind: "extra" }
     : { kind: "dose", ...dose };
 }

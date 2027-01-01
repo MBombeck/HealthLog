@@ -91,7 +91,16 @@ export async function findReplayedIntake(
   const { userId, medicationId: id, skipped } = write;
   // A scheduled dose converges onto its slot row, whose write answers its
   // own repeats under the slot lock.
-  if (write.idempotencyKey || write.canonicalSlot) return null;
+  // A skip on the instant it names can be one of a dose taken when needed,
+  // whose row stands on no slot.
+  const isOnSlot =
+    write.canonicalSlot !== null &&
+    !(
+      skipped &&
+      write.canonicalSlot.getTime() === write.incomingScheduledFor.getTime() &&
+      (await isTakenAsNeeded(userId, id))
+    );
+  if (write.idempotencyKey || isOnSlot) return null;
   if (skipped) {
     const skip = await prisma.medicationIntakeEvent.findFirst({
       where: {
@@ -99,12 +108,18 @@ export async function findReplayedIntake(
         medicationId: id,
         deletedAt: null,
         skipped: true,
+        autoMissed: false,
         scheduledFor: sameTapAs(write.incomingScheduledFor),
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
-    // Found only for a skip no slot answers: on no slot either.
-    return skip ? { kind: "existing", row: skip, slotInstant: null } : null;
+    return (
+      skip && {
+        kind: "existing",
+        row: skip,
+        slotInstant: write.canonicalSlot,
+      }
+    );
   }
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;

@@ -493,7 +493,7 @@ describe("POST /api/medications/[id]/intake — v1.8.2 reconcile (M2 inventory)"
       SCHEDULED_MED as never,
     );
     // Slot find (shared upsert) → an existing TAKEN row at the 07:00 slot.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-taken",
         takenAt: new Date("2026-06-15T05:01:00Z"),
@@ -541,7 +541,7 @@ describe("POST /api/medications/[id]/intake — v1.8.2 reconcile (M2 inventory)"
       SCHEDULED_MED as never,
     );
     // Slot find → a PENDING REMINDER row (no takenAt).
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,

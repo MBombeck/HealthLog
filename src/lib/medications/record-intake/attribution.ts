@@ -179,6 +179,8 @@ async function attributeTake(
     namedSlot:
       pin ?? (scheduledFor === undefined ? undefined : incomingScheduledFor),
     pinned: pin !== undefined,
+    // Without a name the route asks for the open doses itself.
+    ...(scheduledFor && { takenVia: "WEB" }),
   });
   return { kind: "attributed", ...bound };
 }

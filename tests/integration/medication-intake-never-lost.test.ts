@@ -226,15 +226,30 @@ describe("a take answered 2xx is stored", () => {
     expect(await takes(medId)).toHaveLength(1);
   });
 
-  it("two doses taken when needed are two, seconds apart", async () => {
+  it("two doses taken when needed are two, a minute apart", async () => {
     const { medId } = await setup("prn");
-    for (const seconds of [0, 2]) {
+    for (const seconds of [0, 60]) {
       vi.setSystemTime(new Date(NOW.getTime() + seconds * 1_000));
       const stored = await answer(await perMedPost(medId, { skipped: false }));
       expect(stored.status).toBe(201);
       await expectHonest(stored);
     }
     expect(await takes(medId)).toHaveLength(2);
+  });
+
+  it("two taps on one taken when needed are one, seconds apart", async () => {
+    const { medId } = await setup("prn");
+    for (const [seconds, status] of [
+      [0, 201],
+      [2, 200],
+      [59, 200],
+    ] as const) {
+      vi.setSystemTime(new Date(NOW.getTime() + seconds * 1_000));
+      const stored = await answer(await perMedPost(medId, { skipped: false }));
+      expect(stored.status).toBe(status);
+      await expectHonest(stored);
+    }
+    expect(await takes(medId)).toHaveLength(1);
   });
 
   it("an extra dose is not a repeat of a plain take a moment earlier", async () => {

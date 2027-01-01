@@ -13,14 +13,16 @@
  * Two cases, by what the row held before the write:
  *
  *   - An OPEN row (pending, or skipped and now taken) answers the dose it
- *     was minted for. Its anchor wins when it is a real slot of the medication
- *     and does not sit ahead of the take (the forward guard of the
- *     per-medication route: a late-morning take never consumes the evening
- *     slot). Marking an overdue reminder row as taken is that dose, taken late.
+ *     was minted for: the tick names it, and goes by the rule of every named
+ *     take (`named-slot.ts`). Held to minutes ahead, the 20:00 dose ticked at
+ *     17:00 was an extra one and asked for again, and the 14:00 one ticked at
+ *     11:00 was refused beside the morning's.
  *   - A TAKEN row whose time is corrected follows the band when the corrected
  *     time falls in a slot's window (the time edit says which dose it was);
  *     when it falls in none, the row keeps its own anchor under the same
- *     checks rather than dropping to ad-hoc.
+ *     checks rather than dropping to ad-hoc. Put right within the day it also
+ *     keeps a dose the person named over the clock, and never goes to one
+ *     another take holds (`namedDoseOf`).
  *
  * When the band agrees with the anchor the binding is AUTO; when only the
  * row's anchor holds it, it is USER_PIN, which is what the read ledger and the
@@ -40,11 +42,16 @@
  * it to a dose.
  */
 import { prisma } from "@/lib/db";
-import { namesOpenRollingDose } from "@/lib/medications/scheduling/named-slot";
+import {
+  bindNamedTake,
+  namesOpenRollingDose,
+} from "@/lib/medications/scheduling/named-slot";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import { plansOfRows } from "@/lib/medications/scheduling/rolling-plans-load";
+import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import {
+  findSlotRows,
   loadAttributeMedication,
   mayConvergeOntoSuppliedSlot,
   resolveForcedSlotForWrite,
@@ -87,8 +94,38 @@ export async function resolveTakeSlotForExistingRow(input: {
     userTz,
     takenAt,
   });
+  const same = await namedDoseOf(input, band.slotInstant);
+  if (same) {
+    return {
+      slotInstant: same,
+      attributionSource:
+        band.slotInstant?.getTime() === same.getTime()
+          ? "AUTO"
+          : pinSource(same, takenAt),
+    };
+  }
   if (input.rowTakenAt && band.slotInstant !== null) {
     return { slotInstant: band.slotInstant, attributionSource: "AUTO" };
+  }
+  // A tick on an open row names its dose: the rule of every named take.
+  if (!input.rowTakenAt) {
+    const named = await bindNamedTake({
+      userId,
+      medicationId,
+      userTz,
+      takenAt,
+      bandSlot: band.slotInstant,
+      namedSlot: rowScheduledFor,
+    });
+    const slot = named.canonicalSlot;
+    return {
+      slotInstant: slot ?? takenAt,
+      attributionSource: !slot
+        ? named.attributionSource
+        : slot.getTime() === band.slotInstant?.getTime()
+          ? "AUTO"
+          : pinSource(slot, takenAt),
+    };
   }
   if (
     mayConvergeOntoSuppliedSlot({
@@ -118,6 +155,40 @@ export async function resolveTakeSlotForExistingRow(input: {
     slotInstant: band.slotInstant ?? takenAt,
     attributionSource: "AUTO",
   };
+}
+
+/**
+ * The slot a take corrected within its day stays on, or null when the new time
+ * says it was another dose. 08:00 taken at 13:40 and put right to 13:42 is in
+ * the window of 14:00, as it was before: it went there, and 08:00 was asked for
+ * again.
+ */
+async function namedDoseOf(
+  input: Parameters<typeof resolveTakeSlotForExistingRow>[0],
+  bandSlot: Date | null,
+): Promise<Date | null> {
+  const { rowTakenAt: was, rowScheduledFor, takenAt, userTz } = input;
+  if (
+    !was ||
+    was.getTime() === rowScheduledFor.getTime() ||
+    userDayKey(was, userTz) !== userDayKey(takenAt, userTz)
+  ) {
+    return null;
+  }
+  const own = await resolveForcedSlotForWrite({
+    ...input,
+    slotInstant: rowScheduledFor,
+  });
+  if (!own || !bandSlot || bandSlot.getTime() === own.getTime()) return own;
+  const before = await resolveSlotForWriteByBand({ ...input, takenAt: was });
+  if (before.slotInstant?.getTime() === bandSlot.getTime()) return own;
+  const rows = await findSlotRows(
+    prisma,
+    input.userId,
+    input.medicationId,
+    bandSlot,
+  );
+  return rows.some(holdsTake) ? own : null;
 }
 
 /**

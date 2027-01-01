@@ -163,6 +163,7 @@ async function attributeTake(
     namedSlot: pin ?? entry.scheduledFor,
     pinned: pin !== undefined,
     external: entry.externalId !== undefined,
+    takenVia: "APP",
   });
   const repeated = pin ? null : await repeatedTake(ctx);
   // Exactly: an extra dose stands a millisecond beside the slot of its minute.

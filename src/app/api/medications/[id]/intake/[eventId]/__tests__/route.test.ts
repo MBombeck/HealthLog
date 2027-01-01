@@ -5,9 +5,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     medicationSchedule: {
+      findFirst: async () => null,
       count: async (q: { where: { scheduleType: unknown } }) =>
         q.where.scheduleType === "PRN" ? 0 : 1,
     },
