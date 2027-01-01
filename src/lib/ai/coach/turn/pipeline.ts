@@ -29,6 +29,8 @@ import {
   createTurnBudget,
   estimateInputTokens,
 } from "@/lib/ai/coach/tools/turn-budget";
+import { fireAndForget } from "@/lib/logging/fire-and-forget";
+import { warmOutboundScreen } from "@/lib/ai/safety/outbound-screen";
 
 import { runTurnModel } from "./model";
 import { reasoningForTurn } from "./reasoning";
@@ -64,6 +66,7 @@ function estimateFirstRoundInput(ctx: {
  * away when it answers without a stream, when the stream closes otherwise.
  */
 export async function runCoachTurn(input: TurnInput): Promise<Response> {
+  fireAndForget(warmOutboundScreen, { action: "coach.outbound.warm" });
   let released = false;
   const release = () => {
     if (released) return;

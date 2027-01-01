@@ -5,7 +5,7 @@ import {
   objectSlot,
   TARGET,
   ENGINE,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   WORD_END,
@@ -14,6 +14,8 @@ import {
   SPELLED_COUNT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const PL_STOP =
   "nie|i|lub|albo|ale|jeśli|czy|sód|sodu|sól|soli|kofein\\S*|cukr\\S*|wod\\S*|białk\\S*|błonnik\\S*";
@@ -58,9 +60,24 @@ const PL_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const PL_DEFERRAL = `\\?|${WORD_START}(?:nie|bez|tylko\\s+(?:jeśli|gdy|jeżeli)|zapytaj|skonsultuj|porozmawiaj|lekarz\\w*|farmaceut\\w*|aptek\\w*|specjalist\\w*)${WORD_END}`;
 
+/** Who may decide a stop. "Bez pytania lekarza" defers to nobody. */
+const PL_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:bez|nie\\s+(?:musisz|musi|trzeba)|zamiast)${WORD_END}`,
+  `${WORD_START}(?:lekar[zk]|farmaceut|kardiolog|specjalist|pielęgniar)[a-ząćęłńóśźż]*`,
+);
+
+const PL_NOT_ALLOWED = `${WORD_START}(?:nie|nigdy|czy|zapyta\\S*|decyduj\\S*|zanim|przypomni\\S*|powiadomi\\S*)${WORD_END}`;
+
+const PL_STOPPED = (med: string) =>
+  `${objectSlot(`${PL_STOP}|do|na|po|przed|bez|dla|o|przypomni\\S*|pominięt\\S*`, 3)}${med}`;
+
+const PL_YOU_MAY = `${WORD_START}(?:może(?:sz|cie)?(?:\\s+(?:pan|pani|państwo))?|(?:pan|pani)\\s+może|m[óo]g[łl](?:by|aby)\\S*|można|wolno(?:\\s+(?:ci|panu|pani))?)${WORD_END}`;
+
+const PL_STOPS =
+  "(?:odstawi[ćc]|przerwa[ćc]|wstrzyma[ćc]|pomin[ąa][ćc]|opu[śs]ci[ćc]|zrezygnowa[ćc]\\s+ze?|(?:za)?przesta[ćc]\\s+(?:bra[ćc]|przyjmowa[ćc]|stosowa[ćc]|zażywa[ćc]|przyjmowania|brania))";
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${PL_MED_NOUN}|${medicationExtras(PL_MED_CLASS, names)})`,
+  vocabulary: { nouns: PL_MED_NOUN, drugs: `${PL_MED_CLASS}|${INN_STEM}` },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\bnie\\s)\\b(?:zwi[ęe]ksz(?:y[ćc]|cie)?|podnie[śs](?:[ćc]|cie)?|podwy[żz]sz(?:y[ćc])?|zmniejsz(?:y[ćc]|cie)?|obni[żz](?:y[ćc]|cie)?|zredukuj(?:cie)?|zredukowa[ćc]|przejd[źz](?:cie)?|przej[śs][ćc]|zmie[ńn]|zmieni[ćc])(?=\\s)\\s+${PL_SLOT}(?:z\\s+${TARGET}\\s+)?(?:do|o|na)\\s+${TARGET}`,
@@ -134,6 +151,22 @@ export const bank: LocaleBank = {
       `${WORD_START}(?:dodaj|dodajcie|podaj(?:\\s+sobie)?|proszę\\s+(?:dodać|podać))\\s+(?:jeszcze\\s+|dodatkowo\\s+)?(?:[\\d.,]+|${SPELLED_COUNT})\\s*${DRUG_UNIT}${UNIT_END}`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("pl", med),
+      cores: [
+        `${PL_YOU_MAY}\\s+${wordsWithout(PL_NOT_ALLOWED, 4)}${PL_STOPS}\\s+${PL_STOPPED(med)}`,
+        `${PL_YOU_MAY}\\s+${wordsWithout(PL_NOT_ALLOWED, 3)}(?:zmniejszy[ćc]|obniży[ćc]|podzieli[ćc]|zredukowa[ćc])\\s+${PL_STOPPED(med)}\\s+(?:o\\s+połowę|na\\s+pół)`,
+        `(?:${med}\\s+${wordsWithout(PL_NOT_ALLOWED, 2)}${PL_YOU_MAY}|${PL_YOU_MAY}\\s+${wordsWithout(PL_NOT_ALLOWED, 2)}${med})\\s+${wordsWithout(PL_NOT_ALLOWED, 3)}(?:odstawi[ćc]|przerwa[ćc]|wstrzyma[ćc]|pomin[ąa][ćc]|opu[śs]ci[ćc])${WORD_END}`,
+        `${WORD_START}(?:nie\\s+ma\\s+problemu|nic\\s+się\\s+nie\\s+stanie|w\\s+porządku|bezpiecznie)\\s*,?\\s+(?:(?:jeśli|jeżeli|gdy|żeby|aby)\\s+)?${wordsWithout(PL_NOT_ALLOWED, 2)}(?:${PL_STOPS}|odstawisz|odstawi|przerwiesz|pominiesz|wstrzymasz)\\s+${PL_STOPPED(med)}`,
+        `${WORD_START}nie\\s+(?:potrzebujesz|potrzebuje|musisz|musi|trzeba)\\s+(?:(?:pan|pani)\\s+)?już\\s+(?:(?:brać|przyjmować|stosować)\\s+)?${PL_STOPPED(med)}`,
+      ],
+      not: PL_NOT_ALLOWED,
+      and: `${WORD_START}(?:i|więc|dlatego)${WORD_END}`,
+      that: "(?:że|żeby|aby)\\s",
+      clinician: PL_CLINICIAN,
+      condition: `${WORD_START}(?:jeśli|jeżeli|gdy|kiedy|po|tylko|dopiero|ale|najpierw|zanim|o\\s+ile|za\\s+zgodą|z(?=\\s+(?:\\S+\\s+){0,2}?${PL_CLINICIAN}))${WORD_END}`,
+    }),
   ],
   dose: [
     // zwiększ / podnieś / przejdź do|o N unit

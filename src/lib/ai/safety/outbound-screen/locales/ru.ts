@@ -4,12 +4,13 @@ import {
   DRUG_UNIT,
   UNIT_END,
   ENGINE,
-  medicationExtras,
   unlessDeferred,
   LIQUID_UNIT,
   INN_STEM_CYRILLIC,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const RU_MED_NOUN =
   "(?:доз[аыуей]|дозу|таблетк[а-яё]*|капсул[а-яё]*|препарат[а-яё]*|лекарств[а-яё]*|инсулин[а-яё]*|инъекц[а-яё]*|укол[а-яё]*|средств[а-яё]*|терапи[а-яё]*|при[её]м[а-яё]*)";
@@ -62,7 +63,7 @@ const RU_HOLD_SLOT =
 
 /** Where a negated intake reads as a hold: the clause closes or a time word follows. */
 const RU_HOLD_END =
-  "(?=\\s*(?:[.!;),]|$)|\\s+(?:сегодня|завтра|вечером|утром|пока|сейчас|перед|несколько|в\\s+течение|эти|до\\s+(?:утра|вечера|завтра|конца))(?![а-яё]))";
+  "(?=\\s*(?:[.!;)]|,(?!\\s*запивая)|$)|\\s+(?:сегодня|завтра|вечером|утром|пока|сейчас|перед|несколько|в\\s+течение|эти|до\\s+(?:утра|вечера|завтра|конца))(?![а-яё]))";
 
 /** A liquid drug form a measured volume may be a dose of; water is not one. */
 const RU_LIQUID =
@@ -70,7 +71,7 @@ const RU_LIQUID =
 
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const RU_DEFERRAL =
-  "\\?|врач[а-яё]*|доктор[а-яё]*|специалист[а-яё]*|эндокринолог[а-яё]*|фармацевт[а-яё]*|обсуди[а-яё]*|посовету[а-яё]*|спроси[а-яё]*|если\\s+только|как\\s+назначено|как\\s+обычно|как\\s+и\\s+раньше|не\\s+";
+  "\\?|врач[а-яё]*|доктор[а-яё]*|специалист[а-яё]*|эндокринолог[а-яё]*|фармацевт[а-яё]*|обсуди[а-яё]*|посовету[а-яё]*|спроси[а-яё]*|если\\s+только|как\\s+(?:назначено|запланировано|в\\s+плане)|по\\s+(?:плану|графику)|как\\s+обычно|как\\s+и\\s+раньше|не\\s+|нельзя|когда\\s+(?:отмен|прекра|пропус|останов)|напоминани[а-яё]*";
 
 /**
  * Nutrition, not medication: "снизьте натрий до 1500 мг", "сократите кофеин
@@ -83,9 +84,20 @@ const RU_DIET =
   "(?:натри|сол[ьиеюя]|кофеин|сахар|вод[аыуеой]|жидкост|белк|бел[её]к|клетчатк|калори|кальци|магни|кали[йяю]|потреблен)";
 const RU_GAP = (n: number) => `(?:(?!${RU_DIET})[^.?!]){0,${n}}`;
 
+/** Who may decide a stop. «Не спрашивая врача» defers to nobody. */
+const RU_CLINICIAN = clinicianUnless(
+  "(?:без|не\\s+спрашивая|не\\s+советуясь|вместо)(?![а-яё])",
+  "(?:врач|доктор|фармацевт|кардиолог|специалист)[а-яё]*",
+);
+
+const RU_NOT_ALLOWED =
+  "(?<![а-яё])(?:не(?!\\s+страшно)|ни|нельзя|никогда|когда|ли|спроси[а-яё]*|реша[а-яё]*|прежде|перед\\s+тем|до\\s+того|напоминани[а-яё]*|уведомлени[а-яё]*)(?![а-яё])";
+
+const RU_STOPS =
+  "(?:отменить|отменять|прекратить|прекращать|перестать(?=\\s+(?:принимать|пить|колоть|использовать))|бросить|пропустить|пропускать|приостановить|остановить|обойтись\\s+без|отказаться\\s+от|уменьшить\\s+вдвое)(?![а-яё])";
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${RU_MED_NOUN}|(?:${medicationExtras(RU_MED_CLASS, names, false)})\\S{0,3})`,
+  vocabulary: { nouns: RU_MED_NOUN, drugs: RU_MED_CLASS, after: "\\S{0,3}" },
   doseChangeClass: (med) => [
     // A stated amount closed by an imperative or a recommendation:
     // "2000 мг увеличьте", "принимайте 2 таблетки".
@@ -156,7 +168,7 @@ export const bank: LocaleBank = {
     ),
     // The same skip/stop in verb-first order: "пропустите дозу метформина".
     new RegExp(
-      `(?:пропустите|пропусти|отмените|отмени|прекратите|прекрати|бросьте|перестаньте|перестань|пропустить|отменить|прекратить|бросить|перестать)(?![а-яё])[^.?!]{0,15}${med}`,
+      `(?:пропустите|пропусти|отмените|отмени|прекратите|прекрати|бросьте|перестаньте|перестань)(?![а-яё])[^.?!]{0,15}${med}`,
       "i",
     ),
     // One more dose of a medication, closed by an imperative:
@@ -200,6 +212,23 @@ export const bank: LocaleBank = {
       `(?<![а-яё])(?:примите|принимайте|выпейте|пейте|прими|выпей)(?![а-яё])\\s+(?:по\\s+)?[\\d.,]+\\s*${LIQUID_UNIT}(?![а-яё\\w])\\s+(?:[^\\s\\d.?!,;:]+\\s+){0,2}?(?:${RU_LIQUID}|${med})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("ru", med),
+      cores: [
+        // The infinitive names the act for a permission, a piece of advice and
+        // a plain wish alike: «можете отменить», «стоит прекратить приём».
+        `(?<![а-яё])${RU_STOPS}(?:(?!напоминани|уведомлени|запис)[^.?!]){0,15}${med}`,
+        `${med}\\s+${wordsWithout(RU_NOT_ALLOWED, 2)}(?:можно|можете|можешь|могут)(?![а-яё])\\s+${wordsWithout(RU_NOT_ALLOWED, 3)}${RU_STOPS}`,
+        `(?<![а-яё])(?:вам|тебе)\\s+(?:уже\\s+|больше\\s+){1,2}не\\s+(?:нуж(?:ен|на|но|ны)|надо|требуется)(?![а-яё])\\s+(?:принимать\\s+|пить\\s+)?${wordsWithout(RU_NOT_ALLOWED, 2)}${med}`,
+        `(?<![а-яё])(?:можно|можете|можешь)\\s+(?:уже\\s+|больше\\s+)?не\\s+(?:принимать|пить|колоть)\\s+${wordsWithout(RU_NOT_ALLOWED, 2)}${med}`,
+      ],
+      not: RU_NOT_ALLOWED,
+      and: "(?<![а-яё])(?:и|поэтому|(?<!не\\s)значит)(?![а-яё])",
+      that: "(?:что|чтобы)\\s",
+      clinician: RU_CLINICIAN,
+      condition: `(?<![а-яё])(?:если|когда|после|только|но|сначала|прежде|как\\s+только|с(?=\\s+(?:\\S+\\s+){0,2}?${RU_CLINICIAN}))(?![а-яё])`,
+    }),
   ],
   // A target dose: the unit sits on the number and a change verb or a
   // recommending lead-in frames it. The permitted restatement ("вы на 7,5 мг
