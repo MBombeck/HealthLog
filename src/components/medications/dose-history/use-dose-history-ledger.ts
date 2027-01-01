@@ -172,6 +172,7 @@ export function useDoseHistoryLedger({
             t,
             formatTime: fmt.time,
             formatDay: fmt.dateShortSmart,
+            control: "medications.detail.verlauf.backfill",
           });
           await reconcileLedger(queryClient, queryKey);
           return;

@@ -13,6 +13,7 @@ import { localizedApiError } from "@/lib/api/localized-error";
 import {
   showAlreadyRecorded,
   type AlreadyTakenAnswer,
+  type IntakeControl,
 } from "@/components/medications/already-recorded-toast";
 import type { TakeSlot } from "@/lib/medications/dose-state/pill";
 import { takeFields } from "@/lib/medications/dose-state/take-rule";
@@ -168,6 +169,8 @@ interface UseMedicationIntakeParams {
    * by the time this fires.
    */
   onRecorded?: (eventId: string | undefined, skipped: boolean) => void;
+  /** The control of this surface that opens the intake form. */
+  control?: IntakeControl;
 }
 
 interface UseMedicationIntakeResult {
@@ -226,6 +229,8 @@ export async function runRecordIntake(deps: {
   formatTime: (at: Date) => string;
   /** The reader's short date, for a dose recorded on another day. */
   formatDay: (at: Date) => string;
+  /** The control of this surface that opens the intake form. */
+  control?: IntakeControl;
 }): Promise<void> {
   const {
     medication,
@@ -280,6 +285,7 @@ export async function runRecordIntake(deps: {
         t,
         formatTime,
         formatDay,
+        control: deps.control,
       });
       await invalidateMedicationReads(queryClient);
       return;
@@ -399,6 +405,8 @@ export async function runLogIntake(deps: {
    * (the sheet's inline alert) instead of a toast.
    */
   onFailure?: (message: string) => void;
+  /** The control of this surface that opens the intake form. */
+  control?: IntakeControl;
 }): Promise<boolean> {
   const {
     medication,
@@ -452,6 +460,7 @@ export async function runLogIntake(deps: {
         t,
         formatTime,
         formatDay,
+        control: deps.control,
       });
       return true;
     }
@@ -662,6 +671,7 @@ export async function runDeleteIntake(deps: {
 export function useMedicationIntake({
   medication,
   onRecorded,
+  control,
 }: UseMedicationIntakeParams): UseMedicationIntakeResult {
   const queryClient = useQueryClient();
   const { t } = useTranslations();
@@ -697,6 +707,7 @@ export function useMedicationIntake({
       recordName,
       formatTime: (at) => fmt.time(at),
       formatDay: (at) => fmt.dateShortSmart(at),
+      control,
     });
 
   return { intakeLoading, recordIntake, undoIntake };

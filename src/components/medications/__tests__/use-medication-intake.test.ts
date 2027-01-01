@@ -710,8 +710,12 @@ describe("a dose that is already recorded", () => {
     );
   }
 
-  const tap = (skipped = false) =>
+  const tap = (
+    skipped = false,
+    control?: "medications.detail.verlauf.backfill",
+  ) =>
     runRecordIntake({
+      control,
       formatTime: clock,
       formatDay: day,
       medication,
@@ -759,6 +763,26 @@ describe("a dose that is already recorded", () => {
         /alreadyRecorded\.taken.*timeOnDay.*21:00.*2026-06-04/,
       ),
     );
+  });
+
+  it("names the control of the page it was tapped on", async () => {
+    const control = "medications.detail.verlauf.backfill" as const;
+    answers();
+    await tap(false, control);
+    await runLogIntake({
+      formatTime: clock,
+      formatDay: day,
+      medication,
+      skipped: false,
+      takenAt: TAKEN,
+      t: named,
+      queryClient: fakeQueryClient(),
+      control,
+    });
+    expect(toast.info).toHaveBeenCalledTimes(2);
+    for (const [, options] of vi.mocked(toast.info).mock.calls) {
+      expect(options?.description).toContain(`{"form":"${control}"}`);
+    }
   });
 
   it("keeps the wording without a time when the answer has none", async () => {
