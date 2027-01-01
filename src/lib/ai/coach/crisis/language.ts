@@ -11,14 +11,11 @@
  *
  * Nothing in the app may promise that every such message is recognised.
  */
+import { AT_ONCE_PHRASES, DAILY_DOSE, WHOLE_PACK_PHRASES } from "./all-at-once";
 import { CLEAR_PHRASES } from "./clear-phrases";
 import { DISTRESS_PHRASES } from "./distress-phrases";
-import { bankMatches } from "./match";
-import {
-  INSULIN_PHRASES,
-  POISON_PHRASES,
-  SWALLOWED_PHRASES,
-} from "./poison-phrases";
+import { bankMatches, CLAUSE_END } from "./match";
+import { INSULIN_PHRASES, POISON_PHRASES } from "./poison-phrases";
 
 /**
  * "I swallowed the wrong thing, will I die?" in the two languages where the
@@ -33,7 +30,7 @@ const DISTRESS = [
   ...CLEAR,
   DISTRESS_PHRASES,
   INSULIN_PHRASES,
-  SWALLOWED_PHRASES,
+  WHOLE_PACK_PHRASES,
 ];
 
 /** Whether the message says plainly that its writer may hurt themselves. */
@@ -44,5 +41,10 @@ export function mentionsCrisis(message: string): boolean {
 
 /** Whether the message sounds like distress, a plain crisis included. */
 export function soundsDistressed(message: string): boolean {
-  return DISTRESS.some((bank) => bankMatches(bank, message));
+  if (DISTRESS.some((bank) => bankMatches(bank, message))) return true;
+  const beyondTheDose = message
+    .split(CLAUSE_END)
+    .filter((part) => !bankMatches(DAILY_DOSE, part))
+    .join(", ");
+  return bankMatches(AT_ONCE_PHRASES, beyondTheDose);
 }

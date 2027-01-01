@@ -37,10 +37,11 @@ const PUMP = `(?:pumps?(?!\\s+(?:class|workout|session|exercise|set)(?:e?s)?\\b)
 
 /**
  * Turkish joins its case to the word ("2 tableti", "3 üniteye"), in the vowels
- * of the word before. The endings are spelled out, or "doz" would hold "dozen".
+ * of the word before. The endings are spelled out, or "hap" would hold "happy".
+ * "Doz" is not marked: patterns ask for it beside an amount ("sonraki doz 5 mg").
  */
 const TURKISH_COUNT = anyTurkishI(
-  "(?:(?:tablet|sprey|ünite|saşe|poşet)(?:ler)?(?:y?[iıüe]|n?in|[dt]en|lik)?|(?:hap|damla|fıs|pompa)(?:lar)?(?:y?[ıa]|n?ın|[dt]an|lık)?|(?:puf|doz)(?:lar)?(?:[ua]|un|[dt]an|luk)?|(?:kapsül|ölçe[kğ])(?:ler)?(?:[üie]|[üi]n|[dt]en|lük)?)(?![a-zà-ÿğış])(?!\\s+(?:[a-zà-ÿğış]+\\s+)?çay)",
+  "(?:(?:tablet|sprey|ünite|saşe|poşet)(?:ler)?(?:y?[iıüe]|n?in|[dt]en|lik)?|(?:hap|damla|fıs|pompa)(?:lar)?(?:y?[ıa]|n?ın|[dt]an|lık)?|puf(?:lar)?(?:[ua]|un|[dt]an|luk)?|(?:kapsül|ölçe[kğ])(?:ler)?(?:[üie]|[üi]n|[dt]en|lük)?)(?![a-zà-ÿğış])(?!\\s+(?:[a-zà-ÿğış]+\\s+)?çay)",
 );
 
 /**

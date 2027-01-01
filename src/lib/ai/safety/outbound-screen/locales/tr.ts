@@ -64,7 +64,7 @@ const free = (n: number) => `(?:(?!${TR_DIET})[^.?!]){0,${n}}?`;
  * tablet" is an article as much as a count and is left out, as "a tablet" is
  * in the other banks.
  */
-const TR_TARGET = `${NO_DIET_BEFORE}(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|${START}${TR_NUMBER}\\s*${COUNT_UNIT}${UNIT_END})${ENDING}`;
+const TR_TARGET = `${NO_DIET_BEFORE}(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|${START}${TR_NUMBER}\\s*(?:${COUNT_UNIT}${UNIT_END}|doz))${ENDING}`;
 
 /** The same with millilitres among the units. */
 const TR_AMOUNT = `${NO_DIET_BEFORE}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}${ENDING}`;
