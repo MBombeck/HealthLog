@@ -11,6 +11,7 @@ import type {
 
 import { customMetricObservationsFromReportData } from "./custom-metrics";
 import { ecgObservationsFromReportData } from "./ecg";
+import { immunizationsFromReportData } from "./immunizations";
 import {
   sideEffectCompositionSection,
   sideEffectObservationsFromReportData,
@@ -45,7 +46,10 @@ function section(
   ];
 }
 
-export function selfRecordedFhir(data: DoctorReportData): {
+export function selfRecordedFhir(
+  data: DoctorReportData,
+  now: Date,
+): {
   resources: FhirResource[];
   sections: Section[];
 } {
@@ -53,8 +57,15 @@ export function selfRecordedFhir(data: DoctorReportData): {
   const symptoms = symptomObservationsFromReportData(data);
   const ecg = ecgObservationsFromReportData(data);
   const customMetrics = customMetricObservationsFromReportData(data);
+  const immunizations = immunizationsFromReportData(data, now);
   return {
-    resources: [...sideEffects, ...symptoms, ...ecg, ...customMetrics],
+    resources: [
+      ...sideEffects,
+      ...symptoms,
+      ...ecg,
+      ...customMetrics,
+      ...immunizations,
+    ],
     sections: [
       ...sideEffectCompositionSection(data, refsOf(sideEffects)),
       ...section(
@@ -71,6 +82,11 @@ export function selfRecordedFhir(data: DoctorReportData): {
         "Own metrics",
         "Metrics the person defined themselves, with their own name and unit, over the reporting period.",
         customMetrics,
+      ),
+      ...section(
+        "Vaccinations",
+        "Vaccinations given, from the person's own vaccination record.",
+        immunizations,
       ),
     ],
   };

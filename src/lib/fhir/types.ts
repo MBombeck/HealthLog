@@ -363,6 +363,31 @@ export interface FhirEncounter {
 }
 
 /**
+ * R4 `Immunization`: one dose that was given. There is no `note` on purpose,
+ * the person's note on a dose is private.
+ */
+export interface FhirImmunization {
+  resourceType: "Immunization";
+  id: string;
+  status: "completed";
+  vaccineCode: FhirCodeableConcept;
+  patient: FhirReference;
+  /** `YYYY-MM-DD`: a vaccination card carries days, never times. */
+  occurrenceDateTime: string;
+  primarySource: boolean;
+  lotNumber?: string;
+  /** The batch's expiry date, `YYYY-MM-DD`. */
+  expirationDate?: string;
+  site?: FhirCodeableConcept;
+  route?: FhirCodeableConcept;
+  performer?: Array<{ actor: { display: string } }>;
+  protocolApplied?: Array<{
+    doseNumberPositiveInt: number;
+    seriesDosesPositiveInt?: number;
+  }>;
+}
+
+/**
  * v1.25 — R4 `AllergyIntolerance`. A self-recorded allergy /
  * intolerance. `clinicalStatus`/`verificationStatus` carry "what the user
  * asserts" (verification is always `unconfirmed` — patient-reported, not a
@@ -431,6 +456,7 @@ export type FhirResource =
   | FhirMedicationAdministration
   | FhirCondition
   | FhirEncounter
+  | FhirImmunization
   | FhirAllergyIntolerance
   | FhirFamilyMemberHistory
   | FhirDiagnosticReport;

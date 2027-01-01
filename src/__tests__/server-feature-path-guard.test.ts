@@ -79,6 +79,10 @@ const FEATURE_KEY_PATHS: Record<string, ServerFeature> = {
 
 /** Paths added since v1.49.0 that no client gates on, each with its reason. */
 const NO_FEATURE_KEY: Record<string, string> = {
+  "/api/fhir/Immunization":
+    "A FHIR client reads the served resource types from /api/fhir/metadata or `fhir.resourceTypes` of /api/meta/capabilities, which name this one.",
+  "/api/fhir/Immunization/{id}":
+    "A FHIR client reads the served resource types from /api/fhir/metadata or `fhir.resourceTypes` of /api/meta/capabilities, which name this one.",
   "/api/auth/me/sso-second-factor":
     "The web's sign-in question and Security switch, which ship with the server they call; the apps follow the stored choice at sign-in and do not set it.",
   "/api/import/daylio-csv":

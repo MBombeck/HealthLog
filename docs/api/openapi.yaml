@@ -1711,8 +1711,10 @@ paths:
         verifiers find at `{issuer}/.well-known/jwks.json`. The card is not stored. Owner only: the caller's own record,
         never a delegate's or a guardian's. Needs the record's name (409 `health-card.name-missing`) and an https issuer
         (409 `health-card.issuer-unavailable`). A selected lab result with neither a value nor a result word is refused
-        with 422 `health-card.empty-result`. Rate-limited per account (20/h). Audits as `sharing.health_card.issued`
-        with the counts and the key id."
+        with 422 `health-card.empty-result`, and so is a vaccination whose vaccine has no CVX code (one written down by
+        name, diphtheria alone, Tdap-IPV, hepatitis A with typhoid) with `health-card.vaccine-uncoded`: the card format
+        allows no other way to name it. Rate-limited per account (20/h). Audits as `sharing.health_card.issued` with the
+        counts and the key id."
       requestBody:
         required: true
         content:
@@ -2607,8 +2609,8 @@ paths:
         - FHIR
       summary: FHIR R4 CapabilityStatement (v1.11.0)
       description: "Read-only FHIR R4 capability statement for the REST face. Declares the served resource types (Patient,
-        Coverage, Observation, MedicationStatement, MedicationAdministration), their `read` and `search-type`
-        interactions, the search parameters (`_count`, `_offset`; `date` and `code` on Observation), the
+        Coverage, Observation, MedicationStatement, MedicationAdministration, Immunization), their `read` and
+        `search-type` interactions, the search parameters (`_count`, `_offset`; `date` and `code` on Observation), the
         `Patient/$everything` operation, and the `application/fhir+json` format. Every advertised interaction has a
         route. Auth: `fhir:read` scope (cookie sessions also pass)."
       responses:
@@ -2772,6 +2774,41 @@ paths:
       summary: FHIR R4 MedicationAdministration search (v1.11.0)
       description: "Read-only `searchset` Bundle of the caller's own acted intakes (completed / not-done). Auth: `fhir:read`
         scope. Offset paging via `_count` (≤200) / `_offset`."
+      parameters:
+        - in: query
+          name: _count
+          schema:
+            type: number
+        - in: query
+          name: _offset
+          schema:
+            description: Any integer up to 9007199254740991; a larger offset is a 400 OperationOutcome.
+            type: number
+          description: Any integer up to 9007199254740991; a larger offset is a 400 OperationOutcome.
+      responses:
+        "200":
+          description: searchset Bundle (application/fhir+json).
+          content:
+            application/fhir+json:
+              schema:
+                type: string
+                format: binary
+        "400": *a27
+        "401": *a1
+        "403": *a28
+        "422": *a7
+        "429": *a29
+  /api/fhir/Immunization:
+    get:
+      tags:
+        - FHIR
+      summary: FHIR R4 Immunization search
+      description: "Read-only `searchset` Bundle of the caller's own vaccinations, every dose given and not only those of the
+        last 90 days: the CVX code for a vaccine from the catalogue, and its ATC code where that names no type the
+        record does not state (a COVID-19 dose is never sent as RNA-based), the person's wording as text, the day, the
+        lot number and its `expirationDate`, the dose number, the site, and the doctor or practice by name. Empty while
+        the saved report selection leaves the vaccinations out or their module is off; the private note is never
+        carried. Auth: `fhir:read` scope. Offset paging via `_count` (≤200) / `_offset`."
       parameters:
         - in: query
           name: _count
@@ -2994,6 +3031,39 @@ paths:
                 format: binary
         "422": *a7
         "429": *a29
+  /api/fhir/Immunization/{id}:
+    get:
+      tags:
+        - FHIR
+      summary: FHIR R4 Immunization read
+      description: "Read-only `Immunization` by id, out of the caller's own record. An id belonging to someone else is
+        indistinguishable from one that never existed — both answer a `not-found` OperationOutcome. Auth: `fhir:read`
+        scope; `userId` is narrowed from auth."
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+      responses:
+        "200":
+          description: The resource (application/fhir+json).
+          content:
+            application/fhir+json:
+              schema:
+                type: string
+                format: binary
+        "401": *a1
+        "403": *a28
+        "404":
+          description: OperationOutcome (application/fhir+json).
+          content:
+            application/fhir+json:
+              schema:
+                type: string
+                format: binary
+        "422": *a7
+        "429": *a29
   /api/fhir/Patient/$everything:
     get:
       tags:
@@ -3001,10 +3071,10 @@ paths:
       summary: FHIR R4 $everything (v1.11.0)
       description: "Read-only `Patient/$everything`: every resource the document bundle carries — Composition, Device,
         Patient, Coverage, Observations (including the cycle ones), MedicationStatements, MedicationAdministrations,
-        Conditions, Encounters, AllergyIntolerances, FamilyMemberHistories and the DiagnosticReport (present when the
-        window holds a vital sign) — flattened into one `searchset` Bundle. Scoped to the owner's SAVED report
-        selection; an account that never saved one gets nothing. Auth: `fhir:read` scope. Offset paging via `_count`
-        (≤200) / `_offset`. A browser session needs a fresh proof as well as a live one: a sign-in or `POST
+        Immunizations, Conditions, Encounters, AllergyIntolerances, FamilyMemberHistories and the DiagnosticReport
+        (present when the window holds a vital sign) — flattened into one `searchset` Bundle. Scoped to the owner's
+        SAVED report selection; an account that never saved one gets nothing. Auth: `fhir:read` scope. Offset paging via
+        `_count` (≤200) / `_offset`. A browser session needs a fresh proof as well as a live one: a sign-in or `POST
         /api/auth/reproof` within the last five minutes (with a second factor, on an account that has one). Without it
         the answer is 401 `auth.reproof.required`, with `meta.methods` naming the proofs the account can give. A token,
         including a `fhir:read` one, is not asked for more."
@@ -54850,9 +54920,10 @@ components:
                 glp1.doseChange.deleted; health_score_config — health_score_config.invalid,
                 health_score_config.too_narrow; health-card — health-card.empty-result, health-card.invalid,
                 health-card.issuer-unavailable, health-card.item-not-found, health-card.name-missing,
-                health-card.rate-limited; health-connect — health-connect.batch.encoding_unsupported,
-                health-connect.batch.gzip_invalid, health-connect.batch.idempotency_key_required,
-                health-connect.batch.invalid, health-connect.batch.payload_too_large, health-connect.batch.too_large,
+                health-card.rate-limited, health-card.vaccine-uncoded; health-connect —
+                health-connect.batch.encoding_unsupported, health-connect.batch.gzip_invalid,
+                health-connect.batch.idempotency_key_required, health-connect.batch.invalid,
+                health-connect.batch.payload_too_large, health-connect.batch.too_large,
                 health-connect.device_token_required, health-connect.device_unpaired, health-connect.pair.api_disabled,
                 health-connect.pair.code_invalid, health-connect.pair.install_taken, health-connect.pair.invalid; http —
                 http.bad_gateway, http.bad_request, http.client_error, http.conflict, http.forbidden,
