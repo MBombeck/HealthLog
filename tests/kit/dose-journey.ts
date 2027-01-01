@@ -138,6 +138,8 @@ export async function start(
   };
 
   return {
+    medicationId: id,
+    auth,
     /** The plans as the edit form saves them. */
     change: async (when: string, next: Plan[]) => {
       vi.setSystemTime(at(when));

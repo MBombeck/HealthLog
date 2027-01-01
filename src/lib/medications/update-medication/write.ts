@@ -30,7 +30,7 @@ import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 import { clockAt } from "@/lib/medications/scheduling/planned-doses";
-import { applyHandover, planHandover } from "./plan-handover";
+import { applyHandover, planHandover, type MovedDose } from "./plan-handover";
 import type { EditableMedication } from "./preflight";
 import type { MedicationEdit, NormalisedSchedule } from "./schedule-normalise";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -50,6 +50,8 @@ export interface EraTrail {
   tombstonedSlotCount: number | null;
   tombstonedFrom: Date | null;
   tombstonedTo: Date | null;
+  /** The takes the new plan's slots were given to (`plan-handover.ts`). */
+  movedDoses: readonly MovedDose[];
   staleDoseDays: Set<string>;
 }
 
@@ -60,6 +62,7 @@ export function createEraTrail(): EraTrail {
     tombstonedSlotCount: null,
     tombstonedFrom: null,
     tombstonedTo: null,
+    movedDoses: [],
     staleDoseDays: new Set<string>(),
   };
 }
@@ -326,7 +329,8 @@ async function replaceSchedules(
   }
   if (handover) {
     const ids = { userId: user.id, medicationId: id };
-    for (const slot of await applyHandover(tx, ids, handover)) {
+    trail.movedDoses = await applyHandover(tx, ids, handover);
+    for (const slot of trail.movedDoses.flatMap((d) => [d.from, d.to])) {
       trail.staleDoseDays.add(dayKeyForScheduledFor(slot, userTz));
     }
   }

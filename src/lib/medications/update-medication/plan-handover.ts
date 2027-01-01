@@ -24,6 +24,7 @@ import {
   canonicalSchedulesFromRevision,
   type ScheduleRevisionEntry,
 } from "@/lib/medications/scheduling/schedule-eras";
+import { lockSlots } from "@/lib/medications/scheduling/slot-lock";
 import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import {
   buildCanonicalSchedule,
@@ -34,11 +35,18 @@ import { getUserTodayBounds } from "@/lib/tz/local-day";
 
 const MINUTE_MS = 60 * 1000;
 
+/** A take the change put on another slot; its own time stays. */
+export interface MovedDose {
+  intakeId: string;
+  from: Date;
+  to: Date;
+}
+
 interface Handover {
   /** The times of day no dose stands at any more, as "HH:mm". */
   removedClocks: ReadonlySet<string>;
-  /** Takes that answer a slot of the new plan, by row id. */
-  moved: readonly { id: string; from: Date; to: Date }[];
+  /** Takes that answer a slot of the new plan. */
+  moved: readonly MovedDose[];
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAttributeMedication>>>;
@@ -78,11 +86,11 @@ export async function planHandover(
     client: tx,
   });
   if (!loaded) return { removedClocks, moved: [] };
-  const moved = [];
+  const moved: MovedDose[] = [];
   for (const dose of gone) {
     const take = await lastTakeOf(tx, input, loaded, dose);
     const to = take && slotAfterChange(loaded, { before, after }, dose, take);
-    if (to && take.id) moved.push({ id: take.id, from: take.slot, to });
+    if (to) moved.push({ intakeId: take.id, from: take.slot, to });
   }
   return { removedClocks, moved };
 
@@ -158,9 +166,16 @@ export async function applyHandover(
   tx: Prisma.TransactionClient,
   { userId, medicationId }: { userId: string; medicationId: string },
   { moved }: Handover,
-): Promise<Date[]> {
-  const touched: Date[] = [];
-  for (const { id, from, to } of moved) {
+): Promise<MovedDose[]> {
+  const applied: MovedDose[] = [];
+  await lockSlots(
+    tx,
+    moved
+      .flatMap(({ from, to }) => [from, to])
+      .map((slot) => ({ userId, medicationId, slot })),
+  );
+  for (const dose of moved) {
+    const { intakeId, from, to } = dose;
     const isHeld = await tx.medicationIntakeEvent.count({
       where: {
         userId,
@@ -170,8 +185,9 @@ export async function applyHandover(
       },
     });
     if (isHeld > 0) continue;
-    await tx.medicationIntakeEvent.update({
-      where: { id },
+    // Undone or moved by another write meanwhile: nothing to put there.
+    const { count } = await tx.medicationIntakeEvent.updateMany({
+      where: { id: intakeId, userId, deletedAt: null, scheduledFor: from },
       data: {
         scheduledFor: to,
         // Bound by the slot it stands on, not by the clock.
@@ -179,7 +195,7 @@ export async function applyHandover(
         syncVersion: { increment: 1 },
       },
     });
-    touched.push(from, to);
+    if (count > 0) applied.push(dose);
   }
-  return touched;
+  return applied;
 }
