@@ -9951,6 +9951,7 @@
     "skipped": "{name} 已跳过。",
     "alreadyRecorded": "{name} 已经记录过了。",
     "extraDoseHint": "这是另外一次吗？请在 HealthLog 的“{form}”中记为额外一次。",
+    "doseStillOpen": "{slot}那次剂量仍未记录。",
     "recordedAsTaken": "{name} 已记录为已服用。",
     "confirmed": "{name} 已确认。",
     "genericConfirmed": "已确认。",

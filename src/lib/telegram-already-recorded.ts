@@ -11,7 +11,24 @@ import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 
 /** Telegram refuses a longer answer to a button, and the tap stays silent. */
-const CALLBACK_ANSWER_MAX = 200;
+export const CALLBACK_ANSWER_MAX = 200;
+
+/** The person's zone, clock and calendar, for a time the bot names. */
+export async function botFormatters(
+  user: { id: string; timezone: string | null },
+  locale: Locale,
+) {
+  const person = await prisma.user.findFirst({
+    where: { id: user.id },
+    select: { timeFormat: true, dateFormat: true },
+  });
+  return makeFormatters(
+    locale,
+    user.timezone ?? undefined,
+    person?.timeFormat ?? "AUTO",
+    person?.dateFormat ?? "AUTO",
+  );
+}
 
 /**
  * Names the time of the recorded take, in the person's zone and formats, and
@@ -30,16 +47,7 @@ export async function alreadyRecordedReply(input: {
   const { user, locale, medication, row } = input;
   const { name } = medication;
   const { t } = getServerTranslator(locale);
-  const person = await prisma.user.findFirst({
-    where: { id: user.id },
-    select: { timeFormat: true, dateFormat: true },
-  });
-  const fmt = makeFormatters(
-    locale,
-    user.timezone ?? undefined,
-    person?.timeFormat ?? "AUTO",
-    person?.dateFormat ?? "AUTO",
-  );
+  const fmt = await botFormatters(user, locale);
   const said = alreadyRecordedAt({
     t,
     name,

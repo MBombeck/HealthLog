@@ -9951,6 +9951,7 @@
     "skipped": "{name} übersprungen.",
     "alreadyRecorded": "{name} war bereits erfasst.",
     "extraDoseHint": "Eine weitere Dosis? Erfasse sie in HealthLog unter „{form}“ als zusätzliche Dosis.",
+    "doseStillOpen": "Die Dosis um {slot} ist noch offen.",
     "recordedAsTaken": "{name} als genommen erfasst.",
     "confirmed": "{name} bestätigt.",
     "genericConfirmed": "Bestätigt.",
