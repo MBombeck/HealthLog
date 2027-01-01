@@ -35,6 +35,7 @@ import { afterDoseChange } from "@/lib/medications/after-dose-change";
 import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded";
 import { findTelegramDoseMedication } from "@/lib/telegram-dose-medications";
 import { alreadyRecordedReply } from "@/lib/telegram-already-recorded";
+import { extraDoseReply } from "@/lib/telegram-extra-dose";
 
 /**
  * The slot a Telegram action should converge onto.
@@ -151,6 +152,8 @@ export async function markMedicationTaken(
   // The slot already held a take (another device, the pill box): this tap
   // recorded nothing, and the answer says so.
   let recordedBefore: MedicationIntakeEvent | null = null;
+  // The row of this tap, when it was stored on no dose of the plan.
+  let offPlan: { eventId: string; takenAt: Date } | null = null;
   if (!existing) {
     const takenAt = new Date();
 
@@ -249,6 +252,7 @@ export async function markMedicationTaken(
     const written = await retryLostRace(() => prisma.$transaction(record));
     scheduledFor = written.slotScheduledFor;
     recordedBefore = written.alreadyTaken;
+    if (!canonicalSlot) offPlan = { eventId: written.eventId, takenAt };
     // The confirmation must reflect on the next read (today feed, card
     // pill, compliance) rather than wait out the cache TTL.
     // Wake the owner's iOS devices like a web take does, so a running Live
@@ -284,23 +288,50 @@ export async function markMedicationTaken(
     });
   }
 
-  const recorded = existing ?? recordedBefore;
   return {
     ok: true,
-    message: recorded
-      ? await alreadyRecordedReply({
-          user: { id: userId, timezone: userTz },
-          locale,
-          medication,
-          row: recorded,
-          onPlan: recordedBefore !== null || slotOfStoredRow(recorded) !== null,
-        })
-      : doseTranslator(t, shownDeliveryForm(medication))(
-          "telegram.recordedAsTaken",
-          { name: medication.name },
-        ),
+    message: await takenReply({
+      user: { id: userId, timezone: userTz },
+      locale,
+      medication,
+      existing,
+      recordedBefore,
+      offPlan,
+    }),
     medicationName: medication.name,
   };
+}
+
+/** What the bot says to a take, whatever became of it. */
+async function takenReply(input: {
+  user: { id: string; timezone: string | null };
+  locale: Locale;
+  medication: Parameters<typeof extraDoseReply>[0]["medication"];
+  existing: MedicationIntakeEvent | null;
+  recordedBefore: MedicationIntakeEvent | null;
+  offPlan: { eventId: string; takenAt: Date } | null;
+}): Promise<string> {
+  const { user, locale, medication, existing, recordedBefore, offPlan } = input;
+  const recorded = existing ?? recordedBefore;
+  if (recorded) {
+    return alreadyRecordedReply({
+      user,
+      locale,
+      medication,
+      row: recorded,
+      onPlan: recordedBefore !== null || slotOfStoredRow(recorded) !== null,
+    });
+  }
+  const extra =
+    offPlan && (await extraDoseReply({ user, locale, medication, ...offPlan }));
+  const { t } = getServerTranslator(locale);
+  return (
+    extra ??
+    doseTranslator(t, shownDeliveryForm(medication))(
+      "telegram.recordedAsTaken",
+      { name: medication.name },
+    )
+  );
 }
 
 /**

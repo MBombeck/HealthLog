@@ -9952,6 +9952,7 @@
     "skipped": "{name} sauté.",
     "alreadyRecorded": "{name} était déjà enregistré.",
     "extraDoseHint": "Une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire sous « {form} ».",
+    "doseStillOpen": "La dose de {slot} est encore ouverte.",
     "recordedAsTaken": "{name} enregistré comme pris.",
     "confirmed": "{name} confirmé.",
     "genericConfirmed": "Confirmé.",

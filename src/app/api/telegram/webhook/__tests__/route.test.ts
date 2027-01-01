@@ -7,6 +7,10 @@ import { NextRequest } from "next/server";
 vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
   takeBeforeMove: async () => null,
 }));
+// Reads the plan from the database; `telegram-extra-dose-reply.test.ts` has it.
+vi.mock("@/lib/telegram-extra-dose", () => ({
+  extraDoseReply: async () => null,
+}));
 vi.mock("@/lib/api-handler", () => ({
   apiHandler: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
 }));

@@ -9952,6 +9952,7 @@
     "skipped": "{name} pominięte.",
     "alreadyRecorded": "{name} było już zarejestrowane.",
     "extraDoseHint": "To była kolejna dawka? Zapisz ją w HealthLog jako dodatkową dawkę w „{form}”.",
+    "doseStillOpen": "Dawka z {slot} jest nadal otwarta.",
     "recordedAsTaken": "{name} zarejestrowane jako przyjęte.",
     "confirmed": "{name} potwierdzone.",
     "genericConfirmed": "Potwierdzone.",

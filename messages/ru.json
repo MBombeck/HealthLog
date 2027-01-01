@@ -9952,6 +9952,7 @@
     "skipped": "{name} пропущено.",
     "alreadyRecorded": "{name} уже записано.",
     "extraDoseHint": "Это была ещё одна доза? Запишите её в HealthLog как дополнительную в «{form}».",
+    "doseStillOpen": "Доза на {slot} всё ещё открыта.",
     "recordedAsTaken": "{name} записано как принятое.",
     "confirmed": "{name} подтверждено.",
     "genericConfirmed": "Подтверждено.",

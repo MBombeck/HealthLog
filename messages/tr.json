@@ -9952,6 +9952,7 @@
     "skipped": "{name} atlandı.",
     "alreadyRecorded": "{name} zaten kaydedilmişti.",
     "extraDoseHint": "Bu başka bir doz muydu? HealthLog'da “{form}” üzerinden ek doz olarak kaydedin.",
+    "doseStillOpen": "{slot} dozu hâlâ açık.",
     "recordedAsTaken": "{name} alındı olarak kaydedildi.",
     "confirmed": "{name} onaylandı.",
     "genericConfirmed": "Onaylandı.",
