@@ -130,6 +130,8 @@ const WRITE_SITES: Record<string, string> = {
   ),
   "lib/import/health-connect/sink.ts":
     "the shared Health Connect write path: the export import's worker refolds the import's span and re-warms every imported type, and the live batch runs the tail over the rows it wrote",
+  "lib/import/health-connect/sleep-nights.ts":
+    "touches deleted rows only, which stay deleted: no figure counts them, and the import's worker refolds its span afterwards",
   "lib/health-connect/batch-deletes.ts":
     "hands every row it deletes to the batch (batch.ts), which runs afterMeasurementMutation over all it wrote or deleted",
   "lib/insights/daily-results/refresh.ts":
