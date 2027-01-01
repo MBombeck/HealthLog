@@ -7,8 +7,10 @@
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { page } from "vitest/browser";
 
+import { ActionMenu } from "../action-menu";
 import { ActionPair } from "../action-pair";
 import { Button } from "../button";
+import { DropdownMenuItem } from "../dropdown-menu";
 
 import { locales, type Locale } from "@/lib/i18n/config";
 import { useTranslations } from "@/lib/i18n/context";
@@ -67,6 +69,28 @@ it("measures the pair again once the font has loaded", async () => {
   await expect.poll(() => pair().dataset.stacked).toBe("true");
   expect(overflow()).toBe(0);
 });
+
+it.each([["Save"], ["Cancel", "Save"]])(
+  "gives way to the menu beside it on a phone (%s)",
+  async (...labels) => {
+    await page.viewport(390, 844);
+    onTestFinished(() => page.viewport(1440, 900));
+    await renderWithApp(
+      <ActionPair>
+        <ActionMenu>
+          <DropdownMenuItem>Reset</DropdownMenuItem>
+        </ActionMenu>
+        {labels.map((label) => (
+          <Button key={label}>{label}</Button>
+        ))}
+      </ActionPair>,
+    );
+    const row = pair().parentElement!.getBoundingClientRect();
+    expect(pair().getBoundingClientRect().right).toBe(row.right);
+    expect(pair().dataset.stacked).toBe("false");
+    expect(document.documentElement.scrollWidth).toBe(390);
+  },
+);
 
 it("stays stacked when it is measured again under reduced motion", async () => {
   await page.viewport(1440, 900);

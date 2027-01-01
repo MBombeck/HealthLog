@@ -69,9 +69,9 @@ function ActionPair({
       // The width the pair would take for itself: twice its wider button,
       // label and padding. Not the buttons' own overflow: a centred label
       // runs over the padding on both sides before a button reports any.
-      pair.style.width = "max-content";
+      pair.style.cssText = "width: max-content; flex-shrink: 0";
       const over = pair.offsetWidth > room;
-      pair.style.width = "";
+      pair.style.cssText = "";
       pair.dataset.stacked = over ? "true" : "false";
     };
     fit();
@@ -193,11 +193,12 @@ function flatten(children: React.ReactNode): React.ReactNode[] {
 type ActionPairVariant = "footer" | "compact";
 
 const PAIR_CLASS: Record<ActionPairVariant, string> = {
+  // It may shrink: on a phone it fills the row, less the "⋯" beside it.
   // `transition-none`: `fit` toggles the layout and reads it back at once,
   // and the reduced-motion rule gives every element a 0.01 ms transition,
   // which would hand it the old width.
   footer:
-    "ml-auto grid transition-none w-max shrink-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:min-w-0 data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row data-[stacked=true]:grid-cols-[minmax(0,1fr)] data-[stacked=true]:*:h-auto data-[stacked=true]:*:text-center data-[stacked=true]:*:whitespace-normal data-[stacked=true]:*:wrap-anywhere max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
+    "ml-auto grid transition-none w-max min-w-0 auto-cols-fr grid-flow-col gap-2 *:w-full data-[stacked=true]:w-auto data-[stacked=true]:flex-1 data-[stacked=true]:auto-cols-auto data-[stacked=true]:grid-flow-row data-[stacked=true]:grid-cols-[minmax(0,1fr)] data-[stacked=true]:*:h-auto data-[stacked=true]:*:text-center data-[stacked=true]:*:whitespace-normal data-[stacked=true]:*:wrap-anywhere max-sm:w-full max-sm:*:min-h-11 desk:*:min-h-control *:data-[variant=outline]:border-transparent *:data-[variant=outline]:bg-muted *:data-[variant=outline]:text-muted-foreground *:data-[variant=outline]:font-normal *:data-[variant=outline]:shadow-none *:data-[variant=outline]:hover:bg-muted/70 *:data-[variant=outline]:hover:text-foreground",
   compact: "grid w-full grid-cols-[1fr_1fr] gap-2 *:w-full *:only:col-start-2",
 };
 
