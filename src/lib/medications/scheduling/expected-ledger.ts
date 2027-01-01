@@ -41,6 +41,7 @@ import {
   pauseTookSlot,
 } from "@/lib/medications/scheduling/pause-eras";
 import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
+import { replacedByRollingDose } from "@/lib/medications/scheduling/replaced-dose";
 import { removalOfSlots } from "@/lib/medications/scheduling/removed-doses";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
@@ -142,11 +143,16 @@ function onceAcrossPlans(
  * Nor has the archived plan the open dose of a plan counted from the last one
  * whose rhythm or time was changed: it is the new plan's. On both it was asked
  * for twice, and once more after it was taken.
+ *
+ * Nor one of fixed days left open when its plan began to count from the last
+ * one, once the new plan's own dose is due: the two are one dose, and a take
+ * answers both. Until then it is asked for at its old time.
  */
 function openWhenRemoved(
-  { plan, intakes, intakeInstants }: ExpectedLedgerInput,
+  { plan, intakes, intakeInstants, now }: ExpectedLedgerInput,
   schedules: readonly CanonicalSchedule[],
   rollingPlans: RollingPlans | undefined,
+  openDoses: () => readonly SlotBand[],
 ) {
   const takesOf = (id = "") => rollingPlans?.get(id)?.takes ?? intakeInstants;
   const endOf = (id: string) =>
@@ -167,6 +173,12 @@ function openWhenRemoved(
       ),
     ].flatMap(([id, to]) => (to === "rolling" ? [[id, endOf(id)]] : [])),
   );
+  const isReplaced = replacedByRollingDose(plan, schedules, {
+    endOf,
+    intakes,
+    rollingPlans,
+    due: () => openDoses().filter(({ at }) => at <= now),
+  });
   const answered = new Set(
     intakes
       .filter((i) => i.takenAt || (i.skipped && !i.autoMissed))
@@ -192,6 +204,10 @@ function openWhenRemoved(
         );
         if (isLast) gone.add(at);
         return isLast;
+      }
+      if (!answered.has(at) && isReplaced(slot)) {
+        gone.add(at);
+        return true;
       }
       if (!removedAt || slot.overdueEnd <= removedAt || answered.has(at)) {
         return false;
@@ -325,7 +341,50 @@ export function buildExpectedLedger(
     now,
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
-  const removed = openWhenRemoved(input, schedules, rollingPlans);
+  const openSince = (since: Date, isPaused: typeof paused, until: Date) =>
+    expectedBands(
+      buildBandsForSchedules({
+        medication,
+        schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
+        ctx: {
+          ...ctx,
+          lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
+          ...(rollingPlans && {
+            rollingPlans: new Map(
+              [...rollingPlans].map(([id, { anchor }]) => [
+                id,
+                { takes: [], anchor },
+              ]),
+            ),
+          }),
+        },
+        userTz: plan.timeZone,
+        range: { from: since, to: until },
+        now,
+        // With no intake instants the minter answers the one occurrence
+        // that follows the last take.
+        intakeInstants: [],
+        includeOpenRollingOccurrence: true,
+      }),
+      isPaused,
+    );
+
+  // A last take from before the start places no dose: the first is on the
+  // start day (`rollingAnchor: "courseStart"`). A look past the ledger's range
+  // meets the date that take alone would give.
+  const start = plan.startsOn && dateOnlyKey(plan.startsOn);
+  const openSinceStart = (until = to) =>
+    openSince(new Date(0), pausedStill, until).filter(
+      (band) => !start || userDayKey(band.at, plan.timeZone) >= start,
+    );
+
+  let open: SlotBand[] | undefined;
+  const removed = openWhenRemoved(
+    input,
+    schedules,
+    rollingPlans,
+    () => (open ??= openSinceStart()),
+  );
   const { perPlan, slotsOfTakes } = slotsOfPlans(
     groups,
     input,
@@ -375,43 +434,6 @@ export function buildExpectedLedger(
     rollingPlans !== undefined ||
       (groups.some((g) => g.rolling) && groups.some((g) => !g.rolling)),
   );
-
-  const openSince = (since: Date, isPaused: typeof paused, until: Date) =>
-    expectedBands(
-      buildBandsForSchedules({
-        medication,
-        schedules: schedules.filter((s) => s.rollingIntervalDays !== null),
-        ctx: {
-          ...ctx,
-          lastIntakeAt: input.rollingAnchor ?? ctx.lastIntakeAt,
-          ...(rollingPlans && {
-            rollingPlans: new Map(
-              [...rollingPlans].map(([id, { anchor }]) => [
-                id,
-                { takes: [], anchor },
-              ]),
-            ),
-          }),
-        },
-        userTz: plan.timeZone,
-        range: { from: since, to: until },
-        now,
-        // With no intake instants the minter answers the one occurrence
-        // that follows the last take.
-        intakeInstants: [],
-        includeOpenRollingOccurrence: true,
-      }),
-      isPaused,
-    );
-
-  // A last take from before the start places no dose: the first is on the
-  // start day (`rollingAnchor: "courseStart"`). A look past the ledger's range
-  // meets the date that take alone would give.
-  const start = plan.startsOn && dateOnlyKey(plan.startsOn);
-  const openSinceStart = (until = to) =>
-    openSince(new Date(0), pausedStill, until).filter(
-      (band) => !start || userDayKey(band.at, plan.timeZone) >= start,
-    );
 
   return {
     rows,
