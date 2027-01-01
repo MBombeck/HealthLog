@@ -9953,6 +9953,7 @@
     "alreadyRecorded": "{name} уже записано.",
     "extraDoseHint": "Это была ещё одна доза? Запишите её в HealthLog как дополнительную в «{form}».",
     "doseStillOpen": "Доза на {slot} всё ещё открыта.",
+    "reminderNotAnswerable": "На это напоминание здесь уже нельзя ответить. Пожалуйста, отметьте приём в HealthLog.",
     "recordedAsTaken": "{name} записано как принятое.",
     "confirmed": "{name} подтверждено.",
     "genericConfirmed": "Подтверждено.",

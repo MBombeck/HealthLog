@@ -389,7 +389,7 @@ describe("sendViaTelegram — tap target", () => {
     });
     const rows = sent().replyMarkup?.inline_keyboard ?? [];
     // The medication keyboard keeps its two callback rows first.
-    expect(rows[0]?.[0]?.callback_data).toBe("taken:med-1");
+    expect(rows[0]?.[0]?.callback_data).toBe("taken:med-1:202506102000");
     expect(rows.at(-1)).toEqual([
       {
         text: "Open in HealthLog",

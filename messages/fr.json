@@ -9953,6 +9953,7 @@
     "alreadyRecorded": "{name} était déjà enregistré.",
     "extraDoseHint": "Une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire sous « {form} ».",
     "doseStillOpen": "La dose de {slot} est encore ouverte.",
+    "reminderNotAnswerable": "Il n’est plus possible de répondre à ce rappel ici. Merci d’enregistrer la dose dans HealthLog.",
     "recordedAsTaken": "{name} enregistré comme pris.",
     "confirmed": "{name} confirmé.",
     "genericConfirmed": "Confirmé.",

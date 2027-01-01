@@ -131,6 +131,7 @@ import {
   logTelegramMood,
   attachTelegramMoodNote,
 } from "@/lib/mood/create-from-telegram";
+import { snoozeMinutesOfCallback } from "@/lib/telegram-dose-snooze";
 import { scheduleTelegramAutoDelete } from "@/lib/telegram-cleanup";
 import { satisfyReminder } from "@/lib/measurement-reminders/satisfy";
 import { isModuleEnabled } from "@/lib/modules/gate";
@@ -386,6 +387,24 @@ describe("Telegram webhook — rate limit", () => {
   });
 });
 
+/** The button of the 09:00 dose of 10 June. */
+const TAKEN_0900 = "taken:med-1:202606100900";
+/** Every day at 09:00. */
+const DAILY_0900 = {
+  id: "sched-1",
+  windowStart: "09:00",
+  windowEnd: "09:00",
+  daysOfWeek: null,
+  timesOfDay: ["09:00"],
+  reminderGraceMinutes: null,
+  rrule: "FREQ=DAILY",
+  rollingIntervalDays: null,
+  scheduleType: "SCHEDULED",
+  cyclicOnWeeks: null,
+  cyclicOffWeeks: null,
+  doseWindows: null,
+};
+
 describe("Telegram webhook — callback dispatch", () => {
   it("rejects a callback tied to a managed Guardian reminder without mutating the record", async () => {
     vi.mocked(prisma.telegramReminderMessage.findFirst).mockResolvedValueOnce({
@@ -408,18 +427,15 @@ describe("Telegram webhook — callback dispatch", () => {
   });
 
   it("'taken:<medId>' creates a MedicationIntakeEvent + clears snoozedUntil + acks the callback", async () => {
-    const res = await POST(tgRequest(callbackUpdate("taken:med-1")));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-10T07:03:00.000Z"));
+    wireMedicationFindFirst([DAILY_0900]);
+    const res = await POST(tgRequest(callbackUpdate(TAKEN_0900)));
     expect(res.status).toBe(200);
 
-    expect(prisma.telegramReminderMessage.deleteMany).toHaveBeenCalledWith({
-      where: {
-        recipientUserId: "user-1",
-        medicationId: "med-1",
-        medication: { userId: "user-1" },
-      },
-    });
+    // The other messages of the medication stay on their own doses.
+    expect(prisma.telegramReminderMessage.deleteMany).not.toHaveBeenCalled();
 
-    // No schedules wired → the take is ad-hoc and inserts standalone.
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1);
     const intakeArgs = vi.mocked(prisma.medicationIntakeEvent.create).mock
       .calls[0][0];
@@ -457,8 +473,11 @@ describe("Telegram webhook — callback dispatch", () => {
   });
 
   it("'taken:<medId>' is idempotent — replaying the same callback with the same message_id does NOT create a second intake event", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-10T07:03:00.000Z"));
+    wireMedicationFindFirst([DAILY_0900]);
     // First call: existing-row lookup misses → write happens.
-    await POST(tgRequest(callbackUpdate("taken:med-1")));
+    await POST(tgRequest(callbackUpdate(TAKEN_0900)));
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1);
 
     // Second call: existing-row lookup hits → no second write.
@@ -470,80 +489,18 @@ describe("Telegram webhook — callback dispatch", () => {
       autoRecorded: false,
       deletedAt: null,
     } as never);
-    const res2 = await POST(tgRequest(callbackUpdate("taken:med-1")));
+    const res2 = await POST(tgRequest(callbackUpdate(TAKEN_0900)));
     expect(res2.status).toBe(200);
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1); // unchanged
     // The time of the recorded take, on the person's own clock.
     expect(vi.mocked(answerTelegramCallbackQuery).mock.lastCall?.[2]).toMatch(
-      /^Ramipril is already recorded as taken, .+, 08:02\sAM/,
+      /^09:00\sAM: Ramipril is already recorded as taken, .+, 08:02\sAM/,
     );
   });
 
-  it("'snooze:<medId>:60' updates the medication's snoozedUntil and answers with the locale-translated message", async () => {
-    const res = await POST(tgRequest(callbackUpdate("snooze:med-1:60")));
-    expect(res.status).toBe(200);
-
-    expect(prisma.medication.update).toHaveBeenCalledTimes(1);
-    const updateArgs = vi.mocked(prisma.medication.update).mock.calls[0][0];
-    expect(updateArgs.where).toEqual({ id: "med-1" });
-    const snoozedUntil = (updateArgs.data as { snoozedUntil: Date })
-      .snoozedUntil;
-    expect(snoozedUntil).toBeInstanceOf(Date);
-    // Allow some clock drift but verify ~60 minutes ahead.
-    const deltaMs = snoozedUntil.getTime() - Date.now();
-    expect(deltaMs).toBeGreaterThan(55 * 60_000);
-    expect(deltaMs).toBeLessThan(65 * 60_000);
-
-    expect(answerTelegramCallbackQuery).toHaveBeenCalledTimes(1);
-    const ackText = vi.mocked(answerTelegramCallbackQuery).mock.calls[0][2];
-    expect(ackText).toMatch(/Ramipril/);
-    // The answer names the minutes the button carried (an older 1 h button
-    // keeps working), in the same "N min" form the new button uses.
-    expect(ackText).toMatch(/60\u00a0min/);
-  });
-
-  it("'snooze:<medId>:<minutes>' holds the minutes to the setting's range", async () => {
-    await POST(tgRequest(callbackUpdate("snooze:med-1:100000")));
-    const updateArgs = vi.mocked(prisma.medication.update).mock.calls[0][0];
-    const deltaMs =
-      (updateArgs.data as { snoozedUntil: Date }).snoozedUntil.getTime() -
-      Date.now();
-    expect(deltaMs).toBeLessThanOrEqual(240 * 60_000 + 1000);
-  });
-
-  it("'skip:<medId>' creates an intake event with skipped=true and snoozes through the person's own end of day", async () => {
-    // 23:30 UTC is already 01:30 the next day in Berlin: the snooze ends at
-    // Berlin's next midnight, not at the end of the UTC day half an hour on.
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-06-10T23:30:00.000Z"));
-    const res = await POST(tgRequest(callbackUpdate("skip:med-1")));
-    expect(res.status).toBe(200);
-
-    expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1);
-    const intakeArgs = vi.mocked(prisma.medicationIntakeEvent.create).mock
-      .calls[0][0];
-    expect(intakeArgs.data).toMatchObject({
-      userId: "user-1",
-      medicationId: "med-1",
-      skipped: true,
-      takenAt: null,
-      source: "REMINDER",
-    });
-    expect(intakeArgs.data.idempotencyKey).toMatch(
-      /^telegram:skip:7777:555:med-1/,
-    );
-
-    const updateArgs = vi.mocked(prisma.medication.update).mock.calls[0][0];
-    const snoozedUntil = (updateArgs.data as { snoozedUntil: Date })
-      .snoozedUntil;
-    expect(snoozedUntil.toISOString()).toBe("2026-06-11T21:59:59.999Z");
-    // Skip row + rest-of-day snooze commit atomically.
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    // A new row on no slot holds no stock to give back.
-    const { consumeForIntake, restoreForIntake } =
-      await import("@/lib/medications/inventory/consumption");
-    expect(consumeForIntake).not.toHaveBeenCalled();
-    expect(restoreForIntake).not.toHaveBeenCalled();
+  it("holds the minutes of a snooze button to the setting's range", () => {
+    expect(snoozeMinutesOfCallback("snooze:med-1:100000")).toBe(240);
+    expect(snoozeMinutesOfCallback("snooze:med-1:60:202606100900")).toBe(60);
   });
 
   it("'ack:<medId>' answers the callback without creating an intake event", async () => {
@@ -943,21 +900,6 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
   const SLOT_0900_BERLIN = new Date("2026-06-10T07:00:00.000Z"); // 09:00 CEST
   const NOW_0903_BERLIN = new Date("2026-06-10T07:03:00.000Z"); // 09:03 CEST
 
-  const scheduleRow = {
-    id: "sched-1",
-    windowStart: "09:00",
-    windowEnd: "09:00",
-    daysOfWeek: null,
-    timesOfDay: ["09:00"],
-    reminderGraceMinutes: null,
-    rrule: "FREQ=DAILY",
-    rollingIntervalDays: null,
-    scheduleType: "SCHEDULED",
-    cyclicOnWeeks: null,
-    cyclicOffWeeks: null,
-    doseWindows: null,
-  };
-
   const pendingReminderRow = {
     id: "evt-pending-0900",
     takenAt: null,
@@ -971,7 +913,7 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_0903_BERLIN);
-    wireMedicationFindFirst([scheduleRow]);
+    wireMedicationFindFirst([DAILY_0900]);
     vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       pendingReminderRow,
     ] as never);
@@ -1005,7 +947,12 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
         chatId: "7777",
         messageId: 555,
       },
-      select: { date: true, timeOfDay: true },
+      orderBy: { sentAt: "desc" },
+      select: {
+        date: true,
+        timeOfDay: true,
+        schedule: { select: { windowStart: true } },
+      },
     });
 
     // The pending row was updated in place — never a duplicate insert.
@@ -1026,7 +973,7 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
   it("books the reminder's own dose on the last day of a course after it ended", async () => {
     // The course ran through 9 June; yesterday's 09:00 reminder is confirmed
     // the next morning. The dose belongs to a day the course covered.
-    wireMedicationFindFirst([scheduleRow], [], {
+    wireMedicationFindFirst([DAILY_0900], [], {
       ...MEDICATION,
       dose: "5\u00a0mg",
       startsOn: null,
@@ -1046,21 +993,19 @@ describe("Telegram webhook — slot convergence (v1.16.9)", () => {
     );
   });
 
-  it("a take converges via band attribution when no reminder row matches", async () => {
-    vi.mocked(prisma.telegramReminderMessage.findFirst).mockResolvedValue(null);
-    const res = await POST(tgRequest(callbackUpdate("taken:med-1")));
-    expect(res.status).toBe(200);
-    // 09:03 sits inside the 09:00 band → same convergence, no second row.
-    expect(prisma.medicationIntakeEvent.create).not.toHaveBeenCalled();
-    expect(prisma.medicationIntakeEvent.update).toHaveBeenCalledTimes(1);
-    expect(
-      (
-        vi.mocked(prisma.medicationIntakeEvent.update).mock.calls[0][0] as {
-          where: { id: string };
-        }
-      ).where.id,
-    ).toBe("evt-pending-0900");
-  });
+  it.each(["taken:med-1", "skip:med-1"])(
+    "%s stores nothing when the dose of its message is not known any more",
+    async (data) => {
+      const res = await POST(tgRequest(callbackUpdate(data)));
+      expect(res.status).toBe(200);
+      expect(prisma.medicationIntakeEvent.create).not.toHaveBeenCalled();
+      expect(prisma.medicationIntakeEvent.update).not.toHaveBeenCalled();
+      expect(vi.mocked(answerTelegramCallbackQuery).mock.calls[0][2]).toMatch(
+        /record the dose in HealthLog/,
+      );
+      expect(deleteMessage).not.toHaveBeenCalled();
+    },
+  );
 
   it("a skip converges onto the pending REMINDER row as skipped (no orphan + no miss)", async () => {
     vi.mocked(prisma.telegramReminderMessage.findFirst).mockResolvedValue({

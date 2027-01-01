@@ -134,9 +134,9 @@ describe("an extra dose beside an open one", () => {
   const SAID =
     "Tablet: taken, 16:00, as an extra dose\nThe 09:00 dose is still open.";
 
-  it.each(["add", "taken"])("by the button %s", async (action) => {
+  it("by the button of the /add list", async () => {
     const j = await besideOpen();
-    expect(await tap("5 16:00", `${action}:${j.medicationId}`)).toBe(SAID);
+    expect(await tap("5 16:00", `add:${j.medicationId}`)).toBe(SAID);
   });
 
   it("by /add and by a typed name", async () => {

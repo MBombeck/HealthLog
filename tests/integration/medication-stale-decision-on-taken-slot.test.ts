@@ -211,10 +211,15 @@ describe("a decision for a slot that already holds a take", () => {
       userId: owner.id,
       userTz: TZ,
       medicationId: medId,
-      chatId: "chat-1",
-      messageId: undefined,
+      tap: {
+        chatId: "chat-1",
+        messageId: 6,
+        dose: { date: "2026-11-21", timeOfDay: "08:00" },
+      },
     });
-    expect(answer).toMatchObject({ id: take.id, takenAt: take.takenAt });
+    expect(answer).toMatchObject({
+      before: { id: take.id, takenAt: take.takenAt },
+    });
     await expectTakeKept(medId, take.id);
     expect(syncCalls).toHaveLength(0);
   });
@@ -248,10 +253,10 @@ describe("a decision for a slot that already holds a take", () => {
       "telegram:cb:chat-1:7",
       "en",
       TZ,
-      { chatId: "chat-1", messageId: 7 },
+      { chatId: "chat-1", messageId: 7, dose: null },
     );
     expect(answer.message).toBe(
-      "Ramipril is already recorded as taken, 08:02\n" +
+      "08:00: Ramipril is already recorded as taken, 08:02\n" +
         "Was this another dose? Record it in HealthLog as an extra dose under “Log intake”.",
     );
     await expectTakeKept(medId, take.id);
