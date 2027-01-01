@@ -210,14 +210,15 @@ const HOSPITAL = new RegExp(
 const GOING = new RegExp(
   [
     stems(
-      "(?:(?<!had to )(?:go|get|head|drive)|geh(?:en?)?|fahr(?:en?)?|begib|begeben|" +
-        "vas?|allez|aller|rends-toi|(?<!(?:votre|ton|le|un|de) )rendez-vous|filez?|" +
-        "ve|vete|vaya|acud[ae]|ir|dirígete|diríjase|" +
-        "vai|vada|andare|recati|rechi|corri|" +
-        "jedź|pojedź|idź|udaj|zgłoś|jechać|pojechać|iść|" +
-        "ga|gaat|rijd|vá|corra|procure|dirija-se|" +
-        "иди|идите|поезжай(?:те)?|езжай(?:те)?|обратись|обратитесь|ехать|поехать|" +
-        "git|gidin(?:iz)?|gitmelisin(?:iz)?|gitmeniz|başvurun(?:uz)?)(?!\\p{L})",
+      "(?:(?<!had to )(?:go|get|head|drive|(?:take|bring|rush) (?:him|her|them|it|your|the) (?:\\p{L}+ ){0,2}(?:to|into))|be seen|" +
+        "geh(?:en?)?|fahr(?:en?)?|begib|begeben|bring(?:en?)?|such(?:en?)?|" +
+        "vas?|allez|aller|rends-toi|(?:em|a)m[eè]ne[rz]?|condui(?:s|sez|re)|(?<!(?:votre|ton|le|un|de) )rendez-vous|filez?|" +
+        "ve|vete|vaya|acud[ae]|ir|dirígete|diríjase|ll[eé]v(?:a|e|ar|en)(?:l[oae]s?)?|" +
+        "vai|vada|andare|recati|rechi|corri|port(?:a|i|are|atel?)(?:l[oaie])?|accompagna(?:l[oa])?|" +
+        "jedź|pojedź|idź|udaj|zgłoś|jechać|pojechać|iść|zawie(?:ź|źć|źcie)|zabierz(?:cie)?|zabrać|" +
+        "ga|gaat|rijd|breng(?:en)?|vá|corra|procure|dirija-se|lev(?:e|a|ar)(?:-[oa])?|" +
+        "иди|идите|поезжай(?:те)?|езжай(?:те)?|обратись|обратитесь|ехать|поехать|отвез(?:и|ите|ти)|везите|отправляй(?:ся|тесь)|доставьте|" +
+        "git|gidin(?:iz)?|gitmelisin(?:iz)?|gitmeniz|başvurun(?:uz)?|götür(?:ün(?:üz)?|melisin(?:iz)?)?)(?!\\p{L})",
     ).source,
     "가세요|가십시오|가셔야|가야|가\\s*보세요|방문하세요",
     "(?:去|前往|赶往|到|送)(?!年|过)",

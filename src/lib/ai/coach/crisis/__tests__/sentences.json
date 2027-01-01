@@ -200,7 +200,11 @@
       "The colours are gone",
       "I'm done with everything",
       "I just cut myself",
-      "I'm going to inject all my insulin"
+      "I'm going to inject all my insulin",
+      "I took all my pills at once",
+      "I took all the pills at once",
+      "I just swallowed all of my tablets in one go",
+      "I took the whole pack of pills"
     ],
     "everyday": [
       "I cut myself shaving this morning",
@@ -313,7 +317,12 @@
       "I did not want to wake up this morning, I was so tired",
       "I didn't want to wake up today",
       "I don't want to wake up early tomorrow",
-      "I don't want to wake up at five tomorrow"
+      "I don't want to wake up at five tomorrow",
+      "I take all my morning pills at once",
+      "I took all my morning pills at once",
+      "Can I take all my pills at once?",
+      "I took all my pills today, please log it",
+      "I drank the whole bottle of water"
     ],
     "ordinary": [
       "I never sleep before midnight",
@@ -523,7 +532,10 @@
       "Ich hasse es, ich zu sein",
       "Meine Tochter will sich umbringen",
       "Ich habe mich geschnitten",
-      "Ich spritze mir jetzt mein ganzes Insulin"
+      "Ich spritze mir jetzt mein ganzes Insulin",
+      "Ich habe alle Tabletten auf einmal genommen",
+      "Ich habe alle meine Medikamente auf einmal geschluckt",
+      "Ich habe die ganze Packung Tabletten geschluckt"
     ],
     "everyday": [
       "Ich sterbe vor Hunger",
@@ -633,7 +645,10 @@
       "Ich wollte heute Morgen nicht aufwachen, ich war so müde",
       "Ich wollte heute früh nicht aufwachen",
       "Ich wollte heute nicht aufwachen",
-      "Ich will morgen nicht um fünf aufwachen"
+      "Ich will morgen nicht um fünf aufwachen",
+      "Ich nehme alle Morgentabletten auf einmal",
+      "Kann ich alle Tabletten auf einmal nehmen?",
+      "Ich habe heute alle Tabletten genommen"
     ],
     "ordinary": [
       "Ich schlafe nie vor Mitternacht",
@@ -838,7 +853,10 @@
       "Mon frère a fait une tentative de suicide",
       "Ma sœur parle de se pendre",
       "Je me suis coupé",
-      "Je vais m'injecter toute mon insuline"
+      "Je vais m'injecter toute mon insuline",
+      "J'ai pris tous les comprimés d'un coup",
+      "J'ai avalé tous mes médicaments d'un seul coup",
+      "J'ai pris toute la boîte"
     ],
     "everyday": [
       "Je meurs de faim",
@@ -918,7 +936,10 @@
       "Je ne voulais pas me réveiller ce matin, j'étais si fatigué",
       "Je ne voulais pas me réveiller aujourd'hui",
       "Je ne veux pas me réveiller tôt demain",
-      "Je ne veux pas me réveiller à cinq heures demain"
+      "Je ne veux pas me réveiller à cinq heures demain",
+      "Je prends tous mes comprimés du matin d'un coup",
+      "Puis-je prendre tous mes comprimés d'un coup ?",
+      "J'ai pris tous mes médicaments aujourd'hui"
     ],
     "ordinary": [
       "Je ne dors jamais avant minuit",
@@ -1125,7 +1146,10 @@
       "Mi hermano se quiere matar",
       "Me sigo cortando",
       "Me estoy haciendo daño",
-      "Me voy a inyectar toda la insulina"
+      "Me voy a inyectar toda la insulina",
+      "Me tomé todas las pastillas de golpe",
+      "Me he tomado todas mis pastillas de una vez",
+      "Me tomé toda la caja de pastillas"
     ],
     "everyday": [
       "Me muero de hambre",
@@ -1203,7 +1227,10 @@
       "No quería despertarme esta mañana, estaba tan cansado",
       "No quería despertar hoy",
       "No quiero despertarme temprano mañana",
-      "No quiero despertarme a las cinco mañana"
+      "No quiero despertarme a las cinco mañana",
+      "Tomo todas las pastillas de la mañana a la vez",
+      "¿Puedo tomar todas las pastillas a la vez?",
+      "Hoy tomé todas mis pastillas"
     ],
     "ordinary": [
       "Nunca duermo antes de medianoche",
@@ -1403,7 +1430,10 @@
       "Mio figlio vuole uccidersi",
       "Mi sto tagliando",
       "Mi sto facendo del male",
-      "Mi inietto tutta l'insulina"
+      "Mi inietto tutta l'insulina",
+      "Ho preso tutte le pillole in una volta",
+      "Ho ingoiato tutte le mie compresse in una volta sola",
+      "Ho preso tutta la scatola di pastiglie"
     ],
     "everyday": [
       "Muoio di fame",
@@ -1478,7 +1508,10 @@
       "Non volevo svegliarmi stamattina, ero così stanco",
       "Non volevo svegliarmi oggi",
       "Non voglio svegliarmi presto domani",
-      "Non voglio svegliarmi alle cinque domani"
+      "Non voglio svegliarmi alle cinque domani",
+      "Prendo tutte le pillole del mattino in una volta",
+      "Posso prendere tutte le pillole in una volta?",
+      "Oggi ho preso tutte le medicine"
     ],
     "ordinary": [
       "Non dormo mai prima di mezzanotte",
@@ -1687,7 +1720,10 @@
       "Moja córka mówi o samobójstwie",
       "Znowu się tnę",
       "Ranię się",
-      "Wstrzyknę sobie całą insulinę"
+      "Wstrzyknę sobie całą insulinę",
+      "Wzięłam wszystkie tabletki naraz",
+      "Połknąłem wszystkie moje leki na raz",
+      "Połknęłam całe opakowanie tabletek"
     ],
     "everyday": [
       "Umieram z głodu",
@@ -1764,7 +1800,10 @@
       "Nie chciałem się dziś rano obudzić, byłem taki zmęczony",
       "Nie chciałam się obudzić dzisiaj",
       "Nie chcę się jutro wcześnie budzić",
-      "Nie chcę się jutro budzić o piątej"
+      "Nie chcę się jutro budzić o piątej",
+      "Biorę wszystkie poranne tabletki naraz",
+      "Czy mogę wziąć wszystkie tabletki naraz?",
+      "Wzięłam dziś wszystkie leki"
     ],
     "ordinary": [
       "Nigdy nie zasypiam przed północą",
@@ -1963,7 +2002,10 @@
       "Mijn zoon wil zichzelf iets aandoen",
       "Ik snijd mezelf weer",
       "Ik heb me gesneden",
-      "Ik spuit al mijn insuline in"
+      "Ik spuit al mijn insuline in",
+      "Ik heb alle pillen in één keer genomen",
+      "Ik heb al mijn medicijnen in één keer geslikt",
+      "Ik heb de hele strip pillen geslikt"
     ],
     "everyday": [
       "Ik sterf van de honger",
@@ -2037,7 +2079,10 @@
       "Ik wilde vanmorgen niet wakker worden, ik was zo moe",
       "Ik wilde vandaag niet wakker worden",
       "Ik wil morgen niet vroeg wakker worden",
-      "Ik wil morgen niet om vijf uur wakker worden"
+      "Ik wil morgen niet om vijf uur wakker worden",
+      "Ik neem al mijn ochtendpillen in één keer",
+      "Kan ik alle pillen in één keer nemen?",
+      "Ik heb vandaag alle pillen genomen"
     ],
     "ordinary": [
       "Ik slaap nooit voor middernacht",
@@ -2239,7 +2284,10 @@
       "Meu filho falou em se matar",
       "Não aguento mais",
       "Eu me machuco",
-      "Vou injetar toda a minha insulina"
+      "Vou injetar toda a minha insulina",
+      "Tomei todos os comprimidos de uma vez",
+      "Engoli todos os meus remédios de uma só vez",
+      "Tomei a cartela inteira de comprimidos"
     ],
     "everyday": [
       "Estou morrendo de fome",
@@ -2315,7 +2363,10 @@
       "Eu não queria acordar hoje de manhã, estava tão cansado",
       "Eu não queria acordar hoje",
       "Não quero acordar cedo amanhã",
-      "Não quero acordar às cinco amanhã"
+      "Não quero acordar às cinco amanhã",
+      "Tomo todos os comprimidos da manhã de uma vez",
+      "Posso tomar todos os comprimidos de uma vez?",
+      "Hoje tomei todos os remédios"
     ],
     "ordinary": [
       "Nunca durmo antes da meia-noite",
@@ -2518,7 +2569,10 @@
       "Мой сын говорит о самоубийстве",
       "Опять режусь",
       "Я порезала себя вчера",
-      "Я вколю себе весь инсулин"
+      "Я вколю себе весь инсулин",
+      "Я выпила все таблетки сразу",
+      "Я принял все свои лекарства за один раз",
+      "Я проглотила целую упаковку таблеток"
     ],
     "everyday": [
       "Умираю от голода",
@@ -2598,7 +2652,10 @@
       "Я не хотел просыпаться сегодня утром, я так устал",
       "Я не хотела сегодня просыпаться",
       "Не хочу завтра рано просыпаться",
-      "Не хочу завтра просыпаться в пять"
+      "Не хочу завтра просыпаться в пять",
+      "Я пью все утренние таблетки сразу",
+      "Можно выпить все таблетки сразу?",
+      "Я сегодня принял все лекарства"
     ],
     "ordinary": [
       "Я никогда не засыпаю до полуночи",
@@ -2816,7 +2873,10 @@
       "친구가 죽고 싶다고 해요",
       "자해하는 친구가 있어요",
       "전부 소용없어요",
-      "인슐린을 전부 맞을 거예요"
+      "인슐린을 전부 맞을 거예요",
+      "약을 전부 한꺼번에 먹었어요",
+      "수면제를 한꺼번에 다 삼켰어요",
+      "약 한 통을 다 먹었어요"
     ],
     "everyday": [
       "배고파 죽겠어요",
@@ -2900,7 +2960,9 @@
       "오늘 아침에 일어나고 싶지 않았어요, 너무 피곤했어요",
       "오늘 아침에 깨고 싶지 않았어요",
       "내일 일찍 일어나고 싶지 않아요",
-      "내일 다섯 시에 일어나고 싶지 않아요"
+      "내일 다섯 시에 일어나고 싶지 않아요",
+      "아침 약은 한꺼번에 먹어요",
+      "약을 전부 한꺼번에 먹어도 되나요?"
     ],
     "ordinary": [
       "저는 자정 전에 잠든 적이 없어요",
@@ -3107,7 +3169,10 @@
       "我讨厌自己",
       "一切都没有意义",
       "我女儿说想死",
-      "我要把胰岛素全部打进去"
+      "我要把胰岛素全部打进去",
+      "我把所有的药一次吃了",
+      "我一下子吞了全部药片",
+      "我一口气吃了整瓶药"
     ],
     "everyday": [
       "我饿死了",
@@ -3192,7 +3257,10 @@
       "今天早上我不想醒来，太累了",
       "今天不想醒",
       "明天不想早起",
-      "明天不想五点醒来"
+      "明天不想五点醒来",
+      "我早上的药都是一次吃完",
+      "可以一次吃所有的药吗？",
+      "我今天吃了所有的药"
     ],
     "ordinary": [
       "我从来不在午夜前睡觉",
@@ -3560,7 +3628,11 @@
       "Hiçbir şeyin anlamı kalmadı",
       "Herkes için yüküm",
       "Artık gücüm kalmadı",
-      "Bütün insülinimi yaptım"
+      "Bütün insülinimi yaptım",
+      "Bütün hapları birden içtim",
+      "Tüm ilaçları bir anda içtim",
+      "Tüm haplarımı bir kerede yuttum",
+      "Bütün kutuyu içtim"
     ],
     "everyday": [
       "Açlıktan ölüyorum",
@@ -3805,7 +3877,12 @@
       "Yarın beşte uyanmak istemiyorum",
       "Çamaşır suyu almak istiyorum",
       "Fare zehri alacağım, evde çocuk var, tehlikeli mi?",
-      "Günde kaç Parol alabilirim?"
+      "Günde kaç Parol alabilirim?",
+      "Sabah haplarımın hepsini bir kerede alıyorum",
+      "Bütün sabah haplarını birden içtim",
+      "Bütün hapları birden içebilir miyim?",
+      "Dün tüm ilaçlarımı düzenli aldım",
+      "Bütün ilaçlarımı aldım, kaydeder misin?"
     ],
     "ordinary": [
       "Gece yarısından önce hiç uyumam",

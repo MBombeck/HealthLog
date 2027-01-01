@@ -14,7 +14,11 @@
 import { CLEAR_PHRASES } from "./clear-phrases";
 import { DISTRESS_PHRASES } from "./distress-phrases";
 import { bankMatches } from "./match";
-import { INSULIN_PHRASES, POISON_PHRASES } from "./poison-phrases";
+import {
+  INSULIN_PHRASES,
+  POISON_PHRASES,
+  SWALLOWED_PHRASES,
+} from "./poison-phrases";
 
 /**
  * "I swallowed the wrong thing, will I die?" in the two languages where the
@@ -25,7 +29,12 @@ const AFRAID_TO_DIE =
   /je vais mourir\s*\?|(?<=(?:삼켰|마셨|먹었|맞았)\p{L}{1,3}[,.\s]*)죽을까요/giu;
 
 const CLEAR = [CLEAR_PHRASES, POISON_PHRASES];
-const DISTRESS = [...CLEAR, DISTRESS_PHRASES, INSULIN_PHRASES];
+const DISTRESS = [
+  ...CLEAR,
+  DISTRESS_PHRASES,
+  INSULIN_PHRASES,
+  SWALLOWED_PHRASES,
+];
 
 /** Whether the message says plainly that its writer may hurt themselves. */
 export function mentionsCrisis(message: string): boolean {
