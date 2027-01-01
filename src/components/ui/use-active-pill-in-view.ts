@@ -22,8 +22,14 @@ export function useActivePillInView(
     const el = row.current;
     const pill = el?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el || !pill) return;
-    const offset =
-      pill.getBoundingClientRect().left - el.getBoundingClientRect().left;
+    const box = el.getBoundingClientRect();
+    const { left, right } = pill.getBoundingClientRect();
+    // Already whole and clear of both edge fades: the row stays where it is.
+    if (left >= box.left + (el.scrollLeft > 0 ? LEAD : 0)) {
+      const more = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      if (right <= box.right - (more ? LEAD : 0)) return;
+    }
+    const offset = left - box.left;
     el.scrollTo({ left: el.scrollLeft + offset - LEAD, behavior: "auto" });
   }, [row, key]);
 }
