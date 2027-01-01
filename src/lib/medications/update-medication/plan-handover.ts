@@ -58,6 +58,8 @@ interface Handover {
   removedClocks: ReadonlySet<string>;
   /** Takes that answer a slot of the new plan. */
   moved: readonly MovedDose[];
+  /** Of these, the ones that stood on a slot of a plan before the last. */
+  leftBehind: readonly Omit<ShiftedDose, "intakeId">[];
   /** The doses of fixed days, answered or open, that have another slot now. */
   shifted: readonly ShiftedDose[];
 }
@@ -93,7 +95,7 @@ export async function planHandover(
   const gone = doses.filter((d) => d.rolling && d.next && !d.next.rolling);
   const fixed = doses.filter((d) => !d.rolling && d.next && !d.next.rolling);
   if (gone.length + fixed.length === 0) {
-    return { removedClocks, moved: [], shifted: [] };
+    return { removedClocks, moved: [], leftBehind: [], shifted: [] };
   }
   const loaded = await loadAttributeMedication({
     userId,
@@ -101,13 +103,23 @@ export async function planHandover(
     userTz,
     client: tx,
   });
-  if (!loaded) return { removedClocks, moved: [], shifted: [] };
+  if (!loaded) return { removedClocks, moved: [], leftBehind: [], shifted: [] };
+  const changedAt = (loaded.medication.scheduleRevisions ?? [])
+    .filter((revision) => !revision.supersededByRevisionId)
+    .map(({ validUntil }) => +validUntil);
+  const leftBehind: Omit<ShiftedDose, "intakeId">[] = [];
   const moved: MovedDose[] = [];
   for (const dose of gone) {
     const take = await lastTakeOf(tx, input, loaded, dose);
     const to = take && slotAfterChange(loaded, { before, after }, dose, take);
-    if (to) moved.push({ intakeId: take.id, from: take.slot, to });
-    else fixed.push(dose);
+    if (!to) {
+      fixed.push(dose);
+      continue;
+    }
+    moved.push({ intakeId: take.id, from: take.slot, to });
+    if (+take.slot < Math.max(...changedAt)) {
+      leftBehind.push({ scheduleId: dose.scheduleId, from: take.slot, to });
+    }
   }
   const shifted = await shiftedDoses(tx, {
     ...input,
@@ -116,7 +128,7 @@ export async function planHandover(
     after,
     doses: fixed,
   });
-  return { removedClocks, moved, shifted };
+  return { removedClocks, moved, leftBehind, shifted };
 
   /** The first slot of the new plan that is the dose this take was for. */
   function slotAfterChange(

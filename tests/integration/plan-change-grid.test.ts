@@ -48,6 +48,8 @@ beforeEach(async () => {
 });
 
 const FULL = process.env.DOSE_GRID === "full";
+/** A change in between, as after a wrong tap: it makes no difference. */
+const DETOUR = process.env.GRID_DETOUR === "yes";
 
 /** 8 July 2026 is a Wednesday; the last dose of every old plan is due then. */
 const DUE = 8;
@@ -157,9 +159,9 @@ function expectedDoses(world: World): string[] {
     } else if (before === "twice a day") {
       due = before8 + n;
     } else {
-      // Counted before, it is due at its new time; of fixed days, it is asked
-      // for at its old time until the new plan's own is due.
-      due = isCounted ? changedOn : changedOn - 1;
+      // Counted before, it is due at its new time of that day; of fixed days, it
+      // is asked for at its old time until the new plan's own is due.
+      due = isCounted ? DUE : DUE - 1;
       if (!isCounted || at(pad(due, time)) <= change) {
         out.push("now");
         due = changedOn + n;
@@ -185,13 +187,17 @@ function expectedDoses(world: World): string[] {
   // Two a day and the other way round: the morning's dose is the morning's.
   const evening = before === "twice a day" && plan.times.length === 1;
   const ahead = slots.filter((slot) => !isPast(slot));
-  if (before === "as needed")
-    return ahead.slice(0, 3).map((s) => pad(s.day, s.time));
   let rest = ahead;
-  if (isOver) {
+  if (before === "as needed") {
+    // On chosen weekdays, what was taken the same day is the dose of that day.
+    if (plan.days) rest = ahead.filter(({ day }) => day !== DUE);
+  } else if (isOver) {
     const isTaken = state !== "skipped";
     rest = ahead.filter(({ day, time: clock }) => {
-      const isItsDay = day === (isTaken ? takenOn : DUE) || day === DUE;
+      // Counted from the last dose, a take has no other day than its own.
+      const isItsDay =
+        day === (isTaken ? takenOn : DUE) ||
+        (day === DUE && !(isTaken && old.of("08:00").every));
       if (
         isItsDay &&
         !evening &&
@@ -201,6 +207,13 @@ function expectedDoses(world: World): string[] {
       }
       return !(isTaken && day - takenOn < counts / 2);
     });
+  } else if (
+    before !== "WE" &&
+    old.rhythm >= 7 &&
+    !isSameDay &&
+    after === "daily"
+  ) {
+    // Overdue since yesterday, it is today's dose of the daily plan.
   } else if (isSameDay && hasToday && !evening) {
     if (isPast(slots[0]!)) out.push("now");
   } else if (ahead[0]!.day - DUE >= counts / 2 && !evening) {
@@ -267,6 +280,11 @@ async function journey(world: World): Promise<string[]> {
     if (beside) await j.take("page", pad(day, "22:20"), pad(day, OTHER));
   };
   for (let day = DUE; day < changedOn; day++) await other(day);
+  // The wrong weekday first, put right ten minutes later.
+  if (DETOUR) {
+    const wrong = onDays(weekdayOf(changedOn + 4), "08:00");
+    await j.change(pad(changedOn, "11:30"), [wrong, ...second]);
+  }
   await j.change(pad(changedOn, "11:40"), [plan, ...second]);
   if (isEntered) {
     const named = state.endsWith("without a name") ? undefined : "8 08:00";
@@ -299,7 +317,7 @@ async function journey(world: World): Promise<string[]> {
     }
     await other(day);
   }
-  return out;
+  return out.slice(0, 3);
 }
 const minutesLater = (clock: string) => clock.replace(/:00$/, ":10");
 const run = (from: number, to: number) =>

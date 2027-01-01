@@ -14,6 +14,7 @@
  *
  * Pure: no database access.
  */
+import { isOnOwnTime } from "@/lib/medications/scheduling/rows-before-change";
 import {
   complianceMintWindow,
   courseIsOverAt,
@@ -51,7 +52,6 @@ import {
   withStartAsTimeOfDay,
 } from "@/lib/medications/scheduling/schedule-eras";
 import {
-  isOnOwnTime,
   rollingPlansOf,
   type PlanRow,
 } from "@/lib/medications/scheduling/rolling-plans";
@@ -164,14 +164,15 @@ function openWhenRemoved(
     oneShot: plan.oneShot,
     timeZone: plan.timeZone,
   });
+  const since = rollingSince(
+    erasOfPlan(plan.scheduleRevisions ?? [], schedules, {
+      oneShot: plan.oneShot,
+    }),
+  );
   const handedOn = new Map(
-    [
-      ...rollingSince(
-        erasOfPlan(plan.scheduleRevisions ?? [], schedules, {
-          oneShot: plan.oneShot,
-        }),
-      ),
-    ].flatMap(([id, to]) => (to === "rolling" ? [[id, endOf(id)]] : [])),
+    [...since].flatMap(([id, to]) =>
+      to === "rolling" ? [[id, endOf(id)]] : [],
+    ),
   );
   const isReplaced = replacedByRollingDose(plan, schedules, {
     endOf,
@@ -229,7 +230,18 @@ function openWhenRemoved(
         if (isLast) gone.add(at);
         return isLast;
       }
-      if (!answered.has(at) && isReplaced(slot)) {
+      // Counted again after fixed days in between: a take is the slot of its own.
+      const changedAt = endOf(slot.scheduleId ?? "");
+      const isTakenSince =
+        since.get(slot.scheduleId ?? "") === "fixed" &&
+        intakes.some(
+          ({ scheduledFor, takenAt }) =>
+            +scheduledFor === at &&
+            takenAt !== null &&
+            changedAt !== undefined &&
+            takenAt > changedAt,
+        );
+      if ((!answered.has(at) || isTakenSince) && isReplaced(slot)) {
         gone.add(at);
         return true;
       }

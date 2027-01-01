@@ -22,6 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        # Once straight, once over a wrong weekday put right at once.
+        detour: ["no", "yes"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,6 +39,7 @@ jobs:
         env:
           PART: ${{ matrix.part }}
           DOSE_GRID: full
+          GRID_DETOUR: ${{ matrix.detour }}
           HEALTHLOG_INTEGRATION_WORKERS: "3"
           VITEST_MAX_WORKERS: "3"
         run: |
@@ -55,7 +58,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: grid-${{ matrix.part }}
+          name: grid-${{ matrix.detour }}-${{ matrix.part }}
           path: grid-out
           retention-days: 7
 
@@ -68,12 +71,17 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: grid-out
-          merge-multiple: true
       - name: Every journey was played and none broke the rule
         env:
           RESULT: ${{ needs.grid.result }}
         run: |
-          cat grid-out/*.jsonl | jq -rs '.[].wrong[]'
-          cat grid-out/*.jsonl | jq -rs 'group_by(.before)[] | "\(.[0].before): played \(map(.played) | add) of \(.[0].of), wrong \(map(.wrong | length) | add)"'
-          cat grid-out/*.jsonl | jq -es 'group_by(.before) | length == 12 and all(.[]; (map(.played) | add) == .[0].of and all(.[]; .wrong == []))'
+          bad=0
+          for way in no yes; do
+            echo "== over a wrong weekday: $way"
+            cat grid-out/grid-$way-*/*.jsonl > all.jsonl
+            jq -rs '.[].wrong[]' all.jsonl
+            jq -rs 'group_by(.before)[] | "\(.[0].before): played \(map(.played) | add) of \(.[0].of), wrong \(map(.wrong | length) | add)"' all.jsonl
+            jq -es 'group_by(.before) | length == 12 and all(.[]; (map(.played) | add) == .[0].of and all(.[]; .wrong == []))' all.jsonl || bad=1
+          done
+          [ "$bad" = 0 ]
           [ "$RESULT" = "success" ]

@@ -79,6 +79,7 @@ export async function resolveNamedSlotForWrite(input: {
   const { slotInstant: found } = await resolveSlotForWriteByBand({
     ...rest,
     takenAt: instant,
+    skip,
   });
   // A plan counted from the last dose has a slot at each take, and that dose is
   // taken: on its minute the skip read as the answer of another one.

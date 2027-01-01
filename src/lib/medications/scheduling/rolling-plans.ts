@@ -29,7 +29,6 @@ import {
   clockAt,
   minutesOf,
   plannedDosesOf,
-  type PlannedDose,
 } from "@/lib/medications/scheduling/planned-doses";
 import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
@@ -39,6 +38,12 @@ import {
   startOf,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  isExtra,
+  isOnOwnTime,
+  rowsBefore,
+  type History,
+} from "@/lib/medications/scheduling/rows-before-change";
 import {
   segmentRangeIntoEras,
   type ScheduleEra,
@@ -181,6 +186,7 @@ export function rollingPlansOf(input: {
               answers.slice(0, next),
               all,
               { eras, doses, clockOf: rowCtx.clockOf },
+              index,
             ),
             ctx,
           );
@@ -305,48 +311,6 @@ const isDueToAny = (
   at: number,
   ctx: RecurrenceContext,
 ) => lines.some((line) => isDueAt(line, at, ctx));
-
-const isExtra = (row: PlanRow) =>
-  row.attributionSource === "USER_PIN" &&
-  row.takenAt?.getTime() === row.scheduledFor.getTime();
-
-interface History {
-  eras: readonly ScheduleEra[];
-  doses: readonly PlannedDose[][];
-}
-
-/**
- * The answers of the fixed dose a plan went over from, oldest first, after
- * those of the plan counted from the last dose it was before that: changed to
- * fixed days by mistake and back at once, it asked for the dose just taken.
- */
-function rowsBefore(
-  dose: PlannedDose | undefined,
-  answers: readonly { row: PlanRow; at: number }[],
-  lines: readonly Line[],
-  { eras, doses, clockOf }: History & { clockOf: (at: number) => string },
-): PlanRow[] {
-  const clocks = new Map<ScheduleEra, string>();
-  let d = dose?.previous;
-  for (; d && !d.rolling; d = d.previous) {
-    const { clock } = d;
-    const era = eras[doses.findIndex((of) => of.includes(d!))];
-    if (era) clocks.set(era, clock);
-  }
-  if (clocks.size === 0) return [];
-  const origin = d && lines.find((line) => line.ids.includes(d.scheduleId));
-  const since = answers.flatMap(({ row, at }) => {
-    const era = eras.find((e) => at <= e.to.getTime());
-    // A change moves the dose of its day to the next plan's time.
-    const isOfDose =
-      era !== undefined &&
-      !isExtra(row) &&
-      clocks.has(era) &&
-      [...clocks.values()].includes(clockOf(row.scheduledFor.getTime()));
-    return isOfDose ? [row] : [];
-  });
-  return [...(origin?.rows ?? []), ...since];
-}
 
 /**
  * Where a plan stands that begins with a change. It goes on from the last dose
@@ -630,15 +594,6 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
     );
   };
   return { clockOf, isOneOfMany, elsewhere, movedPlan };
-}
-
-/** Recorded at a moment, not for a slot. */
-export function isOnOwnTime(row: PlanRow): boolean {
-  const recordedAt = row.takenAt ?? row.updatedAt;
-  return (
-    recordedAt !== undefined &&
-    Math.abs(recordedAt.getTime() - row.scheduledFor.getTime()) <= MINUTE_MS
-  );
 }
 
 /** The plans counted from the last dose whose dose `row` answers. */

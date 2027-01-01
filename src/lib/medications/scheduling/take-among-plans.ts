@@ -56,6 +56,7 @@ import { buildMedicationDayBands } from "@/lib/medications/scheduling/attribute-
 import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dose";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
+import { withoutCountedPlans } from "@/lib/medications/scheduling/fixed-plans";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { userDayKey } from "@/lib/tz/format";
@@ -104,6 +105,8 @@ interface DosesAround {
   planned: ReadonlySet<string>;
   open: Array<{ at: Date; isSlot: boolean }>;
   window: Date | null;
+  /** Skipped: a take is such a dose only where no other is open. */
+  isSkipped: (at: Date | null) => boolean;
   /** The slot whose window holds the take has a take of its own. */
   isWindowHeld: boolean;
   /**
@@ -118,6 +121,7 @@ const NO_DOSES: DosesAround = {
   planned: new Set(),
   open: [],
   window: null,
+  isSkipped: () => false,
   isWindowHeld: false,
   timePassed: null,
 };
@@ -138,12 +142,7 @@ async function dosesAround(
   const { medication } = loaded;
   const { rollingPlans } = medication;
   const calendar = buildMedicationDayBands({
-    medication: {
-      ...medication,
-      schedules: medication.schedules.filter(
-        (s) => s.rollingIntervalDays === null,
-      ),
-    },
+    medication: withoutCountedPlans(medication),
     userTz,
     around: takenAt,
     now: takenAt,
@@ -205,7 +204,14 @@ async function dosesAround(
         .filter(({ at }) => !slots.has(at.getTime()))
         .map(({ at }) => ({ at, isSlot: false })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime()),
-    window: attributeIntakeToSlot(takenAt, openSlots)?.band.at ?? null,
+    window:
+      (
+        attributeIntakeToSlot(
+          takenAt,
+          openSlots.filter(({ at }) => !settled.has(at.getTime())),
+        ) ?? attributeIntakeToSlot(takenAt, openSlots)
+      )?.band.at ?? null,
+    isSkipped: (at) => at !== null && settled.has(at.getTime()),
   };
 }
 
@@ -293,7 +299,12 @@ export async function takeAmongPlans(
   // the plan would silence a dose nobody named.
   const isAhead = ({ at, isSlot }: { at: Date; isSlot: boolean }) =>
     !isSlot && at > takenAt && gap(at) > ON_TIME_MINUTES * 60_000;
-  const meant = near.filter((dose) => !isAhead(dose));
+  const isOpenNear = near.filter((dose) => !isAhead(dose));
+  const unanswered = isOpenNear.filter(({ at }) => !doses.isSkipped(at));
+  // An open dose goes before one skipped, also one overdue for days.
+  const isOverdue =
+    !isBesideAsNeeded && doses.timePassed?.some((dose) => !dose.isSlot);
+  const meant = unanswered.length > 0 || isOverdue ? unanswered : isOpenNear;
   if (meant.length === 0 && isBesideAsNeeded) {
     if (doses.window) return { kind: "dose", at: doses.window, isSlot: true };
     const isPlannedDoseDone =
@@ -304,7 +315,8 @@ export async function takeAmongPlans(
       : { kind: "window", slot: null };
   }
   if (meant.length === 0 && doses.timePassed) {
-    if (doses.window && doses.window <= takenAt) {
+    const isSkipPassed = isOverdue && doses.isSkipped(doses.window);
+    if (doses.window && doses.window <= takenAt && !isSkipPassed) {
       return { kind: "dose", at: doses.window, isSlot: true };
     }
     const [only, ...others] = doses.timePassed;

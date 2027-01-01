@@ -142,7 +142,8 @@ describe.each(Object.keys(WAYS))("%s", (way) => {
         expect(rows[0]!.scheduledFor, `${late} days late`).toEqual(DUE);
       }
       const asked = await w.j.asked(minutes(takenAt, 60));
-      const next = `${new Date(+DUE + (late + 7) * DAY).getUTCDate()} 06:00`;
+      // The kit counts the days from 1 July on; 30 December is the 183rd.
+      const next = `${183 + late + 7} 06:00`;
       expect(asked, `${late} days late`).toMatchObject({
         list: next,
         card: next,

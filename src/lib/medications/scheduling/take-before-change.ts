@@ -38,6 +38,7 @@ import {
   type RecurrenceContext,
 } from "@/lib/medications/scheduling/recurrence";
 import {
+  daysApart,
   firstDateOf,
   isSameDose,
 } from "@/lib/medications/scheduling/same-dose";
@@ -110,6 +111,7 @@ export async function slotOfTakeBeforeChange(input: {
     orderBy: [{ validUntil: "asc" }, { id: "asc" }],
     select: {
       id: true,
+      validFrom: true,
       validUntil: true,
       payload: true,
       medication: {
@@ -142,15 +144,17 @@ export async function slotOfTakeBeforeChange(input: {
     userTz,
     lastIntakeAt: null,
   });
-  const plans = Array.isArray(inForce.payload) ? inForce.payload : [];
   const isSameDay = (a: Date, b: Date) =>
     userDayKey(a, userTz) === userDayKey(b, userTz);
   /** As at the change: the dose of the day, or a date too close to the take. */
-  const isItsDate = (from: Date, to: Date, every: number | null) => {
+  const isItsDate = (
+    { from, to, every }: { from: Date; to: Date; every: number | null },
+    next: readonly CanonicalSchedule[],
+  ) => {
     if (isSameDay(from, to))
       return named !== undefined || isSameDay(takenAt, to);
     const old = { days: every ?? WEEK_DAYS, isCounted: every !== null };
-    return eras[1]!.some((plan) => {
+    return next.some((plan) => {
       const first = firstDateOf({
         plan,
         clock: clockAt(to, userTz),
@@ -172,23 +176,33 @@ export async function slotOfTakeBeforeChange(input: {
     userTz,
     takenAt,
   );
-  const served = movedSlotsOf(inForce.payload)
-    .flatMap((slots, i) => {
-      const plan = plans[i] as { rollingIntervalDays?: unknown } | null;
-      const every = Number(plan?.rollingIntervalDays) || null;
-      return slots.map((slot) => ({
-        ...slot,
-        every,
-        heldTake: +slot.from === +(windows[i] ?? NaN),
-      }));
+  const served = revisions
+    .flatMap(({ payload, validFrom }, k) => {
+      const plans = Array.isArray(payload) ? payload : [];
+      return movedSlotsOf(payload).flatMap((slots, i) => {
+        const plan = plans[i] as { rollingIntervalDays?: unknown } | null;
+        const every = Number(plan?.rollingIntervalDays) || null;
+        return (
+          slots
+            .map((slot) => ({
+              ...slot,
+              every,
+              next: eras[k + 1]!,
+              heldTake: k === 0 && +slot.from === +(windows[i] ?? NaN),
+            }))
+            // Of a later change, the dose the one before had left where it was.
+            .filter(({ from }) => k === 0 || from < validFrom)
+        );
+      });
     })
-    .filter(({ from, to, every, heldTake }) => {
+    .filter((moved) => {
+      const { from, every, heldTake } = moved;
       // The open dose of a plan counted from the last one waits for any take.
       const isItsTime = named
         ? isSameMinute(named, from) ||
           isSameMinute(named, slotSinceMoved(revisions, from))
         : heldTake || every !== null || +takenAt >= +from - RESOLVE_RADIUS_MS;
-      return isItsTime && isItsDate(from, to, every);
+      return isItsTime && isItsDate(moved, moved.next);
     })
     .sort(
       (a, b) => Math.abs(+a.from - +takenAt) - Math.abs(+b.from - +takenAt),
@@ -254,10 +268,7 @@ function countedDoseAtThatTime(
     const { startsOn, createdAt } = ctx.medication;
     let open = nextOccurrenceAfter(plan, since ?? startsOn ?? createdAt, from);
     const isSkipped = (at: Date) =>
-      own?.skipped?.some(
-        (skip) =>
-          userDayKey(skip, ctx.timeZone) === userDayKey(at, ctx.timeZone),
-      );
+      own?.skipped?.some((skip) => daysApart(skip, at, ctx.timeZone) === 0);
     for (let i = 0; open && isSkipped(open.at) && i < MAX_STEPS; i++) {
       open = advanceRollingOccurrence(plan, open, from);
     }

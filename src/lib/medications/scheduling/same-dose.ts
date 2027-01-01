@@ -39,6 +39,27 @@ export function rhythmThatDecides(
   return old.isCounted && old.days >= 3 ? old.days : 0;
 }
 
+/** The days between two doses of a plan: the fewest from `since` on. */
+export function rhythmOf(
+  plan: CanonicalSchedule,
+  clock: string,
+  since: Date,
+  ctx: RecurrenceContext,
+): number {
+  if (plan.rollingIntervalDays) return plan.rollingIntervalDays;
+  const dates = occurrencesBetween(
+    plan,
+    since,
+    new Date(+since + REACH_DAYS * DAY_MS),
+    ctx,
+  ).filter(({ timeOfDay }) => timeOfDay === clock);
+  return Math.min(
+    ...dates
+      .slice(1)
+      .map(({ at }, i) => daysApart(at, dates[i]!.at, ctx.timeZone)),
+  );
+}
+
 /**
  * Whether the first date of a changed plan is the dose of `at`: fewer days of
  * the calendar away than half the rhythm. Exactly half is not, and two minutes
@@ -52,7 +73,7 @@ export const isSameDose = (input: {
   userTz: string;
 }): boolean => daysApart(input.to, input.at, input.userTz) < input.rhythm / 2;
 
-/** The first date of the new plan from `now` on, and what decides about it. */
+/** The first date of the new plan from `now` on, its rhythm and what decides. */
 export function firstDateOf(input: {
   plan: CanonicalSchedule;
   clock: string;
@@ -60,7 +81,7 @@ export function firstDateOf(input: {
   now: Date;
   ctx: RecurrenceContext;
   userTz: string;
-}): { to: Date; rhythm: number } | null {
+}): { to: Date; days: number; rhythm: number } | null {
   const { plan, clock, old, now, ctx, userTz } = input;
   const reach = new Date(+now + REACH_DAYS * DAY_MS);
   const [to, second] = occurrencesBetween(plan, now, reach, ctx)
@@ -69,5 +90,5 @@ export function firstDateOf(input: {
   if (!to) return null;
   // The only date within reach: as far from the next one as can be.
   const days = second ? daysApart(second, to, userTz) : REACH_DAYS;
-  return { to, rhythm: rhythmThatDecides(old, days) };
+  return { to, days, rhythm: rhythmThatDecides(old, days) };
 }
