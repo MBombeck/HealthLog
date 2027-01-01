@@ -734,6 +734,7 @@ const OCR_EXCEPTIONS: Readonly<Record<string, string>> = {
   "inserted.valueText": OCR_ROW_EXCEPTION,
   "inserted.unit": OCR_ROW_EXCEPTION,
   "inserted.converted": OCR_ROW_EXCEPTION,
+  "inserted.unitMissing": OCR_ROW_EXCEPTION,
   "inserted.sourceValue": OCR_ROW_EXCEPTION,
   "inserted.sourceUnit": OCR_ROW_EXCEPTION,
   "inserted.referenceLow": OCR_ROW_EXCEPTION,

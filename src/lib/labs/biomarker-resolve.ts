@@ -64,6 +64,7 @@ const MARKER_SELECT = {
   upperBound: true,
   panel: true,
   analyteKey: true,
+  unitChangedAt: true,
   hidden: true,
   createdAt: true,
   units: {

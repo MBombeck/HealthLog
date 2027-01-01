@@ -68,7 +68,7 @@ export default function LabBiomarkerValuesPage({
         />
       }
     >
-      <LabValuesList biomarkerId={biomarkerId} />
+      <LabValuesList biomarkerId={biomarkerId} markerUnit={marker?.unit} />
     </SubPageShell>
   );
 }

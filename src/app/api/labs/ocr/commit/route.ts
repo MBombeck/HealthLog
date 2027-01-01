@@ -46,9 +46,11 @@ import {
 } from "@/lib/labs/biomarker-store";
 import { BiomarkerNameTakenError } from "@/lib/labs/biomarker-name-taken";
 import { readingInMarkerUnit } from "@/lib/labs/reading-conversion";
+import { unitNotStated } from "@/lib/labs/dimensionless";
 import { sameLabUnit } from "@/lib/labs/unit-normalise";
 import { parseReferenceRange } from "@/lib/labs/parse-reference-range";
 import { serialiseLabResult } from "@/lib/labs/serialise";
+import { unitToStore } from "@/lib/labs/unit-moved";
 import {
   linkOcrLabsToVaultDocument,
   type InsertedLabForLink,
@@ -101,10 +103,12 @@ async function isDuplicate(
     select: {
       value: true,
       valueText: true,
+      unit: true,
       sourceValue: true,
       sourceUnit: true,
       takenAt: true,
       biomarkerId: true,
+      biomarker: { select: { unit: true } },
     },
     take: 100,
   });
@@ -116,6 +120,8 @@ async function isDuplicate(
       (!picked || c.biomarkerId === null || c.biomarkerId === biomarkerId),
   );
   for (const c of candidates) {
+    // The same figure, but nobody knows in what unit: not the same reading.
+    if (row.unit?.trim() && unitNotStated(c.unit, c.biomarker)) continue;
     if (row.value !== undefined && c.value !== null && c.value === row.value) {
       return true;
     }
@@ -366,7 +372,7 @@ async function commitOcrRows(request: NextRequest) {
         analyte: biomarker.name,
         value: storedValue,
         valueText: row.valueText ?? null,
-        unit: biomarker.unit,
+        unit: await unitToStore(prisma, row, biomarker),
         sourceValue: convertedFrom?.sourceValue ?? null,
         sourceUnit: convertedFrom?.sourceUnit ?? null,
         referenceLow: biomarker.lowerBound,

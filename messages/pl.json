@@ -246,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Ten marker ma już wyniki, więc nie możesz zmienić jego jednostki. Zapisane wartości byłyby pokazywane w nowej jednostce bez przeliczenia."
+        "locked": "Ten marker ma zapisane wartości, więc nie możesz usunąć jego jednostki.",
+        "moved": "Ten marker ma nową jednostkę. Odśwież stronę, a potem wpisz liczbę ponownie w nowej jednostce.",
+        "notConvertible": "Wartości nie da się przeliczyć na tę jednostkę. Usuń inne jednostki markera i spróbuj ponownie."
       }
     },
     "symptoms": {
@@ -10799,10 +10801,13 @@
         "namePlaceholder": "np. Cholesterol LDL",
         "unit": "Jednostka",
         "unitPlaceholder": "np. mg/dl",
-        "unitLockedHint": "Jednostka jest stała, gdy są już wyniki.",
+        "unitLockedHint": "Zmiana jednostki przelicza zapisane wartości.",
         "unitStampTitle": "Nadać temu markerowi jednostkę {unit}?",
         "unitStampBody": "{count, plural, one {# zapisany już wynik też ją przejmie} few {Wszystkie # zapisane już wyniki też ją przejmą} many {Wszystkie # zapisanych już wyników też ją przejmie} other {Wszystkie # zapisanego już wyniku też ją przejmą}}, bez zmian. Tego nie da się cofnąć, więc sprawdź, czy jednostka jest właściwa.",
         "unitStampConfirm": "Ustaw jednostkę",
+        "unitConvertTitle": "Zmienić jednostkę na {unit}?",
+        "unitConvertBody": "{count, plural, one {# zapisana wartość zostanie przeliczona} few {# zapisane wartości zostaną przeliczone} many {# zapisanych wartości zostanie przeliczonych} other {# zapisanej wartości zostanie przeliczone}}.",
+        "unitConvertConfirm": "Przelicz",
         "panel": "Panel",
         "panelPlaceholder": "np. Lipidy",
         "lowerBound": "Dolna granica",
@@ -11105,7 +11110,8 @@
       }
     },
     "unit": {
-      "none": "Bez jednostki"
+      "none": "Bez jednostki",
+      "missing": "Brak jednostki"
     },
     "filter": {
       "searchPlaceholder": "Szukaj biomarkerów…",

@@ -19,6 +19,7 @@ const reading = (
   value,
   valueText: null,
   unit,
+  unitMissing: false,
   referenceLow: null,
   referenceHigh: null,
   rangeStatus: "unknown",

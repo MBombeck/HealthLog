@@ -246,7 +246,9 @@
     },
     "biomarkers": {
       "unit": {
-        "locked": "Bu biyobelirteçte kayıtlı sonuçlar olduğu için birimi değiştirilemez. Değiştirilirse eski değerler dönüştürülmeden yeni birimle gösterilirdi."
+        "locked": "Bu biyobelirtecin kayıtlı değerleri var, bu yüzden birimi kaldırılamaz.",
+        "moved": "Bu biyobelirtecin birimi değişti. Sayfayı yenileyin, ardından sayıyı yeni birimle tekrar girin.",
+        "notConvertible": "Değerler bu birime dönüştürülemiyor. Biyobelirtecin diğer birimlerini kaldırıp tekrar deneyin."
       }
     },
     "symptoms": {
@@ -10799,10 +10801,13 @@
         "namePlaceholder": "örneğin LDL kolesterol",
         "unit": "Birim",
         "unitPlaceholder": "örneğin mg/dL",
-        "unitLockedHint": "Değer kaydedildikten sonra birim değiştirilemez.",
+        "unitLockedHint": "Birim değişince kayıtlı değerler dönüştürülür.",
         "unitStampTitle": "Bu biyobelirtece {unit} birimi verilsin mi?",
         "unitStampBody": "{count, plural, one {Kayıtlı # değer de bu birimi alır} other {Kayıtlı # değerin hepsi de bu birimi alır}}, sayılar değişmez. Bu işlem geri alınamaz; birimin doğru olduğunu kontrol edin.",
         "unitStampConfirm": "Birimi belirle",
+        "unitConvertTitle": "Birim {unit} olarak değiştirilsin mi?",
+        "unitConvertBody": "{count, plural, one {Kayıtlı # değer} other {Kayıtlı # değerin hepsi}} dönüştürülür.",
+        "unitConvertConfirm": "Dönüştür",
         "panel": "Panel",
         "panelPlaceholder": "örneğin lipitler",
         "lowerBound": "Alt referans",
@@ -11105,7 +11110,8 @@
       }
     },
     "unit": {
-      "none": "Birim yok"
+      "none": "Birim yok",
+      "missing": "Birim eksik"
     },
     "filter": {
       "searchPlaceholder": "Biyobelirteç ara…",

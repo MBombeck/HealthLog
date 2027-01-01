@@ -1,7 +1,7 @@
 {
   "$comment": "Comment lines that open with a release version, per file under src/. Maintained by src/__tests__/version-stamp-ratchet.test.ts.",
   "count": 2690,
-  "total": 7955,
+  "total": 7952,
   "entries": {
     "__tests__/account-payload-consumer-guard.test.ts": 2,
     "__tests__/acting-account-boundary-guard.test.ts": 7,
@@ -362,7 +362,7 @@
     "app/api/labs/ocr/extract/__tests__/route.test.ts": 2,
     "app/api/labs/ocr/extract/route.ts": 4,
     "app/api/labs/restore/route.ts": 2,
-    "app/api/labs/route.ts": 7,
+    "app/api/labs/route.ts": 6,
     "app/api/mcp/oauth/__tests__/authorize.test.ts": 1,
     "app/api/measurement-reminders/[id]/__tests__/route.test.ts": 3,
     "app/api/measurement-reminders/[id]/__tests__/skip-snooze-history.test.ts": 1,
@@ -1000,8 +1000,8 @@
     "components/labs/biomarker-form.tsx": 1,
     "components/labs/biomarker-manager.tsx": 2,
     "components/labs/biomarker-merge-sheet.tsx": 1,
-    "components/labs/lab-biomarker-chart.tsx": 3,
-    "components/labs/lab-biomarker-detail.tsx": 11,
+    "components/labs/lab-biomarker-chart.tsx": 2,
+    "components/labs/lab-biomarker-detail.tsx": 10,
     "components/labs/lab-form.tsx": 4,
     "components/labs/lab-history-list.tsx": 2,
     "components/labs/lab-list.tsx": 5,

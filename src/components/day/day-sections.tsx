@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { LabUnitMissing } from "@/components/labs/lab-reading-value";
 import { RAIL_ICONS as ICON } from "@/components/layout/destination-icons/rail";
 import { TagChip } from "@/components/ui/tag-chip";
 import {
@@ -713,7 +714,15 @@ export function DayEvents({ events }: { events: readonly DayEvent[] }) {
                   <p className="text-sm leading-5 font-medium">{name}</p>
                 )}
                 {meta ? (
-                  <p className="text-muted-foreground mt-0.5 text-xs">{meta}</p>
+                  <p className="text-muted-foreground mt-0.5 text-xs">
+                    {meta}
+                    {event.unitMissing ? (
+                      <>
+                        {" "}
+                        <LabUnitMissing t={t} />
+                      </>
+                    ) : null}
+                  </p>
                 ) : null}
                 {event.doseOffset ? (
                   <p

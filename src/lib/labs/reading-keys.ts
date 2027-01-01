@@ -7,6 +7,7 @@
  * imported from a spreadsheet or arriving from Apple Health is recognised as
  * one reading whichever way it came in first.
  */
+import { unitNotStated } from "@/lib/labs/dimensionless";
 import { labReadingDay } from "@/lib/labs/reading-day";
 import { dateOnlyKey } from "@/lib/tz/date-only";
 import { looseLabUnit, normaliseLabUnit } from "@/lib/labs/unit-normalise";
@@ -62,6 +63,7 @@ export const READING_KEY_SELECT = {
   sourceValue: true,
   sourceUnit: true,
   unit: true,
+  biomarker: { select: { unit: true } },
 } as const;
 
 /**
@@ -77,6 +79,9 @@ export const READING_KEY_SELECT = {
  * the same unit. Serial draws on one day (a troponin at 0 h `<5`, at 3 h `5`)
  * stay two readings, and a bound in the printed unit never meets a value
  * stored in another.
+ *
+ * A number or bound stored without its unit (`unitNotStated`) has no day key:
+ * the same figure in a known unit is another reading.
  */
 export function readingKeys(
   reading: {
@@ -89,6 +94,8 @@ export function readingKeys(
     sourceUnit?: string | null;
     /** The unit `value` is stored in, when the reading has been stored. */
     unit?: string | null;
+    /** Its marker, so a value stored without a unit is told apart. */
+    biomarker?: { unit: string } | null;
   },
   tz: string,
 ): string[] {
@@ -99,9 +106,10 @@ export function readingKeys(
   const at = effectiveInstant(reading.takenAt);
   const bounded = (value: number, unit: string | null | undefined) =>
     `${who}|${at}|c:${value}:${normaliseLabUnit(unit ?? "")}`;
+  const unstated = unitNotStated(reading.unit ?? "?", reading.biomarker);
   const keys: string[] = [];
   if (reading.value !== null) {
-    keys.push(`${who}|${day}|n:${reading.value}`);
+    if (!unstated) keys.push(`${who}|${day}|n:${reading.value}`);
     if (reading.unit !== undefined && reading.unit !== null) {
       keys.push(bounded(reading.value, reading.unit));
     }
@@ -117,8 +125,10 @@ export function readingKeys(
     keys.push(bounded(reading.sourceValue, reading.sourceUnit));
   }
   if (reading.valueText !== null) {
-    keys.push(`${who}|${day}|t:${reading.valueText.trim().toLowerCase()}`);
     const bound = censoredBound(reading.valueText);
+    if (!unstated || !bound) {
+      keys.push(`${who}|${day}|t:${reading.valueText.trim().toLowerCase()}`);
+    }
     if (bound) {
       keys.push(
         bounded(bound.value, bound.unit ?? reading.sourceUnit ?? reading.unit),

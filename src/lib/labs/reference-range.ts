@@ -31,9 +31,25 @@ export function classifyReferenceRange(
   const hasLow = referenceLow !== null && referenceLow !== undefined;
   const hasHigh = referenceHigh !== null && referenceHigh !== undefined;
   if (!hasLow && !hasHigh) return "unknown";
-  if (hasLow && value < (referenceLow as number)) return "below";
-  if (hasHigh && value > (referenceHigh as number)) return "above";
+  // A value on the limit stays on it when both were converted into another
+  // unit: the two products may differ in their last binary digit.
+  const noise = Math.abs(value) * 1e-12;
+  if (hasLow && value < (referenceLow as number) - noise) return "below";
+  if (hasHigh && value > (referenceHigh as number) + noise) return "above";
   return "in-range";
+}
+
+/**
+ * A bound as a person reads it. One typed or printed has a handful of digits
+ * and is shown with all of them; one with more came out of a unit conversion
+ * (70 mg/dL is 3.88496… mmol/L) and is shown with four.
+ */
+export function readableBound(bound: number): number {
+  if (Number(bound.toPrecision(8)) === Number(bound.toPrecision(12))) {
+    return bound;
+  }
+  const integerDigits = Math.trunc(Math.abs(bound)).toString().length;
+  return Number(bound.toPrecision(Math.max(4, integerDigits)));
 }
 
 /**
@@ -54,11 +70,10 @@ export function formatReferenceRange(
 ): string {
   const hasLow = low !== null && low !== undefined;
   const hasHigh = high !== null && high !== undefined;
-  if (hasLow && hasHigh) {
-    return `${formatNumber(low as number)}–${formatNumber(high as number)}`;
-  }
-  if (hasHigh) return `≤ ${formatNumber(high as number)}`;
-  if (hasLow) return `≥ ${formatNumber(low as number)}`;
+  const shown = (bound: number) => formatNumber(readableBound(bound));
+  if (hasLow && hasHigh) return `${shown(low)}–${shown(high)}`;
+  if (hasHigh) return `≤ ${shown(high)}`;
+  if (hasLow) return `≥ ${shown(low)}`;
   return opts?.emptyText ?? "";
 }
 
