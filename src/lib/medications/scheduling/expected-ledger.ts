@@ -193,12 +193,12 @@ export function buildExpectedLedger(
     intakeInstants,
   }).filter((g) => g.hasExpectedSlots);
   // One row answers both plans due at one minute, and is one dose: it is the
-  // fixed plan's slot, not a second one at the take.
+  // fixed plan's slot, not a second one at the take. So is a dose of fixed days
+  // taken after the plan went over to counting from the last one.
   const fixedSlots = new Set(
-    rollingPlans &&
-      groups.flatMap((g) =>
-        g.rolling ? [] : g.bands.map((band) => band.at.getTime()),
-      ),
+    groups.flatMap((g) =>
+      g.rolling ? [] : g.bands.map((band) => band.at.getTime()),
+    ),
   );
   const shared = new Set(
     intakes.flatMap((i) =>
