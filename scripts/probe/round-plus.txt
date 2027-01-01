@@ -1,0 +1,13 @@
+tests/integration/bearer-scope-enforcement.test.ts
+tests/integration/checkup-due-after-entry.test.ts
+tests/integration/early-take-repeated-by-the-phone.test.ts
+tests/integration/one-dose-on-two-devices.test.ts
+tests/integration/open-dose-gives-way-to-counted-plan.test.ts
+tests/integration/routes/tokens-without-expiry.test.ts
+tests/integration/telegram-later-comes-back.test.ts
+tests/integration/telegram-turkish-words.test.ts
+tests/integration/answered-slot-is-never-asked-for.test.ts
+tests/integration/one-dose-on-two-devices.test.ts
+tests/integration/open-dose-gives-way-to-counted-plan.test.ts
+tests/integration/plan-change-finds-the-dose.test.ts
+tests/integration/open-dose-before-skipped.test.ts

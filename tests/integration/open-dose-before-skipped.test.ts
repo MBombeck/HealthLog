@@ -53,6 +53,30 @@ describe.each(["page", "batch"] as const)("without a name, %s", (way) => {
     expect((await j.take(way, when)).stored).toBe("8 23:00");
   });
 
+  it("the one of the evening, hours after both", async () => {
+    const j = await start(
+      [onDays("WE", "20:00"), daily("23:00")],
+      ["1 20:00", ...week("23:00")],
+    );
+    await j.skip("8 20:05", "8 20:00");
+    expect((await j.take(way, "9 01:30")).stored).toBe("8 23:00");
+  });
+
+  it("none, with the one of the evening over as well", async () => {
+    const j = await start(
+      [onDays("WE", "20:00"), daily("23:00")],
+      ["1 20:00", ...week("23:00")],
+    );
+    await j.skip("8 20:05", "8 20:00");
+    expect((await j.take(way, "9 03:30")).stored).toBe("9 03:30");
+  });
+
+  it("none, more than six hours after the skipped one", async () => {
+    const j = await start([onDays("WE", "08:00")], ["1 08:00"]);
+    await j.skip("8 08:05", "8 08:00");
+    expect((await j.take(way, "8 14:30")).stored).toBe("8 14:30");
+  });
+
   it("the dose open for days", async () => {
     const j = await start(
       [daily("20:00"), fromLast(5, "12:00")],

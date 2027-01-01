@@ -13,7 +13,7 @@
  *
  * The take may be one of the plan before this one: a wrong weekday put right a
  * minute later left it behind, and tomorrow's date was asked for
- * (`last-take-of-line.ts`).
+ * (`earlier-plans.ts`).
  *
  * So it is with the open dose of a plan counted from the last one that goes
  * over to fixed days (`open-rolling-dose.ts`), also one due days ago.
@@ -37,12 +37,11 @@ import {
   isSameDose,
   REACH_DAYS,
   rhythmOf,
-  rhythmThatDecides,
 } from "@/lib/medications/scheduling/same-dose";
 import type { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
-import { lastTakeOfLine, openDoseOfLine } from "./last-take-of-line";
+import { earlierOpen, earlierTake } from "./earlier-plans";
 import { rollingDosesAt } from "./open-rolling-dose";
 import type { MovedDose } from "./plan-handover";
 
@@ -64,8 +63,62 @@ type Loaded = NonNullable<Awaited<ReturnType<typeof loadAttributeMedication>>>;
 type Row = Prisma.MedicationIntakeEventGetPayload<object>;
 
 const isTake = (row: Row) => row.takenAt !== null && !row.skipped;
-const isWaiting = (row: Row) =>
-  !row.takenAt && (!row.skipped || row.autoMissed);
+
+/** The rows of the last two weeks, by the slots they answer. */
+async function recordsSince(
+  tx: Prisma.TransactionClient,
+  input: {
+    userId: string;
+    medicationId: string;
+    userTz: string;
+    now: Date;
+    loaded: Loaded;
+  },
+  start: Date,
+) {
+  const { userTz, now } = input;
+  const { medication, lastIntakeAt } = input.loaded;
+  const rows = await tx.medicationIntakeEvent.findMany({
+    where: {
+      userId: input.userId,
+      medicationId: input.medicationId,
+      deletedAt: null,
+      scheduledFor: { gte: new Date(+start - 2 * WEEK_MS) },
+    },
+    orderBy: [{ scheduledFor: "desc" }, { id: "asc" }],
+  });
+  /** What is on record for a slot: on it, or by the clock for a take. */
+  const recordOf = (slot: Date): Row | undefined =>
+    rows.find((row) => +row.scheduledFor === +slot) ??
+    rows.find(
+      (row) =>
+        isTake(row) &&
+        +row.scheduledFor === +row.takenAt! &&
+        row.attributionSource !== "USER_PIN" &&
+        Math.abs(+row.takenAt! - +slot) < WEEK_MS &&
+        +(
+          attributeTakenToSlot({
+            medication,
+            userTz,
+            takenAt: row.takenAt!,
+            lastIntakeAt,
+            intakeInstants: [],
+          }).slotInstant ?? 0
+        ) === +slot,
+    );
+  const isOpen = (slot: Date): boolean => {
+    const band = resolveForcedSlotBand({
+      medication,
+      userTz,
+      slotInstant: slot,
+      lastIntakeAt,
+      intakeInstants: [],
+      includeOpenRollingOccurrence: true,
+    });
+    return band !== null && band.overdueEnd > now;
+  };
+  return { rows, recordOf, isOpen };
+}
 
 export async function shiftedDoses(
   tx: Prisma.TransactionClient,
@@ -81,7 +134,7 @@ export async function shiftedDoses(
   },
 ): Promise<ShiftedDose[]> {
   const { userTz, now, before, after } = input;
-  const { medication, lastIntakeAt } = input.loaded;
+  const { medication } = input.loaded;
   const changed = input.doses.filter(
     (d) => d.clock !== d.next!.clock || d.rhythm !== d.next!.rhythm,
   );
@@ -112,46 +165,23 @@ export async function shiftedDoses(
       .map(({ at }) => at);
   };
   const { start, end } = getUserTodayBounds(now, userTz);
-  const rows = await tx.medicationIntakeEvent.findMany({
-    where: {
-      userId: input.userId,
-      medicationId: input.medicationId,
-      deletedAt: null,
-      scheduledFor: { gte: new Date(+start - 2 * WEEK_MS) },
-    },
-    orderBy: [{ scheduledFor: "desc" }, { id: "asc" }],
-  });
+  const { rows, recordOf, isOpen } = await recordsSince(tx, input, start);
   const revisions = medication.scheduleRevisions ?? [];
   const isExpected = (slot: Date) => !isBeforeLiveEra(slot, revisions);
-  /** What is on record for a slot: on it, or by the clock for a take. */
-  const recordOf = (slot: Date): Row | undefined =>
-    rows.find((row) => +row.scheduledFor === +slot) ??
-    rows.find(
-      (row) =>
-        isTake(row) &&
-        +row.scheduledFor === +row.takenAt! &&
-        row.attributionSource !== "USER_PIN" &&
-        Math.abs(+row.takenAt! - +slot) < WEEK_MS &&
-        +(
-          attributeTakenToSlot({
-            medication,
-            userTz,
-            takenAt: row.takenAt!,
-            lastIntakeAt,
-            intakeInstants: [],
-          }).slotInstant ?? 0
-        ) === +slot,
-    );
-  const isOpen = (slot: Date): boolean => {
-    const band = resolveForcedSlotBand({
-      medication,
-      userTz,
-      slotInstant: slot,
-      lastIntakeAt,
-      intakeInstants: [],
-      includeOpenRollingOccurrence: true,
-    });
-    return band !== null && band.overdueEnd > now;
+  const earlier = {
+    loaded: input.loaded,
+    rows,
+    ctx,
+    now,
+    recordOf,
+    isLeftOpen: (slot: Date) => {
+      const row = recordOf(slot);
+      const isAnswered =
+        row && (row.takenAt || (row.skipped && !row.autoMissed));
+      return !isAnswered && isOpen(slot);
+    },
+    newSlots: (dose: PlannedDose, from: Date, to: Date) =>
+      slotsOf(after, dose.next!, from, to),
   };
 
   /** The change before this one, undone: the dose goes back to its slot. */
@@ -232,55 +262,8 @@ export async function shiftedDoses(
     });
     return from
       ? { from, to: dates.to }
-      : (earlierTake(dose, dates) ?? earlierOpen(dose, dates));
-  };
-
-  /** The last take of the line, where the first new date is still its dose. */
-  const earlierTake = (
-    dose: PlannedDose,
-    { to, days, near }: NonNullable<ReturnType<typeof datesOf>>,
-  ): { from: Date; to: Date; row: Row } | undefined => {
-    const last = lastTakeOfLine(input.loaded, rows, dose, ctx);
-    // Missed or due since then: that one is over.
-    const isDueSince = near.some(
-      (slot) => last && slot > last.takenAt && slot <= now && !recordOf(slot),
-    );
-    if (!last || isDueSince) return undefined;
-    const { row, takenAt: at, old: then } = last;
-    const rhythm = rhythmThatDecides(then, days);
-    return daysApart(to, at, userTz) === 0 ||
-      isSameDose({ at, to, rhythm, userTz })
-      ? { from: row.scheduledFor, to, row }
-      : undefined;
-  };
-
-  /** The dose an earlier plan left open, by the same two rules. */
-  const earlierOpen = (
-    dose: PlannedDose,
-    { days }: NonNullable<ReturnType<typeof datesOf>>,
-  ): { from: Date; to: Date } | undefined => {
-    const found = openDoseOfLine(
-      input.loaded,
-      dose,
-      ctx,
-      now,
-      (slot) => recordOf(slot) !== undefined && !isWaiting(recordOf(slot)!),
-    );
-    if (!found) return undefined;
-    const { at: from, old } = found;
-    const isToday = daysApart(from, now, userTz) === 0;
-    const [today] = slotsOf(
-      after,
-      dose.next!,
-      old.isCounted ? now : start,
-      end,
-    );
-    if (today && (old.isCounted || isToday)) return { from, to: today };
-    const [first] = slotsOf(after, dose.next!, now, new Date(+now + REACH_MS));
-    const rhythm = rhythmThatDecides(old, days);
-    return first && isSameDose({ at: from, to: first, rhythm, userTz })
-      ? { from, to: first }
-      : undefined;
+      : (earlierTake(earlier, dose, dates) ??
+          earlierOpen(earlier, dose, dates));
   };
 
   /**
@@ -293,7 +276,7 @@ export async function shiftedDoses(
       return undefined;
     }
     const dates = datesOf(dose);
-    const found = dates && earlierTake(dose, dates);
+    const found = dates && earlierTake(earlier, dose, dates);
     const isToday =
       found && daysApart(found.row.takenAt!, found.to, userTz) === 0;
     return isToday ? undefined : found;

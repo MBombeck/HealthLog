@@ -58,6 +58,7 @@ import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { withoutCountedPlans } from "@/lib/medications/scheduling/fixed-plans";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
+import { isLongAgo } from "@/lib/medications/scheduling/skipped-dose";
 import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { userDayKey } from "@/lib/tz/format";
 
@@ -166,8 +167,12 @@ async function dosesAround(
     !rollingPlans ||
     at >= medication.createdAt ||
     takenAt < medication.createdAt;
+  const settled = new Set(skipped.map((at) => at.getTime()));
   const openSlots = calendar.filter(
-    ({ at }) => !held.has(at.getTime()) && isAskedFor(at),
+    ({ at }) =>
+      !held.has(at.getTime()) &&
+      isAskedFor(at) &&
+      !(settled.has(at.getTime()) && isLongAgo(at, takenAt)),
   );
   const openRolling = rollingPlans
     ? openDoseOfEachPlan(
@@ -179,7 +184,6 @@ async function dosesAround(
   forgetSharedMinutes([...calendar, ...openRolling].map(({ at }) => at));
   const owed = new Set(openRolling.map(({ at }) => at.getTime()));
   const today = userDayKey(takenAt, userTz);
-  const settled = new Set(skipped.map((at) => at.getTime()));
   const inWindow = attributeIntakeToSlot(takenAt, calendar)?.band.at;
   return {
     answered: planned.map((row) => row.scheduledFor),

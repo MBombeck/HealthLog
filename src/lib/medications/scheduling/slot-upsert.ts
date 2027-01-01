@@ -679,7 +679,7 @@ export async function resolveSlotForWriteByBand(
     intakeInstants,
     now: input.now,
   });
-  if (await isSkippedLongAgo(client, input, loaded, attributed.slotInstant)) {
+  if (await isSkippedLongAgo(client, input, attributed.slotInstant)) {
     return { ...attributed, slotInstant: null, status: null };
   }
   await notePlanOfTake(client, {

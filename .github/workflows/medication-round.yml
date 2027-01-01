@@ -1,0 +1,40 @@
+name: Medication round
+
+# The database tests around a medication, in seven shards.
+on:
+  push:
+    branches: ["probe/medication-round*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medication-round-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  round:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [v0, v1, v2, v3, v4, v5, plus]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Run the shard
+        env:
+          PART: ${{ matrix.part }}
+          HEALTHLOG_INTEGRATION_WORKERS: "3"
+          VITEST_MAX_WORKERS: "3"
+        run: |
+          xargs pnpm exec vitest run --silent=true --config vitest.integration.config.mts < "scripts/probe/round-$PART.txt"
