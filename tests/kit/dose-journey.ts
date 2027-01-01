@@ -8,6 +8,7 @@ import { expect, vi } from "vitest";
 import { GET as historyGET } from "@/app/api/medications/[id]/dose-history/route";
 import { GET as complianceGET } from "@/app/api/medications/[id]/compliance/route";
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
+import { PUT as medicationPUT } from "@/app/api/medications/[id]/route";
 import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
 import { GET as todayGET } from "@/app/api/medications/intake/route";
 import { GET as resolvedSlotsGET } from "@/app/api/medications/resolved-slots/route";
@@ -65,6 +66,15 @@ export const onDays = (days: string, time: string): Plan => ({
   days,
 });
 
+const scheduleOf = ({ times, every, days, asNeeded }: Plan) => ({
+  windowStart: times[0]!,
+  windowEnd: times.at(-1)!,
+  timesOfDay: times,
+  ...(every && { rollingIntervalDays: every }),
+  ...(days && { rrule: `FREQ=WEEKLY;BYDAY=${days}` }),
+  ...(asNeeded && { scheduleType: "PRN" as const }),
+});
+
 export async function start(
   plans: Plan[],
   taken: string[],
@@ -81,14 +91,7 @@ export async function start(
       createdAt: at(addedAt),
       startsOn: new Date("2026-07-01T00:00:00Z"),
       schedules: {
-        create: plans.map(({ times, every, days, asNeeded }) => ({
-          windowStart: times[0]!,
-          windowEnd: times.at(-1)!,
-          timesOfDay: times,
-          ...(every && { rollingIntervalDays: every }),
-          ...(days && { rrule: `FREQ=WEEKLY;BYDAY=${days}` }),
-          ...(asNeeded && { scheduleType: "PRN" as const }),
-        })),
+        create: plans.map(scheduleOf),
       },
       // Every earlier dose on its minute.
       intakeEvents: {
@@ -135,6 +138,18 @@ export async function start(
   };
 
   return {
+    /** The plans as the edit form saves them. */
+    change: async (when: string, next: Plan[]) => {
+      vi.setSystemTime(at(when));
+      const { status } = await callRoute(medicationPUT, {
+        method: "PUT",
+        route: "/api/medications/{id}",
+        params: { id },
+        auth,
+        body: { schedules: next.map(scheduleOf) },
+      });
+      expect(status).toBe(200);
+    },
     skip: (when: string, named: string) =>
       page(when, { skipped: true, scheduledFor: at(named).toISOString() }),
     extra: (when: string) =>

@@ -43,6 +43,7 @@ import {
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
+import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
@@ -51,6 +52,7 @@ import {
   loadAttributeMedication,
   resolveForcedSlotBandForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -235,7 +237,15 @@ async function bindOpenRollingDose(
           slotInstant: named,
           includeOpenRollingOccurrence: true,
         });
-  if (!open) return bindByClock(input, byBand);
+  if (!open) {
+    const bound = await bindByClock(input, byBand);
+    if (await isAnotherDose(input, named, bound.canonicalSlot)) {
+      return EXTRA_DOSE;
+    }
+    return (await isRemovedDose(input, named))
+      ? bindBesideHeld({ ...input, bandSlot: bound.canonicalSlot }, bound)
+      : bound;
+  }
   // On no slot of its own yet, the take will be the slot.
   if (input.bandSlot === null) return byBand;
   return namedSlotCountsForTake(open, takenAt) ||
@@ -245,6 +255,51 @@ async function bindOpenRollingDose(
         attributionSource: pinSource(open.at, takenAt),
       }
     : bindBesideHeld(input, byBand);
+}
+
+/**
+ * Whether a dose the medication does not have (any more) is clearly not the one
+ * the clock finds: the weekly dose of a plan since removed answered the evening
+ * tablet. A plan moved by some hours or days still has the dose that was named.
+ */
+async function isAnotherDose(
+  input: NamedTake,
+  named: Date,
+  slot: Date | null,
+): Promise<boolean> {
+  if (
+    input.external ||
+    !slot ||
+    named.getTime() === input.takenAt.getTime() ||
+    Math.abs(slot.getTime() - named.getTime()) <= DAY_MS / 2
+  ) {
+    return false;
+  }
+  const band = await resolveForcedSlotBandForWrite({
+    ...input,
+    slotInstant: slot,
+    includeOpenRollingOccurrence: true,
+  });
+  return !band || named < band.earlyStart || named > band.overdueEnd;
+}
+
+/** A dose taken off the medication was none of those recorded already. */
+async function isRemovedDose(input: NamedTake, named: Date): Promise<boolean> {
+  if (input.external || named.getTime() === input.takenAt.getTime()) {
+    return false;
+  }
+  const loaded = await loadAttributeMedication({ ...input, client: prisma });
+  if (!loaded) return false;
+  const { schedules, scheduleRevisions, oneShot } = loaded.medication;
+  return namesRemovedDose(
+    {
+      schedules: schedules.map(buildCanonicalSchedule),
+      revisions: scheduleRevisions ?? [],
+      oneShot,
+      timeZone: input.userTz,
+    },
+    named,
+  );
 }
 
 /** The shortest rhythm of the medication's plans counted from the last take. */

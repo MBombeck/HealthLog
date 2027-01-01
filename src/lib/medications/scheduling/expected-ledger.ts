@@ -39,6 +39,7 @@ import {
   isInPauseEra,
   pauseTookSlot,
 } from "@/lib/medications/scheduling/pause-eras";
+import { openWhenRemoved } from "@/lib/medications/scheduling/removed-doses";
 import type { RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   buildBandsForSchedulesWithEras,
@@ -207,11 +208,24 @@ export function buildExpectedLedger(
         : [],
     ),
   );
+  const removed = openWhenRemoved({
+    schedules,
+    revisions: plan.scheduleRevisions ?? [],
+    oneShot: plan.oneShot,
+    timeZone: plan.timeZone,
+    answers: [
+      ...intakeInstants,
+      ...intakes
+        .filter((i) => i.takenAt || (i.skipped && !i.autoMissed))
+        .map((i) => i.scheduledFor),
+    ],
+  });
   // A plan counted from the last dose has a slot at every take, for that take.
   const slotsOfTakes = new Set<SlotBand>();
   const perPlan = groups.flatMap((g) => {
     const own = expectedBands([g]).filter(
-      (band) => !g.rolling || !shared.has(band.at.getTime()),
+      (band) =>
+        !(g.rolling && shared.has(band.at.getTime())) && !removed.has(band),
     );
     if (g.rolling) {
       const instants = rollingPlans?.get(g.scheduleId)?.takes ?? intakeInstants;
@@ -243,7 +257,9 @@ export function buildExpectedLedger(
     intakes.filter(
       (i) =>
         inRange(i) &&
-        (i.takenAt !== null || i.skipped || !paused(i.scheduledFor)),
+        (i.takenAt !== null ||
+          (!removed.isGone(i.scheduledFor, bands) &&
+            (i.skipped || !paused(i.scheduledFor)))),
     ),
     now,
     plan.createdAt,
