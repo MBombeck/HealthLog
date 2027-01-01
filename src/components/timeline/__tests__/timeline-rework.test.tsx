@@ -243,6 +243,44 @@ describe("one medication, one entry", () => {
   });
 });
 
+describe("a notable day on the phone", () => {
+  const rows = (notable: TimelineResponse["notable"]) =>
+    text(
+      render(
+        <WithFormat
+          build={(format) => (
+            <TimelineChronicle
+              onCompare={() => {}}
+              timeline={{ ...twoMedications(), notable }}
+              today={TODAY}
+              grouping="month"
+              selected={null}
+              seriesColor={() => "var(--chart-1)"}
+              seriesLabel={(key) => key}
+              seriesFormat={format}
+              onOpenDay={noop}
+              onEditLifeEvent={null}
+            />
+          )}
+        />,
+      ),
+    );
+  const on = { date: "2025-03-10", kind: "extremeHigh" } as const;
+
+  it("names the value it is about", () => {
+    expect(rows([{ ...on, type: "WEIGHT" }])).toContain("Weight: Highest");
+  });
+
+  it("names three and counts the rest", () => {
+    const html = rows(
+      ["WEIGHT", "PULSE", "BODY_FAT", "BODY_TEMPERATURE", "VO2_MAX"].map(
+        (type) => ({ ...on, type }),
+      ),
+    );
+    expect(html).toMatch(/Weight, [^:]+, [^:]+ \+2: Highest/);
+  });
+});
+
 /** Fifteen value lines, a point a month for a year. */
 function fifteenSeries(): TimelineSeries[] {
   const keys = [
