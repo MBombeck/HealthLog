@@ -263,7 +263,7 @@ function SidebarUserSection({ collapsed }: { collapsed: boolean }) {
         <Avatar className="h-8 w-8 shrink-0" aria-hidden="true">
           {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
           <AvatarFallback className="bg-primary/15 text-primary text-xs font-medium">
-            {nameInitials(name)}
+            {nameInitials(name, locale)}
           </AvatarFallback>
         </Avatar>
         <RailLabel collapsed={collapsed}>

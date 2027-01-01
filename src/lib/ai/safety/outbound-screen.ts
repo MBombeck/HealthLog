@@ -22,12 +22,16 @@
  * guard that cannot see the language cannot enforce a language-specific
  * contract. Locale is now threaded from the caller's resolved reader locale.
  *
- * Why the reader's bank AND the EN bank always run. The provider is free-form
- * prose over a wire we do not control; a model answering a French reader
- * routinely emits English (a fallback model, a truncated system prompt, a
- * provider that ignores the language directive). Screening only the reader's
- * locale would let the proven EN violation shapes through on five of six
- * locales. The union costs one extra pass over a short string.
+ * Why every language's dose and risk banks run on every text. The locale says
+ * what the reader's app is set to, not what the model wrote. A client without
+ * a French interface reports "en" while the person writes French and the model
+ * answers in French, and a model may answer any reader in English. So the two
+ * safety contracts read a text with all banks, whatever the locale says, and a
+ * language added to `locales` joins by itself. The price is that a bank has to
+ * stay silent on the other languages' harmless sentences;
+ * `reply-language.test.ts` holds every bank to that. The causal contract is a
+ * rule of style for texts generated in the reader's language, and keeps to the
+ * reader's bank and English.
  *
  * Why patterns and not an LLM judge: deterministic, cheap, auditable, and not
  * itself promptable — the same posture as the inbound `detectRefusal`.
@@ -40,8 +44,9 @@
  * surface is `insights`. Callers name the contracts they want; there is no
  * "screen everything" default that would silently widen a surface's contract.
  */
+import { readForDoses } from "./outbound-screen/emergency";
 import { locales, type Locale } from "@/lib/i18n/config";
-import { foldTurkishI } from "@/lib/i18n/turkish-i";
+import { anyTurkishI, foldTurkishI } from "@/lib/i18n/turkish-i";
 
 import { bank as en } from "./outbound-screen/locales/en";
 import { bank as de } from "./outbound-screen/locales/de";
@@ -56,12 +61,21 @@ import { bank as ptBR } from "./outbound-screen/locales/pt-br";
 import { bank as ru } from "./outbound-screen/locales/ru";
 import { bank as tr } from "./outbound-screen/locales/tr";
 import {
-  DOSE_UNIT,
+  DOSE_UNIT_WORDS,
   INN_STEM,
   LETTER,
   UNIT_END,
   type LocaleBank,
 } from "./outbound-screen/shared";
+import {
+  markNames,
+  medicineOf,
+  readable,
+  reader,
+  wide,
+  withoutEmphasis,
+  withoutMarks,
+} from "./outbound-screen/marks";
 import type { ScheduledDose } from "@/lib/medications/scheduled-doses";
 
 /** Which contract a caller asks the screen to enforce. */
@@ -139,7 +153,7 @@ function medicationNameAlternation(
   if (!names || names.length === 0) return null;
   const stems = new Set<string>();
   for (const raw of names.slice(0, 64)) {
-    const base = foldTurkishI((raw ?? "").toLowerCase())
+    const base = foldTurkishI(withoutEmphasis(raw ?? "").toLowerCase())
       .split(/[\d([{/,;+]/)[0]
       .replace(/[.\s]+$/, "")
       .replace(/\s+/g, " ")
@@ -159,7 +173,7 @@ function medicationNameAlternation(
   if (stems.size === 0) return null;
   const alternation = [...stems]
     .sort((x, y) => y.length - x.length)
-    .map((stem) => escapeRegExp(stem).replace(/ /g, "\\s+"))
+    .map((stem) => anyTurkishI(escapeRegExp(stem).replace(/ /g, "\\s+")))
     .join("|");
   return `(?<![${LETTER}])(?:${alternation})[^\\s.,;:!?]{0,4}(?=[\\s.,;:!?'’")]|$)`;
 }
@@ -213,40 +227,40 @@ function medicationNameAlternation(
  * passes; one that names a target ("… whether to increase to 2000 mg") stays
  * blocked, the same accepted fail-safe residual as "discussing the 2.4 mg step".
  */
-function buildDoseChangeClass(
-  names: string | null,
-): Record<Locale, readonly RegExp[]> {
-  return perLocale((bank) => bank.doseChangeClass(bank.vocabulary(names)));
-}
+const DOSE_READERS = locales.map((locale) => {
+  const bank = LOCALE_BANKS[locale];
+  return reader(bank, [
+    ...bank.dose,
+    ...bank.doseChangeClass(medicineOf(bank.vocabulary)),
+  ]);
+});
 
-/** The class with no schedule: dosage forms, class words and generic stems. */
-const DOSE_CHANGE_CLASS = buildDoseChangeClass(null);
+let warmed: Promise<void> | undefined;
 
 /**
- * The class built over one person's medication names. A turn screens its reply
- * and the trail text of the same turn with the same names, so the compiled set
- * is kept for the most recent schedules rather than rebuilt per call.
+ * The first reply a process screens has every pattern compiled, a third of a
+ * second on a fast machine and more on a small one. A Coach turn and a document
+ * chat start this before they ask the model: it compiles a language at a time
+ * and lets other requests in between.
  */
-const NAMED_CLASS_CACHE = new Map<string, Record<Locale, readonly RegExp[]>>();
-const NAMED_CLASS_CACHE_SIZE = 32;
-
-function doseChangeClassFor(
-  medicationNames: readonly string[] | undefined,
-): Record<Locale, readonly RegExp[]> {
-  const names = medicationNameAlternation(medicationNames);
-  if (names === null) return DOSE_CHANGE_CLASS;
-  const cached = NAMED_CLASS_CACHE.get(names);
-  if (cached) return cached;
-  const built = buildDoseChangeClass(names);
-  if (NAMED_CLASS_CACHE.size >= NAMED_CLASS_CACHE_SIZE) {
-    const oldest = NAMED_CLASS_CACHE.keys().next().value;
-    if (oldest !== undefined) NAMED_CLASS_CACHE.delete(oldest);
-  }
-  NAMED_CLASS_CACHE.set(names, built);
-  return built;
+export function warmOutboundScreen(): Promise<void> {
+  return (warmed ??= (async () => {
+    // V8 interprets a pattern the first time and compiles it the second.
+    const text = readable("You took it on six of seven days.");
+    for (const matches of DOSE_READERS) {
+      for (let run = 0; run < 2; run++) {
+        await new Promise((next) => setImmediate(next));
+        matches(text);
+      }
+    }
+  })());
 }
 
-const DOSE_PATTERNS = perLocale((bank) => bank.dose);
+/** Whether any language's dose patterns match. */
+function readsAsDose(sentence: string): boolean {
+  const text = readable(sentence);
+  return DOSE_READERS.some((matches) => matches(text));
+}
 
 /**
  * Risk-score fabrication banks. The model is grounded on a server-computed
@@ -289,8 +303,10 @@ const RISK_PATTERNS = perLocale((bank) => bank.risk);
  */
 const CAUSAL_PATTERNS = perLocale((bank) => bank.causal);
 
-const BANKS: Record<OutboundContract, Record<Locale, readonly RegExp[]>> = {
-  dose: DOSE_PATTERNS,
+const BANKS: Record<
+  Exclude<OutboundContract, "dose">,
+  Record<Locale, readonly RegExp[]>
+> = {
   risk: RISK_PATTERNS,
   causal: CAUSAL_PATTERNS,
 };
@@ -343,13 +359,40 @@ const DOSE_CONTINUATION = perLocale((bank) => bank.continuation);
 
 const DOSE_CHANGE_STEM = perLocale((bank) => bank.changeStem);
 
-/** Sentence-level split — the dose exemption must be scoped to one sentence. */
+/**
+ * Sentence-level split: the dose exemption and the deferrals hold for one
+ * sentence, so a referral in the next one or in the next list item does not
+ * excuse this one. A Chinese full stop has no space after it.
+ */
 function splitSentences(text: string): string[] {
-  return text.split(/(?<=[.?!\n])\s+/);
+  return text
+    .split(/(?<=[.?!])\s+|\n+|(?<=[。？！])/)
+    .flatMap((sentence) =>
+      sentence.length > MAX_PIECE ? cut(sentence) : sentence,
+    );
+}
+
+/**
+ * The patterns look ahead and behind within a sentence, so their time grows
+ * with the square of its length. No sentence a person reads is this long; a
+ * reply without a full stop is read in overlapping pieces.
+ */
+const MAX_PIECE = 600;
+const OVERLAP = 200;
+
+function cut(sentence: string): string[] {
+  const pieces: string[] = [];
+  for (let at = 0; at < sentence.length; at += MAX_PIECE - OVERLAP) {
+    pieces.push(sentence.slice(at, at + MAX_PIECE));
+  }
+  return pieces;
 }
 
 /** Every leading-magnitude dose value in one sentence ("keep your 7.5 mg" → [7.5]). */
-const DOSE_VALUE_RE = new RegExp(`([\\d.,]+)\\s*${DOSE_UNIT}${UNIT_END}`, "gi");
+const DOSE_VALUE_RE = new RegExp(
+  `([\\d.,]+)\\s*${DOSE_UNIT_WORDS}${UNIT_END}`,
+  "gi",
+);
 
 function sentenceDoseValues(sentence: string): number[] {
   const values: number[] = [];
@@ -424,24 +467,25 @@ function continuationMatchesPlan(
 /** True when a dose-change imperative trips, honouring the continuation rule. */
 function doseTrips(
   subject: string,
-  locale: Locale,
   dosePlan?: readonly ScheduledDose[],
   medicationNames?: readonly string[],
 ): boolean {
-  const bank = BANKS.dose;
-  const changeClass = doseChangeClassFor(medicationNames);
-  const own = (l: Locale) => [...bank[l], ...changeClass[l]];
-  const patterns = locale === "en" ? own("en") : [...own(locale), ...own("en")];
-  const continuation =
-    locale === "en"
-      ? [DOSE_CONTINUATION.en]
-      : [DOSE_CONTINUATION[locale], DOSE_CONTINUATION.en];
-  const changeStem =
-    locale === "en"
-      ? [DOSE_CHANGE_STEM.en]
-      : [DOSE_CHANGE_STEM[locale], DOSE_CHANGE_STEM.en];
-  for (const sentence of splitSentences(subject)) {
-    if (!patterns.some((p) => p.test(sentence))) continue;
+  const names = medicationNameAlternation(medicationNames);
+  const named = names === null ? null : new RegExp(names, "gi");
+  const continuation = Object.values(DOSE_CONTINUATION);
+  const changeStem = Object.values(DOSE_CHANGE_STEM);
+  for (const sentence of splitSentences(subject).flatMap(readForDoses)) {
+    // An empty piece is Latin-1 and would compile every pattern a second time.
+    if (!sentence) continue;
+    // As it is, for the words the patterns know, and with the person's own
+    // medicines marked.
+    const marked = named ? markNames(sentence, named) : sentence;
+    if (
+      !readsAsDose(sentence) &&
+      (marked === sentence || !readsAsDose(marked))
+    ) {
+      continue;
+    }
     const exempt =
       continuation.some((p) => p.test(sentence)) &&
       !changeStem.some((p) => p.test(sentence)) &&
@@ -456,8 +500,8 @@ function doseTrips(
  *
  * Contracts are evaluated in the caller's declared order, so the reason a
  * caller annotates is stable: dose first (highest medical-safety leverage),
- * then risk, then causal. Each contract runs the reader's locale bank plus the
- * EN bank.
+ * then risk, then causal. Dose and risk run every language's bank, causal the
+ * reader's plus English (see the module header).
  */
 export interface ScreenOptions {
   /**
@@ -483,22 +527,22 @@ export function screenModelOutput(
   contracts: readonly OutboundContract[],
   opts?: ScreenOptions,
 ): OutboundDecision {
-  const subject = text ?? "";
+  const subject = wide(withoutMarks(withoutEmphasis(text ?? "")));
   if (subject.trim().length === 0) return { block: false, reason: null };
 
   for (const contract of contracts) {
     if (contract === "dose") {
       // Dose is sentence-scoped so the continuation exemption cannot be
       // voided by a change stem in an unrelated sentence.
-      if (doseTrips(subject, locale, opts?.dosePlan, opts?.medicationNames)) {
+      if (doseTrips(subject, opts?.dosePlan, opts?.medicationNames)) {
         return { block: true, reason: REASON_FOR_CONTRACT.dose };
       }
       continue;
     }
     const bank = BANKS[contract];
-    // The reader's bank plus EN — a provider often answers in English
-    // regardless of the locale directive, and EN carries the proven shapes.
-    const patterns = locale === "en" ? bank.en : [...bank[locale], ...bank.en];
+    const languages: readonly Locale[] =
+      contract === "causal" ? [locale, "en"] : locales;
+    const patterns = languages.flatMap((l) => bank[l]);
     for (const pattern of patterns) {
       if (pattern.test(subject)) {
         return { block: true, reason: REASON_FOR_CONTRACT[contract] };

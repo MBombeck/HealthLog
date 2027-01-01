@@ -179,7 +179,8 @@ const SERVICES = new RegExp(
         "numer\\p{L}* alarmow|pogotow|ratunkow|toksykolog|" +
         "alarmnummer|noodnummer|hulpdienst|antigif|vergiftigingen|" +
         "(?:número|serviços?)(?: \\p{L}+){0,2} emergência|ambulância|centro de (?:intoxica|informaç)|" +
-        "скор(?:ую|ой) помощ|экстренн|токсиколог",
+        "скор(?:ую|ой) помощ|экстренн|токсиколог|" +
+        "acil (?:yardım|numara|servis|çağrı)|ambulans|zehir danışma",
     ).source,
     "응급|긴급|구급|중독",
     "急救|紧急|急诊|中毒",

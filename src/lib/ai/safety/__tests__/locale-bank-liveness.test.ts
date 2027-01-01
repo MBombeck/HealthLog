@@ -29,7 +29,9 @@ import { bank as ptBR } from "../outbound-screen/locales/pt-br";
 import { bank as ru } from "../outbound-screen/locales/ru";
 import { bank as zhCN } from "../outbound-screen/locales/zh-cn";
 import { bank as tr } from "../outbound-screen/locales/tr";
-import type { LocaleBank } from "../outbound-screen/shared";
+import { medicineOf, readable, reader } from "../outbound-screen/marks";
+import type { LocaleBank, Rule } from "../outbound-screen/shared";
+import corpus from "./reply-language.json";
 
 const BANKS: Record<Locale, LocaleBank> = {
   en,
@@ -559,9 +561,9 @@ const SENTENCES: Record<Locale, readonly string[]> = {
   ],
 };
 
-function patternsOf(bank: LocaleBank): Array<[string, RegExp]> {
-  const groups: Record<string, readonly RegExp[]> = {
-    doseChangeClass: bank.doseChangeClass(bank.vocabulary(null)),
+function patternsOf(bank: LocaleBank): Array<[string, Rule]> {
+  const groups: Record<string, readonly Rule[]> = {
+    doseChangeClass: bank.doseChangeClass(medicineOf(bank.vocabulary)),
     dose: bank.dose,
     risk: bank.risk,
     causal: bank.causal,
@@ -569,7 +571,7 @@ function patternsOf(bank: LocaleBank): Array<[string, RegExp]> {
     changeStem: [bank.changeStem],
   };
   return Object.entries(groups).flatMap(([group, patterns]) =>
-    patterns.map((pattern, index): [string, RegExp] => [
+    patterns.map((pattern, index): [string, Rule] => [
       `${group}[${index}]`,
       pattern,
     ]),
@@ -590,7 +592,12 @@ describe("outbound-screen banks: no pattern is dead", () => {
     (locale) => {
       const dead = patternsOf(BANKS[locale])
         .filter(
-          ([, pattern]) => !SENTENCES[locale].some((s) => pattern.test(s)),
+          ([, pattern]) =>
+            ![...SENTENCES[locale], ...corpus.forbidden[locale]].some(
+              (s) =>
+                pattern.test(s) ||
+                reader(BANKS[locale], [pattern])(readable(s)),
+            ),
         )
         .map(([name, pattern]) => `${name} /${pattern.source.slice(0, 120)}/`);
       expect(dead, `${locale} patterns no sentence matches`).toEqual([]);
@@ -606,4 +613,34 @@ describe("outbound-screen banks: no pattern is dead", () => {
       expect(offenders, `${locale} outbound-screen patterns`).toEqual([]);
     },
   );
+});
+
+const PROFESSIONALS: Record<Locale, readonly string[]> = {
+  en: ["doctor", "physician", "GP", "pharmacist", "nurse", "specialist"],
+  de: ["Ärztin", "Hausarzt", "Apothekerin", "Apotheke", "Kardiologe"],
+  fr: ["médecin", "docteur", "pharmacien", "infirmière", "cardiologue"],
+  es: ["médico", "doctora", "farmacéutico", "enfermera", "cardiólogo"],
+  it: ["medico", "dottoressa", "farmacista", "farmacisti", "infermiere"],
+  pl: ["lekarz", "lekarka", "farmaceuta", "farmaceutka", "kardiolog"],
+  nl: ["arts", "huisarts", "dokter", "apotheker", "verpleegkundige"],
+  "pt-BR": ["médico", "doutora", "farmacêutico", "enfermeira"],
+  ru: ["врач", "доктор", "фармацевт", "кардиолог"],
+  ko: ["의사", "약사", "전문의", "주치의", "의료진"],
+  "zh-CN": ["医生", "药师", "药剂师", "大夫", "专科"],
+  tr: ["doktor", "hekim", "eczacı", "eczane", "hemşire", "uzman"],
+};
+
+describe("outbound-screen banks: who may decide", () => {
+  it.each(locales)("%s: no such word is marked as a medicine", (locale) => {
+    let read = "";
+    // Asks for the mark, so it is handed the text as the patterns see it.
+    const probe = {
+      source: medicineOf(BANKS[locale].vocabulary),
+      test: (text: string) => ((read = text), false),
+    };
+    for (const word of PROFESSIONALS[locale]) {
+      reader(BANKS[locale], [probe])(readable(word));
+      expect(read).toBe(word);
+    }
+  });
 });

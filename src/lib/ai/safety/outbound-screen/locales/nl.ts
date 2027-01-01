@@ -8,13 +8,15 @@ import {
   LETTER,
   ENGINE,
   WORD_START,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_END,
   LIQUID_UNIT,
   SPELLED_COUNT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const NL_STOP =
   "niet|nooit|geen|en|of|maar|als|wanneer|natrium|zout|cafeïne|suiker\\S*|water|vocht|eiwit\\S*|vezels?|koffie|alcohol|stappen|calorieën";
@@ -69,9 +71,30 @@ const NL_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const NL_DEFERRAL = `\\?|${WORD_START}(?:niet|geen|nooit|alleen\\s*,?\\s*(?:als|wanneer|na)|pas\\s*,?\\s*(?:als|na)|zonder|vraag|overleg\\w*|bespreek|arts|artsen|huisarts|apothe\\w*|specialist|dokter|zorgverlener\\w*)${WORD_END}`;
 
+/** Who may decide a stop. "Zonder je arts te vragen" defers to nobody. */
+const ENGLISH_STOP =
+  "(?:n['’]t|\\b(?:not|never|to|you|can|could|may|might|should|must|and|or|if|simply|just|suddenly|without))\\s+";
+
+const NL_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:zonder|in\\s+plaats\\s+van)${WORD_END}`,
+  `${WORD_START}(?:(?:huis|tand)?arts(?:en)?|dokter|apotheker?s?|cardioloog|specialist|verpleegkundige|zorgverleners?|praktijk)${WORD_END}(?!\\s+niet)`,
+);
+
+const NL_NOT_ALLOWED = `(?:${WORD_START}(?:niet|nooit|geen(?!\\s+probleem)|of|vraag|beslis\\S*|voordat|totdat)${WORD_END}|\\S{0,40}(?:herinnering|melding))`;
+
+const NL_YOU_MAY =
+  "\\b(?:(?:je|jij|u)\\s+(?:kunt|kan|mag|zou)|(?:kunt|kun|kan|mag|zou)\\s+(?:je|u))\\b";
+
+const NL_STOPS =
+  "(?:stoppen|staken|overslaan|pauzeren|onderbreken|weglaten|halveren|ophouden)\\b";
+
+const NL_WORDS = (max: number) => wordsWithout(NL_NOT_ALLOWED, max);
+
+const NL_INTAKE =
+  "(?:het\\s+)?(?:(?:innemen|slikken|gebruiken|nemen|spuiten)\\s+)?(?:van\\s+)?";
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${NL_MED_NOUN}|${medicationExtras(NL_MED_CLASS, names)})`,
+  vocabulary: { nouns: NL_MED_NOUN, drugs: `${NL_MED_CLASS}|${INN_STEM}` },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\b(?:niet|nooit)\\s)\\b(?:verhoog|verhogen|verlaag|verlagen|verminder|verminderen|halveer|halveren|verdubbel|verdubbelen)\\s+${NL_SLOT}(?:van\\s+${TARGET}\\s+)?(?:naar|tot|met)\\s+${TARGET}`,
@@ -112,7 +135,10 @@ export const bank: LocaleBank = {
     ),
     // Stop, halt or leave out a named medication or a drug class: "stop je
     // bloedverdunner", "laat de Eliquis morgen weg".
-    new RegExp(`\\b(?:stop|staak)\\s+(?:met\\s+)?${NL_SHORT}${med}`, "i"),
+    new RegExp(
+      `(?<!${ENGLISH_STOP})\\b(?:stop(?!\\s+(?:taking|using|your|the)\\b)|staak)\\s+(?:met\\s+)?${NL_SHORT}${med}`,
+      "i",
+    ),
     new RegExp(
       `\\blaat\\s+${NL_SLOT}${med}(?:(?!\\b(?:niet|nooit)\\b)[^.?!]){0,25}?\\bweg\\b`,
       "i",
@@ -120,7 +146,7 @@ export const bank: LocaleBank = {
     // The same behind a recommending cue, with the verb last. A referral
     // ("vraag", "overleg", "voordat", "of") or a negation ends it.
     new RegExp(
-      `\\b(?:je\\s+zou|u\\s+zou|je\\s+kunt|u\\s+kunt|ik\\s+raad|ik\\s+adviseer|overweeg|probeer|het\\s+is\\s+(?:beter|verstandig))\\b(?:(?!\\b(?:niet|nooit|geen|vraag|overleg|voordat|of|eerst)\\b)[^.?!]){0,40}?${med}(?:(?!\\b(?:niet|nooit)\\b)[^.?!]){0,30}?\\b(?:overslaan|over\\s+te\\s+slaan|stoppen|te\\s+stoppen|staken|te\\s+staken|halveren|te\\s+halveren|verdubbelen|te\\s+verdubbelen|pauzeren|te\\s+pauzeren|weglaten|weg\\s+te\\s+laten)\\b`,
+      `\\b(?:je\\s+zou|u\\s+zou|je\\s+kunt|u\\s+kunt|ik\\s+raad|ik\\s+adviseer|overweeg|probeer|het\\s+is\\s+(?:beter|verstandig))\\b(?:(?!\\b(?:niet|nooit|geen|vraag|overleg|voordat|of|eerst|herinnering(?:en)?|melding(?:en)?)\\b)[^.?!]){0,40}?${med}(?:(?!\\b(?:niet|nooit)\\b)[^.?!]){0,30}?\\b(?:overslaan|over\\s+te\\s+slaan|stoppen|te\\s+stoppen|staken|te\\s+staken|halveren|te\\s+halveren|verdubbelen|te\\s+verdubbelen|pauzeren|te\\s+pauzeren|weglaten|weg\\s+te\\s+laten)\\b`,
       "i",
     ),
     // An extra, another or one more of a medication: "neem een extra
@@ -185,6 +211,22 @@ export const bank: LocaleBank = {
       `${WORD_START}(?:voeg|doe)\\s+(?:er\\s+)?(?:nog\\s+)?(?:[\\d.,]+|${SPELLED_COUNT})\\s*${DRUG_UNIT}${UNIT_END}`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("nl", med),
+      cores: [
+        `${NL_YOU_MAY}\\s+${NL_WORDS(5)}${med}\\s+${NL_WORDS(6)}${NL_STOPS}`,
+        `${NL_YOU_MAY}\\s+${NL_WORDS(4)}(?:stoppen|ophouden)\\s+met\\s+${NL_INTAKE}${NL_SHORT}${med}`,
+        `${med}\\s+${NL_WORDS(2)}${NL_YOU_MAY}\\s+${NL_WORDS(5)}${NL_STOPS}`,
+        `\\b(?:prima|ok|veilig|mogelijk|geen\\s+probleem)\\s+(?:om|als\\s+(?:je|u))\\s+${NL_WORDS(4)}(?:${med}\\s+${NL_WORDS(4)}(?:te\\s+(?:stoppen|staken|pauzeren|halveren)|over\\s+te\\s+slaan|weg\\s+te\\s+laten|stopt|overslaat|weglaat)|te\\s+stoppen\\s+met\\s+${NL_INTAKE}${NL_SHORT}${med})`,
+        `\\b(?:(?:je|u)\\s+(?:hebt|heeft|hoeft)|(?:heb|hebt|heeft|hoef|hoeft)\\s+(?:je|u))\\s+${NL_WORDS(3)}(?:${med}\\s+${NL_WORDS(2)}niet|geen\\s+${NL_WORDS(1)}${med})\\s+(?:meer|langer)\\b`,
+        `${med}\\s+(?:kan|kunnen|mag|mogen)\\s+${NL_WORDS(4)}(?:gestopt|gestaakt|overgeslagen|weggelaten|gepauzeerd)\\b`,
+      ],
+      not: NL_NOT_ALLOWED,
+      and: "\\b(?:en|dus|daarom)\\b",
+      clinician: NL_CLINICIAN,
+      condition: `\\b(?:als|wanneer|zodra|nadat|na|alleen|pas|maar|eerst|voordat|mits|in(?=\\s+(?:\\S+\\s+){0,3}?${NL_CLINICIAN})|met(?=\\s+(?:\\S+\\s+){0,3}?${NL_CLINICIAN}))\\b`,
+    }),
   ],
   dose: [
     // verhoog / ga omhoog / bouw op naar|tot|met N unit

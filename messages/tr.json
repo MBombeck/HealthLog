@@ -676,13 +676,11 @@
     "admin": "Yönetim konsolu",
     "logout": "Çıkış yap",
     "login": "Giriş yap",
-    "notifications": "Bildirimler",
     "theme": "Tema",
     "themeSystem": "Sistem",
     "themeDark": "Koyu",
     "themeLight": "Açık",
     "collapseSidebar": "Daralt",
-    "expandSidebar": "Genişlet",
     "collapseSidebarLabel": "Kenar çubuğunu daralt",
     "expandSidebarLabel": "Kenar çubuğunu genişlet",
     "userMenu": "Kullanıcı menüsü",
@@ -5006,6 +5004,7 @@
       "sectionTitle": "Cihazın sağlık bildirimleri",
       "loadError": "Cihaz bildirimleriniz yüklenemedi.",
       "disclaimer": "Bunlar cihazınızın kendi uyarılarıdır, HealthLog'un değerlendirmesi değildir; sizi kaygılandıran bir uyarı varsa doktorunuzla konuşun.",
+      "dismiss": "Sonraki bildirime kadar gizle",
       "event": {
         "irregularRhythm": "Düzensiz ritim bildirimi",
         "highHeartRate": "Yüksek nabız bildirimi",
@@ -6532,12 +6531,12 @@
     "rawData": "Özette ayrıntılı geçmiş",
     "rawDataOnDescription": "Özet için günlük, haftalık ve aylık ortalamalar da gönderilir. Ad ve e-posta gönderilmez.",
     "rawDataOffDescription": "Özet için yalnızca toplu değerler gönderilir. Durum notları ve Koç yine de günlük değerleri gönderir.",
-    "regenerateInsights": "Raporları yeniden oluştur",
-    "regenerateSuccess": "Raporlar yeniden oluşturuldu",
+    "regenerateInsights": "Günlük özeti yeniden oluştur",
+    "regenerateSuccess": "Günlük özet yeniden oluşturuldu",
     "regenerateRateLimit": "Lütfen bekleyin: analizler için saatlik sınıra ulaştınız.",
     "lastGeneratedAt": "Son oluşturma",
     "ai": {
-      "connectedSince": "Bağlantı tarihi: {when}.",
+      "connectedSince": "Bağlantı tarihi: {when}",
       "deviceCodeHeading": "Bağlantıyı chatgpt.com üzerinden tamamlayın",
       "deviceCodeStep1": "Bu bağlantıyı herhangi bir cihazda açın:",
       "deviceCodeStep2": "Bu tek kullanımlık kodu girin:",
@@ -6647,8 +6646,7 @@
         "disconnectTitle": "ChatGPT bağlantısı kesilsin mi?",
         "disconnectBody": "Kayıtlı giriş, önbellekteki analiz metinleriyle birlikte silinir. Yeniden bağlanmak için cihaz koduyla baştan giriş yapmanız gerekir.",
         "disconnectConfirm": "Bağlantıyı kes",
-        "modelSlugLabel": "Model kısa adı",
-        "lastInsight": "Son analiz: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "Yönetici OpenAI",
@@ -7119,7 +7117,6 @@
       "builtAtLabel": "Derleme tarihi",
       "license": "Lisans",
       "repository": "Kaynak kod",
-      "changelog": "Sürüm notları",
       "docs": "Belgelendirme",
       "credits": "Teşekkürler ve veri kaynakları",
       "linksHeading": "Kaynaklar ve belgelendirme",
@@ -8536,9 +8533,9 @@
         "downloadAria": "{username} yedeğini indir",
         "downloadFailed": "İndirilemedi",
         "downloadStarted": "İndirme başladı",
-        "uploadTitle": "Yedek yükle",
+        "uploadTitle": "Dosyadan hesap kopyası",
         "uploadDescription": "Bir hesap kopyasını kontrol edip bu sunucunun kopyalarının yanına kaydedin.",
-        "uploadButton": "Dosya yükle",
+        "uploadButton": "Dosya seç",
         "uploadHelp": ".json veya .json.gz, en fazla 512 MB",
         "uploadSuccess": "Yedek yüklendi ({count, plural, one {# kayıt} other {# kayıt}})",
         "uploadFailed": "Yüklenemedi",
@@ -8687,9 +8684,9 @@
         "typePreRestore": "Bir geri yüklemeden önce",
         "database": {
           "title": "Veri tabanı dökümü",
-          "lastGood": "Son sağlam döküm {when}, {size}, {where}.",
-          "whereBoth": "bu sunucuda ve dışarıda saklanıyor",
-          "whereLocal": "bu sunucuda saklanıyor",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "burada ve sunucu dışında",
+          "whereLocal": "bu sunucuda",
           "whereOffhost": "yalnızca dışarıda",
           "none": "Henüz veri tabanı dökümü yok. İlki bu gece alınır.",
           "failedTitle": "Son veri tabanı dökümü başarısız oldu",
@@ -9764,10 +9761,10 @@
       "moodBad": "Kötü"
     },
     "content": {
-      "title": "Bildirimlerde sağlık değerleri",
-      "description": "Değerler o zaman kilit ekranında da görünür.",
-      "detailedToast": "Bildirimler artık sağlık değerlerini içeriyor.",
-      "genericToast": "Bildirimler artık sağlık değerlerini içermiyor."
+      "title": "Sabah bildiriminde puan",
+      "description": "O zaman kilit ekranında da görünür.",
+      "detailedToast": "Sabah bildirimi artık puanınızı gösteriyor.",
+      "genericToast": "Sabah bildirimi artık puanınızı göstermiyor."
     },
     "checkupReminders": {
       "title": "Kontrol hatırlatıcıları"
@@ -12164,6 +12161,9 @@
       "organDonor": "Organ bağışçısı",
       "advanceDirective": "Önceden verilmiş tedavi talimatı",
       "contacts": "Acil durumda aranacak kişiler",
+      "contactRelation": "Yakınlık",
+      "contactAdd": "Kişi ekle",
+      "contactRemove": "Kişiyi kaldır",
       "implants": "İmplantlar ve cihazlar",
       "note": "Ek notlar",
       "notRecorded": "Kaydedilmemiş",
@@ -12188,7 +12188,6 @@
         "NONE": "Yok",
         "UNKNOWN": "Belirtilmedi"
       },
-      "contactsPlaceholder": "Aranacak kişinin adı ve telefon numarası",
       "implantsPlaceholder": "Örneğin kalp pili, insülin pompası, metal implant",
       "notePlaceholder": "Acil durumda bir doktorun bilmesi gereken her şey",
       "save": "Kaydet",
@@ -14636,9 +14635,7 @@
       "since": "başlangıç: {date}",
       "range": "{from} - {to}",
       "mean": "Ø {values}",
-      "week": "{date} haftası",
-      "hintClick": "Burada görmek için bir zaman noktasına tıklayın",
-      "hintTap": "Burada görmek için bir zaman noktasına dokunun"
+      "week": "{date} haftası"
     },
     "chronicle": {
       "months": "Aylar",
@@ -14709,7 +14706,33 @@
       "daysOther": "{count} günün ortalaması"
     },
     "pregnancyWeek": "gebeliğin {week}. haftası",
-    "metricsFull": "Aynı anda en fazla {max, plural, one {# ölçüt} other {# ölçüt}}. Başka birini eklemek için birini kaldırın."
+    "metricsFull": "Aynı anda en fazla {max, plural, one {# ölçüt} other {# ölçüt}}. Başka birini eklemek için birini kaldırın.",
+    "compare": {
+      "open": "Önce ve sonra",
+      "openFor": "Önce ve sonra: {name}",
+      "close": "Karşılaştırmayı kapat",
+      "from": "başlangıç {date}",
+      "span": "Ortalama: {before} ve {after}",
+      "average": "Ortalama",
+      "before": "4 hafta önce",
+      "after": "4 hafta sonra",
+      "afterUntil": "sonra, {date} tarihine kadar",
+      "same": "yaklaşık aynı",
+      "tooFewAll": "Ölçüm yapılan gün çok az",
+      "tooFew": "Ölçüm yapılan gün çok az (önce {before}, sonra {after})",
+      "alongside": "Aynı haftalarda",
+      "legend": "Önceki ve sonraki ortalama",
+      "daysOf": "{total, plural, one {# günün} other {# günün}} {days} günü",
+      "tooFewUntil": "Ölçüm yapılan gün çok az (önce {before}, sonra {after}, {date} tarihine kadar)"
+    },
+    "direction": {
+      "up": "gösterilen dönemde yükseldi",
+      "down": "gösterilen dönemde düştü",
+      "legend": "Gösterilen dönemde belirgin biçimde yükseldi veya düştü"
+    },
+    "usualRange": "Olağan aralığınız: {lo} ile {hi} arası",
+    "usualRangeThen": "O dönemki olağan aralığınız: {lo} ile {hi} arası",
+    "usualRangeThenOther": "O dönemki olağan aralık: {lo} ile {hi} arası"
   },
   "lifeEvents": {
     "title": "Yaşam olayı",
@@ -15068,7 +15091,8 @@
     "outOfRange": "{metric}: beklenen {min} ile {max} arası",
     "openscale": {
       "imported": "İçe aktarıldı",
-      "notImported": "İçe aktarılmaz"
+      "notImported": "İçe aktarılmaz",
+      "live": "Yeni tartılmaları otomatik al"
     },
     "skippedValues": "{count, plural, one {# değer atlandı.} other {# değer atlandı.}}"
   },
@@ -16147,7 +16171,7 @@
       "key-added": "Bekliyor",
       "add-key": "Anahtarınızı ekleyin",
       "done": "Bitti",
-      "notSetUp": "Ayarlanmadı",
+      "notSetUp": "Açık",
       "continue": "Devam et",
       "count": "{done} / {total}",
       "until": "En geç {date}"

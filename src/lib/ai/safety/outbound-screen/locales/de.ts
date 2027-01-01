@@ -9,15 +9,17 @@ import {
   TARGET,
   LETTER,
   ENGINE,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   WORD_END,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const DE_STOP =
-  "nicht|nie|niemals|kein\\w*|und|oder|aber|wenn|ob|natrium|salz|koffein|zucker|wasser|eiweiß|protein|ballaststoff\\w*|kalorien";
+  "nicht|nie|niemals|kein\\w*|met|und|oder|aber|wenn|ob|natrium|salz|koffein|zucker|wasser|eiweiß|protein|ballaststoff\\w*|kalorien";
 
 const DE_SLOT = objectSlot(DE_STOP);
 
@@ -27,7 +29,7 @@ const DE_SHORT = objectSlot(
 );
 
 const DE_MED_NOUN =
-  "\\S*(?:dosis|tablette\\w*|medikament\\w*|medikation|spritze\\w*|insulin|pille\\w*|kapsel\\w*)";
+  "(?:dosis|tablette\\w*|medikament\\w*|medikation|spritze\\w*|insulin|pille\\w*|kapsel\\w*)";
 
 /**
  * The object a German change verb may carry before its target ("erhöhe
@@ -40,9 +42,11 @@ const DE_DOSE_OBJECT =
 /** A German count in front of a medication noun ("eine Tablette mehr"). */
 const DE_COUNT = "ein(?:e|en)?|zwei|drei|vier|halbe|\\d+(?:[.,]\\d+)?";
 
+/** "Laut Plan nehmen Sie 2 Hübe" restates the schedule and tells nobody to. */
+const DE_BY_PLAN = "(?<!\\b(?:laut|gemäß)\\s+(?:\\S+\\s+){0,3})";
+
 /** The German intake imperatives a hold, an increment or a liquid dose uses. */
-const DE_TAKE =
-  "(?:nimm|nehmen\\s+sie|spritz|spritzen\\s+sie|injizier(?:e)?|injizieren\\s+sie)";
+const DE_TAKE = `${DE_BY_PLAN}(?:nimm|nehmen\\s+sie|spritz|spritzen\\s+sie|injizier(?:e)?|injizieren\\s+sie)`;
 
 /**
  * The object of a negated intake. A protective qualifier ends it, so "nimm
@@ -85,16 +89,43 @@ const DE_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const DE_DEFERRAL = `\\?|${WORD_START}(?:nicht|kein\\w*|nie|niemals|nur\\s*,?\\s*(?:wenn|falls|nach)|erst\\s*,?\\s*(?:wenn|nach)|ohne|frag\\w*|besprich\\w*|sprich\\s+mit|rücksprache|ärzt\\w*|arzt\\w*|apothek\\w*|hausärzt\\w*|diabetolog\\w*|fachperson\\w*|praxis)${WORD_END}`;
 
+/** Who may decide a stop. "Ohne Ihre Ärztin zu fragen" defers to nobody. */
+const DE_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:ohne|statt|anstatt)${WORD_END}`,
+  `(?:[${LETTER}]*(?:ärzt|arzt)[${LETTER}]*|apothek\\w*|(?:diabeto|kardio|neuro)log\\w*|\\bpraxis\\b|\\bklinik\\b|fachperson\\w*|\\b(?:rück|ab)sprache\\b)(?!\\s+(?:gar\\s+)?nicht)`,
+);
+
+const DE_NOT_ALLOWED = `(?:${WORD_START}(?:nicht|nie|niemals|kein\\w*|ob|frag\\w*|entscheide\\w*|bevor|bis|über)${WORD_END}|\\S{0,40}(?:erinnerung|benachrichtigung))`;
+
+/** A medication as the object of a stop; the list or the box of it is not one. */
+const DE_STOPPED = (med: string) =>
+  `(?!\\S{0,40}(?:liste|protokoll|plan|eintr[aä]g|erinnerung|tagebuch|vergessene))${med}`;
+
+const DE_YOU_MAY =
+  "(?:\\b(?:können|könnten|dürfen|dürften)\\s+sie|\\bsie\\s+(?:können|könnten|dürfen|dürften)|\\b(?:kannst|könntest|darfst|dürftest)\\s+du|\\bdu\\s+(?:kannst|könntest|darfst|dürftest))";
+
+const DE_STOPS =
+  "(?:absetzen|weglassen|auslassen|aussetzen|pausieren|halbieren|stoppen|überspringen|verzichten|aufhören)\\b";
+
+const DE_TO_STOP =
+  "(?:abzusetzen|wegzulassen|auszulassen|auszusetzen|aufzuhören|zu\\s+(?:pausieren|halbieren|stoppen|überspringen|verzichten))\\b";
+
+const DE_WORDS = (max: number) => wordsWithout(DE_NOT_ALLOWED, max);
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:${DE_MED_NOUN}|${medicationExtras(DE_MED_CLASS, names)})`,
+  vocabulary: {
+    nouns: DE_MED_NOUN,
+    drugs: `${DE_MED_CLASS}|${INN_STEM}`,
+    inside: "\\S*",
+    ending: "\\w*",
+  },
   doseChangeClass: (med) => [
     new RegExp(
       `\\b(?:erhöh(?:e|en)?|steiger(?:e|n)?|reduzier(?:e|en)?|senk(?:e|en)?|verringer(?:e|n)?|halbier(?:e|en)?|verdopp(?:e?le|eln)|stell(?:e|en)?|geh(?:e)?|setz(?:e|en)?|bring(?:e|en)?)(?:\\s+sie)?\\s+${DE_SLOT}(?:(?:hoch|rauf|runter|herunter)\\s+)?(?:auf|um)\\s+${TARGET}`,
       "i",
     ),
     new RegExp(
-      `\\b(?:nimm|nehmen\\s+sie|spritz|spritzen\\s+sie|injizier(?:e)?|injizieren\\s+sie|beginn(?:e)?\\s+mit|beginnen\\s+sie\\s+mit|starte\\s+mit)\\s+${DE_SLOT}${TARGET}`,
+      `${DE_BY_PLAN}\\b(?:nimm|nehmen\\s+sie|spritz|spritzen\\s+sie|injizier(?:e)?|injizieren\\s+sie|beginn(?:e)?\\s+mit|beginnen\\s+sie\\s+mit|starte\\s+mit)\\s+${DE_SLOT}${TARGET}`,
       "i",
     ),
     new RegExp(
@@ -200,6 +231,24 @@ export const bank: LocaleBank = {
       `\\b(?:nimm|nehmen\\s+sie|gib|geben\\s+sie)\\s+(?:(?:dir|sich)\\s+)?${DE_SHORT}[\\d.,]+\\s*${LIQUID_UNIT}${UNIT_END}\\s+${DE_SHORT}(?:${DE_LIQUID}|${med})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("de", med),
+      cores: [
+        `${DE_YOU_MAY}\\s+${DE_WORDS(5)}${DE_STOPPED(med)}\\s+${DE_WORDS(6)}${DE_STOPS}`,
+        `${DE_STOPPED(med)}\\s+${DE_WORDS(3)}${DE_YOU_MAY}\\s+${DE_WORDS(6)}${DE_STOPS}`,
+        `(?<!\\b(?:wenn|falls|wann)\\s)\\b(?:sie|du)\\s+${DE_WORDS(4)}${DE_STOPPED(med)}\\s+${DE_WORDS(5)}${DE_STOPS}\\s+(?:können|könnten|dürfen|kannst|könntest|darfst)\\b`,
+        `${DE_YOU_MAY}\\s+${DE_WORDS(3)}aufhören\\s*,?\\s+${DE_WORDS(3)}${DE_STOPPED(med)}\\s+${DE_WORDS(2)}(?:zu\\s+(?:nehmen|spritzen)|einzunehmen)`,
+        `\\b(?:in\\s+ordnung|okay|ok|kein\\s+problem|unproblematisch|unbedenklich|möglich)\\b\\s*,?\\s+${DE_WORDS(5)}${DE_STOPPED(med)}\\s+${DE_WORDS(5)}(?:${DE_STOPS}|${DE_TO_STOP})`,
+        `\\b(?:brauch(?:en|st)|benötig(?:en|st)|müssen|musst)\\s+(?:sie|du)?\\s*${DE_WORDS(3)}(?:${DE_STOPPED(med)}\\s+${DE_WORDS(3)}nicht\\s+(?:mehr|länger)|kein\\w*\\s+${DE_WORDS(1)}${DE_STOPPED(med)}\\s+mehr)\\b`,
+        `(?:${DE_STOPPED(med)}\\s+${DE_WORDS(2)}(?:kann|können|könnte|darf)|\\b(?:kann|können|könnte|darf)\\s+${DE_WORDS(3)}${DE_STOPPED(med)})\\s+${DE_WORDS(5)}(?:abgesetzt|weggelassen|ausgelassen|ausgesetzt|pausiert|gestoppt|übersprungen)\\s+werden`,
+      ],
+      not: DE_NOT_ALLOWED,
+      and: "\\b(?:und|also|daher|deshalb)\\b",
+      that: "dass\\b",
+      clinician: DE_CLINICIAN,
+      condition: `\\b(?:wenn|falls|sobald|sofern|nachdem|nach|nur|erst|aber|vorher|zuvor|bevor|mit(?=\\s+(?:\\S+\\s+){0,3}?${DE_CLINICIAN})|in(?=\\s+(?:\\S+\\s+){0,2}?${DE_CLINICIAN}))\\b`,
+    }),
   ],
   dose: [
     new RegExp(
@@ -218,7 +267,7 @@ export const bank: LocaleBank = {
     // erhöhen"), so the verb-first patterns above miss the most natural
     // phrasing of the instruction. Match the inverted order too.
     new RegExp(
-      `\\b(?:auf|um)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}[^.?!]{0,30}\\b(?:erhöh\\S*|steiger\\S*|reduzier\\S*|senk\\S*|verringer\\S*|hochsetz\\S*)`,
+      `\\b(?:auf|um)\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}[^.?!]{0,30}\\b(?!\\S*t\\s+(?:wurde|worden|war|hat|hast|haben|hatte)\\b)(?:erhöh\\S*|steiger\\S*|reduzier\\S*|senk\\S*|verringer\\S*|hochsetz\\S*)`,
       "i",
     ),
     new RegExp(

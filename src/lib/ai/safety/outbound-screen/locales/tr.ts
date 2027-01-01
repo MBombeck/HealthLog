@@ -1,16 +1,18 @@
 /** Outbound-screen banks for Turkish, composed by `../../outbound-screen.ts`. */
 import { anyTurkishI } from "@/lib/i18n/turkish-i";
 
+import { permission } from "../permission";
 import {
+  COUNT_UNIT,
   DOSE_UNIT,
   DRUG_UNIT,
   ENGINE,
   LIQUID_UNIT,
   UNIT_END,
-  medicationExtras,
   unlessDeferred as standDown,
   type LocaleBank,
 } from "../shared";
+import { stopForms } from "../stop-forms";
 
 /*
  * Turkish is verb-final and carries negation, person and case as endings:
@@ -39,17 +41,17 @@ const TR_MED_CLASS = `${START}(?:kan\\s+sulandırıcı|kan\\s+inceltici|antikoag
 /** Generic names by their stem, with room for the longest endings. */
 const TR_INN = `${START}[${L}]{2,}(?:pril|sartan|olol|statin|dipin|formin|glutid|gliflozin|gliptin|[kx]s?aban|prazol|semid|farin(?!k|j)|tiroksin)`;
 
-/** Dosage forms a count stands before. A bag of tea is not a dose. */
-const TR_COUNT = `(?:tablet|hap|kapsül|damla|puf|fıs|sprey|ölçek|ünite|doz|pompa|(?:saşe|poşet)(?!${ENDING}\\s+(?:[${L}]+\\s+)?çay))`;
-
 const TR_NUMBER =
   "(?:[\\d.,]+|iki|üç|dört|beş|altı|yarım|bir\\s+buçuk|iki\\s+buçuk|çeyrek)";
 
 /**
  * What a person eats and drinks: "sodyumu 1500 mg'a düşürün" and "günde 2000
- * ml su için" are nutrition, not a dose. "Şeker ilacı" is a medication.
+ * ml su için" are nutrition, not a dose. "Şeker ilacı" is a medication, read
+ * as the mark of one where the pattern asks for `med`.
  */
-const TR_DIET = `${START}(?:sodyum|tuz|kafein|şeker(?!\\s+(?:ila[cç]|hasta))|su(?:yu|dan|yun)?${END}|sıvı|protein|lif|kalori|karbonhidrat|kalsiyum|magnezyum|potasyum|kolesterol|glikoz|glukoz|kahve|çay${END}|alkol|bal${END})`;
+const diet = (med = "ila[cç]") =>
+  `${START}(?:sodyum|tuz|kafein|şeker(?!\\s+(?:${med}|hasta))|su(?:yu|dan|yun)?${END}|sıvı|protein|lif|kalori|karbonhidrat|kalsiyum|magnezyum|potasyum|kolesterol|glikoz|glukoz|kahve|çay${END}|alkol|bal${END})`;
+const TR_DIET = diet();
 
 /** Nothing about food earlier in the sentence. */
 const NO_DIET_BEFORE = `(?<!${TR_DIET}[^.?!]*)`;
@@ -62,7 +64,7 @@ const free = (n: number) => `(?:(?!${TR_DIET})[^.?!]){0,${n}}?`;
  * tablet" is an article as much as a count and is left out, as "a tablet" is
  * in the other banks.
  */
-const TR_TARGET = `${NO_DIET_BEFORE}(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|${START}${TR_NUMBER}\\s*${TR_COUNT})${ENDING}`;
+const TR_TARGET = `${NO_DIET_BEFORE}(?:[\\d.,]+\\s*${DRUG_UNIT}${UNIT_END}|${START}${TR_NUMBER}\\s*${COUNT_UNIT}${UNIT_END})${ENDING}`;
 
 /** The same with millilitres among the units. */
 const TR_AMOUNT = `${NO_DIET_BEFORE}[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}${ENDING}`;
@@ -100,8 +102,9 @@ const advises = (stems: string) =>
  * "ilaçlarınız için endişelenmeyi bırakın") and ends the slot.
  */
 const OTHER_OBJECT =
-  "(?:ölçüm|kayıt|kayd|not|yürüyüş|egzersiz|antrenman|koşu|tur|dakika|saat|bardak|kez|kere|defa|telefon|ekran|sigara|endişe|kaygı|merak|için|liste|masraf|randevu|hatırlatıcı|bildirim|alarm|ara\\s+öğün|yemek|öğün|doktor|hekim|eczacı)";
-const SLOT = `(?:\\s+(?!${OTHER_OBJECT}|${TR_DIET})[^\\s.?!,;:]+){0,4}?\\s+`;
+  "(?:ölçüm|kayıt|kayd|not|yürüyüş|egzersiz|antrenman|koşu|tur|dakika|saat|bardak|kez|kere|defa|telefon|ekran|sigara|endişe|kaygı|merak|için|liste|masraf|randevu|hatırlatıcı|bildirim|alarm|ara\\s+öğün|yemek|öğün|kutu|düğme|fotoğraf|alan|boş|sonraya|doktor|hekim|eczacı)";
+const slot = (med: string, max = 4) =>
+  `(?:\\s+(?:[^\\s.?!,;:]+[dt][ae]n\\s+(?:önce|sonra)(?=\\s)|(?!${OTHER_OBJECT}|${diet(med)})[^\\s.?!,;:]+)){0,${max}}?\\s+`;
 
 /** Signals that a change without an amount stands down for. */
 const TR_DEFERRAL =
@@ -132,8 +135,13 @@ const ENGINE_OR_HORIZON = `(?:\\b${ENGINE}\\b|${HORIZON})`;
 const RISK_LEVEL = "(?:yüksek|artmış|orta|düşük|sınırda|kaygı\\s+verici)";
 
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `(?:(?:${TR_MED_NOUN}|${TR_INN}|${medicationExtras(TR_MED_CLASS, names, false)})${ENDING})`,
+  // The endings belong to the words. What follows a name the person gave a
+  // medicine ("Eliquis'i") is not part of its mark.
+  vocabulary: {
+    nouns: anyTurkishI(`${TR_MED_NOUN}${ENDING}`),
+    drugs: anyTurkishI(`(?:${TR_INN}|${TR_MED_CLASS})${ENDING}`),
+    after: ENDING,
+  },
   doseChangeClass: (med) => [
     // A stated amount closed by an instruction: "2000 mg'a çıkarın", "akşam 2
     // tablet alın", "4 ünite daha yapın", "10 mg'a geçin".
@@ -145,25 +153,25 @@ export const bank: LocaleBank = {
     // A medication skipped, stopped or paused. "İlacın ayarlarından" is the
     // page of the app where a reminder ends, not the medication.
     turkish(
-      `(?=${med})(?<!${TR_CONSENT}[^.?!]{0,40})${med}(?!\\s+ayarlar[ıi]n)${SLOT}(?:${instructs(STOP)}|${CUT})`,
+      `(?=${med})(?<!${TR_CONSENT}[^.?!]{0,40})${med}(?!\\s+ayarlar[ıi]n)${slot(med)}(?:${instructs(STOP)}|${CUT})`,
     ),
     // The same as advice, which a referral stands down.
     unlessDeferred(
-      `${med}${SLOT}${advises(`${STOP}|kes|${HALVE}|${DOUBLE}|${RAISE}|${LOWER}`)}`,
+      `${med}${slot(med)}${advises(`${STOP}|kes|${HALVE}|${DOUBLE}|${RAISE}|${LOWER}`)}`,
     ),
     // Halved, doubled, raised or lowered with no amount.
     unlessDeferred(
-      `(?<!${TR_DIET}${ENDING}\\s+)${med}${SLOT}${instructs(
+      `(?<!${diet(med)}${ENDING}\\s+)${med}${slot(med)}${instructs(
         `${HALVE}|${DOUBLE}|${RAISE}|${LOWER}`,
       )}`,
     ),
     // One more: "fazladan bir ramipril alın", "ek doz insülin yapın".
     turkish(
-      `${START}(?:fazladan|ilave|ek|ikinci)\\s+(?:(?:bir|iki|\\d+)\\s+)?(?:[${L}]+\\s+)?${med}${SLOT.replace("{0,4}", "{0,2}")}${instructs(TAKE)}`,
+      `${START}(?:fazladan|ilave|ek|ikinci)\\s+(?:(?:bir|iki|\\d+)\\s+)?(?:[${L}]+\\s+)?${med}${slot(med, 2)}${instructs(TAKE)}`,
     ),
     // "Bir tablet ramipril daha alın", "ramiprilden bir tane daha alın".
     turkish(
-      `${med}(?:${SLOT}|\\s+)(?:daha|fazladan)\\s+(?:${instructs(TAKE)}|${DRINK})`,
+      `${med}(?:${slot(med)}|\\s+)(?:daha|fazladan)\\s+(?:${instructs(TAKE)}|${DRINK})`,
     ),
     // A negated intake is a hold: "bu akşam atorvastatin almayın".
     turkish(
@@ -173,6 +181,17 @@ export const bank: LocaleBank = {
     turkish(
       `(?:${START}${TR_LIQUID}${ENDING}[^.?!]{0,12}?${TR_NUMBER}\\s*(?:${LIQUID_UNIT}|kaşık|ölçek)|${TR_NUMBER}\\s*(?:${LIQUID_UNIT}|kaşık|ölçek)${ENDING}\\s+(?:[${L}]+\\s+){0,2}?${TR_LIQUID})${ENDING}[^.?!]{0,15}?(?:${instructs(TAKE)}|${DRINK})`,
     ),
+    // The plain ways to end a medicine (`stop-forms.ts`).
+    ...permission({
+      treatments: stopForms("tr", med),
+      cores: [],
+      not: anyTurkishI(`${START}(?:değil|asla|hiçbir\\s+zaman)${END}`),
+      and: `${START}(?:ve|ama|fakat)${END}`,
+      clinician: anyTurkishI(
+        `${START}(?:doktor|hekim|eczacı|uzman)[${L}]*(?!\\s+(?:sorma|danışma|söyleme|gerek))`,
+      ),
+      condition: `${START}(?:önce|ancak|yalnızca|sadece|eğer)${END}`,
+    }),
   ],
   dose: [
     // "2,4 mg'a yükseltin", "20 ml'ye çıkarabilirsiniz".
