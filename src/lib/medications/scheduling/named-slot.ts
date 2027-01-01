@@ -41,10 +41,17 @@ import {
   ON_TIME_MINUTES,
 } from "@/lib/medications/dose-state/take-rule";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
+import {
+  isAsNeededBeside,
+  isTakenAsNeeded,
+} from "@/lib/medications/scheduling/as-needed-take";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { openDoseOfOwnPlan } from "@/lib/medications/scheduling/own-rolling-dose";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
-import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
+import {
+  hasSeveralPlans,
+  takeAmongPlans,
+} from "@/lib/medications/scheduling/take-among-plans";
 import {
   findSlotRows,
   resolveForcedSlotBandForWrite,
@@ -106,7 +113,9 @@ export async function bindNamedTake(input: {
   if (input.externalId && (await hasSeveralRollingPlans(input))) {
     return bindRecordAmongPlans(input);
   }
-  if (input.namedSlot === undefined) return bindByClock(input, byBand);
+  if (input.namedSlot === undefined || (await namesOnlyItself(input))) {
+    return bindByClock(input, byBand);
+  }
   // The usual case: the band already put the take on the slot it names. No
   // second read of the schedule (the bulk route runs this per entry).
   if (input.bandSlot?.getTime() === input.namedSlot.getTime()) return byBand;
@@ -179,8 +188,39 @@ async function bindRecordAmongPlans(
     : { ...EXTRA_DOSE, heldByAnotherDose: true };
 }
 
+const givesOwnTime = ({ namedSlot, takenAt }: NamedTake) =>
+  namedSlot?.getTime() === takenAt.getTime();
+
+/**
+ * The app gives the take's own time when it names no dose. Beside another plan,
+ * or one for as needed, a slot within a minute of it is the take before it.
+ */
+async function namesOnlyItself(input: NamedTake): Promise<boolean> {
+  return (
+    !input.external &&
+    !input.pinned &&
+    givesOwnTime(input) &&
+    ((await hasSeveralPlans(input)) || (await isTakenAsNeeded(input)))
+  );
+}
+
 /** A take no name places. With one plan it is the band's. */
 async function bindByClock(
+  input: NamedTake,
+  byBand: NamedTakeBinding,
+): Promise<NamedTakeBinding> {
+  const bound = await bindToNearestDose(input, byBand);
+  const slot = bound.canonicalSlot;
+  const isNamed = input.namedSlot && !givesOwnTime(input);
+  return slot &&
+    !isNamed &&
+    !input.external &&
+    (await isAsNeededBeside({ ...input, slot }))
+    ? { ...EXTRA_DOSE, heldByAnotherDose: true }
+    : bound;
+}
+
+async function bindToNearestDose(
   input: NamedTake,
   byBand: NamedTakeBinding,
 ): Promise<NamedTakeBinding> {

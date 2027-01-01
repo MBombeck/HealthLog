@@ -55,6 +55,7 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+import { isAsNeededBeside } from "@/lib/medications/scheduling/as-needed-take";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import {
   REPEAT_WINDOW_MS,
@@ -163,11 +164,24 @@ type NewTake = {
 
 /** The binding of a new take that names no slot, by the rules above. */
 export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
+  const found = await resolveAmongDoses(take);
+  const slot =
+    found.kind === "alreadyTaken"
+      ? found.row.scheduledFor
+      : found.kind === "slot"
+        ? found.slot
+        : null;
+  return slot && (await isAsNeededBeside({ ...take, slot }))
+    ? { kind: "adHoc", extra: true }
+    : found;
+}
+
+async function resolveAmongDoses(take: NewTake): Promise<TakeResolution> {
   const among = await takeAmongPlans(take);
   if (among?.kind === "repeat") {
     const row = await claimTake(prisma, among.row, take.takenVia);
     // Undone since it was read: the take is no repeat of it any more.
-    return row ? { kind: "alreadyTaken", row } : resolveNewTake(take);
+    return row ? { kind: "alreadyTaken", row } : resolveAmongDoses(take);
   }
   if (among?.kind === "extra") return { kind: "adHoc", extra: true };
   if (among?.kind === "dose") {
@@ -196,7 +210,7 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
     if (!nextIsDue) {
       const row = await claimTake(prisma, answered, input.takenVia);
       // Undone since it was read: the take is no repeat of it any more.
-      return row ? { kind: "alreadyTaken", row } : resolveNewTake(input);
+      return row ? { kind: "alreadyTaken", row } : resolveAmongDoses(input);
     }
   }
   const slot =

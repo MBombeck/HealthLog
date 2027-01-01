@@ -279,6 +279,13 @@ async function bindUnnamedTake(
       alreadyTaken: null,
     };
   }
+  if (resolution.extra) {
+    return {
+      canonicalSlot: null,
+      attributionSource: "USER_PIN",
+      alreadyTaken: null,
+    };
+  }
   return kept;
 }
 

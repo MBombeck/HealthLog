@@ -5,6 +5,7 @@
  * settles the stock of the dose with the row.
  */
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
 import { prisma } from "@/lib/db";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
@@ -112,6 +113,7 @@ export async function findReplayedIntake(
   }
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;
+  if (await isTakenAsNeeded({ userId, medicationId: id })) return null;
   const extra = write.attributionSource === "USER_PIN";
   const candidates = await prisma.medicationIntakeEvent.findMany({
     where: {
@@ -287,9 +289,13 @@ export async function writeIntake(
   // probe must not re-bind it forward onto the evening pending row (a
   // late-morning dose silently consuming the 21:00 slot). It records
   // standalone (ad-hoc) instead.
-  const existingSlotRow =
-    !write.heldByAnotherDose &&
+  const namesDose =
     scheduledFor !== undefined &&
+    !write.heldByAnotherDose &&
+    (scheduledFor.getTime() !== write.resolvedTakenAt?.getTime() ||
+      !(await isTakenAsNeeded({ userId, medicationId: id })));
+  const existingSlotRow =
+    namesDose &&
     mayConvergeOntoSuppliedSlot({
       skipped,
       takenAt: write.resolvedTakenAt,

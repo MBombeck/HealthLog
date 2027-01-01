@@ -99,6 +99,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the instants one medication's rows hold, for the ad-hoc insert",
   "lib/medications/record-intake/write.ts":
     "the repeat check of one write against one medication's recorded doses",
+  "lib/medications/scheduling/as-needed-take.ts":
+    "whether one dose already holds a take while another is recorded, no rate",
   "lib/medications/scheduling/extra-dose.ts":
     "whether a recorded dose on a slot is another one, split from slot-upsert",
   "lib/medications/scheduling/take-among-plans.ts":
@@ -147,6 +149,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // it to the slot it belongs to and consume stock. They derive nothing due.
   "lib/medications/scheduling/named-slot.ts":
     "the interval of the plan whose dose a take names",
+  "lib/medications/scheduling/as-needed-take.ts":
+    "whether a dose being recorded has a plan for as needed, derives nothing due",
   "lib/medications/scheduling/slot-upsert.ts":
     "binds a recorded dose to its slot",
   "lib/medications/intake-slot-dedup.ts":

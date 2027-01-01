@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
 import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
 import { apiHandler } from "@/lib/api-handler";
 import { annotate, getEvent } from "@/lib/logging/context";
@@ -262,18 +263,20 @@ async function createAdHocIngest(input: {
   /** Beside an open dose it is not (`nearest-open-slot.ts`). */
   extra?: boolean;
 }): Promise<{ kind: "created" | "existing"; row: MedicationIntakeEvent }> {
-  const recent = await prisma.medicationIntakeEvent.findFirst({
-    where: {
-      userId: input.userId,
-      medicationId: input.medicationId,
-      deletedAt: null,
-      skipped: false,
-      takenAt: {
-        gte: new Date(input.takenAt.getTime() - 60_000),
-        lte: new Date(input.takenAt.getTime() + 60_000),
-      },
-    },
-  });
+  const recent = (await isTakenAsNeeded(input))
+    ? null
+    : await prisma.medicationIntakeEvent.findFirst({
+        where: {
+          userId: input.userId,
+          medicationId: input.medicationId,
+          deletedAt: null,
+          skipped: false,
+          takenAt: {
+            gte: new Date(input.takenAt.getTime() - 60_000),
+            lte: new Date(input.takenAt.getTime() + 60_000),
+          },
+        },
+      });
   const held = recent && (await claimTake(prisma, recent, "INTEGRATION"));
   if (held) return { kind: "existing", row: held };
   try {

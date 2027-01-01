@@ -3,6 +3,7 @@
  * convergence probe onto a row already on the named
  * instant, or the standalone insert. Each settles its stock with the row.
  */
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/as-needed-take";
 import { prisma } from "@/lib/db";
 import {
   createAdHocIntake,
@@ -217,9 +218,17 @@ export async function writeEntry(
   // the take forward onto that slot's pending REMINDER row (a
   // late-morning dose consuming the evening slot). It records
   // standalone (ad-hoc) instead.
-  const existingSlotRow =
-    !heldByAnotherDose &&
+  const namesDose =
     entry.scheduledFor !== undefined &&
+    !heldByAnotherDose &&
+    (entry.externalId !== undefined ||
+      entry.scheduledFor.getTime() !== entry.takenAt?.getTime() ||
+      !(await isTakenAsNeeded({
+        userId: user.id,
+        medicationId: entry.medicationId,
+      })));
+  const existingSlotRow =
+    namesDose &&
     mayConvergeOntoSuppliedSlot({
       skipped: entry.skipped,
       takenAt: entry.takenAt ?? null,
