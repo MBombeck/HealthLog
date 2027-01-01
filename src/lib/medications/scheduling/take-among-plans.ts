@@ -44,6 +44,7 @@ import { attributeIntakeToSlot } from "@/lib/medications/scheduling/attribution"
 import { buildMedicationDayBands } from "@/lib/medications/scheduling/attribute-intake";
 import { UNSCHEDULED_SAME_DOSE_MS } from "@/lib/medications/scheduling/extra-dose";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
 import { loadAttributeMedication } from "@/lib/medications/scheduling/slot-upsert";
 import { userDayKey } from "@/lib/tz/format";
@@ -65,6 +66,21 @@ export type TakeAmongPlans =
   | { kind: "extra" }
   /** No dose is near: the open slot whose window holds the take, if any. */
   | { kind: "window"; slot: Date | null };
+
+/**
+ * How the take is bound to the dose found here. A take the clock puts on
+ * another slot is pinned. The window of a plan on fixed weekdays is a day wide:
+ * read by the clock again, Sunday's late 08:00 tablet was Monday's 09:00 one.
+ * The list asked for the dose just taken, and for Monday's no more.
+ */
+export function doseSource(
+  dose: { at: Date; isSlot: boolean },
+  take: { takenAt: Date; bandSlot: Date | null },
+) {
+  return dose.isSlot && dose.at.getTime() === take.bandSlot?.getTime()
+    ? "AUTO"
+    : pinSource(dose.at, take.takenAt);
+}
 
 interface DosesAround {
   answered: Date[];

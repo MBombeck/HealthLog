@@ -61,9 +61,9 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
-import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import {
   REPEAT_WINDOW_MS,
+  doseSource,
   takeAmongPlans,
 } from "@/lib/medications/scheduling/take-among-plans";
 
@@ -221,9 +221,7 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
     return {
       kind: "slot",
       slot: among.at,
-      attributionSource: among.isSlot
-        ? "AUTO"
-        : pinSource(among.at, take.takenAt),
+      attributionSource: doseSource(among, take),
     };
   }
   // A band slot another plan's take holds is none of this one.
@@ -262,8 +260,7 @@ export async function resolveNewTake(take: NewTake): Promise<TakeResolution> {
   return {
     kind: "slot",
     slot,
-    attributionSource:
-      slot.getTime() === input.bandSlot?.getTime() ? "AUTO" : "USER_PIN",
+    attributionSource: doseSource({ at: slot, isSlot: true }, take),
   };
 }
 

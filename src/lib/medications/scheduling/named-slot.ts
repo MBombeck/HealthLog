@@ -45,7 +45,10 @@ import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
 import { openDoseOfEachPlan } from "@/lib/medications/scheduling/rolling-anchor";
-import { takeAmongPlans } from "@/lib/medications/scheduling/take-among-plans";
+import {
+  doseSource,
+  takeAmongPlans,
+} from "@/lib/medications/scheduling/take-among-plans";
 import { takeBeforeMove } from "@/lib/medications/scheduling/take-before-move";
 import {
   findSlotRows,
@@ -185,12 +188,15 @@ async function bindByClock(
     case "dose":
       return {
         canonicalSlot: among.at,
-        attributionSource: among.isSlot
-          ? "AUTO"
-          : pinSource(among.at, input.takenAt),
+        attributionSource: doseSource(among, input),
       };
     case "window":
-      return { canonicalSlot: among.slot, attributionSource: "AUTO" };
+      return {
+        canonicalSlot: among.slot,
+        attributionSource: among.slot
+          ? doseSource({ at: among.slot, isSlot: true }, input)
+          : "AUTO",
+      };
     case "extra":
       return EXTRA_DOSE;
   }

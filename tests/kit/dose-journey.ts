@@ -138,6 +138,7 @@ export async function start(
   };
 
   return {
+    user,
     medicationId: id,
     auth,
     /** The plans as the edit form saves them. */
