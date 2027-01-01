@@ -301,6 +301,9 @@ async function existingReadingKeys(
   return existingKeys;
 }
 
+/** What a marker holds before anybody edits it. */
+const UNTOUCHED_MARKER = { hidden: false, unitChangedAt: null, units: [] };
+
 /**
  * Read, check and (unless a dry run) write a lab CSV. Throws
  * `CsvTooLargeError` past the byte cap; everything else is reported per row.
@@ -383,10 +386,8 @@ export async function importLabsCsv(args: {
           ...mintedBounds(row.sourceReferenceLow, row.sourceReferenceHigh),
           panel: row.panel,
           analyteKey: matchAnalyteKey({ name: row.analyte, unit }),
-          unitChangedAt: null,
-          hidden: false,
+          ...UNTOUCHED_MARKER,
           createdAt: new Date(),
-          units: [],
         };
         addToIndex(working, marker);
         if (created.size < MAX_LISTED_MARKERS) created.add(row.analyte);
