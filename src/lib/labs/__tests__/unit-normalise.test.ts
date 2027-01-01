@@ -176,3 +176,19 @@ describe("a calculated-value note in the unit", () => {
     expect(withoutLabUnitAnnotation("(calc) g/dL")).toBe("(calc) g/dL");
   });
 });
+
+describe("a text far too long to be a unit", () => {
+  it.each([
+    ["tabs", "\t"],
+    ["asterisks", "*"],
+    ["spaces before slashes", " "],
+    ["opening notes", " (calc"],
+  ])("is compared as written, without delay: %s", (_, fill) => {
+    const long = `a${fill.repeat(250_000 / fill.length)}b`;
+    const started = performance.now();
+    expect(normaliseLabUnit(long)).toBe(long);
+    expect(withoutLabUnitAnnotation(` ${long} `)).toBe(long);
+    expect(sameLabUnit(long, "mg/dL")).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});
