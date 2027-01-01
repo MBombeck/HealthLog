@@ -211,6 +211,10 @@ export function useIntakeFormState({
     countNear,
     setCountNear,
     attribution,
+    /** The one plan is counted from the last dose: any take is its dose. */
+    countsAnyTake:
+      medication?.schedules.length === 1 &&
+      medication.schedules[0]!.rollingIntervalDays != null,
     injectionSite: site,
     setInjectionSite,
     /** A medication switch starts its dose and its site over. */
@@ -248,7 +252,7 @@ export function intakeWriteOf(form: IntakeFormState): {
   return {
     skipped,
     takenAt: form.takenAtInstant,
-    ...slotFieldsOf(form.attribution),
+    ...slotFieldsOf(form.attribution, form.countsAnyTake),
     ...(!skipped && doseTaken ? { doseTaken } : {}),
     ...(!skipped && form.injectionSite
       ? { injectionSite: form.injectionSite }
@@ -275,7 +279,6 @@ function AttributionLine({
   slotsStatus: DaySlotsStatus;
   countNear: boolean;
   onCountNear: (next: boolean) => void;
-  /** The one plan is counted from the last dose: any take is its dose. */
   countsAnyTake: boolean;
   idPrefix: string;
 }) {
@@ -497,10 +500,7 @@ export function IntakeFormFields({
         slotsStatus={form.slotsStatus}
         countNear={form.countNear}
         onCountNear={form.setCountNear}
-        countsAnyTake={
-          medication?.schedules.length === 1 &&
-          medication.schedules[0]!.rollingIntervalDays != null
-        }
+        countsAnyTake={form.countsAnyTake}
         idPrefix={idPrefix}
       />
 

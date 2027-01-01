@@ -83,6 +83,8 @@ async function world(plans: ReturnType<typeof plan>[], taken: string[]) {
         query,
       })
     ).data as DayLedger;
+  const countsAnyTake =
+    plans.length === 1 && plans[0]!.rollingIntervalDays !== undefined;
   return {
     post,
     history,
@@ -111,7 +113,7 @@ async function world(plans: ReturnType<typeof plan>[], taken: string[]) {
       });
       return {
         dose: "slot" in says ? says.slot.instant : null,
-        status: await post(now, slotFieldsOf(says)),
+        status: await post(now, slotFieldsOf(says, countsAnyTake)),
       };
     },
     next: async () => {
@@ -176,5 +178,20 @@ describe("the intake form", () => {
     const w = await world(plans, taken);
     expect(await w.fill(now)).toEqual({ dose: at(dose), status: 201 });
     expect(await w.next()).toEqual(at(next));
+  });
+
+  it("takes the overdue dose after a skip, one plan", async () => {
+    const w = await world([weekly], ["1 09:00"]);
+    await w.post("8 09:30", {
+      skipped: true,
+      takenAt: undefined,
+      scheduledFor: at("8 09:00").toISOString(),
+    });
+    expect(await w.next()).toEqual(at("15 09:00"));
+    expect(await w.fill("16 13:00")).toEqual({
+      dose: at("15 09:00"),
+      status: 201,
+    });
+    expect(await w.next()).toEqual(at("23 09:00"));
   });
 });

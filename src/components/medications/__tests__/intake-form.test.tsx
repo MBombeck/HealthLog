@@ -691,6 +691,13 @@ describe("IntakeFormFields", () => {
     expect(writeOf(html).forceSlotInstant).toBe(SLOT_0900.at);
   });
 
+  it("names the dose instead of pinning it where every take counts", () => {
+    const rolling = { ...MED, schedules: [{ rollingIntervalDays: 7 }] };
+    const html = render({ takenAt: "2026-06-01T09:30", medication: rolling });
+    expect(html).toContain('data-kind="late"');
+    expect(writeOf(html)).toEqual({ scheduledFor: SLOT_0900.at });
+  });
+
   it("does not say an extra dose is left out where every take counts", () => {
     const said = "Does not count toward adherence.";
     const takenAt = "2026-06-01T09:30";

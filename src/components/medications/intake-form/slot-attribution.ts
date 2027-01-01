@@ -357,8 +357,15 @@ export function attributeIntake(input: {
  * The slot fields of the intake POST for an attribution. An extra dose says
  * so (`extraDose`): left unnamed, the server would bind a take within reach
  * of a slot to it, and the form would have said "extra dose" for nothing.
+ *
+ * `countsAnyTake`: the one plan is counted from the last dose. Its open dose is
+ * named as a tap on it does. The server takes no pin for one after a skip, and
+ * the take would be refused.
  */
-export function slotFieldsOf(attribution: SlotAttribution): {
+export function slotFieldsOf(
+  attribution: SlotAttribution,
+  countsAnyTake = false,
+): {
   scheduledFor?: string;
   forceSlotInstant?: string;
   extraDose?: true;
@@ -368,7 +375,10 @@ export function slotFieldsOf(attribution: SlotAttribution): {
     case "skip":
       return takeFields("slot", attribution.slot.instant);
     case "late":
-      return takeFields("pinned", attribution.slot.instant);
+      return takeFields(
+        countsAnyTake ? "slot" : "pinned",
+        attribution.slot.instant,
+      );
     case "extra":
       return takeFields("extra", new Date(0));
     default:
