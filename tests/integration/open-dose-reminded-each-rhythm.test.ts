@@ -182,6 +182,27 @@ describe("a change of the rhythm", () => {
     },
   );
 
+  // Beside another plan also for one just added, whose first dose is the 7th.
+  it("set wrong and put right at once changes nothing", async () => {
+    for (const beside of [[], [daily("21:00")]]) {
+      await truncateAllTables(prisma);
+      const evenings = beside.length > 0 ? run("21:00", 1, 5) : [];
+      const j = await start([...beside, weekly], [...evenings, "1 09:00"]);
+      await j.change("6 12:00", [...beside, fromLast(2, "09:00")]);
+      await j.change("6 12:05", [...beside, weekly]);
+      expect(await j.asked("8 09:05")).toMatchObject({
+        list: "8 09:00",
+        card: "8 09:00",
+        reminders: ["8 09:00"],
+      });
+    }
+    await truncateAllTables(prisma);
+    const j = await start([daily("21:00")], run("21:00", 1, 5));
+    await j.change("6 12:00", [daily("21:00"), fromLast(2, "09:00")]);
+    await j.change("6 12:05", [daily("21:00"), weekly]);
+    expect((await j.asked("7 09:05")).reminders).toContain("7 09:00");
+  });
+
   it.each([
     [7, 2],
     [2, 7],

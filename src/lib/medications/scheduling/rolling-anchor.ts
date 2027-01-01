@@ -104,6 +104,9 @@ type ArchivedPlans = readonly {
  * on from the last dose, and none is due from before the change: nobody was
  * asked for it, and the list asked for one of days ago, which no reminder
  * named. Such a dose is due at the first of the plan's times after the change.
+ *
+ * `ctx` carries where the plan stood, `origin` what was recorded: a rhythm set
+ * wrong and put right at once counts from the last dose, not from the slip.
  */
 export function anchorAtChange(
   change: {
@@ -114,20 +117,29 @@ export function anchorAtChange(
   },
   ctx: RecurrenceContext,
   skips: readonly RollingSkip[],
+  origin: { take: Date | null; skips: readonly RollingSkip[] },
 ): Date | null {
   const { at, before, after } = change;
   const { startsOn, createdAt } = ctx.medication;
-  const standing = (plan: CanonicalSchedule) => {
-    const lastIntakeAt = anchorPastSkips([plan], ctx, skips);
-    const from = lastIntakeAt ?? startsOn ?? createdAt;
-    const due = nextOccurrenceAfter(plan, from, { ...ctx, lastIntakeAt });
+  const standing = (
+    plan: CanonicalSchedule,
+    take: Date | null,
+    since: readonly RollingSkip[],
+  ) => {
+    const from = { ...ctx, lastIntakeAt: take };
+    const lastIntakeAt = anchorPastSkips([plan], from, since);
+    const due = nextOccurrenceAfter(
+      plan,
+      lastIntakeAt ?? startsOn ?? createdAt,
+      { ...ctx, lastIntakeAt },
+    );
     return { lastIntakeAt, due };
   };
-  const next = standing(after);
   if (before?.rollingIntervalDays === after.rollingIntervalDays) {
-    return next.lastIntakeAt;
+    return standing(after, ctx.lastIntakeAt, skips).lastIntakeAt;
   }
-  const open = before && standing(before).due;
+  const next = standing(after, origin.take, origin.skips);
+  const open = before && standing(before, ctx.lastIntakeAt, skips).due;
   if (open && open.at < at) {
     return rollingIntakeAnchorFor(after, open, ctx) ?? next.lastIntakeAt;
   }
@@ -171,6 +183,10 @@ export function rollingPosition(
         { at, before, after },
         { ...ctx, lastIntakeAt },
         left.filter((skip) => skip.updatedAt < at),
+        {
+          take: ctx.lastIntakeAt,
+          skips: skips.filter((skip) => skip.updatedAt < at),
+        },
       );
       left = left.filter((skip) => skip.updatedAt >= at);
     }

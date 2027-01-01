@@ -79,8 +79,8 @@ interface Line {
   answered?: number;
   /** Where the plan stands without a take of its own; null: at the course. */
   start: Date | null;
-  /** Where a change of its rhythm put the plan, until the next take. */
-  moved?: Date | null;
+  /** Where a change of its rhythm put the plan, and its skips by then. */
+  moved?: { anchor: Date | null; skips: number };
   /** The open dose, until the next answer; undefined: not worked out yet. */
   due?: number | null;
 }
@@ -254,13 +254,17 @@ function decidedAt(
   return (takenAt ?? (isBeforeChange ? updatedAt : scheduledFor)).getTime();
 }
 
-const anchorBeforeSkips = ({ moved, takes, start }: Line): Date | null =>
-  moved !== undefined ? moved : (takes.at(-1) ?? start);
+/** The take a plan stands at, until the next one, and the skips since. */
+function standingOf({ moved, takes, start, skips }: Line) {
+  return moved
+    ? { lastIntakeAt: moved.anchor, skips: skips.slice(moved.skips) }
+    : { lastIntakeAt: takes.at(-1) ?? start, skips };
+}
 
 /** The take the next dose of a plan is counted from, past the doses skipped. */
 function anchorOf(line: Line, ctx: RecurrenceContext): Date | null {
-  const lastIntakeAt = anchorBeforeSkips(line);
-  return anchorPastSkips([line.plan], { ...ctx, lastIntakeAt }, line.skips);
+  const { lastIntakeAt, skips } = standingOf(line);
+  return anchorPastSkips([line.plan], { ...ctx, lastIntakeAt }, skips);
 }
 
 function dueOf(line: Line, ctx: RecurrenceContext): number | null {
@@ -422,12 +426,17 @@ function linesOf(
       left.delete(line);
       if (!sameDays(line.plan, plan)) {
         const change = { at: era.from, before: line.plan, after: plan };
-        line.moved = anchorAtChange(
-          change,
-          { ...ctx, lastIntakeAt: anchorBeforeSkips(line) },
-          line.skips,
-        );
-        line.skips = [];
+        const { lastIntakeAt, skips } = standingOf(line);
+        const origin = { take: line.takes.at(-1) ?? null, skips: line.skips };
+        line.moved = {
+          anchor: anchorAtChange(
+            change,
+            { ...ctx, lastIntakeAt },
+            skips,
+            origin,
+          ),
+          skips: line.skips.length,
+        };
       }
       line.plan = plan;
       line.ids.push(plan.id);
