@@ -13,7 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { GoalValueInput } from "@/components/targets/goal-value-input";
 import { Label } from "@/components/ui/label";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys, refetchInactiveDailyReads } from "@/lib/query-keys";
 import {
   METRIC_BOUNDS,
@@ -130,6 +130,7 @@ function TargetEditSheetBody({
   onOpenChange,
 }: TargetEditSheetProps) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   const queryClient = useQueryClient();
 
   const isBp = targetType === "BLOOD_PRESSURE";
@@ -564,8 +565,8 @@ function TargetEditSheetBody({
 
             <p className="text-muted-foreground text-xs">
               {t("targets.edit.boundsHint", {
-                min: String(primaryBounds.min),
-                max: String(primaryBounds.max),
+                min: fmt.number(primaryBounds.min),
+                max: fmt.number(primaryBounds.max),
                 unit: primaryBounds.unit,
               })}
             </p>

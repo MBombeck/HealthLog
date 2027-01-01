@@ -39,6 +39,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import { Switch } from "@/components/ui/switch";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { Textarea } from "@/components/ui/textarea";
@@ -189,6 +190,8 @@ export interface DayLogFormState {
   symptoms: Map<string, number | null>;
 }
 
+/** The temperature while the field holds text that is no number. */
+const UNREADABLE_BBT = "?";
 function resolveBbt(bbt: string): number | null {
   const n = bbt.trim() === "" ? null : Number(bbt);
   return n != null && Number.isFinite(n) ? n : null;
@@ -392,7 +395,8 @@ export function dayLogSaveState({
 }): { rowId: string | null; canSave: boolean; blankNewEntry: boolean } {
   if (!hydrated) return { rowId: null, canSave: false, blankNewEntry: false };
   const blankNewEntry = rowId === null && isBlankDayLog(form);
-  return { rowId, canSave: !blankNewEntry, blankNewEntry };
+  const readable = form.bbt !== UNREADABLE_BBT;
+  return { rowId, canSave: readable && !blankNewEntry, blankNewEntry };
 }
 
 /** The sheet's per-date context, read off the calendar grid for that date. */
@@ -1047,14 +1051,10 @@ export function LogDaySheet({
         }
       >
         <Field label={t("cycle.sheet.temperature")}>
-          <Input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min={unitDisplay.toDisplay("BODY_TEMPERATURE", 30)}
-            max={unitDisplay.toDisplay("BODY_TEMPERATURE", 45)}
-            value={bbt}
-            onChange={(e) => setBbt(e.target.value)}
+          <NumberInput
+            value={bbt === "" ? null : Number(bbt)}
+            onValue={(n) => setBbt(n === null ? "" : String(n))}
+            onUnreadable={() => setBbt(UNREADABLE_BBT)}
             placeholder={unitDisplay.unitFor("BODY_TEMPERATURE")}
             className="w-32"
             aria-label={t("cycle.sheet.temperature")}
