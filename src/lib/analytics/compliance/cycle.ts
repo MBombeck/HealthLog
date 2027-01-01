@@ -3,6 +3,7 @@
 
 import {
   anchorPastSkips,
+  anchorSinceSwitch,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
 import {
@@ -160,7 +161,10 @@ export function buildCurrentCycle(
   const canonicals = schedules.map((s, i) =>
     toCanonicalSchedule(s, `compliance-cycle-${i}`),
   );
-  const lastTake = lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt;
+  const lastTake = anchorSinceSwitch(canonicals, ctx.scheduleRevisions, {
+    ...recurrenceCtx,
+    lastIntakeAt: lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt,
+  });
   // Past the doses skipped since, like the list's next dose.
   const lastIntakeAt = anchorPastSkips(
     canonicals,

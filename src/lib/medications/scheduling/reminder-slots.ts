@@ -128,7 +128,7 @@ function reminderSlotOf(
 export type ReminderMedicationRow = WorkerMedicationRow & {
   userId: string;
   schedules: WorkerScheduleRow[];
-  scheduleRevisions?: readonly { validUntil: Date }[] | null;
+  scheduleRevisions?: readonly { validUntil: Date; payload?: unknown }[] | null;
   pauseEras: readonly { pausedAt: Date; resumedAt: Date | null }[];
   updatedAt: Date;
   snoozedUntil: Date | null;
