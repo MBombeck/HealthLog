@@ -148,6 +148,8 @@ const ALLOWED_SQL: Record<string, string> = {
     "Canonical-source blood pressure and weight over 90 days: sparse types, a few rows a day.",
   "lib/measurements/batch-ingest/merge-candidates.ts::1":
     "Cross-source merge probe: one ±tolerance window around each posted reading's instant, so the rows found are bounded by the batch size.",
+  "app/api/measurements/[id]/route.ts::1":
+    "Locks the rows of one blood pressure reading by their ids: three at most.",
   "lib/measurements/same-reading.ts::1":
     "The same-reading match: one ±tolerance window around each posted reading's instant, so the rows found are bounded by the batch size.",
   "lib/measurements/reconcile-external-measurement.ts::1":

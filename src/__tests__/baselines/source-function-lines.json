@@ -1,7 +1,7 @@
 {
   "$comment": "Production functions over 200 lines, keyed \"file :: name\", and their length. Maintained by src/__tests__/source-size-ratchet.test.ts.",
   "count": 257,
-  "total": 77870,
+  "total": 77835,
   "entries": {
     "app/api/admin/backups/upload/route.ts :: apiHandler(arg)": 269,
     "app/api/admin/settings/route.ts :: apiHandler(arg) #2": 207,
@@ -254,8 +254,8 @@
     "lib/support/report.ts :: collectSupportReportFacts": 275,
     "lib/targets/build-response.ts :: buildTargetsResponse": 276,
     "lib/targets/vitals-builder.ts :: buildVitalTargets": 311,
-    "lib/telegram-webhook-handlers.ts :: handleCallback": 363,
-    "lib/telegram-webhook-handlers.ts :: handleTextMessage": 310,
+    "lib/telegram-webhook-handlers.ts :: handleCallback": 361,
+    "lib/telegram-webhook-handlers.ts :: handleTextMessage": 277,
     "lib/withings/sync-activity.ts :: syncUserActivity": 322,
     "lib/withings/sync-sleep.ts :: syncUserSleep": 369,
     "lib/withings/sync.ts :: syncUserMeasurements": 306,
