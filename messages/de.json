@@ -1680,6 +1680,7 @@
       "toastTakenFor": "{name}: angewendet, {time}, für die Dosis um {slot}",
       "toastExtra": "{name}: angewendet, {time}, als zusätzliche Dosis",
       "alreadyTaken": "{name} war schon als angewendet erfasst. Nichts Neues gespeichert.",
+      "alreadyRecorded": "{name} ist schon als angewendet erfasst, {when}",
       "markAsTaken": "Als angewendet markieren",
       "takenAt": "Angewendet {time}",
       "title": "Anwendung",
@@ -1802,9 +1803,8 @@
     "intakeToastFailed": "{name} konnte nicht erfasst werden. Bitte erneut versuchen",
     "intakeAlreadyTaken": "{name} war schon als genommen erfasst. Nichts Neues gespeichert.",
     "alreadyRecorded": {
-      "today": "{name} war schon um {time} erfasst.",
-      "onDay": "{name} war schon am {date} um {time} erfasst.",
-      "extraHint": "War das eine weitere Dosis? Erfasse sie als zusätzliche Dosis."
+      "taken": "{name} ist schon als genommen erfasst, {when}",
+      "extraHint": "War das eine weitere Dosis? Erfasse sie unter „{form}“ als zusätzliche Dosis."
     },
     "intakeUndoFailed": "Rückgängig fehlgeschlagen. Im Verlauf korrigieren",
     "glp1LastInjection": "{label}",
@@ -2902,7 +2902,8 @@
       "timeOnDay": "{time} am {date}",
       "skips": "Überspringt die Dosis um {time}.",
       "nothingToSkip": "Keine offene Dosis zum Überspringen gefunden. Wähle eine andere Zeit.",
-      "extraDose": "Zählt nicht zur Therapietreue.",
+      "extraDose": "Zusätzliche Dosis, zählt nicht zur Therapietreue.",
+      "noPlan": "Zählt nicht zur Therapietreue.",
       "scheduleLoading": "Prüft, welche Dosen an dem Tag geplant sind…",
       "scheduleUnavailable": "Der Plan für diesen Tag ließ sich nicht laden, daher wird dies als zusätzliche Dosis erfasst.",
       "noMedications": "Lege zuerst ein Medikament an, dann kannst du Einnahmen dafür erfassen."
@@ -9944,7 +9945,7 @@
     "snoozedFor": "{name} für {duration} zurückgestellt.",
     "skipped": "{name} übersprungen.",
     "alreadyRecorded": "{name} war bereits erfasst.",
-    "extraDoseHint": "War das eine weitere Dosis? Erfasse sie in HealthLog als zusätzliche Dosis.",
+    "extraDoseHint": "Eine weitere Dosis? Erfasse sie in HealthLog unter „{form}“ als zusätzliche Dosis.",
     "recordedAsTaken": "{name} als genommen erfasst.",
     "confirmed": "{name} bestätigt.",
     "genericConfirmed": "Bestätigt.",

@@ -264,7 +264,7 @@ export async function markMedicationTaken(
       ? await alreadyRecordedReply({
           user: { id: userId, timezone: userTz },
           locale,
-          name: medication.name,
+          medication,
           row: recorded,
           onPlan: recordedBefore !== null || slotOfStoredRow(recorded) !== null,
         })

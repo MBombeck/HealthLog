@@ -1680,6 +1680,7 @@
       "toastTakenFor": "{name} : appliquée, {time}, pour la dose de {slot}",
       "toastExtra": "{name} : appliquée, {time}, en dose supplémentaire",
       "alreadyTaken": "{name} était déjà enregistré comme appliqué. Rien de nouveau n’a été enregistré.",
+      "alreadyRecorded": "{name} est déjà enregistré comme appliqué, {when}",
       "markAsTaken": "Marquer comme appliquée",
       "takenAt": "Appliquée à {time}",
       "title": "Application",
@@ -1802,9 +1803,8 @@
     "intakeToastFailed": "Impossible d'enregistrer {name}. Réessayez",
     "intakeAlreadyTaken": "{name} était déjà enregistré comme pris. Rien de nouveau n’a été enregistré.",
     "alreadyRecorded": {
-      "today": "{name} était déjà enregistré à {time}.",
-      "onDay": "{name} était déjà enregistré le {date} à {time}.",
-      "extraHint": "C’était une autre dose ? Enregistrez-la comme dose supplémentaire."
+      "taken": "{name} est déjà enregistré comme pris, {when}",
+      "extraHint": "C’était une autre dose ? Enregistrez-la comme dose supplémentaire sous « {form} »."
     },
     "intakeUndoFailed": "Annulation impossible. Corrigez dans l'historique",
     "glp1LastInjection": "{label}",
@@ -2902,7 +2902,8 @@
       "timeOnDay": "{time} le {date}",
       "skips": "Saute la dose de {time}.",
       "nothingToSkip": "Aucune dose ouverte à sauter. Choisissez une autre heure.",
-      "extraDose": "Ne compte pas dans l’observance.",
+      "extraDose": "Dose supplémentaire, ne compte pas dans l’observance.",
+      "noPlan": "Ne compte pas dans l’observance.",
       "scheduleLoading": "Vérification des doses prévues ce jour-là…",
       "scheduleUnavailable": "Impossible de lire le planning de ce jour, elle est donc enregistrée comme dose supplémentaire.",
       "noMedications": "Ajoutez d’abord un médicament, puis vous pourrez enregistrer des prises pour celui-ci."
@@ -9944,7 +9945,7 @@
     "snoozedFor": "{name} reporté de {duration}.",
     "skipped": "{name} sauté.",
     "alreadyRecorded": "{name} était déjà enregistré.",
-    "extraDoseHint": "C’était une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire.",
+    "extraDoseHint": "Une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire sous « {form} ».",
     "recordedAsTaken": "{name} enregistré comme pris.",
     "confirmed": "{name} confirmé.",
     "genericConfirmed": "Confirmé.",

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { makeFormatters } from "@/lib/format-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { alreadyRecordedAt } from "@/lib/medications/already-recorded";
+import { shownDeliveryForm } from "@/lib/medications/delivery-form";
 import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 
 /** Telegram refuses a longer answer to a button, and the tap stays silent. */
@@ -21,12 +22,13 @@ const CALLBACK_ANSWER_MAX = 200;
 export async function alreadyRecordedReply(input: {
   user: { id: string; timezone: string | null };
   locale: Locale;
-  name: string;
+  medication: { name: string } & Parameters<typeof shownDeliveryForm>[0];
   row: MedicationIntakeEvent;
   /** The tap was a take of a dose of the plan; a skip leaves it out. */
   onPlan?: boolean;
 }): Promise<string> {
-  const { user, locale, name, row } = input;
+  const { user, locale, medication, row } = input;
+  const { name } = medication;
   const { t } = getServerTranslator(locale);
   const person = await prisma.user.findFirst({
     where: { id: user.id },
@@ -41,12 +43,13 @@ export async function alreadyRecordedReply(input: {
   const said = alreadyRecordedAt({
     t,
     name,
+    deliveryForm: shownDeliveryForm(medication),
     takenAt: holdsTake(row) && !row.deletedAt ? row.takenAt : null,
     formatTime: fmt.time,
     formatDay: fmt.dateShortSmart,
   });
   if (!said) return t("telegram.alreadyRecorded", { name });
-  const withHint = `${said}\n${t("telegram.extraDoseHint")}`;
+  const withHint = `${said}\n${t("telegram.extraDoseHint", { form: t("medications.intakeForm.title") })}`;
   return input.onPlan && withHint.length <= CALLBACK_ANSWER_MAX
     ? withHint
     : said;

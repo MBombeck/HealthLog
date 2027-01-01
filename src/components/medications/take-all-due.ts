@@ -86,6 +86,7 @@ export interface DueDerivationMedication {
   unitsPerDose?: number | null;
   /** #1371 — the person's own note; null or absent = none. */
   note?: string | null;
+  deliveryForm?: string | null;
   active: boolean;
   pausedAt: string | null;
   /** Server display-due slot from `GET /api/medications`. */
@@ -107,6 +108,8 @@ export interface DueMedication {
   dose: SlotDose | null;
   /** #1371 — the person's own note, listed under the name; null = none. */
   note?: string | null;
+  /** Words the notice: a cream is applied, not taken. */
+  deliveryForm?: string | null;
   /** HH:mm bounds of the matched dose band, for the dialog's window line. */
   window: { start: string; end: string } | null;
   /**
@@ -168,6 +171,7 @@ export function deriveDueMedications(
       // The state is due, overdue or missed, so the slot is `targetAt`'s.
       dose: doseToOffer({ kind: "slot", slotDose: dose?.slotDose }, m),
       note: m.note ?? null,
+      deliveryForm: m.deliveryForm,
       window: pill ? { start: pill.windowStart, end: pill.windowEnd } : null,
       scheduledFor,
     });
@@ -235,7 +239,11 @@ export async function runTakeAllDue(deps: {
           : { skipped: false },
       );
       if (created?.alreadyTaken) {
-        recordedBefore.push({ name: med.name, answer: created });
+        recordedBefore.push({
+          name: med.name,
+          answer: created,
+          deliveryForm: med.deliveryForm,
+        });
         continue;
       }
       if (created?.id) {

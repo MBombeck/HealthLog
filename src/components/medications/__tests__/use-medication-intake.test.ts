@@ -734,9 +734,10 @@ describe("a dose that is already recorded", () => {
     answers();
     await tap();
     expect(toast.info).toHaveBeenCalledExactlyOnceWith(
-      'medications.alreadyRecorded.today{"name":"Mounjaro","time":"08:02"}',
+      'medications.alreadyRecorded.taken{"name":"Mounjaro","when":"08:02"}',
       expect.objectContaining({
-        description: "medications.alreadyRecorded.extraHint",
+        description:
+          'medications.alreadyRecorded.extraHint{"form":"medications.intakeForm.title"}',
       }),
     );
     expect(toast.success).not.toHaveBeenCalled();
@@ -753,8 +754,10 @@ describe("a dose that is already recorded", () => {
       t: named,
       queryClient: fakeQueryClient(),
     });
-    expect(vi.mocked(toast.info).mock.calls[0][0]).toBe(
-      'medications.alreadyRecorded.onDay{"name":"Mounjaro","date":"2026-06-04","time":"21:00"}',
+    expect(vi.mocked(toast.info).mock.calls[0][0]).toEqual(
+      expect.stringMatching(
+        /alreadyRecorded\.taken.*timeOnDay.*21:00.*2026-06-04/,
+      ),
     );
   });
 
@@ -773,7 +776,7 @@ describe("a dose that is already recorded", () => {
     answers({ slotInstant: null });
     await tap();
     for (const [message, options] of vi.mocked(toast.info).mock.calls) {
-      expect(message).toContain("alreadyRecorded.today");
+      expect(message).toContain("alreadyRecorded.taken");
       expect(options).toBeUndefined();
     }
     expect(toast.info).toHaveBeenCalledTimes(2);

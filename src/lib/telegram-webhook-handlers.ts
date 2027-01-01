@@ -270,7 +270,7 @@ export async function handleCallback(update: TelegramUpdate) {
     const reply =
       skip === "skipped"
         ? t("telegram.skipped", { name })
-        : await alreadyRecordedReply({ user, locale, name, row: skip });
+        : await alreadyRecordedReply({ user, locale, medication, row: skip });
     await answerTelegramCallbackQuery(botToken, callback.id, reply);
     if (messageId) await deleteMessage(botToken, chatId, messageId);
     await cleanupReminderTracking(user.id, medicationId);

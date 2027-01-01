@@ -439,7 +439,7 @@ describe("Telegram webhook — callback dispatch", () => {
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledTimes(1); // unchanged
     // The time of the recorded take, on the person's own clock.
     expect(vi.mocked(answerTelegramCallbackQuery).mock.lastCall?.[2]).toMatch(
-      /^Ramipril was already recorded on .+ at 08:02\sAM\./,
+      /^Ramipril is already recorded as taken, .+, 08:02\sAM/,
     );
   });
 

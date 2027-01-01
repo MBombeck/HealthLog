@@ -1680,6 +1680,7 @@
       "toastTakenFor": "{name}: aplicada, {time}, para a dose das {slot}",
       "toastExtra": "{name}: aplicada, {time}, como dose extra",
       "alreadyTaken": "{name} já estava registrado como aplicado. Nada de novo foi salvo.",
+      "alreadyRecorded": "{name} já está registrado como aplicado, {when}",
       "markAsTaken": "Marcar como aplicada",
       "takenAt": "Aplicada às {time}",
       "title": "Aplicação",
@@ -1802,9 +1803,8 @@
     "intakeToastFailed": "Não foi possível registrar {name}. Tente novamente",
     "intakeAlreadyTaken": "{name} já estava registrado como tomado. Nada de novo foi salvo.",
     "alreadyRecorded": {
-      "today": "{name} já estava registrado às {time}.",
-      "onDay": "{name} já estava registrado em {date} às {time}.",
-      "extraHint": "Foi outra dose? Registre-a como dose extra."
+      "taken": "{name} já está registrado como tomado, {when}",
+      "extraHint": "Foi outra dose? Registre-a como dose extra em “{form}”."
     },
     "intakeUndoFailed": "Não foi possível desfazer. Abra o histórico para corrigir",
     "glp1LastInjection": "{label}",
@@ -2902,7 +2902,8 @@
       "timeOnDay": "{time} de {date}",
       "skips": "Pula a dose das {time}.",
       "nothingToSkip": "Nenhuma dose em aberto para pular. Escolha outro horário.",
-      "extraDose": "Não conta para a adesão.",
+      "extraDose": "Dose extra, não conta para a adesão.",
+      "noPlan": "Não conta para a adesão.",
       "scheduleLoading": "Verificando as doses previstas para esse dia…",
       "scheduleUnavailable": "Não foi possível ler o cronograma desse dia, então ela é registrada como dose extra.",
       "noMedications": "Adicione um medicamento primeiro; depois você pode registrar tomadas dele."
@@ -9944,7 +9945,7 @@
     "snoozedFor": "{name} adiado por {duration}.",
     "skipped": "{name} pulado.",
     "alreadyRecorded": "{name} já foi registrado.",
-    "extraDoseHint": "Foi outra dose? Registre-a no HealthLog como dose extra.",
+    "extraDoseHint": "Foi outra dose? Registre-a no HealthLog como dose extra em “{form}”.",
     "recordedAsTaken": "{name} registrado como tomado.",
     "confirmed": "{name} confirmado.",
     "genericConfirmed": "Confirmado.",

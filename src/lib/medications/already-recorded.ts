@@ -7,6 +7,8 @@
  * Client-safe: no server imports.
  */
 
+import { doseTranslator } from "@/lib/medications/dose-state/terms";
+
 type Translator = (
   key: string,
   params?: Record<string, string | number>,
@@ -21,14 +23,16 @@ export interface RecordedTimeFormat {
 }
 
 /**
- * "Ramipril was already recorded at 08:02", with the day when the take was
- * not today. Null when the answer names no time: the caller then says so
- * without one, never with a guess.
+ * "Ramipril is already recorded as taken, 08:02", with the day when the take
+ * was not today. Null when the answer names no time: the caller then says so
+ * without one, never with a guess. A cream is applied: name `deliveryForm`
+ * where `t` does not already speak of this one medication.
  */
 export function alreadyRecordedAt(
   input: {
     t: Translator;
     name: string;
+    deliveryForm?: string | null;
     takenAt: Date | string | null | undefined;
     now?: Date;
   } & RecordedTimeFormat,
@@ -38,7 +42,12 @@ export function alreadyRecordedAt(
   if (!takenAt || Number.isNaN(takenAt.getTime())) return null;
   const time = formatTime(takenAt);
   const date = formatDay(takenAt);
-  return date === formatDay(input.now ?? new Date())
-    ? t("medications.alreadyRecorded.today", { name, time })
-    : t("medications.alreadyRecorded.onDay", { name, date, time });
+  const when =
+    date === formatDay(input.now ?? new Date())
+      ? time
+      : t("medications.intakeForm.timeOnDay", { time, date });
+  return doseTranslator(t, input.deliveryForm)(
+    "medications.alreadyRecorded.taken",
+    { name, when },
+  );
 }

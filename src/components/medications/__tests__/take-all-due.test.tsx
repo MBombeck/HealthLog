@@ -554,7 +554,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
     vi.mocked(toast.info).mockClear();
 
     const result = await runTakeAllDue({
-      medications: dueTwo,
+      medications: [{ ...dueTwo[0], deliveryForm: "TOPICAL" }, dueTwo[1]],
       t,
       formatTime,
       formatDay,
@@ -563,7 +563,7 @@ describe("runTakeAllDue — per-medication loop with failure isolation", () => {
 
     expect(result).toEqual({ taken: 1, failed: 0 });
     expect(vi.mocked(toast.info).mock.calls[0][0]).toMatch(
-      /alreadyRecorded\.onDay.*08:02/,
+      /topical\.alreadyRecorded.*timeOnDay.*08:02/,
     );
     expect(vi.mocked(toast.success).mock.calls[0][0]).toBe(
       'medications.takeAllDue.successToast:{"count":1}',

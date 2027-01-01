@@ -676,6 +676,21 @@ describe("IntakeFormFields", () => {
     expect(html).toContain("Counts for the 09:00 AM dose");
   });
 
+  it("calls a take on no dose an extra one only beside a plan", () => {
+    const line = (medication: IntakeFormMedication) =>
+      render({ takenAt: "2026-06-01T07:10:00.000Z", medication }, { rows: [] });
+    const extra = "Extra dose, doesn&#x27;t count toward adherence.";
+    expect(line(MED)).toContain(extra);
+    for (const asNeeded of [
+      { ...MED, schedules: [{ dose: null, scheduleType: "PRN" as const }] },
+      { ...MED, asNeeded: true },
+      { ...MED, schedules: [] },
+    ]) {
+      expect(line(asNeeded)).not.toContain(extra);
+      expect(line(asNeeded)).toContain("Does not count toward adherence.");
+    }
+  });
+
   it("drops the picker when opened from one medication", () => {
     const html = render({ takenAt: "2026-06-01T07:10" });
     expect(html).not.toContain('data-slot="intake-form-medication"');

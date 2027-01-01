@@ -251,8 +251,8 @@ describe("a decision for a slot that already holds a take", () => {
       { chatId: "chat-1", messageId: 7 },
     );
     expect(answer.message).toBe(
-      "Ramipril was already recorded at 08:02.\n" +
-        "Was this another dose? Record it in HealthLog as an extra dose.",
+      "Ramipril is already recorded as taken, 08:02\n" +
+        "Was this another dose? Record it in HealthLog as an extra dose under “Log intake”.",
     );
     await expectTakeKept(medId, take.id);
   });

@@ -4,6 +4,7 @@ import {
   alreadyRecordedAt,
   type RecordedTimeFormat,
 } from "@/lib/medications/already-recorded";
+import { doseTranslator } from "@/lib/medications/dose-state/terms";
 
 type Translator = (
   key: string,
@@ -24,6 +25,8 @@ export interface AlreadyTakenAnswer {
 export interface AlreadyTakenDose {
   name: string;
   answer: AlreadyTakenAnswer;
+  /** Where `t` does not already speak of this one medication. */
+  deliveryForm?: string | null;
 }
 
 /**
@@ -42,19 +45,31 @@ export function showAlreadyRecorded(
   // About several doses at once the question would not say which one it means.
   const [only] = doses.length === 1 ? doses : [];
   const hint = !skipped && only?.answer.takenAt && only.answer.slotInstant;
-  const lines = doses.map(({ name, answer }) => {
+  const lines = doses.map(({ name, answer, deliveryForm }) => {
     const { takenAt } = answer;
     return (
-      alreadyRecordedAt({ t, name, takenAt, formatTime, formatDay }) ??
-      t("medications.intakeAlreadyTaken", { name })
+      alreadyRecordedAt({
+        t,
+        name,
+        deliveryForm,
+        takenAt,
+        formatTime,
+        formatDay,
+      }) ??
+      doseTranslator(t, deliveryForm)("medications.intakeAlreadyTaken", {
+        name,
+      })
     );
   });
   if (lines.length === 0) return;
   toast.info(
-    lines.join(" "),
+    lines.join("; "),
     hint
       ? {
-          description: t("medications.alreadyRecorded.extraHint"),
+          // The form, not the card: there the next tap can be a planned dose.
+          description: t("medications.alreadyRecorded.extraHint", {
+            form: t("medications.intakeForm.title"),
+          }),
           duration: HINT_TOAST_MS,
         }
       : undefined,
