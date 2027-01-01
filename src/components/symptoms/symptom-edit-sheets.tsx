@@ -19,6 +19,7 @@ import { SliderField } from "@/components/ui/slider";
 import { localizedApiError } from "@/lib/api/localized-error";
 import { useFormTimezone } from "@/hooks/use-form-timezone";
 import { useTranslations } from "@/lib/i18n/context";
+import { onEnterKey } from "@/lib/keyboard/text-entry";
 import {
   SYMPTOM_INTENSITY_MAX,
   SYMPTOM_INTENSITY_MIN,
@@ -175,6 +176,9 @@ export function EditSymptomEventSheet({
             value={note}
             maxLength={500}
             onChange={(e) => setNote(e.target.value)}
+            onKeyDown={onEnterKey(() => {
+              if (!update.isPending) void handleSave();
+            })}
             autoCapitalize="sentences"
           />
         </FieldGroup>
@@ -260,6 +264,9 @@ export function EditSymptomDefinitionSheet({
               setLabel(e.target.value);
               setLabelError(null);
             }}
+            onKeyDown={onEnterKey(() => {
+              if (!update.isPending) void handleSave();
+            })}
           />
         </FieldGroup>
         <div className="space-y-2">

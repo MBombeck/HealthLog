@@ -4065,7 +4065,6 @@
         "midpointHeadline": "Milieu du sommeil ~{clock}"
       },
       "rating": {
-        "label": "Qualité du sommeil",
         "level5": "Très bonne",
         "level4": "Bonne",
         "level3": "Moyenne",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Cette langue est traduite automatiquement, y compris les instructions critiques pour la sécurité du Coach. Un contrôle de dérive automatique tourne en CI ; signalez toute régression du Coach sur GitHub.",
+      "notice": "Langue traduite automatiquement, y compris les consignes de sécurité du Coach. Une erreur ?",
       "cta": "Signaler sur GitHub",
       "dismiss": "Ignorer"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Vous êtes dans le dossier de {name}",
+      "viewing": "Vous êtes dans le dossier de {name}.",
       "readOnly": "Vous pouvez le lire, pas le modifier.",
       "canAdd": "Vous pouvez y ajouter, mais pas modifier ni supprimer ce qui s'y trouve.",
       "leave": "Revenir à mon dossier",

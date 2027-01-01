@@ -92,7 +92,8 @@ function RowValue({
 /**
  * A native select as a row's value. A select is as wide as its longest
  * option, so the chosen one is aligned right (`text-align-last`) against the
- * chevron.
+ * chevron. One too long for its half of a phone's row takes a second line
+ * (`whitespace-normal`): the choice is what the row is there to say.
  */
 function RowValueSelect({
   className,
@@ -111,7 +112,7 @@ function RowValueSelect({
         data-slot="row-value-text"
         className={cn(
           VALUE_TEXT,
-          "text-foreground h-9 max-w-[50vw] min-w-0 cursor-pointer appearance-none truncate bg-transparent text-right outline-none [text-align-last:right] focus-visible:underline disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-sm",
+          "text-foreground min-h-9 max-w-[50vw] min-w-0 cursor-pointer appearance-none bg-transparent text-right whitespace-normal outline-none [text-align-last:right] focus-visible:underline disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-sm",
           className,
         )}
         {...props}

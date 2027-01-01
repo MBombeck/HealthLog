@@ -183,6 +183,7 @@ describe("dashboard chart-reveal wiring (the chart registry)", () => {
       },
       user: { heightCm: 180, timezone: "Europe/Berlin" },
       summaries: {},
+      hrv: { type: "HEART_RATE_VARIABILITY" },
       compareBaseline: "none",
       preloadedSeries: undefined,
       markChartReady,

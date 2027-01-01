@@ -4065,7 +4065,6 @@
         "midpointHeadline": "Uyku ortası ~{clock}"
       },
       "rating": {
-        "label": "Uyku kalitesi",
         "level5": "Çok iyi",
         "level4": "İyi",
         "level3": "Orta",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Bu dil, Koç'un güvenlik açısından kritik talimatları dâhil, makine çevirisidir. Sapmalar otomatik testlerle denetlenir; lütfen Koç ile ilgili sorunları bildirin.",
+      "notice": "Bu dil, Koç'un güvenlik talimatları dâhil, makine çevirisidir. Hata mı buldunuz?",
       "cta": "GitHub'da bildir",
       "dismiss": "Kapat"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "{name} adlı kişinin sağlık dosyasındasınız",
+      "viewing": "{name} adlı kişinin sağlık dosyasındasınız.",
       "readOnly": "Okuyabilir, ama değiştiremezsiniz.",
       "canAdd": "Ekleme yapabilir, ama var olanları değiştiremez veya silemezsiniz.",
       "leave": "Kendi sağlık dosyama dön",

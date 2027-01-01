@@ -4065,7 +4065,6 @@
         "midpointHeadline": "Slaapmidden ~{clock}"
       },
       "rating": {
-        "label": "Slaapkwaliteit",
         "level5": "Zeer goed",
         "level4": "Goed",
         "level3": "Matig",
@@ -9826,7 +9825,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Deze taal is machinaal vertaald, inclusief de veiligheidskritische instructies van de Coach. In CI draait een automatische controle op afwijkingen; meld eventuele regressies in de Coach op GitHub.",
+      "notice": "Automatisch vertaald, ook de veiligheidsinstructies van de Coach. Fout gezien?",
       "cta": "Melden op GitHub",
       "dismiss": "Sluiten"
     }
@@ -13424,7 +13423,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Je bent in het dossier van {name}",
+      "viewing": "Je bent in het dossier van {name}.",
       "readOnly": "Je kunt het lezen, maar niet wijzigen.",
       "canAdd": "Je kunt er iets aan toevoegen, maar niet wijzigen of verwijderen wat er al staat.",
       "leave": "Terug naar mijn dossier",

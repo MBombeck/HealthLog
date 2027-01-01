@@ -74,14 +74,23 @@ export function isTelegramCapturableType(
   return type != null && TELEGRAM_CAPTURABLE_TYPES.has(type);
 }
 
+/** The unit the question names and a reply is read in; empty for a bare score. */
+export function telegramValueUnit(
+  type: MeasurementType,
+  units: UnitPreferences,
+  t: (key: string) => string,
+): string {
+  const shown = getReadingTransform(type, units).displayUnit;
+  return measurementUnitLabel(type, shown || getUnitForType(type), t) ?? "";
+}
+
 /** The question for the value, naming the unit the reply is read in. */
 export function telegramValuePrompt(
   type: MeasurementType,
   units: UnitPreferences,
   t: (key: string) => string,
 ): string {
-  const shown = getReadingTransform(type, units).displayUnit;
-  const unit = measurementUnitLabel(type, shown || getUnitForType(type), t);
+  const unit = telegramValueUnit(type, units, t);
   const prompt = t("telegram.measureValuePrompt");
   return unit ? `${prompt} (${unit})` : prompt;
 }
@@ -96,12 +105,16 @@ export interface TelegramMeasurementResult {
 
 /**
  * Parse a free-text Telegram reply into a finite number. Tolerates a
- * comma decimal separator (de-DE keyboards) and surrounding whitespace;
- * rejects anything with trailing non-numeric noise so "72 bpm" doesn't
- * silently capture 72.
+ * comma decimal separator (de-DE keyboards), surrounding whitespace and, when
+ * the question named one, exactly that `unit` after the number. Rejects any
+ * other trailing text, so "180 lb" is not stored as 180 kg.
  */
-export function parseTelegramNumber(text: string): number | null {
-  const normalised = text.trim().replace(",", ".");
+export function parseTelegramNumber(text: string, unit = ""): number | null {
+  const typed = text.trim();
+  const named = unit && typed.toLowerCase().endsWith(unit.toLowerCase());
+  const normalised = (
+    named ? typed.slice(0, -unit.length).trim() : typed
+  ).replace(",", ".");
   if (!/^-?\d+(\.\d+)?$/.test(normalised)) return null;
   const n = Number(normalised);
   return Number.isFinite(n) ? n : null;
@@ -120,6 +133,8 @@ export async function logTelegramMeasurement(input: {
   userId: string;
   type: MeasurementType;
   rawText: string;
+  /** The unit the question named, which the reply may repeat. */
+  unit?: string;
   /** The units the person reads and types in. */
   units: UnitPreferences;
   tz: string | null;
@@ -133,7 +148,7 @@ export async function logTelegramMeasurement(input: {
     return { status: "unsupported_type" };
   }
 
-  const typed = parseTelegramNumber(input.rawText);
+  const typed = parseTelegramNumber(input.rawText, input.unit);
   if (typed === null) {
     return { status: "invalid_number" };
   }

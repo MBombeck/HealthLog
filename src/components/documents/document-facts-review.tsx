@@ -82,12 +82,12 @@ function commitFailureKey(reason: string): string {
 }
 
 /** The headline line of a fact (what the document stated). */
-function factHeadline(fact: ExtractedFactDto): string {
+function factHeadline(fact: ExtractedFactDto, locale: Locale): string {
   if (fact.factType === "OBSERVATION") {
     const data = fact.data as ObservationFactData;
     const value =
       typeof data.value === "number"
-        ? withLabUnit(String(data.value), data.unit)
+        ? withLabUnit(formatDecimalEntry(data.value, locale), data.unit)
         : (data.valueText ?? "");
     return value ? `${data.label}: ${value}` : data.label;
   }
@@ -319,13 +319,13 @@ export function FactRow({
           onCheckedChange={(state) => onCheckedChange(state === true)}
           disabled={fact.needsReview}
           aria-label={t("documents.review.includeAria", {
-            value: factHeadline(fact),
+            value: factHeadline(fact, locale),
           })}
           className="mt-0.5"
         />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm font-medium break-words">
-            {factHeadline(fact)}
+            {factHeadline(fact, locale)}
           </p>
           <p className="text-muted-foreground text-xs">
             {typeLabel}

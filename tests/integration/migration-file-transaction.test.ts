@@ -107,6 +107,40 @@ beforeEach(async () => {
   await db.end();
 });
 
+describe("prisma migrate deploy, several files", () => {
+  it("applies a file whose name sorts before one the database has already run", async () => {
+    // 0732 stamps what 0738 must not free: first on a host without either,
+    // afterwards on one that has run 0738.
+    const dir = probe('CREATE TABLE "order_of" ("id" serial, "name" text);');
+    const add = (name: string) => {
+      mkdirSync(join(dir, "migrations", name));
+      writeFileSync(
+        join(dir, "migrations", name, "migration.sql"),
+        `INSERT INTO "order_of" ("name") VALUES ('${name}');`,
+      );
+    };
+    add("0738_later");
+    expect((await deploy(dir)).code).toBe(0);
+    add("0743_last");
+    add("0732_earlier");
+    const again = await deploy(dir);
+    expect(again.code, again.output).toBe(0);
+    const db = await connect();
+    try {
+      const { rows } = await db.query<{ name: string }>(
+        `SELECT name FROM ${SCHEMA}.order_of ORDER BY id`,
+      );
+      expect(rows.map((r) => r.name)).toEqual([
+        "0738_later",
+        "0732_earlier",
+        "0743_last",
+      ]);
+    } finally {
+      await db.end();
+    }
+  });
+});
+
 describe("prisma migrate deploy, one file", () => {
   it("runs a file with a DO block as one transaction, rolled back whole on failure", async () => {
     const sql = [
