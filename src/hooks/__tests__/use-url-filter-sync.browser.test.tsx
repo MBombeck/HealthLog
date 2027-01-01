@@ -231,7 +231,11 @@ describe("useUrlFilterSync with FilterBar", () => {
   });
 
   it("clears both date bounds in one press, two writes in a row", async () => {
-    const { screen } = await mount("?from=2026-05-12&to=2026-06-10&type=PULSE");
+    // Another year than the running one would be written out.
+    const year = new Date().getFullYear();
+    const { screen } = await mount(
+      `?from=${year}-05-12&to=${year}-06-10&type=PULSE`,
+    );
     const range = screen.getByRole("button", { name: /^Date range: / });
     await expect.element(range).toHaveTextContent("Date range: 05/12–06/10");
     await screen

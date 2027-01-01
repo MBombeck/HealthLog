@@ -224,7 +224,10 @@ function dataOnly(value: unknown): unknown {
       ) {
         continue;
       }
-      out[key] = dataOnly(inner);
+      // Row ids under other names: how many, and whether there is one.
+      if (key === "eventIds") out[key] = (inner as string[]).length;
+      else if (key === "putAwayId") out[key] = inner !== null;
+      else out[key] = dataOnly(inner);
     }
     return out;
   }
@@ -285,8 +288,10 @@ describe("data routes under every AI state", () => {
     expect(ecg.hasRecordings).toBe(true);
     const events = baseline["GET /api/insights/rhythm-events"].body as {
       hasEvents: boolean;
+      card: unknown;
     };
     expect(events.hasEvents).toBe(true);
+    expect(events.card).toMatchObject({ eventIds: 1, putAwayId: true });
     const facts = baseline["GET /api/insights/coach/facts"].body as {
       facts: unknown[];
     };

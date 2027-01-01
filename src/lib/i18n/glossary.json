@@ -676,7 +676,7 @@
           "name": "Bem-estar mental"
         },
         "ru": {
-          "name": "Психическое благополучие"
+          "name": "Психическое здоровье"
         },
         "zh-CN": {
           "name": "心理健康"
@@ -2379,11 +2379,6 @@
         }
       },
       "anchors": [
-        {
-          "key": "nav.notifications",
-          "form": "name",
-          "match": "exact"
-        },
         {
           "key": "settings.sections.notifications.title",
           "form": "name",

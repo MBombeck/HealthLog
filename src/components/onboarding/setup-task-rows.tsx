@@ -25,6 +25,7 @@ import {
 import { ListItem } from "@/components/ui/list-row";
 import { RowValue } from "@/components/ui/row-value";
 import { useFormatters, useTranslations } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import { pageHref } from "@/lib/links/hrefs";
 import { markSetupReturn } from "@/lib/onboarding/setup-return";
 import type {
@@ -86,9 +87,30 @@ export function isSettled(task: SetupTask): boolean {
 }
 
 /**
- * One row, a `ListItem`: the glyph, the name (and one line under it where the
- * row needs one) and the value on the right; a row with a value carries no
- * chevron. The whole row is the link. Values in foreground; "Not set up" in
+ * The rows of one setup card, edge to edge in it: a line between them and the
+ * glyphs on the column of the card's title. A name is never cut: it takes a
+ * second line, and at large text the value moves under it.
+ */
+export function SetupTaskList({
+  className,
+  ...props
+}: React.ComponentProps<"ul">) {
+  return (
+    <ul
+      className={cn(
+        "divide-border divide-y md:[&_[data-slot=list-item-row]]:px-6",
+        "[&_[data-slot=list-item-row]]:flex-wrap [&_[data-slot=list-item-text]]:basis-28 [&_[data-slot=list-item-text]_.truncate]:whitespace-normal [&_[data-slot=list-item-trailing]]:ml-auto",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * One row, a `ListItem`: the glyph, the name (and, while it is open, one line
+ * under it where the row needs one) and the value on the right; a row with a value carries no
+ * chevron. The whole row is the link. Values in foreground; "Open" in
  * muted; a deadline under seven days or a detected problem in the warning
  * colour.
  */
@@ -109,8 +131,11 @@ export function SetupTaskRow({
   const { t } = useTranslations();
   const fmt = useFormatters();
   const base = `setup.tasks.${kind}.${task.id}`;
-  const sub =
-    task.id === "second-factor" && task.deadline
+  // The line under the name helps with a row still to do; a settled one is
+  // its name and its value.
+  const sub = isSettled(task)
+    ? null
+    : task.id === "second-factor" && task.deadline
       ? t("setup.tasks.requiredHere")
       : task.id === "recovery" && task.status === "warning"
         ? t("setup.tasks.instance.recoveryKeyAdded")

@@ -59,9 +59,12 @@ const DE: CrisisResourceSet = {
   ],
 };
 
-/** Austria (at) — Telefonseelsorge Österreich + acute emergency. */
+/**
+ * Austria (at) — Telefonseelsorge Österreich + acute emergency. 144 is the
+ * ambulance (gesundheit.gv.at, "Notruf"); 112 is the general European number.
+ */
 const AT: CrisisResourceSet = {
-  emergencyNumber: "112",
+  emergencyNumber: "144",
   resources: [
     { id: "telefonSeelsorgeAt", contacts: ["142", "telefonseelsorge.at"] },
     { id: "findahelpline", contacts: ["findahelpline.com"] },
@@ -71,10 +74,11 @@ const AT: CrisisResourceSet = {
 /**
  * Switzerland (ch) — Die Dargebotene Hand + acute emergency. 143 answers
  * around the clock; the service is free, the call may be charged by the
- * phone provider (143.ch), so the label does not call it free.
+ * phone provider (143.ch), so the label does not call it free. 144 is the
+ * ambulance; 112 reaches the police (ch.ch, "Schweizer Notfallnummern").
  */
 const CH: CrisisResourceSet = {
-  emergencyNumber: "112",
+  emergencyNumber: "144",
   resources: [
     { id: "dargeboteneHand", contacts: ["143", "143.ch"] },
     { id: "findahelpline", contacts: ["findahelpline.com"] },
@@ -352,6 +356,31 @@ const BY_REGION: Readonly<Record<string, CrisisResourceSet>> = {
 };
 
 /**
+ * Countries without a set of their own whose emergency number is certain: the
+ * one that brings an ambulance. Norway's is 113 (helsenorge.no) and
+ * Liechtenstein's 144 (landespolizei.li), where 112 is the police. In the
+ * United Kingdom (gov.uk), Iceland (112.is) and Turkey (gov.uk travel advice)
+ * 112 reaches all services.
+ */
+const NUMBER_BY_REGION: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    "bg cy cz dk ee es fi gb gr hr hu ie is lt lu lv mt ro se si sk tr"
+      .split(" ")
+      .map((region) => [region, "112"]),
+  ),
+  ca: "911",
+  li: "144",
+  mx: "911",
+  no: "113",
+};
+
+/** Every emergency number above. */
+export const EMERGENCY_NUMBERS: ReadonlySet<string> = new Set([
+  ...[INTERNATIONAL, ...Object.values(BY_REGION)].map((s) => s.emergencyNumber),
+  ...Object.values(NUMBER_BY_REGION),
+]);
+
+/**
  * Resolve a crisis-resource set from the user's locale. The region subtag
  * decides first: any language with a region we have a set for ("en-BE",
  * "fr-CH", "en-AT", "de-DE") gets that country's set. Without a region the
@@ -380,6 +409,14 @@ export function crisisResourcesForLocale(
   if (region !== null) {
     const byRegion = BY_REGION[region];
     if (byRegion) return byRegion;
+    // The language's helplines, with the number of the country.
+    const emergencyNumber = NUMBER_BY_REGION[region];
+    if (emergencyNumber) {
+      return {
+        ...crisisResourcesForLocale(`${lc.split("-")[0]}-zz`),
+        emergencyNumber,
+      };
+    }
   }
   if (
     lc === "at" ||
@@ -406,4 +443,30 @@ export function crisisResourcesForLocale(
   if (language === "it") return IT;
   if (language === "pl") return PL;
   return INTERNATIONAL;
+}
+
+/** The region a tag names. The web's "pt-BR" and "zh-CN" name a language. */
+export function regionOf(tag: string): string | null {
+  const lc = tag.trim().toLowerCase().replaceAll("_", "-");
+  if (lc === "pt-br" || lc === "zh-cn") return null;
+  return localeRegion(lc)?.toLowerCase() ?? null;
+}
+
+/** Bare language tags that settle the country, or countries of one number. */
+const SETTLED = new Set(["de", "fr", "it", "ko", "nl", "pl"]);
+
+/**
+ * The emergency number the tag names for certain, or null. A set above always
+ * has a number, since a card must show one; an English or Spanish reader with
+ * no country gets 112 there, which is wrong in the United States.
+ */
+export function knownEmergencyNumber(tag: string): string | null {
+  const lc = tag.trim().toLowerCase().replaceAll("_", "-");
+  const region = regionOf(lc);
+  if (region) {
+    return (
+      BY_REGION[region]?.emergencyNumber ?? NUMBER_BY_REGION[region] ?? null
+    );
+  }
+  return SETTLED.has(lc) ? crisisResourcesForLocale(lc).emergencyNumber : null;
 }

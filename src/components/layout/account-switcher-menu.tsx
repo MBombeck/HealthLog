@@ -124,10 +124,7 @@ export function AccountSwitcherMenuItems() {
     <>
       <DropdownMenuSeparator />
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger
-          data-slot="account-switcher-trigger"
-          className="min-h-11 py-2 sm:min-h-9"
-        >
+        <DropdownMenuSubTrigger data-slot="account-switcher-trigger">
           {icon}
           <span className="ml-2">{label}</span>
         </DropdownMenuSubTrigger>

@@ -52,12 +52,20 @@ import { useTranslations } from "@/lib/i18n/context";
 import { useLabReference, useLabValueText, useLabVerdict } from "./lab-lines";
 import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
 import { pregnancyStretches, pregnancyWeekOn } from "./pregnancy-week";
-import { formatDayMonthYear } from "./timeline-dates";
+import { bucketAfter, formatDayMonthYear } from "./timeline-dates";
 import type { TimelineLayout } from "./timeline-geometry";
 import { useSeriesCountText } from "./use-series-value-format";
+import {
+  UsualRangeLine,
+  useUsualRangeText,
+  type HeldPoint,
+  type UsualRange,
+} from "./usual-range";
 
 /** Hit target across, in px: bigger than the dot, a comfortable aim. */
 export const POINT_TARGET = 24;
+/** From the point to its card: clear of the number at a highest or lowest. */
+const CARD_GAP = 20;
 
 /**
  * The card's left edge for a point at `x`: centred on the point, then pushed
@@ -71,6 +79,9 @@ export function tipLeft(
   const centred = x - cardWidth / 2;
   return Math.max(0, Math.min(centred, containerWidth - cardWidth));
 }
+
+/** The first day of a point's stretch that has happened, the day it opens. */
+const dayOf = (t: string, today: string) => (t > today ? today : t);
 
 interface Active {
   key: string;
@@ -117,6 +128,8 @@ export function SeriesPointTips({
   seriesLabel,
   seriesColor,
   fmt,
+  usual = null,
+  onHold,
   bucketLabel,
   onSelect,
   onOpenDay,
@@ -126,6 +139,10 @@ export function SeriesPointTips({
   seriesLabel: (key: string) => string;
   seriesColor: (key: string) => string;
   fmt: SeriesValueFormat;
+  /** The usual range of the line that is tapped or focused. */
+  usual?: UsualRange | null;
+  /** Which point of a value line is tapped or focused, or null. */
+  onHold?: (point: HeldPoint | null) => void;
   /** The stretch a point is the mean of, worded ("July 2026"). */
   bucketLabel: (t: string) => string;
   onSelect: (date: string) => void;
@@ -140,31 +157,26 @@ export function SeriesPointTips({
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   // The point the keyboard holds, the card a pointer leaving gives back to.
   const focused = useRef<{ key: string; t: string } | null>(null);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+
+  const usualText = useHeldRange({
+    held:
+      active && (active.pinned || active.key === focusedKey) ? active : null,
+    today,
+    layout,
+    usual,
+    fmt,
+    onHold,
+  });
 
   // The card's real width, once drawn, for the clamping below.
   useLayoutEffect(() => {
     const width = cardRef.current?.offsetWidth;
     if (width && width !== cardWidth) setCardWidth(width);
-  }, [active, cardWidth]);
+    // The range arrives after the card and makes it wider.
+  }, [active, cardWidth, usualText]);
 
-  // A card pinned by a tap goes away with a tap anywhere else.
-  const pinned = active?.pinned ?? false;
-  useEffect(() => {
-    if (!pinned) return;
-    const away = (event: PointerEvent) => {
-      const target = event.target as Element | null;
-      if (
-        target?.closest(
-          '[data-slot="timeline-point-tip"], [data-slot="timeline-point-target"]',
-        )
-      ) {
-        return;
-      }
-      setActive(null);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [pinned]);
+  useTapAway(active?.pinned ?? false, setActive);
 
   const lines = useTipLines({
     layout,
@@ -237,11 +249,13 @@ export function SeriesPointTips({
               }}
               onFocus={() => {
                 focused.current = { key: s.key, t: p.t };
+                setFocusedKey(s.key);
                 setStops((st) => ({ ...st, [s.key]: p.t }));
                 setActive({ key: s.key, t: p.t, pinned: false });
               }}
               onBlur={() => {
                 focused.current = null;
+                setFocusedKey(null);
                 setActive((a) => releaseCard(a, s.key, p.t, null));
               }}
               onKeyDown={(event) => {
@@ -256,6 +270,8 @@ export function SeriesPointTips({
               onClick={(event) => {
                 event.stopPropagation();
                 if (pointerType.current === "mouse") {
+                  // Not every browser focuses a button it is clicked on.
+                  event.currentTarget.focus();
                   onSelect(p.day);
                   return;
                 }
@@ -292,12 +308,71 @@ export function SeriesPointTips({
           seriesKey={line.key}
           point={point}
           pinned={active?.pinned ?? false}
+          usualText={usualText}
           left={tipLeft(point.x, cardWidth, layout.width)}
           layoutHeight={layout.height}
           onOpenDay={onOpenDay}
         />
       ) : null}
+      {/* The card is not read out; its range is, once per line. */}
+      <p className="sr-only" role="status">
+        {usualText}
+      </p>
     </div>
+  );
+}
+
+/** A card pinned by a tap goes away with a tap anywhere else. */
+function useTapAway(pinned: boolean, setActive: (active: null) => void) {
+  useEffect(() => {
+    if (!pinned) return;
+    const away = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (
+        !target?.closest(
+          '[data-slot="timeline-point-tip"], [data-slot="timeline-point-target"]',
+        )
+      ) {
+        setActive(null);
+      }
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [pinned, setActive]);
+}
+
+/**
+ * Reports which point is held and words its range once it is there. A
+ * lab line has its reference range on the card and is not reported.
+ */
+function useHeldRange({
+  held,
+  today,
+  layout,
+  usual,
+  fmt,
+  onHold,
+}: {
+  held: Active | null;
+  today: string;
+  layout: TimelineLayout;
+  usual: UsualRange | null;
+  fmt: SeriesValueFormat;
+  onHold?: (point: HeldPoint | null) => void;
+}): string | null {
+  const series = layout.series.find((s) => s.key === held?.key);
+  const key = series?.key ?? null;
+  const day = key !== null && held ? dayOf(held.t, today) : null;
+  useEffect(
+    () => onHold?.(key !== null && day !== null ? { key, day } : null),
+    [key, day, onHold],
+  );
+  return useUsualRangeText(
+    key !== null && usual?.key === key ? usual : null,
+    series?.unit ?? null,
+    fmt,
+    // Only a value line's point is named by a date.
+    key !== null && bucketAfter(held!.t, layout.bucket) <= today,
   );
 }
 
@@ -307,6 +382,7 @@ function PointCard({
   seriesKey,
   point,
   pinned,
+  usualText,
   left,
   layoutHeight,
   onOpenDay,
@@ -315,6 +391,7 @@ function PointCard({
   seriesKey: string;
   point: TipPoint;
   pinned: boolean;
+  usualText: string | null;
   left: number;
   layoutHeight: number;
   onOpenDay: (date: string) => void;
@@ -334,15 +411,20 @@ function PointCard({
         left,
         // Above the point, below it when the line sits at the top.
         ...(point.y > 120
-          ? { bottom: layoutHeight - point.y + POINT_TARGET / 2 }
-          : { top: point.y + POINT_TARGET / 2 }),
+          ? { bottom: layoutHeight - point.y + CARD_GAP }
+          : { top: point.y + CARD_GAP }),
       }}
     >
       <RichChartTooltip
         active
         label={point.label}
         rows={[point.row]}
-        action={tipAction(point, pinned, () => onOpenDay(point.day))}
+        action={
+          <>
+            {usualText ? <UsualRangeLine text={usualText} /> : null}
+            {tipAction(point, pinned, () => onOpenDay(point.day))}
+          </>
+        }
       />
     </div>
   );
@@ -409,8 +491,6 @@ function useTipLines({
   const verdict = useLabVerdict();
   const labValueText = useLabValueText();
   const reference = useLabReference();
-  // The first day of a point's stretch that has happened, the day it opens.
-  const dayOf = (t: string) => (t > today ? today : t);
 
   // Inside a pregnancy a value point names its week beside its date.
   const stretches = pregnancyStretches(
@@ -419,7 +499,7 @@ function useTipLines({
     ),
   );
   const pointLabel = (t: string) => {
-    const week = pregnancyWeekOn(stretches, dayOf(t));
+    const week = pregnancyWeekOn(stretches, dayOf(t, today));
     return week === null
       ? bucketLabel(t)
       : `${bucketLabel(t)}, ${tr("timeline.pregnancyWeek", { week })}`;
@@ -435,7 +515,7 @@ function useTipLines({
         t: p.t,
         x: p.x,
         y: p.y,
-        day: dayOf(p.t),
+        day: dayOf(p.t, today),
         ariaLabel: `${words(s.key, p.t, p.mean, s.unit)}, ${countText(s.key, p.count)}`,
         label: pointLabel(p.t),
         row: {
@@ -467,7 +547,7 @@ function useTipLines({
           t: p.id,
           x: p.x,
           y: p.y,
-          day: dayOf(p.date),
+          day: dayOf(p.date, today),
           ariaLabel: [
             `${seriesLabel(s.key)}, ${date}: ${value}`,
             detail,

@@ -7,7 +7,11 @@
  * A line with nothing inside the window is one compact line: the name and a
  * muted dash beside it, no sentence and no empty plot.
  */
-import { fitText, seriesNameLines } from "./timeline-geometry";
+import type { TimelineDirection } from "@/lib/day/contract";
+
+import { DIRECTION_ICON } from "./direction-sign";
+import { fitText } from "./label-text";
+import { seriesNameLines } from "./timeline-geometry";
 
 /** Where a row's name and latest value start. */
 export const SERIES_TEXT_X = 16;
@@ -22,6 +26,7 @@ export function SeriesRowLabel({
   columnRight,
   name,
   value,
+  direction,
 }: {
   top: number;
   /** The column's usable right edge: `scale.x0 - 12`. */
@@ -29,12 +34,16 @@ export function SeriesRowLabel({
   name: string;
   /** The newest value, written out; null when the window holds none. */
   value: string | null;
+  /** The value really rose or fell over the span shown. */
+  direction?: TimelineDirection;
 }) {
   const width = columnRight - SERIES_TEXT_X;
   const lines =
     value === null
       ? [fitText(name, width - DASH_ROOM, NAME_PX)]
       : seriesNameLines(name, width, NAME_PX);
+  const valueY = top + 30 + (lines.length - 1) * 15;
+  const Direction = direction && value !== null && DIRECTION_ICON[direction];
   return (
     <>
       <line
@@ -76,12 +85,23 @@ export function SeriesRowLabel({
         <text
           data-slot="timeline-series-value"
           x={SERIES_TEXT_X}
-          y={top + 30 + (lines.length - 1) * 15}
+          y={valueY}
           fontSize={VALUE_PX}
           fill="var(--muted-foreground)"
         >
           {fitText(value, width, VALUE_PX)}
         </text>
+      )}
+      {/* In the swatch's column, so the value stays where it always is. */}
+      {Direction && (
+        <Direction
+          data-slot="timeline-series-direction"
+          data-direction={direction}
+          x={-1}
+          y={valueY - 11}
+          size={14}
+          color="var(--foreground)"
+        />
       )}
     </>
   );

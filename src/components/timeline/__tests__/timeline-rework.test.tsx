@@ -22,7 +22,7 @@ import { ZoomControl } from "../range-picker";
 import { SelectionBar } from "../selection-bar";
 import { SERIES_PALETTE, assignSeriesColors } from "../series-colors";
 import type { SeriesValueFormat } from "../series-format";
-import { SeriesLines } from "../timeline-chart";
+import { SeriesLines } from "../series-lines";
 import { TimelineChronicle } from "../timeline-chronicle";
 import { SERIES_GAP, layoutTimeline } from "../timeline-geometry";
 import { SERIES_HEIGHT } from "../series-geometry";
@@ -217,6 +217,7 @@ describe("one medication, one entry", () => {
         <WithFormat
           build={(format) => (
             <TimelineChronicle
+              onCompare={() => {}}
               timeline={twoMedications()}
               today={TODAY}
               grouping="month"

@@ -12,6 +12,9 @@ import type { ReasoningEffort } from "@/lib/ai/reasoning-effort";
 export interface InsightsSettings {
   codexStatus: string;
   codexConnectedAt: string | null;
+  /** The model that last answered on that connection; null while unknown,
+   *  absent on a payload from a server older than the field. */
+  codexModel?: string | null;
   hasAdminKey: boolean;
   /** True when the operator has set `CODEX_OAUTH_CLIENT_ID` on this
    *  instance. The UI hides the "Connect with ChatGPT" button when

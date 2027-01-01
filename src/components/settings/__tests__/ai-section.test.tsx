@@ -25,6 +25,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 let activeProviderQuery: string | null = null;
+let codex: Record<string, unknown> = {};
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -85,6 +86,7 @@ vi.mock("@tanstack/react-query", () => ({
           codexOauthConfigured: true,
           privacyMode: "aggregated",
           lastInsightAt: null,
+          ...codex,
         },
         isLoading: false,
       };
@@ -140,6 +142,7 @@ function render(locale: "en" | "de" = "en") {
 
 beforeEach(() => {
   activeProviderQuery = null;
+  codex = {};
 });
 
 describe("<AiSection> — dropdown-driven UX (B2)", () => {
@@ -164,6 +167,23 @@ describe("<AiSection> — dropdown-driven UX (B2)", () => {
     expect(html).not.toContain('data-testid="ai-provider-config-openai"');
     // Connect-with-ChatGPT CTA is the focal action.
     expect(html).toContain("Connect with ChatGPT");
+  });
+
+  it("a connected account says since when and on which model, once", () => {
+    activeProviderQuery = "codex";
+    codex = {
+      codexStatus: "connected",
+      codexConnectedAt: "2026-11-21T10:00:00.000Z",
+      codexModel: "gpt-example",
+    };
+    const html = render();
+    expect(html.match(/Connected since/g)).toHaveLength(1);
+    expect(html).toContain("Model gpt-example");
+    expect(html).toContain('data-slot="settings-codex-disconnect"');
+    // Nothing to fill in, and no model line while none has answered.
+    expect(html).not.toContain("Connect with ChatGPT");
+    codex.codexModel = null;
+    expect(render()).not.toContain("Model gpt");
   });
 
   it("OpenAI selected → API-key field + model select, no Codex form", () => {
@@ -226,6 +246,14 @@ describe("<AiSection> — dropdown-driven UX (B2)", () => {
     // labelled for what it does: it chooses the form, not the order.
     expect(html).toContain("Aktiver Anbieter");
     expect(html).toContain("Anbieter einrichten");
+  });
+
+  it("names the provider that answers, whichever form is open", () => {
+    activeProviderQuery = "anthropic";
+    const chip = /data-slot="ai-provider-status"[^>]*>.*?<\/span>([^<]*)</.exec(
+      render(),
+    );
+    expect(chip?.[1]).toBe("ChatGPT (Codex)");
   });
 
   it("labels the picker for what it does, not as the primary provider", () => {

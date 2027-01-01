@@ -138,6 +138,12 @@ describe("record links", () => {
     expect(href).not.toContain("/history");
   });
 
+  it("opens a medication's effect on its own tab", () => {
+    expect(recordHref("medicationEffect", "med_1")).toBe(
+      "/medications/med_1?tab=effect",
+    );
+  });
+
   it("names the record a day entry is about", () => {
     expect(recordHref("seizure", "s1")).toBe("/seizures?event=s1");
     expect(recordHref("assessment", "a1")).toBe(

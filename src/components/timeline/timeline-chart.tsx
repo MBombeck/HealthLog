@@ -37,6 +37,7 @@ import {
 
 import type {
   TimelineBucket,
+  TimelineCompareResponse,
   TimelineLaneKey,
   TimelineResponse,
   TimelineZoom,
@@ -61,11 +62,10 @@ import {
   formatMonthYear,
   timelineWeekStart,
 } from "./timeline-dates";
+import { estimateTextWidth, fitText, labelAnchor } from "./label-text";
 import {
   AXIS_HEIGHT,
   LANE_COLOR,
-  estimateTextWidth,
-  fitText,
   wrapToWidth,
   layoutTimeline,
   zoomShape,
@@ -73,9 +73,11 @@ import {
 } from "./timeline-geometry";
 import { gridTicks, type GridTick, todayLabelFits } from "./timeline-grid";
 import { dateAtPointer, stepSelection } from "./timeline-interaction";
-import { SERIES_HEIGHT } from "./series-geometry";
-import { SeriesRowLabel } from "./series-row-label";
-import { formatSeriesValue, type SeriesValueFormat } from "./series-format";
+import { SERIES_HEIGHT, type ScaledSeries } from "./series-geometry";
+import { SeriesLines } from "./series-lines";
+import { isTold } from "./compare-model";
+import type { SeriesValueFormat } from "./series-format";
+import type { HeldPoint, UsualRange } from "./usual-range";
 
 export interface TimelineChartProps {
   timeline: TimelineResponse;
@@ -89,6 +91,13 @@ export interface TimelineChartProps {
   seriesColor: (key: string) => string;
   /** How a value reads (`useSeriesValueFormat`). */
   seriesFormat: SeriesValueFormat;
+  /** The averages before and after an entry, while they are compared. */
+  compare?: TimelineCompareResponse | null;
+  /** The usual range of the line that is tapped or focused. */
+  usual?: UsualRange | null;
+  /** The point that is tapped or focused, as `onHold` reported it. */
+  held?: HeldPoint | null;
+  onHold?: (point: HeldPoint | null) => void;
   onSelect: (date: string) => void;
   onOpenDay: (date: string) => void;
 }
@@ -122,6 +131,10 @@ export function TimelineChart({
   seriesLabel,
   seriesColor,
   seriesFormat,
+  compare = null,
+  usual = null,
+  held = null,
+  onHold,
   onSelect,
   onOpenDay,
 }: TimelineChartProps) {
@@ -143,7 +156,7 @@ export function TimelineChart({
             width,
             window,
             lanes,
-            series: timeline.series,
+            series: withCompared(timeline.series, compare),
             labSeries: timeline.labSeries,
             bucket: timeline.bucket,
             words,
@@ -156,6 +169,7 @@ export function TimelineChart({
       window,
       lanes,
       timeline.series,
+      compare,
       timeline.labSeries,
       timeline.bucket,
       words,
@@ -254,6 +268,9 @@ export function TimelineChart({
               intl={intl}
               t={t}
               fmt={fmt}
+              compare={compare}
+              usual={usual}
+              held={held}
               labValueText={labValueText}
             />
           </svg>
@@ -269,6 +286,8 @@ export function TimelineChart({
               seriesLabel={seriesLabel}
               seriesColor={seriesColor}
               fmt={fmt}
+              usual={usual}
+              onHold={onHold}
               bucketLabel={(start) =>
                 bucketText(start, timeline.bucket, intl, t)
               }
@@ -377,6 +396,9 @@ interface ChartBodyProps {
   intl: string;
   t: ReturnType<typeof useTranslations>["t"];
   fmt: SeriesValueFormat;
+  compare: TimelineCompareResponse | null;
+  usual: UsualRange | null;
+  held: HeldPoint | null;
   labValueText: LabValueText;
 }
 
@@ -394,6 +416,9 @@ function ChartBody({
   intl,
   t,
   fmt,
+  compare,
+  usual,
+  held,
   labValueText,
 }: ChartBodyProps) {
   const { scale, height, width } = layout;
@@ -507,6 +532,9 @@ function ChartBody({
         seriesLabel={seriesLabel}
         seriesColor={seriesColor}
         fmt={fmt}
+        compare={compare}
+        usual={usual}
+        held={held}
       />
 
       {/* Lab lines (#1299): single readings, under the value lines. */}
@@ -544,25 +572,12 @@ function ChartBody({
         </g>
       )}
 
-      {/* Selection. */}
       {selected && selected >= window.from && selected <= window.to && (
-        <g data-slot="timeline-selection" data-date={selected}>
-          <line
-            x1={scale.xMid(selected)}
-            x2={scale.xMid(selected)}
-            y1={AXIS_HEIGHT - 6}
-            y2={height}
-            stroke="var(--foreground)"
-            strokeWidth={1.2}
-            strokeOpacity={0.8}
-          />
-          <circle
-            cx={scale.xMid(selected)}
-            cy={AXIS_HEIGHT - 6}
-            r={3.5}
-            fill="var(--foreground)"
-          />
-        </g>
+        <SelectionLine
+          selected={selected}
+          x={scale.xMid(selected)}
+          y={height}
+        />
       )}
 
       {/* The names last, over the today and selection lines, each on a
@@ -575,7 +590,7 @@ function ChartBody({
               key={`label-${lane.key}-${label.itemId}-${i}`}
               data-label-lane={lane.key}
               data-label-item={label.itemId}
-              x={label.x}
+              {...labelAnchor(label, scale.x1 - 2)}
               y={label.y}
               fontSize={11}
               fill={
@@ -591,6 +606,32 @@ function ChartBody({
           )),
         )}
       </g>
+    </g>
+  );
+}
+
+/** The selected day, down the whole chart. */
+function SelectionLine({
+  selected,
+  x,
+  y,
+}: {
+  selected: string;
+  x: number;
+  y: number;
+}) {
+  return (
+    <g data-slot="timeline-selection" data-date={selected}>
+      <line
+        x1={x}
+        x2={x}
+        y1={AXIS_HEIGHT - 6}
+        y2={y}
+        stroke="var(--foreground)"
+        strokeWidth={1.2}
+        strokeOpacity={0.8}
+      />
+      <circle cx={x} cy={AXIS_HEIGHT - 6} r={3.5} fill="var(--foreground)" />
     </g>
   );
 }
@@ -668,119 +709,16 @@ function NoDataShade({
   );
 }
 
-/**
- * The value lines under the lanes, each in its own colour: the swatch beside
- * the name, the line, the dashed bridge over a gap, the points (hollow where
- * a mean rests on one or two readings) and the ring on the selected bucket.
- * Every mark of a line inherits one `color` from its group, so they cannot
- * drift apart.
- */
-export function SeriesLines({
-  layout,
-  width,
-  selectedBucket,
-  seriesLabel,
-  seriesColor,
-  fmt,
-}: {
-  layout: NonNullable<ReturnType<typeof layoutTimeline>>;
-  width: number;
-  selectedBucket: string | null;
-  seriesLabel: (key: string) => string;
-  seriesColor: (key: string) => string;
-  fmt: SeriesValueFormat;
-}) {
-  const { scale, seriesTop } = layout;
-  return (
-    <>
-      {layout.series.length > 0 && (
-        <line
-          x1={0}
-          x2={width}
-          y1={seriesTop - 18}
-          y2={seriesTop - 18}
-          stroke="var(--border)"
-        />
-      )}
-      {layout.series.map((series) => {
-        const color = seriesColor(series.key);
-        return (
-          <g
-            key={series.key}
-            data-series={series.key}
-            data-color={color}
-            color={color}
-          >
-            <SeriesRowLabel
-              top={series.top}
-              columnRight={scale.x0 - 12}
-              name={seriesLabel(series.key)}
-              value={
-                series.latest === null
-                  ? null
-                  : formatSeriesValue(
-                      series.key,
-                      series.latest,
-                      series.unit,
-                      fmt,
-                    )
-              }
-            />
-            {series.path && (
-              <path
-                d={series.path}
-                data-slot="timeline-series-line"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.8}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            )}
-            {series.bridges && (
-              <path
-                d={series.bridges}
-                data-slot="timeline-series-bridge"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.2}
-                strokeOpacity={0.7}
-                strokeDasharray="3 3"
-                strokeLinecap="round"
-              />
-            )}
-            {series.points.map((point) => (
-              <circle
-                key={point.t}
-                data-slot="timeline-series-point"
-                data-t={point.t}
-                data-count={point.count}
-                data-thin={point.thin ? "true" : "false"}
-                cx={point.x}
-                cy={point.y}
-                r={point.thin ? 2.75 : 2.5}
-                fill={point.thin ? "var(--card)" : "currentColor"}
-                stroke="currentColor"
-                strokeWidth={point.thin ? 1.4 : 0}
-              />
-            ))}
-            {series.points
-              .filter((point) => point.t === selectedBucket)
-              .map((point) => (
-                <circle
-                  key={`selected-${point.t}`}
-                  data-slot="timeline-series-selected"
-                  cx={point.x}
-                  cy={point.y}
-                  r={5}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.5}
-                />
-              ))}
-          </g>
-        );
-      })}
-    </>
-  );
+/** The lines with the averages their scales must hold while comparing. */
+function withCompared(
+  series: TimelineResponse["series"],
+  compare: TimelineCompareResponse | null,
+): readonly ScaledSeries[] {
+  if (!compare) return series;
+  return series.map((s) => {
+    const value = compare.values.find((v) => v.key === s.key);
+    return value && isTold(value)
+      ? { ...s, holds: [value.before.mean, value.after.mean] }
+      : s;
+  });
 }

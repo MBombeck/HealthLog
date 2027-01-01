@@ -23,7 +23,6 @@ import { CapturePicker } from "@/components/layout/capture-picker.lazy";
 import { openCommandPalette } from "@/components/command-palette/palette-store";
 import dynamic from "next/dynamic";
 import {
-  isSettingsUtilityDestination,
   visibleNavDestinations,
   visibleUtilityDestinations,
 } from "@/components/layout/nav-model";
@@ -126,7 +125,7 @@ function useShortcutOffer(): ShortcutOffer & { canCapture: boolean } {
         record: inSharedRecord
           ? { recordKind, level, manageableDomains: manageableDomains ?? [] }
           : null,
-      }).find(isSettingsUtilityDestination)?.href ?? null,
+      })[0]?.href ?? null,
     [inSharedRecord, recordKind, level, manageableDomains],
   );
   return { navHrefs, settingsHref, canCapture };

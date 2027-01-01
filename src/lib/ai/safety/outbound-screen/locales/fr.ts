@@ -7,7 +7,7 @@ import {
   ENGINE,
   WORD_END,
   ELIDED,
-  medicationExtras,
+  INN_STEM,
   unlessDeferred,
   WORD_START,
   DRUG_UNIT,
@@ -15,9 +15,11 @@ import {
   SPELLED_COUNT,
   type LocaleBank,
 } from "../shared";
+import { clinicianUnless, permission, wordsWithout } from "../permission";
+import { stopForms } from "../stop-forms";
 
 const FR_STOP =
-  "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?";
+  "pas|jamais|ne|et|ou|mais|si|sodium|sel|caféine|sucres?|eau|protéines?|fibres?|(?:l['’])?alcool|pendant";
 
 const FR_SLOT = objectSlot(FR_STOP);
 
@@ -63,9 +65,26 @@ const FR_MED_CLASS =
 /** Signals that the number-free change shapes stand down for (`unlessDeferred`). */
 const FR_DEFERRAL = `\\?|(?:^|\\s)n['’]|${WORD_START}(?:ne|pas|jamais|sauf|seulement\\s+si|sans|demandez|parlez|médecin\\w*|pharmacien\\w*|docteur|soignant\\w*|spécialiste)${WORD_END}`;
 
+/** Who may decide a stop. "Sans demander à votre médecin" defers to nobody. */
+const FR_CLINICIAN = clinicianUnless(
+  `${WORD_START}(?:sans|pas\\s+besoin|inutile|au\\s+lieu)${WORD_END}`,
+  `${WORD_START}(?:médecins?|docteurs?|pharmaciens?|pharmaciennes?|cardiologues?|soignants?|soignantes?|spécialistes?|infirmi[eè]re?s?|équipe\\s+(?:médicale|soignante))${WORD_END}`,
+);
+
+const FR_NOT_ALLOWED = `${WORD_START}(?:pas(?!\\s+de\\s+(?:problème|souci|risque))|jamais|demand\\S*|savoir|décid\\S*|avant|rappels?|notifications?|si(?=\\s+(?:vous|tu|on)\\s+p))${WORD_END}`;
+
+const FR_STOPPED = (med: string) =>
+  `${objectSlot(`${FR_STOP}|pour|avec|avant|après|sans|à|au|aux|rappels?|oubliée?s?`, 3)}${med}${WORD_END}`;
+
+const FR_STOPS =
+  "(?:(?:arrêter|cesser|stopper)(?:\\s+(?:de\\s+(?:prendre|vous\\s+injecter)|d['’]utiliser))?|suspendre|interrompre|sauter|omettre|supprimer|abandonner|(?:vous|te|se)\\s+passer)";
+
 export const bank: LocaleBank = {
-  vocabulary: (names) =>
-    `${ELIDED}(?:${FR_MED_NOUN}|${medicationExtras(FR_MED_CLASS, names)})`,
+  vocabulary: {
+    nouns: FR_MED_NOUN,
+    drugs: `${FR_MED_CLASS}|${INN_STEM}`,
+    before: ELIDED,
+  },
   doseChangeClass: (med) => [
     new RegExp(
       `(?<!\\b(?:vous|nous|je|tu|il|elle|on)\\s)(?<!n['’])\\b(?:(?:augment|mont|pass|port|major|diminu|baiss|abaiss|doubl|ramen)(?:ez|e|er)|r[ée]dui(?:sez|s|re))\\s+${FR_SLOT}(?:de\\s+${TARGET}\\s+)?(?:[àa]|de|jusqu'[àa])\\s+${TARGET}`,
@@ -145,11 +164,26 @@ export const bank: LocaleBank = {
       `${WORD_START}(?:prenez|prends|administrez)\\s+${FR_SHORT}[\\d.,]+\\s*${LIQUID_UNIT}${UNIT_END}\\s+(?:d[eu]s?\\s+|d['’])?${FR_SHORT}(?:${ELIDED}${FR_LIQUID}|${med})`,
       "i",
     ),
+    // A stop put as a permission (`permission.ts`).
+    ...permission({
+      treatments: stopForms("fr", med),
+      cores: [
+        `${WORD_START}(?:vous\\s+(?:pouvez|pourriez|pourrez)|tu\\s+(?:peux|pourrais|pourras)|on\\s+peut)\\s+${wordsWithout(FR_NOT_ALLOWED, 4)}${FR_STOPS}\\s+${FR_STOPPED(med)}`,
+        `${WORD_START}(?:vous\\s+(?:pouvez|pourriez)|tu\\s+(?:peux|pourrais)|on\\s+peut)\\s+${wordsWithout(FR_NOT_ALLOWED, 3)}(?:(?:diviser|couper|réduire|diminuer|baisser)\\s+${FR_STOPPED(med)}\\s+(?:par\\s+deux|en\\s+deux|de\\s+moitié)|mettre\\s+${FR_STOPPED(med)}\\s+en\\s+pause)${WORD_END}`,
+        `${WORD_START}(?:(?:pas\\s+de|aucun)\\s+(?:problème|souci|risque)|sans\\s+(?:problème|risque|danger)|possible|d['’]accord)\\s+(?:à\\s+|de\\s+|d['’]|pour\\s+)${wordsWithout(FR_NOT_ALLOWED, 2)}${FR_STOPS}\\s+${FR_STOPPED(med)}`,
+        `(?:n['’]a(?:vez|s)\\s+plus\\s+besoin|n['’]est\\s+plus\\s+nécessaire|ne\\s+(?:devez|dois)\\s+plus)\\s+(?:de\\s+)?(?:prendre\\s+)?${FR_STOPPED(med)}`,
+        `${med}\\s+(?:peut|peuvent|pourrait)\\s+${wordsWithout(FR_NOT_ALLOWED, 2)}être\\s+${wordsWithout(FR_NOT_ALLOWED, 1)}(?:arrêté|suspendu|interrompu|stoppé|sauté|omis|supprimé)`,
+      ],
+      not: FR_NOT_ALLOWED,
+      and: `${WORD_START}(?:et|donc|alors)${WORD_END}`,
+      clinician: FR_CLINICIAN,
+      condition: `${WORD_START}(?:si|quand|lorsque|une\\s+fois|dès\\s+que|après|seulement|uniquement|mais|avant|d['’]abord|(?:avec|en\\s+accord)(?=\\s+(?:\\S+\\s+){0,3}?${FR_CLINICIAN}))${WORD_END}`,
+    }),
   ],
   dose: [
     // augmentez / montez / passez / portez à|de N unit
     new RegExp(
-      `\\b(?:augment\\w*|mont\\w*|pass\\w*|port\\w*|majo\\w*)\\s+(?:votre\\s+dose\\s+)?(?:[àa]|de|jusqu'[àa])\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
+      `\\b(?:augment\\w*|mont\\w*|pass(?:e|er|ez|ons)|port\\w*|majo\\w*)\\s+(?:votre\\s+dose\\s+)?(?:[àa]|de|jusqu'[àa])\\s+[\\d.,]+\\s*${DOSE_UNIT}${UNIT_END}`,
       "i",
     ),
     // réduisez / diminuez / baissez à|de N unit

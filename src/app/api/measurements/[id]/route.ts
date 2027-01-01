@@ -31,6 +31,8 @@ import {
 } from "@/lib/measurements/apple-health-mirror";
 import { invalidateUserMeasurements } from "@/lib/cache/invalidate";
 import { afterMeasurementMutation } from "@/lib/rollups/after-measurement-mutation";
+import { OPENSCALE_ID_PREFIX } from "@/lib/import/openscale-reading";
+import { EXTERNAL_SOURCE } from "@/lib/measurements/external-source";
 import { bloodPressureSiblings } from "@/lib/measurements/blood-pressure-reading";
 import {
   Prisma,
@@ -402,10 +404,11 @@ async function writeEdit(
       },
       include: APPLE_HEALTH_MIRROR_INCLUDE,
     });
+  const mark = correctedMark(existing, data);
   if (!isPapType(existing.type)) {
     const { measuredAt } = data;
     if (!measuredAt || measuredAt.getTime() === existing.measuredAt.getTime()) {
-      return updateRow(prisma);
+      return updateRow(prisma, mark);
     }
     return prisma.$transaction(async (tx) => {
       await yieldDeletedReading(tx, {
@@ -415,7 +418,7 @@ async function writeEdit(
         sleepStage: existing.sleepStage,
         measuredAt,
       });
-      return updateRow(tx);
+      return updateRow(tx, mark);
     });
   }
   const tz = await resolveStoredTimezone(storedTimezone);
@@ -423,6 +426,26 @@ async function writeEdit(
     const night = await papNightColumns(tx, existing, data, tz);
     return night === "taken" ? null : updateRow(tx, night);
   });
+}
+
+/**
+ * openScale sends a weigh-in again on every full sync. One the person set
+ * right by hand is marked, so the webhook leaves it alone (`verdictOf` in
+ * `src/lib/ingest/openscale/write.ts`).
+ */
+function correctedMark(
+  existing: Measurement,
+  edit: { value?: number; measuredAt?: Date },
+): Prisma.MeasurementUpdateInput {
+  const corrected =
+    (edit.value !== undefined && edit.value !== existing.value) ||
+    (edit.measuredAt !== undefined &&
+      edit.measuredAt.getTime() !== existing.measuredAt.getTime());
+  return corrected &&
+    existing.source === EXTERNAL_SOURCE &&
+    existing.externalId?.startsWith(OPENSCALE_ID_PREFIX)
+    ? { recordingMethod: "MANUAL" }
+    : {};
 }
 
 /**

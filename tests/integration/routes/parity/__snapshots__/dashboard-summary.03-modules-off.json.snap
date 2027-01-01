@@ -89,7 +89,7 @@
           "unit": null,
           "sleepStages": null,
           "sleepSourceDiscrepancy": null,
-          "trend": "down",
+          "trend": "flat",
           "trendWindowDays": 30,
           "sparkline": [
             60,
@@ -109,7 +109,7 @@
             "targetPosition": "below",
             "basis": "profile_default"
           },
-          "trendSentiment": "neutral"
+          "trendSentiment": "positive"
         },
         {
           "id": "bodyFat",
@@ -121,7 +121,7 @@
           "unit": null,
           "sleepStages": null,
           "sleepSourceDiscrepancy": null,
-          "trend": "down",
+          "trend": "flat",
           "trendWindowDays": 30,
           "sparkline": [
             24.8,
@@ -140,7 +140,7 @@
             "targetPosition": null,
             "basis": "metric_default"
           },
-          "trendSentiment": "positive"
+          "trendSentiment": "neutral"
         },
         {
           "id": "steps",

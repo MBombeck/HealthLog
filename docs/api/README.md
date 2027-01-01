@@ -60,8 +60,8 @@ before treating a warning as a regression.
       `health:write`), audience-bound to `/mcp` and refused on REST writes;
     - `POST /api/tokens/measurements` mints `measurements:write`, accepted by
       `POST /api/measurements`, `POST /api/measurements/batch`,
-      `POST /api/custom-metrics/{id}/entries`, `POST /api/nutrients/batch` and
-      `POST /api/nutrition/meals/batch` only, on the holder's own record only.
+      `POST /api/custom-metrics/{id}/entries`, `POST /api/nutrients/batch`,
+      `POST /api/nutrition/meals/batch` and `POST /api/ingest/openscale` only, on the holder's own record only.
       The readings, nutrient day totals and meals it writes carry
       `source: EXTERNAL`
       and are linked to the token; whether the HealthLog app writes them into

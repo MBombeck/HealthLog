@@ -22,6 +22,13 @@ import {
   buildGroundingLedger,
   figuresForPersistence,
 } from "@/lib/ai/coach/grounding-ledger";
+import {
+  cutsEmergencyCall,
+  insteadOf,
+  namesEmergency,
+  withEmergencyNumber,
+  type EmergencyHelp,
+} from "@/lib/ai/coach/emergency-number";
 import { scrubUnknownLearnLinks } from "@/lib/ai/coach/learn-link-guard";
 import { plainSeparators } from "@/lib/ai/plain-separators";
 import { parseSuggestReminder } from "@/lib/ai/coach/suggest-reminder";
@@ -63,6 +70,8 @@ export interface GuardedReply {
    * when it does not, and on a blocked turn (the question was replaced).
    */
   clarification: CoachClarification | null;
+  /** The number check took the emergency number out of a call for help. */
+  emergencyCut: boolean;
 }
 
 /**
@@ -81,6 +90,30 @@ function snapshotInventory(ctx: TurnContext): InventoryEntry[] {
     }));
 }
 
+/**
+ * v1.21.0 (NEW-C C-3) — Learn-link post-filter. The prompt instructs the
+ * model to only link a published `/learn/<slug>`, but that is guidance, not
+ * enforcement: a fabricated `/learn/<invented-slug>` would otherwise ship as
+ * a dead link. Scrub any reference whose slug is not in the catalog (a real
+ * one is kept verbatim). A blocked turn carries canned fallback prose with no
+ * links, so its caller skips it.
+ */
+function withKnownLearnLinks(replyText: string): string {
+  if (!replyText.includes("/learn/")) return replyText;
+  const scrubbed = scrubUnknownLearnLinks(replyText);
+  if (scrubbed.dropped.length === 0) return replyText;
+  annotate({
+    action: { name: "coach.learn.link_dropped" },
+    meta: {
+      dropped: scrubbed.dropped.length,
+      // Truncated slug tokens for ops triage — no user content.
+      slugs: scrubbed.dropped.slice(0, 6),
+      promptVersion: PROMPT_VERSION,
+    },
+  });
+  return scrubbed.text;
+}
+
 export async function guardReply(args: {
   userId: string;
   locale: Locale;
@@ -88,6 +121,7 @@ export async function guardReply(args: {
   ctx: TurnContext;
   toolMode: boolean;
   model: Extract<ModelOutcome, { ok: true }>;
+  emergency?: EmergencyHelp;
 }): Promise<{ ok: true; reply: GuardedReply } | { ok: false; code: string }> {
   const { userId, locale, conversation, ctx, toolMode, model } = args;
   const workingConversationId = conversation.conversationId;
@@ -179,9 +213,8 @@ export async function guardReply(args: {
   // reply, before persistence and streaming. The inbound `detectRefusal`
   // guards the user's message; this guards the model's reply for a
   // dose-prescription or a fabricated clinical risk score that slipped past
-  // the system-prompt GLP-1/grounding contracts. On a trip the turn is
-  // replaced with a calm, grounded fallback and any reminder suggestion /
-  // key-value provenance is dropped — the user never sees the unsafe text.
+  // the system-prompt contracts. On a trip a calm fallback replaces the turn
+  // and its reminder and key values: the user never sees the unsafe text.
   const outbound = screenCoachReply(
     replyText,
     locale,
@@ -189,7 +222,8 @@ export async function guardReply(args: {
     ctx.medicationNames,
   );
   if (outbound.block && outbound.reason) {
-    replyText = coachOutboundFallback(outbound.reason, locale);
+    const fallback = coachOutboundFallback(outbound.reason, locale);
+    replyText = insteadOf(replyText, fallback, args.emergency);
     annotate({
       action: { name: "insights.coach.outbound_blocked" },
       meta: { reason: outbound.reason, promptVersion: PROMPT_VERSION },
@@ -263,6 +297,7 @@ export async function guardReply(args: {
   // i.e. the model put a number on a record that holds none. Drives the
   // honest-replacement below.
   let fabricatedOnEmptyRecord = false;
+  let emergencyCut = false;
   if (activatingPayloads.length > 0 || missedEveryTool) {
     const ledger = buildGroundingLedger({
       toolPayloads: activatingPayloads,
@@ -293,13 +328,18 @@ export async function guardReply(args: {
         { gradeAgainstEmptyLedger: missedEveryTool },
       );
       if (unverified.length > 0) {
+        emergencyCut = cutsEmergencyCall(replyText, unverified, args.emergency);
         const { prose: corrected, stripped } = stripUnverifiedNumbers(
           replyText,
           unverified,
         );
         replyText = corrected;
         unverifiedStripped = stripped;
-        fabricatedOnEmptyRecord = missedEveryTool && stripped > 0;
+        fabricatedOnEmptyRecord =
+          missedEveryTool &&
+          stripped > 0 &&
+          !emergencyCut &&
+          !namesEmergency(replyText);
         annotate({
           action: { name: "coach.prose.number_unverified" },
           meta: {
@@ -349,32 +389,13 @@ export async function guardReply(args: {
     });
   }
 
-  // v1.21.0 (NEW-C C-3) — Learn-link post-filter. The prompt instructs the
-  // model to only link a published `/learn/<slug>`, but that is guidance, not
-  // enforcement: a fabricated `/learn/<invented-slug>` would otherwise ship as
-  // a dead link. Scrub any reference whose slug is not in the catalog (a real
-  // one is kept verbatim). A blocked turn carries canned fallback prose with no
-  // links, so skip it.
-  if (!outbound.block && replyText.includes("/learn/")) {
-    const scrubbed = scrubUnknownLearnLinks(replyText);
-    if (scrubbed.dropped.length > 0) {
-      replyText = scrubbed.text;
-      annotate({
-        action: { name: "coach.learn.link_dropped" },
-        meta: {
-          dropped: scrubbed.dropped.length,
-          // Truncated slug tokens for ops triage — no user content.
-          slugs: scrubbed.dropped.slice(0, 6),
-          promptVersion: PROMPT_VERSION,
-        },
-      });
-    }
-  }
+  if (!outbound.block) replyText = withKnownLearnLinks(replyText);
 
   return {
     ok: true,
     reply: {
-      replyText,
+      replyText: withEmergencyNumber(replyText, args.emergency),
+      emergencyCut,
       keyValuesSentinel: sentinel,
       suggestParse,
       actionParse,

@@ -41,3 +41,24 @@ describe("SetupTaskRow deadline", () => {
     expect(html).not.toContain("01.12.");
   });
 });
+
+describe("SetupTaskRow hint", () => {
+  const row = (status: SetupTask["status"]) =>
+    renderToStaticMarkup(
+      <I18nProvider initialLocale="de">
+        <SetupTaskRow
+          task={{ id: "about-you", status, value: null } as SetupTask}
+          kind="person"
+          href="/settings/account"
+          Icon={ShieldCheck}
+        />
+      </I18nProvider>,
+    );
+
+  it("shows its line only while the row is open", () => {
+    const hint = 'data-slot="list-item-meta"';
+    expect(row("todo")).toContain(hint);
+    expect(row("done")).not.toContain(hint);
+    expect(row("declined")).not.toContain(hint);
+  });
+});

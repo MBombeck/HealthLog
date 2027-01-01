@@ -238,7 +238,10 @@ export function NutrientDailyBarChart({
                     active
                     label={label(point.key)}
                     rows={rows}
-                    action={chartDays.tooltipAction(points.indexOf(point))}
+                    action={chartDays.tooltipAction(
+                      // By key: the chart draws copies of the points.
+                      points.findIndex((p) => p.key === point.key),
+                    )}
                   />
                 );
               }}
