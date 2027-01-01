@@ -364,7 +364,7 @@ Three figures can look different after the update, and that is intended: readine
 - Numbers take and show a decimal comma where your language writes one, in the cycle temperature, target ranges and sleep hours among others.
 - Every page has its own name in the browser tab. Screen readers hear it, and hear the calendar in your language. Closing a dialog returns the keyboard to where it was.
 - The setup can be finished, and leaves out the page about sources when there is nothing to connect.
-- The translations were gone over. Among others, breast pain is no longer called chest pain in German and Dutch, the middle mood in Spanish is "Regular", and German, French, Italian and Polish no longer mix in English words. A questionnaire answered in Chinese is recorded as the English original it showed.
+- The translations were gone over. Among others, breast pain is no longer called chest pain in German and Dutch, the middle mood in Spanish is "Regular", and in Spanish, French, Italian and Polish the medication dose and the BMI line of the doctor report no longer carry English words. A questionnaire answered in Chinese is recorded as the English original it showed.
 - Changing the order of one source no longer freezes the order of all others. If you want to keep an order you saved before, move the device again in Settings, Source priority.
 
 ### Known limits
