@@ -105,7 +105,7 @@ describe("CsvTokenizer", () => {
     const t = new CsvTokenizer();
     const started = performance.now();
     for (let i = 0; i < 39_000; i++) t.push("abcdefghij");
-    expect(performance.now() - started).toBeLessThan(3_000);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 
   it("marks a runaway field instead of growing without end", () => {
