@@ -13,7 +13,7 @@ import type { RecordImportResult } from "@/lib/validations/record-import";
 
 import { ImportSource } from "./import-card-shell";
 import { ImportErrorLine, ImportPasteBody } from "./import-paste";
-import { IMPORT_GUIDE_URL } from "./constants";
+import { IMPORT_GUIDE_URL, OPENSCALE_LIVE_GUIDE_URL } from "./constants";
 import { EXAMPLE_CSV } from "./import-examples";
 import {
   CsvImportResultView,
@@ -188,7 +188,19 @@ export function CsvImportSource() {
           <>
             {result && <CsvImportResultView result={result} />}
             {scale && (
-              <RecordImportOutcome result={scale.result} done={scale.done} />
+              <>
+                <RecordImportOutcome result={scale.result} done={scale.done} />
+                <p className="text-sm">
+                  <a
+                    href={OPENSCALE_LIVE_GUIDE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary underline underline-offset-2"
+                  >
+                    {t("recordImport.openscale.live")}
+                  </a>
+                </p>
+              </>
             )}
             {error && <ImportErrorLine>{error}</ImportErrorLine>}
           </>

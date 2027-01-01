@@ -86,6 +86,7 @@ const WITHHELD_KEYS: readonly string[] = [
   "name",
   "next",
   "nextState",
+  "openscaleUser",
   "plannedSessions",
   "precision",
   "previousContentType",

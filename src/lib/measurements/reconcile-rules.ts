@@ -119,7 +119,10 @@ export function heldByAnotherToken(
       name?: string;
     } | null;
   },
-  desired: ExternalMeasurementWrite,
+  desired: Pick<
+    ExternalMeasurementWrite,
+    "source" | "ingestTokenId" | "externalId"
+  >,
   /** The writing token's name, read only for a `stats:` day total. */
   writerName: string | null = null,
   now: Date = new Date(),
@@ -146,7 +149,7 @@ export function heldByAnotherToken(
 /** The stored row is the `stats:` day total the entry names. */
 function sameDayTotal(
   stored: Pick<Measurement, "externalId">,
-  desired: ExternalMeasurementWrite,
+  desired: Pick<ExternalMeasurementWrite, "externalId">,
 ): boolean {
   return (
     isStatsExternalId(desired.externalId) &&

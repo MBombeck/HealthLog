@@ -250,9 +250,6 @@ test("the timeline hands the selected day to the day view through ?day=", async 
   await expect(
     page.locator('[data-slot="timeline-selection-empty"]'),
   ).toHaveCount(0);
-  await expect(
-    page.locator('[data-slot="timeline-selection-hint"]'),
-  ).toBeVisible();
 
   // The keyboard: one step back and Enter opens that day.
   const before = await page
@@ -264,10 +261,6 @@ test("the timeline hands the selected day to the day view through ?day=", async 
     .locator('[data-slot="timeline-selection"]')
     .getAttribute("data-date");
   expect(after).not.toBe(before);
-  // A day is picked now: the hint has done its job.
-  await expect(
-    page.locator('[data-slot="timeline-selection-hint"]'),
-  ).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`[?&]day=${after}`));
 

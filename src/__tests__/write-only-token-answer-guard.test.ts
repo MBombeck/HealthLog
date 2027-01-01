@@ -49,6 +49,8 @@ const ANSWERS: Record<string, string> = {
     "the sync state of the paired phone and the time of the newest reading per type, so it knows where to go on; no value",
   "app/api/ingest/medication/route.ts":
     "ingestAnswer; a retry names the planned time the dose is on now, so also one the person moved it to",
+  "app/api/ingest/openscale/route.ts":
+    "counts per outcome; a refusal names the openScale users the message named, or the one the token was set up for",
   "app/api/measurements/batch/route.ts": "a status per entry",
   "app/api/measurements/route.ts":
     "a new row; a named sleep stage stored before through writeOnlyAnswer",

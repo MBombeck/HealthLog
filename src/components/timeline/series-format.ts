@@ -9,9 +9,11 @@ import type { IsoWeekday } from "@/lib/week-start";
 import {
   isTimelineRecordKey,
   type TimelineBucket,
+  type TimelineDirection,
   type TimelineResponse,
 } from "@/lib/day/contract";
 import type { Formatters } from "@/lib/format-locale";
+import { numberPair, type NumberPair } from "@/lib/i18n/number-pair";
 
 import { addMonths, bucketAfter, bucketStart } from "./timeline-dates";
 
@@ -21,6 +23,13 @@ export interface SeriesValueFormat {
   number: (key: string, value: number, unit: string | null) => string;
   /** The unit beside the number, or "" when the number carries its own. */
   unit: (key: string, unit: string | null) => string;
+  /** Two values of the line side by side, with equal decimals. */
+  pair: (
+    key: string,
+    from: number,
+    to: number,
+    unit: string | null,
+  ) => NumberPair;
 }
 
 /**
@@ -33,6 +42,8 @@ export function plainSeriesFormat(
   return {
     number: (_key, value) => fmt.number(value, 1),
     unit: (_key, unit) => unit ?? "",
+    pair: (_key, from, to, unit) =>
+      numberPair(from, to, 1, fmt.number, unit ?? ""),
   };
 }
 
@@ -54,6 +65,8 @@ export interface BucketValue {
   unit: string | null;
   mean: number | null;
   count: number | null;
+  /** The line's direction, on its latest value only. */
+  direction?: TimelineDirection;
 }
 
 /**
@@ -112,6 +125,7 @@ export function chronicleMeans(
         unit: s.unit,
         mean: p.mean,
         count: p.count,
+        direction: p === points[0] ? s.direction : undefined,
       });
       out.set(month, slot);
     }
@@ -144,6 +158,8 @@ export interface MeanPart {
    * and a long press reach it, the line does not show it.
    */
   detail?: string;
+  /** The line rose or fell over the span shown. */
+  direction?: TimelineDirection;
 }
 
 /**
@@ -169,6 +185,8 @@ export function meanParts(
       parts.push({
         key: m.key,
         text: pressure(sys, dia, format),
+        // One sign for both numbers, so only where both went the same way.
+        direction: sys.direction === dia.direction ? sys.direction : undefined,
       });
       continue;
     }
@@ -176,6 +194,7 @@ export function meanParts(
       key: m.key,
       ...(isTimelineRecordKey(m.key) ? { name: label(m.key) } : {}),
       text: formatSeriesValue(m.key, m.mean, m.unit, format),
+      direction: m.direction,
     });
   }
   return parts;
@@ -253,11 +272,13 @@ export function withOwnLines<
         key: s.key,
         unit: null,
         points: s.points,
+        direction: s.direction,
       })),
       ...timeline.customMetricSeries.map((s) => ({
         key: s.key,
         unit: s.unit,
         points: s.points,
+        direction: s.direction,
       })),
     ],
   };

@@ -160,17 +160,12 @@ describe("nav-model utility tail (N-1 — one shared list)", () => {
     }
   });
 
-  it("lists the shared utility surfaces (Settings, Notifications)", () => {
-    const hrefs = NAV_UTILITY_DESTINATIONS.map((d) => d.href);
-    expect(hrefs).toContain("/settings/account");
-    expect(hrefs).toContain("/settings/notifications");
-  });
-
-  it("keeps a stable order (Settings → Notifications)", () => {
-    const hrefs = visibleUtilityDestinations().map((d) => d.href);
-    expect(hrefs.indexOf("/settings/account")).toBeLessThan(
-      hrefs.indexOf("/settings/notifications"),
-    );
+  it("lists Settings alone: Notifications is one of its rows", () => {
+    // In the account menu the word read as messages waiting; there is no
+    // inbox, only the page that sets what is sent.
+    expect(visibleUtilityDestinations().map((d) => d.href)).toEqual([
+      "/settings/account",
+    ]);
   });
 });
 

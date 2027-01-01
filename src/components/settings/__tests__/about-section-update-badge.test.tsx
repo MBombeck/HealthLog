@@ -25,7 +25,7 @@ import { AboutSection, UpdateBadge } from "../about-section";
  * the legacy manual-check chrome is gone.
  */
 
-function makeClient() {
+function makeClient(over: Record<string, unknown> = {}) {
   const client = new QueryClient({
     defaultOptions: {
       queries: {
@@ -45,12 +45,17 @@ function makeClient() {
     repository: "https://github.com/MBombeck/HealthLog",
     changelog: "https://github.com/MBombeck/HealthLog/blob/main/CHANGELOG.md",
     docs: "https://github.com/MBombeck/HealthLog/tree/main/docs",
+    ...over,
   });
   return client;
 }
 
-function render(node: React.ReactNode, locale: "en" | "de" = "en") {
-  const client = makeClient();
+function render(
+  node: React.ReactNode,
+  locale: "en" | "de" = "en",
+  over: Record<string, unknown> = {},
+) {
+  const client = makeClient(over);
   return renderToStaticMarkup(
     <I18nProvider initialLocale={locale}>
       <QueryClientProvider client={client}>{node}</QueryClientProvider>
@@ -147,5 +152,22 @@ describe("<UpdateBadge> — a11y contract", () => {
     );
     expect(html).toContain("min-h-11");
     expect(html).toContain("min-w-11");
+  });
+});
+
+describe("<AboutSection> version row", () => {
+  const NOTES = "https://github.com/MBombeck/HealthLog/releases/tag/v1.4.36";
+
+  it("opens the notes of the version that runs", () => {
+    const html = render(<AboutSection />, "en", { releaseNotes: NOTES });
+    expect(html.match(new RegExp(`href="${NOTES}"`, "g"))).toHaveLength(1);
+    // The one link to them: the separate row is gone.
+    expect(html).not.toContain("CHANGELOG.md");
+  });
+
+  it("is a plain row when the build names no published version", () => {
+    const html = render(<AboutSection />, "en", { releaseNotes: null });
+    expect(html).toContain("v1.4.36");
+    expect(html).not.toContain("releases/tag");
   });
 });

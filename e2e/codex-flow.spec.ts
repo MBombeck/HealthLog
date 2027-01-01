@@ -37,6 +37,24 @@ test.describe("settings AI codex device flow (mocked)", () => {
       }),
     );
 
+    // The chain names the provider that answers first: none, then Codex.
+    await page.route("**/api/insights/provider-chain", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            activeProvider: connected ? "codex" : null,
+            cachedActiveProvider: null,
+            configuredChain: [
+              { providerType: "codex", enabled: true, available: connected },
+            ],
+          },
+          error: null,
+        }),
+      }),
+    );
+
     // device-start — returns the user-facing code + verification URL.
     await page.route("**/api/auth/codex/device-start", (route) =>
       route.fulfill({
@@ -115,14 +133,12 @@ test.describe("settings AI codex device flow (mocked)", () => {
       page.getByRole("link", { name: /chatgpt\.com\/codex\/device/i }),
     ).toBeVisible();
 
-    // Step 3 — once the polling loop hits `connected`, the provider's status
-    // chip reads active. The poll runs at the device-flow `intervalSeconds`
+    // Step 3 — once the polling loop hits `connected`, the card's status chip
+    // names Codex as the provider in use. The poll runs at the device-flow `intervalSeconds`
     // (1 second).
     await expect(
-      page
-        .getByTestId("ai-provider-config-codex")
-        .locator('[data-slot="status-chip"][data-tone="active"]'),
-    ).toBeVisible({ timeout: 15_000 });
+      page.locator('[data-slot="ai-provider-status"][data-tone="active"]'),
+    ).toHaveText("ChatGPT (Codex)", { timeout: 15_000 });
 
     // The device-code panel should disappear once connected (the
     // settings card swaps to the connected layout).

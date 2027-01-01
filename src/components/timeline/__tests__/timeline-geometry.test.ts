@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { estimateTextWidth, fitText, labelAnchor } from "../label-text";
 import {
   LineOccupancy,
   NEIGHBOUR_GAP,
@@ -14,8 +15,6 @@ import {
   placeText,
   seriesNameLines,
   createScale,
-  estimateTextWidth,
-  fitText,
   layoutLane,
   layoutTimeline,
   windowFor,
@@ -272,6 +271,37 @@ describe("labels at the right edge", () => {
     expect(placeInsideEdge(occ, "1:above", 500, text, 164, 1000)).toBeNull();
     // A taken spot is not used.
     expect(placeInsideEdge(occ, "0:above", 990, text, 164, 1000)).toBeNull();
+  });
+
+  it("draws a name that may come out wider than estimated from the edge", () => {
+    const text = "Common cold";
+    const fits = 1000 - estimateTextWidth(text);
+    // It just fits by the estimate, and its letters are wide.
+    expect(labelAnchor({ x: fits - 2, text }, 1000)).toEqual({
+      x: 1000,
+      textAnchor: "end",
+    });
+    expect(labelAnchor({ x: fits - 40, text }, 1000)).toEqual({ x: fits - 40 });
+  });
+
+  it("never draws a name back over the mark it names", () => {
+    // A name right of its mark is cut short instead of moved, one left of it
+    // ends before it, however wide its letters come out.
+    let beside = 0;
+    for (let width = 760; width <= 1440; width += 7) {
+      const { lanes, scale } = layoutAt(width);
+      for (const lane of lanes) {
+        for (const label of lane.labels) {
+          const mark = lane.points.find((p) => p.item.id === label.itemId);
+          if (!mark || Math.abs(label.y - 4 - mark.y) > 1) continue;
+          beside += 1;
+          const drawn = labelAnchor(label, scale.x1 - 2);
+          if (label.x > mark.x) expect(drawn).toEqual({ x: label.x });
+          else expect(drawn.x).toBeLessThan(mark.x);
+        }
+      }
+    }
+    expect(beside).toBeGreaterThan(0);
   });
 
   it("never draws a label past the plot at 1440 and 1920", () => {

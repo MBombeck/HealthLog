@@ -13,6 +13,7 @@ import type {
 } from "@/lib/day/contract";
 import { useTranslations } from "@/lib/i18n/context";
 
+import { DIRECTION_LABEL_KEY } from "./direction-sign";
 import { itemLine, useItemWords } from "./item-words";
 import { TIMELINE_LANE_LABEL_KEY } from "./label-keys";
 import { medicationListItems } from "./medication-rows";
@@ -152,7 +153,12 @@ export function SeriesTable({
             <th scope="col">{t("timeline.table.period")}</th>
             {series.map((s) => (
               <th key={s.key} scope="col">
-                {seriesLabel(s.key)}
+                {[
+                  seriesLabel(s.key),
+                  s.direction && t(DIRECTION_LABEL_KEY[s.direction]),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </th>
             ))}
           </tr>

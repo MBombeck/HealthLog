@@ -224,6 +224,16 @@ describe("coach chat golden transcripts", () => {
     await golden({ message: "How did I sleep?" });
   });
 
+  it("02b tool mode, every tool missed, the model wrote the emergency number", async () => {
+    m.runCoachToolLoop.mockResolvedValue(
+      toolLoopResult("Call 911 now. Your pulse was 140.", {
+        toolTrace: [{ name: "get_metric_series", present: false }],
+        toolResults: [],
+      }),
+    );
+    await golden({ message: "I have chest pain" });
+  });
+
   // 3 ── no-tools path ─────────────────────────────────────────────────────
   it("03 no-tools path with the full snapshot", async () => {
     m.resolveProviderChain.mockResolvedValue(NO_TOOLS_CHAIN);

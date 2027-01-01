@@ -155,7 +155,10 @@ export function resetGolden(): void {
   messageSeq = 0;
   for (const fn of Object.values(m)) fn.mockReset();
 
-  m.requireAuth.mockResolvedValue({ user: { id: "u1", locale: "en" } });
+  m.requireAuth.mockResolvedValue({
+    user: { id: "u1", locale: "en" },
+    actor: { id: "u1", locale: "en" },
+  });
   m.requireAiCapability.mockResolvedValue({
     available: true,
     reason: null,

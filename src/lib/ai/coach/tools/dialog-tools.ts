@@ -17,6 +17,7 @@
  * Kept out of `executeCoachTool` on purpose: the MCP surface runs the
  * executor, and none of these may ever run there.
  */
+import { withoutMark } from "@/lib/ai/coach/emergency-number";
 import { z } from "zod/v4";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -244,7 +245,7 @@ export type DialogToolOutcome =
 
 function parseJson(raw: string): unknown {
   try {
-    return raw.trim() === "" ? {} : JSON.parse(raw);
+    return raw.trim() === "" ? {} : JSON.parse(withoutMark(raw));
   } catch {
     return undefined;
   }

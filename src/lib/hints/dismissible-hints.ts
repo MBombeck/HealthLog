@@ -13,7 +13,7 @@
  * An id is a family from `DISMISSIBLE_HINTS`, optionally followed by `.` and
  * a member: the machine-translation banner is dismissed per language
  * (`i18n-banner.fr`), the lab changes card per newest panel
- * (`labs-changes.<YYYY-MM-DD>`). Restoring a family restores its
+ * (`labs-changes.<YYYY-MM-DD>`), the device-notice card per newest notice. Restoring a family restores its
  * members too. Client-safe: no server imports.
  */
 
@@ -37,6 +37,12 @@ export const DISMISSIBLE_HINTS = [
    * brings the card back.
    */
   "labs-changes",
+  /**
+   * The device-notice card. The member names the record and the newest notice
+   * the card held (`src/lib/insights/device-notice-card.ts` builds and reads
+   * it), so the next notice brings the card back.
+   */
+  "rhythm-events",
 ] as const;
 
 export type DismissibleHint = (typeof DISMISSIBLE_HINTS)[number];

@@ -676,13 +676,11 @@
     "admin": "Admin console",
     "logout": "Sign out",
     "login": "Sign in",
-    "notifications": "Notifications",
     "theme": "Theme",
     "themeSystem": "System",
     "themeDark": "Dark",
     "themeLight": "Light",
     "collapseSidebar": "Collapse",
-    "expandSidebar": "Expand",
     "collapseSidebarLabel": "Collapse sidebar",
     "expandSidebarLabel": "Expand sidebar",
     "userMenu": "User menu",
@@ -5011,6 +5009,7 @@
       "sectionTitle": "Device health notifications",
       "loadError": "Could not load your device notifications.",
       "disclaimer": "These are your device's own alerts, not an assessment by HealthLog; if one concerns you, talk to your doctor.",
+      "dismiss": "Hide until the next notification",
       "event": {
         "irregularRhythm": "Irregular rhythm notification",
         "highHeartRate": "High heart rate notification",
@@ -6537,12 +6536,12 @@
     "rawData": "Detailed history in the briefing",
     "rawDataOnDescription": "The briefing also gets daily, weekly and monthly averages. No name, no email.",
     "rawDataOffDescription": "The briefing gets summaries only. Status notes and the Coach still send daily values.",
-    "regenerateInsights": "Regenerate reports",
-    "regenerateSuccess": "Reports regenerated successfully",
+    "regenerateInsights": "Regenerate daily briefing",
+    "regenerateSuccess": "Daily briefing regenerated",
     "regenerateRateLimit": "Please wait: you've hit the hourly limit for analyses.",
     "lastGeneratedAt": "Last generated",
     "ai": {
-      "connectedSince": "Connected since {when}.",
+      "connectedSince": "Connected since {when}",
       "deviceCodeHeading": "Finish connecting on chatgpt.com",
       "deviceCodeStep1": "Open this link on any device:",
       "deviceCodeStep2": "Enter this one-time code:",
@@ -6652,8 +6651,7 @@
         "disconnectTitle": "Disconnect ChatGPT?",
         "disconnectBody": "The stored sign-in is dropped along with your cached insight text. Reconnecting means signing in through the device-code flow again.",
         "disconnectConfirm": "Disconnect",
-        "modelSlugLabel": "Model slug",
-        "lastInsight": "Last insight: {when}"
+        "modelInUse": "Model {model}"
       },
       "adminOpenai": {
         "title": "Admin OpenAI",
@@ -7124,7 +7122,6 @@
       "builtAtLabel": "Built",
       "license": "License",
       "repository": "Source code",
-      "changelog": "Release notes",
       "docs": "Documentation",
       "credits": "Credits & data attributions",
       "linksHeading": "Sources & docs",
@@ -8541,9 +8538,9 @@
         "downloadAria": "Download backup for {username}",
         "downloadFailed": "Download failed",
         "downloadStarted": "Download started",
-        "uploadTitle": "Upload backup",
+        "uploadTitle": "Account copy from a file",
         "uploadDescription": "Check an account copy and store it beside this server's copies.",
-        "uploadButton": "Upload file",
+        "uploadButton": "Choose file",
         "uploadHelp": ".json or .json.gz, up to 512 MB",
         "uploadSuccess": "Backup uploaded ({count, plural, one {# record} other {# records}})",
         "uploadFailed": "Upload failed",
@@ -8692,9 +8689,9 @@
         "typePreRestore": "Before a restore",
         "database": {
           "title": "Database dump",
-          "lastGood": "Last good dump {when}, {size}, {where}.",
-          "whereBoth": "kept on this server and off-host",
-          "whereLocal": "kept on this server",
+          "lastGood": "{when}, {size}, {where}",
+          "whereBoth": "here and off-host",
+          "whereLocal": "on this server",
           "whereOffhost": "off-host only",
           "none": "No database dump yet. The first one runs tonight.",
           "failedTitle": "The last database dump failed",
@@ -9769,10 +9766,10 @@
       "moodBad": "Bad"
     },
     "content": {
-      "title": "Health figures in notifications",
-      "description": "Figures then also show on the lock screen.",
-      "detailedToast": "Notifications now include health figures.",
-      "genericToast": "Notifications no longer include health figures."
+      "title": "Score in the morning notification",
+      "description": "It then also shows on the lock screen.",
+      "detailedToast": "The morning notification now shows your score.",
+      "genericToast": "The morning notification no longer shows your score."
     },
     "checkupReminders": {
       "title": "Check-up reminders"
@@ -11597,7 +11594,9 @@
     },
     "crisis": {
       "heard": "What you wrote sounds as if you might hurt yourself or no longer want to live. I am a program and cannot be there for you the way a person can.",
-      "talk": "Please talk to someone now."
+      "talk": "Please talk to someone now.",
+      "offer": "If things are hard right now, you can reach someone here:",
+      "localNumber": "your local emergency number"
     },
     "noRecordedData": "I don't have any recorded readings for what you asked about, so there is nothing I can give you a figure from. Once you log some, ask me again and I'll work from your own numbers.",
     "step": {
@@ -12168,6 +12167,9 @@
       "organDonor": "Organ donor",
       "advanceDirective": "Advance directive",
       "contacts": "Emergency contacts",
+      "contactRelation": "Relation",
+      "contactAdd": "Add contact",
+      "contactRemove": "Remove contact",
       "implants": "Implants and devices",
       "note": "Additional notes",
       "notRecorded": "Not recorded",
@@ -12192,7 +12194,6 @@
         "NONE": "None",
         "UNKNOWN": "Not stated"
       },
-      "contactsPlaceholder": "Name and phone number of who to call",
       "implantsPlaceholder": "E.g. pacemaker, insulin pump, metal implant",
       "notePlaceholder": "Anything a clinician should know in an emergency",
       "save": "Save",
@@ -14640,9 +14641,7 @@
       "since": "since {date}",
       "range": "{from} to {to}",
       "mean": "Ø {values}",
-      "week": "Week of {date}",
-      "hintClick": "Click a point in time to see it here",
-      "hintTap": "Tap a point in time to see it here"
+      "week": "Week of {date}"
     },
     "chronicle": {
       "months": "Months",
@@ -14713,7 +14712,33 @@
       "daysOther": "mean of {count} days"
     },
     "pregnancyWeek": "pregnancy week {week}",
-    "metricsFull": "Up to {max, plural, one {# metric} other {# metrics}} at once. Remove one to add another."
+    "metricsFull": "Up to {max, plural, one {# metric} other {# metrics}} at once. Remove one to add another.",
+    "compare": {
+      "open": "Before and after",
+      "openFor": "Before and after: {name}",
+      "close": "Close comparison",
+      "from": "from {date}",
+      "span": "Average: {before} and {after}",
+      "average": "Average",
+      "before": "4 weeks before",
+      "after": "4 weeks after",
+      "afterUntil": "after, up to {date}",
+      "same": "about the same",
+      "tooFewAll": "Too few days measured",
+      "tooFew": "Too few days measured ({before} before, {after} after)",
+      "alongside": "In the same weeks",
+      "legend": "Average before and after",
+      "daysOf": "{days} of {total, plural, one {# day} other {# days}}",
+      "tooFewUntil": "Too few days measured ({before} before, {after} after, up to {date})"
+    },
+    "direction": {
+      "up": "risen over the time shown",
+      "down": "fallen over the time shown",
+      "legend": "Clearly risen or fallen over the time shown"
+    },
+    "usualRange": "Your usual range: {lo} to {hi}",
+    "usualRangeThen": "Your usual range then: {lo} to {hi}",
+    "usualRangeThenOther": "Usual range then: {lo} to {hi}"
   },
   "lifeEvents": {
     "title": "Life event",
@@ -15072,7 +15097,8 @@
     "outOfRange": "{metric}: expected {min} to {max}",
     "openscale": {
       "imported": "Imported",
-      "notImported": "Not imported"
+      "notImported": "Not imported",
+      "live": "Receive new weigh-ins automatically"
     },
     "skippedValues": "{count, plural, one {# value skipped.} other {# values skipped.}}"
   },
@@ -16151,7 +16177,7 @@
       "key-added": "Due",
       "add-key": "Add your key",
       "done": "Done",
-      "notSetUp": "Not set up",
+      "notSetUp": "Open",
       "continue": "Continue",
       "count": "{done} of {total}",
       "until": "By {date}"

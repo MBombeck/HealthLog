@@ -27,6 +27,7 @@
 import { apiHandler, requireRecordAuth } from "@/lib/api-handler";
 import { annotate } from "@/lib/logging/context";
 import { prisma } from "@/lib/db";
+import { deviceNoticeCard } from "@/lib/insights/device-notice-card";
 import { EVENT_MEASUREMENT_TYPES } from "@/lib/validations/measurement";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { apiListSuccess } from "@/lib/api/list-cap";
@@ -45,7 +46,7 @@ const EVENT_TYPE_LIST = Array.from(
 export const GET = apiHandler(async () => {
   // v1.37.0 — MANAGE-level read: computed over the whole record, with no
   // provider anywhere on the path.
-  const { user } = await requireRecordAuth("manage", "record");
+  const { user, actor } = await requireRecordAuth("manage", "record");
   // A pure read of the device's own verdicts: no AI gate and no module gate.
   // The `insights` module is the AI analysis opt-out, and nothing here was
   // written by a model.
@@ -62,6 +63,7 @@ export const GET = apiHandler(async () => {
         type: true,
         rhythmClassification: true,
         measuredAt: true,
+        createdAt: true,
         source: true,
         deviceType: true,
       },
@@ -79,15 +81,29 @@ export const GET = apiHandler(async () => {
     deviceType: r.deviceType,
   }));
 
+  // What the notice card shows, resolved here for every client. `events` stays
+  // the whole history, as clients that never heard of `card` read it.
+  const card = deviceNoticeCard({
+    recordId: user.id,
+    notices: rows,
+    dismissedHints: actor.dismissedHints ?? [],
+    now: new Date(),
+  });
+
   annotate({
     action: { name: "insights.rhythm-events" },
-    meta: { count: events.length, truncated: cap.truncated },
+    meta: {
+      count: events.length,
+      shown: card.eventIds.length,
+      truncated: cap.truncated,
+    },
   });
 
   return apiListSuccess(
     {
       events,
       hasEvents: events.length > 0,
+      card,
     },
     cap,
   );

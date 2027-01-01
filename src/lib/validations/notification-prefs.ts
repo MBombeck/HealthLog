@@ -157,11 +157,11 @@ const coachPrefsSchema = z
   .partial();
 
 /**
- * v1.42.2 — what a notification may show. `generic` (the default) says what
- * the notification is about and carries no health figure, so a lock screen
- * reads "Your morning briefing" rather than a score; `detailed` adds the
- * figures (the morning score). Tap targets and quick answers are the same in
- * both. Read by the producers that have a figure to show.
+ * v1.42.2 — whether the morning briefing notification carries the score.
+ * `generic` (the default) titles it "Your morning briefing", `detailed` puts
+ * the score there. Read by that one producer; a dose reminder names its
+ * medication and dose either way. Tap targets and quick answers are the same
+ * in both.
  */
 export const NOTIFICATION_CONTENT_DETAILS = ["generic", "detailed"] as const;
 export type NotificationContentDetail =
@@ -586,8 +586,8 @@ function mergeOverDefaults(input: NotificationPrefsInput): NotificationPrefs {
 }
 
 /**
- * v1.42.2 — producer-side helper. Whether this user's notifications may carry
- * health figures. A null / drifted row resolves to the default (`generic`).
+ * v1.42.2 — producer-side helper. Whether this user's morning briefing
+ * notification carries the score. A null / drifted row resolves to the default (`generic`).
  */
 export function notificationsShowFigures(raw: unknown): boolean {
   return parseNotificationPrefs(raw).content.detail === "detailed";

@@ -22,6 +22,7 @@ import { ChevronRight } from "lucide-react";
 import type { EmergencyCardView } from "@/lib/emergency-card/card-data";
 import type { EmergencyCardTargets } from "@/lib/emergency-card/edit-targets";
 import {
+  cardLineSegments,
   emergencyCardRows,
   splitCardTitle,
   type Translate,
@@ -63,6 +64,8 @@ export function EmergencyCardSheet({
             </dt>
             {row.lines.map((line, i) => {
               const href = row.hrefs?.[i] ?? null;
+              const segments = cardLineSegments(row, line);
+              const callable = segments.some((s) => s.dial);
               return (
                 <dd
                   key={i}
@@ -72,7 +75,40 @@ export function EmergencyCardSheet({
                       : "text-foreground mt-1 text-sm break-words whitespace-pre-line"
                   }
                 >
-                  {href ? (
+                  {callable ? (
+                    // The number calls and the arrow edits: two links, so
+                    // the line itself is none.
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0">
+                        {segments.map((s, n) =>
+                          s.dial ? (
+                            <a
+                              key={n}
+                              href={`tel:${s.dial}`}
+                              className="focus-visible:ring-ring/50 inline-flex items-center rounded-sm underline underline-offset-4 focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11"
+                            >
+                              {s.text}
+                            </a>
+                          ) : (
+                            s.text
+                          ),
+                        )}
+                      </span>
+                      {href ? (
+                        <Link
+                          href={href}
+                          aria-label={row.label}
+                          data-slot="emergency-card-line-link"
+                          className="focus-visible:ring-ring/50 flex items-center justify-end rounded-sm focus-visible:ring-[3px] focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        >
+                          <ChevronRight
+                            className="text-muted-foreground size-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      ) : null}
+                    </span>
+                  ) : href ? (
                     <Link
                       href={href}
                       data-slot="emergency-card-line-link"
