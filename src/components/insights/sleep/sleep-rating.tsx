@@ -29,6 +29,7 @@ import { useRecordCapabilities } from "@/hooks/use-record-capabilities";
 import { useRovingRadioGroup } from "@/hooks/use-roving-radio-group";
 import { apiPut } from "@/lib/api/api-fetch";
 import { useTranslations } from "@/lib/i18n/context";
+import { metricName } from "@/lib/measurements/type-label-keys";
 import { queryKeys } from "@/lib/query-keys";
 import {
   SLEEP_RATING_LEVELS,
@@ -167,7 +168,7 @@ export function SleepNightRating({
     >
       <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
         <p id={headingId} className="font-medium">
-          {t("measurements.shortTypeSleepQualitySelf")}
+          {metricName("SLEEP_QUALITY_SELF", t).short}
         </p>
         {chosen === undefined ? null : (
           <p data-slot="sleep-rating-word">{t(sleepRatingLabelKey(chosen))}</p>
