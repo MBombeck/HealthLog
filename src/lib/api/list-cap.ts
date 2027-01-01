@@ -51,7 +51,7 @@ export function apiListSuccess<T>(
   cap: ListCap,
   status = 200,
 ) {
-  return apiSuccessWithMeta(
+  return apiSuccessWithMeta<T>(
     data,
     { truncated: cap.truncated, limit: cap.limit },
     status,

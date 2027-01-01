@@ -51,7 +51,7 @@ export function outcomeResponse<T>(
   outcome: AiRunOutcome<T & Unsealed<T>>,
 ): Response {
   return outcome.ok
-    ? apiSuccess(outcome.data)
+    ? apiSuccess<T>(outcome.data)
     : apiError(outcome.message, outcome.status, {
         errorCode: outcome.errorCode,
       });

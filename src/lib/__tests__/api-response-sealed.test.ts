@@ -6,7 +6,9 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { apiListSuccess } from "@/lib/api/list-cap";
 import { apiSuccess, apiSuccessWithMeta } from "@/lib/api-response";
+import { outcomeResponse } from "@/lib/documents/ai-runs/http";
 
 const row = {
   id: "a",
@@ -22,6 +24,17 @@ describe("a success response", () => {
       "id",
       "note",
     ]);
+  });
+
+  it("does not compile with one through the list and run helpers either", () => {
+    const cap = { truncated: false, limit: 1 };
+    apiListSuccess([open], cap);
+    outcomeResponse({ ok: true, data: open });
+    // @ts-expect-error a sealed column in a capped list
+    apiListSuccess([row], cap);
+    // @ts-expect-error a sealed column in the outcome of a run
+    outcomeResponse({ ok: true, data: row });
+    expect(true).toBe(true);
   });
 
   it("does not compile with one, at the top, in a list, or in the meta form", () => {
