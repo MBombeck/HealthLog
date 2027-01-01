@@ -7,6 +7,7 @@ import { ANALYTE_ALIASES, LAB_NAME_ALIASES } from "../biomarker-catalog";
 import {
   addAliasToIndex,
   matchForReview,
+  loadMarkerIndex,
   resolveInIndex,
   suggestInIndex,
   type IndexedMarker,
@@ -238,6 +239,28 @@ describe("resolveInIndex", () => {
     const idx = index([tsh]);
     addAliasToIndex(idx, tsh.id, "Thyreotropes Hormon");
     expect(resolveInIndex(idx, "thyreotropes hormon")?.matchKind).toBe("alias");
+  });
+});
+
+describe("a stored alias from before the dotless i was folded", () => {
+  it("still resolves", async () => {
+    const ferritin = marker("Ferritin", "µg/L");
+    const client = {
+      biomarker: {
+        findMany: async () => [ferritin],
+      },
+      biomarkerAlias: {
+        findMany: async () => [
+          {
+            biomarkerId: ferritin.id,
+            name: "Demir yığını",
+            nameFolded: "demir yıgını",
+          },
+        ],
+      },
+    } as unknown as Parameters<typeof loadMarkerIndex>[0];
+    const stored = await loadMarkerIndex(client, "u1");
+    expect(resolveInIndex(stored, "DEMİR YIĞINI")?.marker).toBe(ferritin);
   });
 });
 

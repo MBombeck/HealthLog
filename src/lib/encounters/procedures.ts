@@ -32,6 +32,7 @@ import {
   loadEncounterLinksForMany,
 } from "@/lib/encounters/service";
 import type { ProcedureListQuery } from "@/lib/validations/encounters";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 /** Upper bound on the procedures one read decrypts. */
 export const MAX_PROCEDURES = 500;
@@ -45,10 +46,7 @@ export interface ProcedureSearchItem {
 
 /** Lower-case, accents folded, whitespace collapsed. */
 export function normalizeSearchText(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
+  return lowerForMatch(value.normalize("NFKD").replace(/\p{M}/gu, ""))
     .replace(/\s+/g, " ")
     .trim();
 }

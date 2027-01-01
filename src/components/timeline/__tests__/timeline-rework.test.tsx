@@ -41,6 +41,7 @@ const LOCALES: Locale[] = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ];
 
 function render(node: React.ReactElement, locale: Locale = "en") {

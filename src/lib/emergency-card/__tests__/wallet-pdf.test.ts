@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { EmergencyCardView } from "@/lib/emergency-card/card-data";
 import { EMERGENCY_CARD_FIELDS } from "@/lib/emergency-card/fields";
 import { buildWalletCardPdf } from "@/lib/emergency-card/wallet-pdf";
+import { readPdfText } from "@/lib/documents/pdfjs";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 
 const LONG: EmergencyCardView = {
   fields: [...EMERGENCY_CARD_FIELDS],
@@ -55,5 +57,23 @@ describe("buildWalletCardPdf", () => {
     expect(keys).toContain("emergencyCard.wallet.cutNoCode");
     expect(keys).not.toContain("emergencyCard.wallet.cut");
     expect(keys).not.toContain("emergencyCard.wallet.scan");
+  });
+
+  it("prints Turkish headings with the Turkish capitals and letters", async () => {
+    const bytes = await buildWalletCardPdf({
+      view: {
+        ...LONG,
+        name: "Işıl Çağlayan Öztürk",
+        medications: [{ name: "Göz damlası ğışçöü", dose: "2 damla" }],
+      },
+      t: getServerTranslator("tr").t,
+      locale: "tr",
+      linkUrl: null,
+    });
+    const text = await readPdfText(bytes);
+    expect(text).toContain("İLAÇLAR");
+    expect(text).not.toContain("ILAÇLAR");
+    expect(text).toContain("Işıl Çağlayan Öztürk");
+    expect(text).toContain("Göz damlası ğışçöü");
   });
 });

@@ -299,6 +299,7 @@ describe("offline-geo runtime detection", () => {
       "ko",
       "nl",
       "pt-BR",
+      "tr",
     ] as const;
     for (const locale of locales) {
       const bundle = JSON.parse(

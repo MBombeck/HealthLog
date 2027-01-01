@@ -124,6 +124,7 @@
     "@tesseract.js-data/por": "1.0.0",
     "@tesseract.js-data/rus": "1.0.0",
     "@tesseract.js-data/spa": "1.0.0",
+    "@tesseract.js-data/tur": "1.0.0",
     "@testcontainers/postgresql": "^12.2.3",
     "@types/node": "26.6.12",
     "@types/pg": "^8.23.1",

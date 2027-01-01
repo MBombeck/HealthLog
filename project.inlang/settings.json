@@ -12,7 +12,8 @@
     "nl",
     "pt-BR",
     "ru",
-    "zh-CN"
+    "zh-CN",
+    "tr"
   ],
   "modules": [
     "https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@4.5.5/dist/index.js"

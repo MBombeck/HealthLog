@@ -4,6 +4,7 @@
  * it keeps.
  */
 import { getMedicationCategoryLabel } from "@/lib/medications/category-label";
+import type { Locale } from "@/lib/i18n/config";
 
 type Translator = (
   key: string,
@@ -26,6 +27,7 @@ interface CategorisedMedication {
 export function medicationCategoryOptions(
   medications: readonly CategorisedMedication[],
   t: Translator,
+  locale: Locale,
 ): { value: string; label: string }[] {
   const byValue = new Map<string, string>();
   for (const m of medications) {
@@ -38,7 +40,7 @@ export function medicationCategoryOptions(
   }
   return [...byValue.entries()]
     .map(([value, label]) => ({ value, label }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
 }
 
 /**

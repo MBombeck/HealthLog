@@ -566,6 +566,7 @@ const NOTIFICATION_WORD: Record<string, RegExp> = {
   // every device-notification name in the bundle uses one of them.
   "zh-CN": /提醒|通知/iu,
   ru: /уведомление/iu,
+  tr: /bildirim|uyarı/iu,
 };
 
 /**
@@ -616,6 +617,14 @@ const DIAGNOSIS_LIKE: Record<string, string[]> = {
   ],
   "pt-BR": ["Ritmo irregular", "Arritmia", "Hipertensão"],
   ru: ["Нерегулярный ритм", "Аритмия", "Гипертония"],
+  tr: [
+    "Düzensiz ritim",
+    "Aritmi",
+    "Yüksek nabız",
+    "Düşük nabız",
+    "Hipertansiyon",
+    "Yüksek tansiyon",
+  ],
 };
 const SHORTENED = CONCEPTS.filter((c) => c.shortKey !== undefined);
 

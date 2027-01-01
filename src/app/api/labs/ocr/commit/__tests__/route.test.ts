@@ -18,7 +18,11 @@ vi.mock("@/lib/db", () => ({
     },
     // v1.43 — the account's markers and aliases, loaded once per commit.
     biomarker: { findMany: vi.fn(), create: vi.fn(), findFirst: vi.fn() },
-    biomarkerAlias: { findMany: vi.fn(), upsert: vi.fn() },
+    biomarkerAlias: {
+      findMany: vi.fn(),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
+    },
     auditLog: { create: vi.fn() },
   },
 }));

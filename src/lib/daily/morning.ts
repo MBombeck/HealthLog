@@ -77,6 +77,7 @@ import {
   heaviestDeductions,
   lastNightScored,
 } from "@/lib/daily/morning-scores";
+import { capitalise } from "@/lib/i18n/capitalise";
 
 export { heaviestDeductions };
 
@@ -310,14 +311,6 @@ function moduleOn(
   key: ModuleKey,
 ): boolean {
   return modules[key] !== false;
-}
-
-/** Upper-case the first letter, for a sentence that opens with a name. */
-function capitalise(text: string, locale: Locale): string {
-  if (text.length === 0) return text;
-  return (
-    text.charAt(0).toLocaleUpperCase(resolveIntlLocale(locale)) + text.slice(1)
-  );
 }
 
 function familyName(t: Translate, family: SignalFamily): string {

@@ -690,7 +690,7 @@ export interface CorrelationResult {
 }
 
 function norm(label: string): string {
-  return label.trim().toLowerCase();
+  return foldLabel(label.trim());
 }
 
 /** True when `a`/`b` (either order) match the driver's behaviour/outcome. */

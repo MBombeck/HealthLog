@@ -23,6 +23,7 @@ import {
   registerReportFonts,
   reportScript,
 } from "@/lib/doctor-report-pdf/fonts";
+import { resolveIntlLocale } from "@/lib/format-locale";
 import type { Locale } from "@/lib/i18n/config";
 
 import type { EmergencyCardView } from "./card-data";
@@ -55,6 +56,7 @@ function writeRows(
   top: number,
   width: number,
   bottom: number,
+  locale: Locale,
 ): boolean {
   let y = top;
   let cut = false;
@@ -66,7 +68,7 @@ function writeRows(
     doc.setFont(PDF_FONT_FAMILY, "bold");
     doc.setFontSize(5.5);
     doc.setTextColor(110, 110, 120);
-    doc.text(row.label.toUpperCase(), x, y);
+    doc.text(row.label.toLocaleUpperCase(resolveIntlLocale(locale)), x, y);
     y += 2.6;
     doc.setFont(PDF_FONT_FAMILY, row.emphasise ? "bold" : "normal");
     doc.setFontSize(row.emphasise ? 7.5 : 6.5);
@@ -153,6 +155,7 @@ export async function buildWalletCardPdf(args: {
       rowsTop,
       CARD_W - 2 * PAD - 2,
       top + CARD_H - PAD - 3,
+      locale,
     ) || nameCut;
 
   // Back.
@@ -167,6 +170,7 @@ export async function buildWalletCardPdf(args: {
       top + PAD + 3,
       textWidth,
       top + CARD_H - PAD - 3,
+      locale,
     ) || cut;
   if (linkUrl) {
     const dataUrl = await QRCode.toDataURL(linkUrl, {

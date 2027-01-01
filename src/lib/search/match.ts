@@ -19,6 +19,7 @@
 import { tokenise } from "@/lib/documents/content-index";
 import { expandQueryTokens } from "@/lib/documents/search-synonyms";
 import { normalizeSearchText } from "@/lib/encounters/procedures";
+import { lowerForMatch } from "@/lib/i18n/turkish-i";
 
 /** Query words that take part in matching; the rest are ignored. */
 export const MAX_QUERY_WORDS = 8;
@@ -86,6 +87,7 @@ export interface SearchCandidate {
 function foldGerman(folded: string): string {
   return folded
     .replace(/ß/g, "ss")
+    .replace(/ı/g, "i")
     .replace(/ae/g, "a")
     .replace(/oe/g, "o")
     .replace(/ue/g, "u");
@@ -187,7 +189,7 @@ function synonymsOf(word: string): string[] {
  * blind document index is asked for, so they keep the tokeniser's own form.
  */
 export function queryWords(query: string): string[] {
-  return tokenise(normalizeSearchText(query))
+  return tokenise(query)
     .filter((word) => !QUERY_STOPWORDS.has(word))
     .slice(0, MAX_QUERY_WORDS);
 }
@@ -365,7 +367,7 @@ function foldWithMap(text: string): {
   let index = 0;
   for (const ch of text) {
     const end = index + ch.length;
-    let piece = ch.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+    let piece = lowerForMatch(ch.normalize("NFKD").replace(/\p{M}/gu, ""));
     if (/\s/u.test(ch)) piece = " ";
     piece = piece.replace(/ß/g, "ss");
     for (const out of piece) {

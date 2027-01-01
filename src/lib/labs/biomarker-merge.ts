@@ -36,6 +36,7 @@ import { foldForMatch } from "@/lib/i18n/fold-for-match";
 import { matchAnalyteKey } from "./analyte-match";
 import {
   BIOMARKER_ALIAS_MAX_LENGTH,
+  aliasKey,
   aliasNamesByMarker,
 } from "./biomarker-aliases";
 import { serialiseBiomarker, type BiomarkerDto } from "./biomarker-dto";
@@ -480,17 +481,17 @@ async function planMergeAliases(
   });
   const otherAliases = await tx.biomarkerAlias.findMany({
     where: { userId, biomarkerId: { notIn: [...sourceIds] } },
-    select: { biomarkerId: true, nameFolded: true },
+    select: { biomarkerId: true, name: true },
   });
   const blocked = new Set(
     otherAliases
       .filter((a) => a.biomarkerId !== targetId)
-      .map((a) => a.nameFolded),
+      .map((a) => aliasKey(a.name)),
   );
   const targetAliasFolds = new Set(
     otherAliases
       .filter((a) => a.biomarkerId === targetId)
-      .map((a) => a.nameFolded),
+      .map((a) => aliasKey(a.name)),
   );
   const otherMarkerFolds = new Set(
     (
@@ -503,7 +504,7 @@ async function planMergeAliases(
   const targetFold = foldForMatch(target.name);
   const added = new Map<string, string>();
   const consider = (name: string) => {
-    const folded = foldForMatch(name).slice(0, BIOMARKER_ALIAS_MAX_LENGTH);
+    const folded = aliasKey(name);
     if (!folded || folded === targetFold) return;
     if (targetAliasFolds.has(folded) || added.has(folded)) return;
     if (blocked.has(folded) || otherMarkerFolds.has(folded)) return;

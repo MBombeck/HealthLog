@@ -77,6 +77,7 @@ const LANGUAGE_ORDER = [
   "por",
   "rus",
   "kor",
+  "tur",
   "chi_sim",
 ] as const;
 
@@ -95,6 +96,7 @@ const LOCALE_LANGUAGE: Record<Locale, (typeof LANGUAGE_ORDER)[number]> = {
   nl: "nld",
   "pt-BR": "por",
   ru: "rus",
+  tr: "tur",
   "zh-CN": "chi_sim",
 };
 

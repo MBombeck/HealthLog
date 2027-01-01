@@ -1,3 +1,6 @@
+import { capitalise } from "@/lib/i18n/capitalise";
+import type { Locale } from "@/lib/i18n/config";
+
 /**
  * The name the app shows and addresses an account by: the display name when
  * one is set, the username otherwise. Greetings, the top bar and the sidebar
@@ -39,11 +42,14 @@ export function patientName(user: {
   return user.managedProfileAt ? null : user.username;
 }
 
-/** Up to two letters for an avatar, from a name such as `accountName()`. */
-export function nameInitials(name: string): string {
+/**
+ * Up to two letters for an avatar, from a name such as `accountName()`, as
+ * capitals of the reader's language: "ilker" is "İ" to a Turkish reader.
+ */
+export function nameInitials(name: string, locale: Locale): string {
   return name
     .split(/[\s._-]+/)
     .slice(0, 2)
-    .map((s) => s[0]?.toUpperCase() ?? "")
+    .map((s) => capitalise(s.slice(0, 1), locale))
     .join("");
 }

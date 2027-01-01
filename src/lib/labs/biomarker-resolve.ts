@@ -89,7 +89,15 @@ export async function loadMarkerIndex(
       select: { biomarkerId: true, name: true, nameFolded: true },
     }),
   ]);
-  return { markers, aliases };
+  return {
+    markers,
+    // Folded afresh: a row written before "ı" and "i" folded to one letter
+    // still holds the old key, and the name must go on resolving.
+    aliases: aliases.map((alias) => ({
+      ...alias,
+      nameFolded: foldForMatch(alias.name).slice(0, 120),
+    })),
+  };
 }
 
 /** Add a marker minted after the index was loaded, so later rows see it. */

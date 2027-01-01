@@ -62,6 +62,8 @@ export function targetLanguageName(locale: Locale): string {
       return "Brazilian Portuguese";
     case "ru":
       return "Russian";
+    case "tr":
+      return "Turkish";
     case "zh-CN":
       return "Simplified Chinese";
     default:

@@ -932,3 +932,81 @@ describe("a spelling resolves on its own once chosen", () => {
     ).toBe(sodium.id);
   });
 });
+
+/**
+ * Up to 1.50 the key of an alias kept the Turkish dotless "ı", so "Kansızlık"
+ * was stored as "kansızlık". It now folds to "kansizlik", and the rows from
+ * before must still count as the same spelling.
+ */
+describe("an alias stored under a key with a dotless i", () => {
+  async function seedOldAlias(biomarkerId: string) {
+    await getPrismaClient().biomarkerAlias.create({
+      data: {
+        userId: USER_ID,
+        biomarkerId,
+        name: "Kansızlık",
+        nameFolded: "kansızlık",
+        source: "MANUAL",
+      },
+    });
+  }
+  const aliases = () =>
+    getPrismaClient().biomarkerAlias.findMany({
+      where: { userId: USER_ID },
+      select: { biomarkerId: true, name: true },
+    });
+
+  it("still blocks the spelling for another marker", async () => {
+    const { findAliasConflict } = await import("@/lib/labs/biomarker-aliases");
+    const owner = await seedMarker("Hb", "g/dL", 0);
+    const other = await seedMarker("Ferritin", "ng/mL", 0);
+    await seedOldAlias(owner.id);
+    expect(
+      await findAliasConflict(getPrismaClient(), USER_ID, other.id, [
+        "kansizlik",
+      ]),
+    ).toEqual({ alias: "kansizlik", biomarkerId: owner.id });
+  });
+
+  it("is kept and not written twice when the list is saved again", async () => {
+    const { replaceAliases } = await import("@/lib/labs/biomarker-aliases");
+    const owner = await seedMarker("Hb", "g/dL", 0);
+    await seedOldAlias(owner.id);
+    await getPrismaClient().$transaction((tx) =>
+      replaceAliases(tx, USER_ID, owner, ["Kansızlık"]),
+    );
+    expect(await aliases()).toEqual([
+      { biomarkerId: owner.id, name: "Kansızlık" },
+    ]);
+  });
+
+  it("moves with the choice on a scan", async () => {
+    const { rememberImportAlias } =
+      await import("@/lib/labs/biomarker-aliases");
+    const owner = await seedMarker("Hb", "g/dL", 0);
+    const other = await seedMarker("Ferritin", "ng/mL", 0);
+    await seedOldAlias(owner.id);
+    await rememberImportAlias(
+      getPrismaClient(),
+      USER_ID,
+      { ...other, analyteKey: null },
+      "Kansızlık",
+    );
+    expect(await aliases()).toEqual([
+      { biomarkerId: other.id, name: "Kansızlık" },
+    ]);
+  });
+
+  it("is not handed to a second marker by a merge", async () => {
+    const owner = await seedMarker("Hb", "g/dL", 1);
+    const target = await seedMarker("Ferritin", "ng/mL", 1);
+    const source = await seedMarker("Kansizlik", "ng/mL", 1);
+    await seedOldAlias(owner.id);
+    expect((await merge(target.id, { sourceIds: [source.id] })).status).toBe(
+      200,
+    );
+    expect(await aliases()).toEqual([
+      { biomarkerId: owner.id, name: "Kansızlık" },
+    ]);
+  });
+});

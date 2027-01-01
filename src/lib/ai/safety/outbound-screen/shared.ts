@@ -5,6 +5,8 @@
  * is one module in `./locales/`.
  */
 
+import { anyTurkishI } from "@/lib/i18n/turkish-i";
+
 /**
  * Sachets (#2233). A bag of tea is not a dose, so the word stands down in
  * front of one: "2 sachets of green tea", "2 Beutel Kräutertee". Spanish and
@@ -34,13 +36,22 @@ const PUMP = `(?:pumps?(?!\\s+(?:class|workout|session|exercise|set)(?:e?s)?\\b)
 )})`;
 
 /**
+ * Turkish joins its case to the word ("2 tableti", "3 üniteye"), in the vowels
+ * of the word before. The endings are spelled out, or "hap" would hold "happy".
+ * "Doz" is not marked: patterns ask for it beside an amount ("sonraki doz 5 mg").
+ */
+const TURKISH_COUNT = anyTurkishI(
+  "(?:(?:tablet|sprey|ünite|saşe|poşet)(?:ler)?(?:y?[iıüe]|n?in|[dt]en|lik)?|(?:hap|damla|fıs|pompa)(?:lar)?(?:y?[ıa]|n?ın|[dt]an|lık)?|puf(?:lar)?(?:[ua]|un|[dt]an|luk)?|(?:kapsül|ölçe[kğ])(?:ler)?(?:[üie]|[üi]n|[dt]en|lük)?)(?![a-zà-ÿğış])(?!\\s+(?:[a-zà-ÿğış]+\\s+)?çay)",
+);
+
+/**
  * Count units — a dose expressed as a number of dosage forms ("2 tablets",
  * "zwei Hübe" written as "2 Hübe", "1 comprimé"). The same forms the
  * medication wizard offers (`src/lib/medications/dose-units.ts`), in every
  * locale the banks cover. Without them "take 3 tablets a day" carried no unit
  * the screen recognised and passed every pattern.
  */
-export const COUNT_WORDS = `(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|sprühstoß|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?|${SACHET}|${PUMP})`;
+export const COUNT_WORDS = `(?:tablets?|pills?|capsules?|drops?|puffs?|sprays?|tabletten?|kapseln?|tropfen|hübe|hub|sprühstöße|sprühstoß|comprimés?|gélules?|gouttes?|bouffées?|comprimidos?|pastillas?|c[áa]psulas?|gotas?|compress[ae]|pastigli[ae]|gocce|goccia|tabletk[aęiy]|tabletek|kapsułk[aęiy]|kapsułek|krople|kropli|druppels?|pillen|pufjes?|pastilhas?|dr[áa]geas?|jatos?|borrifadas?|${SACHET}|${PUMP}|${TURKISH_COUNT})`;
 
 /**
  * Dose units for a target dose a model must never name. Mass and insulin
@@ -125,7 +136,7 @@ export const WORD_END = "(?![\\w\\u00C0-\\u024F])";
 export const NOT_NEGATED = "(?<!\\b(?:no|não|nao|nunca|jamás|jamais)\\s)";
 
 /** The letters a drug name is spelled with in the Latin-script locales. */
-export const LETTER = "a-zà-ÿąćęłńóśźż";
+export const LETTER = "a-zà-ÿąćęłńóśźżğış";
 
 /**
  * Common generic-name stems (INN): ramipril, losartan, bisoprolol,

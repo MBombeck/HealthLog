@@ -35,6 +35,7 @@ const LOCALES: Locale[] = [
   "ko",
   "nl",
   "pt-BR",
+  "tr",
 ];
 
 /** The rules a voice section must state; `[]` when it states them all. */
