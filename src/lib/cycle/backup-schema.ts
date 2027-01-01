@@ -126,7 +126,7 @@ export const cycleDayLogSchema = z
     syncVersion: z.number().int().optional(),
     deletedAt: isoDateTime.nullable().optional(),
     appleHealthDeletedAt: isoDateTime.nullable().optional(),
-    hcRecordRefs: z.array(z.string().max(80)).max(16).optional(),
+    hcRecordRefs: z.array(z.string().max(80)).max(64).optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),
     symptomKeys: z.array(z.string()).default([]),

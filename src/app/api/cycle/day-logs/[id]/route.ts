@@ -23,6 +23,7 @@ import { requireCycleEnabled } from "@/lib/cycle/gate";
 import {
   ensureCycleForBleedingDay,
   removeCycleStartedOn,
+  stillBleeds,
 } from "@/lib/cycle/cycle-boundaries";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { encrypt, decrypt } from "@/lib/crypto";
@@ -368,16 +369,4 @@ function readStoredSensitive(row: {
     progesteroneTest: row.progesteroneTest,
     contraceptive: row.contraceptive,
   };
-}
-
-/**
- * Whether the edited day still records a period. A cleared or downgraded flow,
- * or one re-flagged as bleeding between periods, no longer anchors a cycle.
- */
-function stillBleeds(row: {
-  flow: string | null;
-  intermenstrualBleeding: boolean;
-}): boolean {
-  if (row.intermenstrualBleeding) return false;
-  return row.flow !== null && row.flow !== "NONE" && row.flow !== "SPOTTING";
 }
