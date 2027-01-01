@@ -9,7 +9,15 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: () => {},
 }));
 
-import { daily, fromLast, onDays, run, start } from "../kit/dose-journey";
+import {
+  clockOf,
+  daily,
+  fromLast,
+  later,
+  onDays,
+  run,
+  start,
+} from "../kit/dose-journey";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 beforeEach(async () => {
@@ -76,15 +84,36 @@ it.each(["page"] as const)("is one within two hours, %s", async (way) => {
 
 it.each(
   WAYS.flatMap((way) =>
-    [1, 30, 119].flatMap((minutes) =>
-      [1, 4, 5].map((late) => ({ way, minutes, late })),
+    PLANS.flatMap((p) =>
+      [1, 8, 30, 90].map((minutes) => ({ ...p, way, minutes })),
     ),
   ),
 )(
-  "is one $minutes minutes after a dose $late days late, $way",
-  async ({ way, minutes, late }) => {
+  "$name named and tapped again after $minutes minutes is one, $way",
+  async ({ way, plan, before, taken, minutes }) => {
+    const j = await start([plan], before);
+    await j.take(way, clockOf(later(taken, 2)), taken);
+    const again = clockOf(later(taken, 2 + minutes));
+    expect(await j.take(way, again)).toEqual({
+      stored: null,
+      alreadyTaken: true,
+    });
+  },
+);
+
+it.each(
+  WAYS.flatMap((way) =>
+    [1, 30, 119].flatMap((minutes) =>
+      [0, 1, 2, 3, 4, 5, 8].flatMap((late) =>
+        [true, false].map((named) => ({ way, minutes, late, named })),
+      ),
+    ),
+  ),
+)(
+  "is one $minutes minutes after a dose $late days late, named $named, $way",
+  async ({ way, minutes, late, named }) => {
     const j = await start([fromLast(3, "09:00")], ["1 09:00"]);
-    await j.take(way, `${4 + late} 10:00`);
+    await j.take(way, `${4 + late} 10:00`, named ? "4 09:00" : undefined);
     const again = `${4 + late} ${10 + Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
     expect(await j.take(way, again)).toEqual({
       stored: null,

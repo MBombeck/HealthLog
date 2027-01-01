@@ -82,11 +82,11 @@ describe("a take is stored unless it is on record", () => {
         expect(await j.take(way, taps[1])).toEqual(stored("8 13:00"));
       }
     }
-    // Nearer to the injection it is an extra dose, and the tablet stays open.
+    // Within the hour too: of the two only the tablet is still open.
     await truncateAllTables(getPrismaClient());
     const j = await start(plans, before);
     await j.take("page", "8 14:07", "8 14:00");
-    expect(await j.take(way, "8 14:30")).toEqual(stored("8 14:30"));
+    expect(await j.take(way, "8 14:30")).toEqual(stored("8 13:00"));
   });
 
   it.each(WAYS)("no name, the later dose is still far, %s", async (way) => {

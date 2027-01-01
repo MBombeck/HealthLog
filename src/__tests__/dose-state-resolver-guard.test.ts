@@ -40,6 +40,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/medications/dose-state/resolve.ts": "the resolver",
   "lib/medications/scheduling/attribution.ts": "mints the band fields",
   "lib/medications/scheduling/band-minter.ts": "mints the bands",
+  "lib/medications/scheduling/schedule-eras.ts":
+    "keeps a dose a plan change moved open for as long as before",
   "lib/medications/scheduling/attribute-intake.ts":
     "binds a take to a band (write side)",
   "lib/medications/scheduling/dose-history.ts":

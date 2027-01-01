@@ -557,7 +557,9 @@ describe("the live era floors every slot minted from the live schedule", () => {
     const block = await buildMedsTodayBlock(prisma, userId, TZ, new Date());
     expect(block.scheduledToday).toBe(1);
     expect((block.dueCandidates ?? []).every((c) => !c.overdue)).toBe(true);
-    expect(await pendingFor(medicationId)).toEqual([]);
+    expect(await pendingFor(medicationId)).toEqual([
+      { scheduledFor: new Date("2026-06-10T07:00:00.000Z"), autoMissed: false },
+    ]);
 
     // The worker does not remind the 09:00 slot either.
     await handleReminderCheck([]);
