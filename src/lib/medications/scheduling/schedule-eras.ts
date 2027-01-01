@@ -344,7 +344,7 @@ function asOfPlanEnd(
   ctx: RecurrenceContext,
   { planEnd }: ScheduleEra,
   takes: readonly Date[] | undefined,
-): RecurrenceContext {
+) {
   if (!planEnd || !takes?.length || +(ctx.lastIntakeAt ?? 0) <= +planEnd) {
     return ctx;
   }
