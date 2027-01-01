@@ -640,17 +640,44 @@ describe("<ClinicianView>", () => {
     expect(html).not.toContain("05/13/1960");
   });
 
+  it("names a vaccination the catalogue no longer lists in the person's words", () => {
+    const html = render(
+      makeReport({
+        immunizations: [
+          {
+            id: "dose-1",
+            occurredAt: "2026-04-11T00:00:00.000Z",
+            antigenSlug: "retired-vaccine",
+            vaccineName: "From the old card",
+            lotNumber: null,
+            lotExpiresOn: null,
+            doseNumber: null,
+            seriesDoses: null,
+            site: null,
+            practitionerName: null,
+            series: [],
+          },
+        ],
+      }),
+    );
+    expect(html).toContain("From the old card");
+    expect(html).not.toContain("retired-vaccine");
+  });
+
   it("dates a vaccination on its own day west of UTC", () => {
     const html = render(
       makeReport({
         immunizations: [
           {
             // A dose date at UTC midnight: the evening before in New York.
+            id: "dose-1",
             occurredAt: "2026-04-11T00:00:00.000Z",
             antigenSlug: null,
             vaccineName: "Influenza",
             lotNumber: null,
             lotExpiresOn: null,
+            doseNumber: null,
+            seriesDoses: null,
             site: null,
             practitionerName: null,
             series: [],

@@ -92,6 +92,11 @@ export const POST = apiHandler(async (request: NextRequest) => {
         errorCode: "health-card.name-missing",
       });
     }
+    if (outcome.reason === "vaccine_uncoded") {
+      return apiError("A health card has no code for a selected vaccine", 422, {
+        errorCode: "health-card.vaccine-uncoded",
+      });
+    }
     return apiError("A selected lab result has no value", 422, {
       errorCode: "health-card.empty-result",
     });

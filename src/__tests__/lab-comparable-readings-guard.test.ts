@@ -53,6 +53,7 @@ const COMPARES_NOTHING: Record<string, string> = {
   "lib/doctor-report/clinical-records.ts": "a list, each reading with its unit",
   "lib/health-cards/issue.ts": "signs single readings",
   "lib/import/fhir-bundle/import.ts": "looks for a deleted reading",
+  "lib/import/fhir-bundle/own-match.ts": "looks for the same reading",
   "lib/jobs/lab-biomarker-backfill.ts": "links older readings to a marker",
   "lib/jobs/lab-document-date-repair.ts": "moves dates",
   "lib/jobs/reaction-line-labs.ts": "one new panel, each value with its unit",

@@ -175,5 +175,6 @@ export function emptyFhirLabCounts(): FhirLabCounts {
 /** Per-input outcome of a write. */
 export type FhirLabWriteStatus =
   | { status: "inserted" }
-  | { status: "duplicate" }
+  /** `deleted`: the person deleted the result it is the same as. */
+  | { status: "duplicate"; deleted?: boolean }
   | { status: "failed"; reason: FhirLabFailureReason };

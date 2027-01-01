@@ -37,6 +37,10 @@ export {
 } from "@/lib/fhir/resources/anamnesis";
 export { conditionsFromReportData } from "@/lib/fhir/resources/conditions";
 export {
+  immunizationsAsShared,
+  immunizationsFromReportData,
+} from "@/lib/fhir/resources/immunizations";
+export {
   imagingCompositionSection,
   imagingReportsFromReportData,
 } from "@/lib/fhir/resources/imaging";

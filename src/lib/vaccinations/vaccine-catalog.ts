@@ -341,7 +341,7 @@ export const VACCINE_CATALOG: readonly VaccineSeed[] = [
     // Three doses, then a refresher every three to five years while the
     // exposure lasts. Sixty months is the longer end of that window.
     slug: "fsme",
-    atc: "J07BA02",
+    atc: "J07BA01",
     components: ["fsme"],
     typicalSeriesDoses: 3,
     boosterIntervalMonths: 60,
@@ -432,7 +432,7 @@ export const VACCINE_CATALOG: readonly VaccineSeed[] = [
   },
   {
     slug: "japanese-encephalitis",
-    atc: "J07BA01",
+    atc: "J07BA02",
     components: ["japanese-encephalitis"],
     typicalSeriesDoses: 2,
     boosterIntervalMonths: 12,
@@ -595,4 +595,18 @@ export function resolveCatalogEntry(
 ): VaccineSeed | null {
   if (!slug) return null;
   return BY_SLUG.get(slug) ?? null;
+}
+
+/**
+ * A dose's vaccine as the report and the page behind a share link name it:
+ * the catalogue name, or the person's own wording when the catalogue has none.
+ */
+export function reportVaccineName(
+  dose: { antigenSlug: string | null; vaccineName: string | null },
+  t: (key: string) => string,
+): string {
+  const entry = resolveCatalogEntry(dose.antigenSlug);
+  return entry
+    ? t(`vaccinations.catalog.${entry.slug}`)
+    : (dose.vaccineName ?? "—");
 }

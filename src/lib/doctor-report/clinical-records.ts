@@ -445,12 +445,15 @@ export async function loadImmunizations(
   );
 
   return rows.map((row) => ({
+    id: row.id,
     occurredAt: row.occurredAt.toISOString(),
     antigenSlug: row.antigenSlug,
     vaccineName:
       row.vaccineName ?? resolveVaccineEntry(row, customs)?.name ?? null,
     lotNumber: row.lotNumber,
     lotExpiresOn: row.lotExpiresOn ? dateOnlyKey(row.lotExpiresOn) : null,
+    doseNumber: row.doseNumber,
+    seriesDoses: row.seriesDoses,
     site: row.site,
     practitionerName: row.practitioner?.name ?? null,
     series: (series.get(row.id) ?? []).map((position) => ({

@@ -23,9 +23,12 @@ import { GET as STATEMENT_SEARCH } from "@/app/api/fhir/MedicationStatement/rout
 import { GET as STATEMENT_READ } from "@/app/api/fhir/MedicationStatement/[id]/route";
 import { GET as ADMINISTRATION_SEARCH } from "@/app/api/fhir/MedicationAdministration/route";
 import { GET as ADMINISTRATION_READ } from "@/app/api/fhir/MedicationAdministration/[id]/route";
+import { GET as IMMUNIZATION_SEARCH } from "@/app/api/fhir/Immunization/route";
+import { GET as IMMUNIZATION_READ } from "@/app/api/fhir/Immunization/[id]/route";
 import { GET as COVERAGE_SEARCH } from "@/app/api/fhir/Coverage/route";
 import { GET as COVERAGE_READ } from "@/app/api/fhir/Coverage/[id]/route";
 import { encrypt } from "@/lib/crypto";
+import { immunizationResourceId } from "@/lib/fhir/immunization-mapping";
 import { FHIR_READ_SCOPE } from "@/lib/fhir/rest";
 import { MODULE_DISABLED_ERROR_CODE } from "@/lib/modules/gate";
 
@@ -58,6 +61,7 @@ const DATA_ROUTES: ReadonlyArray<{
     handler: ADMINISTRATION_SEARCH,
     route: "/api/fhir/MedicationAdministration",
   },
+  { handler: IMMUNIZATION_SEARCH, route: "/api/fhir/Immunization" },
   { handler: EVERYTHING, route: "/api/fhir/Patient/$everything" },
   {
     handler: PATIENT_READ,
@@ -84,6 +88,11 @@ const DATA_ROUTES: ReadonlyArray<{
     route: "/api/fhir/MedicationAdministration/{id}",
     params: { id: "medadmin-1" },
   },
+  {
+    handler: IMMUNIZATION_READ,
+    route: "/api/fhir/Immunization/{id}",
+    params: { id: immunizationResourceId("gate-dose") },
+  },
 ];
 
 beforeEach(async () => {
@@ -105,6 +114,7 @@ async function seedOwner(doctorReport: boolean) {
         "WEIGHT",
         "MEDICATION_LIST",
         "MEDICATION_ADMINISTRATIONS",
+        "IMMUNIZATIONS",
       ],
     },
     modulePreferencesJson: doctorReport ? {} : { doctorReport: false },
@@ -124,6 +134,15 @@ async function seedOwner(doctorReport: boolean) {
       medicationId: medication.id,
       scheduledFor: takenAt,
       takenAt,
+    },
+  });
+  await prisma.vaccinationRecord.create({
+    data: {
+      id: "gate-dose",
+      userId: user.id,
+      occurredAt: new Date("2024-05-03T12:00:00.000Z"),
+      antigenSlug: "tetanus",
+      lotNumber: "GATE-LOT",
     },
   });
   return user;
@@ -159,7 +178,12 @@ describe("/api/fhir/* and the doctorReport module", () => {
           module: "doctorReport",
         });
         const body = JSON.stringify(res.body);
-        for (const stored of [INSURANCE_NUMBER, "Sample Patient", "79.5"]) {
+        for (const stored of [
+          INSURANCE_NUMBER,
+          "Sample Patient",
+          "79.5",
+          "GATE-LOT",
+        ]) {
           expect(body, route).not.toContain(stored);
         }
       }

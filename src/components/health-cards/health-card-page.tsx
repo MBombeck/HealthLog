@@ -23,6 +23,7 @@ import { useVaccinations } from "@/components/vaccinations/use-vaccinations";
 import { useAuth } from "@/hooks/use-auth";
 import { useCalendarDate } from "@/hooks/use-calendar-date";
 import { ApiError, apiGet, apiPost } from "@/lib/api/api-fetch";
+import { cvxForSlug } from "@/lib/health-cards/cvx";
 import { healthCardQrSegments } from "@/lib/health-cards/qr";
 import { useTranslations } from "@/lib/i18n/context";
 import { LabReadingValue } from "@/components/labs/lab-reading-value";
@@ -174,15 +175,17 @@ function CardCard({
     enabled: labsOn,
   });
 
-  const dosePicks: Pick[] = vaccinationsOn
-    ? (doses.data?.vaccinations ?? []).map((v) => ({
-        id: v.id,
-        title: v.catalogEntry
-          ? t(`vaccinations.catalog.${v.catalogEntry.slug}`)
-          : (v.customVaccine?.name ?? v.vaccineName ?? ""),
-        meta: calendarDate(v.occurredAt),
-      }))
-    : [];
+  const dosePicks: Pick[] = [];
+  // A card names a vaccine by its CVX code alone; one without is on no card.
+  const uncoded = new Set<string>();
+  for (const v of vaccinationsOn ? (doses.data?.vaccinations ?? []) : []) {
+    const title = v.catalogEntry
+      ? t(`vaccinations.catalog.${v.catalogEntry.slug}`)
+      : (v.customVaccine?.name ?? v.vaccineName ?? "");
+    if (cvxForSlug(v.catalogEntry?.slug)) {
+      dosePicks.push({ id: v.id, title, meta: calendarDate(v.occurredAt) });
+    } else uncoded.add(title);
+  }
   const labPicks: Pick[] = labsOn
     ? (labs.data?.results ?? []).map((r) => ({
         id: r.id,
@@ -319,6 +322,11 @@ function CardCard({
                 <FailedList slot="labs" query={labs} />
               ) : null}
             </ul>
+            {uncoded.size > 0 ? (
+              <p className="text-sm" data-slot="health-card-uncoded">
+                {t("healthCard.uncoded", { names: [...uncoded].join(", ") })}
+              </p>
+            ) : null}
             {error ? (
               <p className="text-destructive text-sm" role="alert">
                 {error}
