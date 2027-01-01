@@ -279,6 +279,7 @@ Three figures can look different after the update, and that is intended: readine
 - Oura: last night's sleep with its HRV, pulse and breathing rate, and today's steps and workouts, arrive with the next sync instead of a day later. (#2379)
 - The history from Apple Health arrives faster after an export was imported first, and the server no longer keeps memory for every page it receives. (#2174)
 - Nothing is lost any more when the database is busy for a moment, and one entry it cannot store no longer holds up the rest.
+- A stand hour the iPhone sends before the hour is over is stored. Until now it was skipped and stayed missing. ([healthlog-iOS#65](https://github.com/MBombeck/healthlog-iOS/issues/65))
 - An iPhone app you have not updated no longer gets stuck on a workout or a reading the server cannot store.
 - A new phone that knows only part of a day, or part of a meal, no longer replaces the fuller one. An older total that arrives late stays out. Some of this needs an app version that supports it.
 - A meal you deleted stays deleted, and one your tracker deleted by mistake can come back.
@@ -526,7 +527,7 @@ Three figures can look different after the update, and that is intended: readine
 - @paramedya for asking for Turkish, for reading the 39 most important texts as a native speaker, and for a better name for the Coach. (#2320)
 - @BloodRedTape for asking to keep unwanted readings out and to delete the ones already there. (#1814, #1815)
 - @341-Bishop for asking for Google Drive, and @pejotigrek for the idea with the service account and for testing it. (#1617)
-- @AntonPalmqvist for reporting the slow history from Apple Health and for asking for the values a clinic recorded, and @magicdude4eva for timing that history page by page. (#2174, #2175)
+- @AntonPalmqvist for reporting the slow history from Apple Health and for asking for the values a clinic recorded, and @magicdude4eva for timing that history page by page and for finding out why stand hours went missing. (#2174, #2175, [healthlog-iOS#65](https://github.com/MBombeck/healthlog-iOS/issues/65))
 - @ferges123 for the saved homes, tested with a real automation, and for the pull request that lets the Coach show tables. (#1759, #2028)
 - @michael-bohr for two pull requests: text results stay out of numeric markers, and US units and test names find theirs. (#2307, #2245)
 - @l1137l for the pull request that showed how many Garmin and Withings readings never arrived, with the FIT download. (#1941)
