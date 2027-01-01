@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PUT as eventPUT } from "@/app/api/medications/[id]/intake/[eventId]/route";
 import { POST as pagePOST } from "@/app/api/medications/[id]/intake/route";
 import { POST as rowPOST } from "@/app/api/medications/intake/route";
 
@@ -216,11 +217,83 @@ it("a dose imported after its minute leaves the lock screen", async () => {
 it("an open dose of every day from the last one is reminded all day", async () => {
   const j = await start([fromLast(1, "08:00")], ["7 08:00"]);
   for (const when of ["8 08:05", "8 19:30", "8 20:30", "8 23:30", "9 08:05"]) {
-    const { reminders, today } = await j.asked(when);
-    expect({ when, reminders, today }).toEqual({
+    const { reminders, list } = await j.asked(when);
+    expect({ when, reminders, list }).toEqual({
       when,
       reminders: ["8 08:00"],
-      today: ["8 08:00"],
+      list: "8 08:00",
     });
   }
+});
+
+describe("the time of a take put right after the plan was changed", () => {
+  const evening = onDays("MO,WE,FR", "22:00");
+  const worlds: Array<[string, Plan[], Plan[], string[]]> = [
+    [
+      "from the last dose, beside another",
+      [fromLast(4, "07:30"), evening],
+      [onDays("MO", "07:30"), evening],
+      ["3 22:00", "4 07:30", "6 22:00"],
+    ],
+    [
+      "from fixed days, beside another",
+      [onDays("WE", "07:30"), evening],
+      [onDays("MO", "07:30"), evening],
+      ["1 07:30", "3 22:00", "6 22:00"],
+    ],
+    [
+      "the only one, taken off for the evening",
+      [daily("07:30", "22:00")],
+      [daily("22:00")],
+      ["7 07:30", "7 22:00"],
+    ],
+  ];
+  it.each(worlds)("%s", async (_, before, after, earlier) => {
+    const prisma = getPrismaClient();
+    const j = await start(before, earlier);
+    await j.take("batch", "8 10:55", "8 07:30");
+    await j.change("8 11:00", after);
+    const event = await prisma.medicationIntakeEvent.findFirstOrThrow({
+      where: { medicationId: j.medicationId, takenAt: at("8 10:55") },
+    });
+    vi.setSystemTime(at("8 16:05"));
+    const edited = await callRoute(eventPUT, {
+      method: "PUT",
+      route: "/api/medications/{id}/intake/{eventId}",
+      params: { id: j.medicationId, eventId: event.id },
+      auth: j.auth,
+      body: { takenAt: at("8 10:52").toISOString() },
+    });
+    expect(edited.status).toBe(200);
+    const row = await prisma.medicationIntakeEvent.findFirstOrThrow({
+      where: { medicationId: j.medicationId, takenAt: at("8 10:52") },
+    });
+    expect(clockOf(row.scheduledFor)).toBe(clockOf(event.scheduledFor));
+    const asked = await askedAnywhere(j, "8 22:05");
+    expect([...asked].filter((dose) => dose.startsWith("8 "))).toEqual([
+      "8 22:00",
+    ]);
+  });
+});
+
+describe("two evening doses close to midnight", () => {
+  it.each(["page", "batch"] as const)(
+    "the first taken late, %s",
+    async (way) => {
+      const j = await start(
+        [daily("22:30"), daily("00:30")],
+        ["6 22:30", "7 00:30", "7 22:30", "8 00:30"],
+      );
+      expect((await j.take(way, "8 23:30", "8 22:30")).stored).toBe("8 22:30");
+      for (const when of ["8 23:35", "9 00:20", "9 00:35"]) {
+        const asked = await askedAnywhere(j, when);
+        expect([when, asked.has("8 22:30")]).toEqual([when, false]);
+      }
+      expect(await j.asked("9 00:35")).toMatchObject({
+        list: "9 00:30",
+        card: "9 00:30",
+        reminders: ["9 00:30"],
+      });
+    },
+  );
 });
