@@ -356,7 +356,7 @@ Three figures can look different after the update, and that is intended: readine
 - Errors say what went wrong, in your language, and a failed save, a failed undo and a list that could not load say so.
 - An entry sent twice because the connection dropped is stored once.
 - Two moods logged in the same moment are both kept, and an entry can be moved to a time where you had deleted another.
-- Unsaved changes in Settings, Profile & display are asked about when you press Back. Going Back right after a filter change no longer changes the page you arrive on.
+- Unsaved changes in Settings, Profile & display are asked about when you press Back. Going Back, or following a link, right after changing a filter or the open day no longer changes the page you arrive on.
 - Pages show a change right away, such as the dose ring after a dose. Links open the card they mean.
 - The emergency form no longer erases an entry the server could not decrypt, and a contact field with hundreds of digits no longer slows the server down.
 - An own metric you have just added is in the list at once. (#2324)
