@@ -291,3 +291,31 @@ it.each([
     for (const date of dates) expect(naming(asked, date), date).toEqual([]);
   },
 );
+
+describe("the next dose counts from the time a passed date was taken at", () => {
+  const due = async (j: Journey, clock: string) =>
+    naming(await j.asked(`${clock} 12:10`), `${clock} 12:00`).includes("list");
+
+  it.each(Object.entries(TAKES))("taken today, %s", async (_, way) => {
+    const j = await start(NOON, ["1 12:00", ...run("08:00", 1, 11)]);
+    await j.skip("7 12:03", "7 12:00");
+    vi.setSystemTime(at("8 19:35"));
+    await way(j, "8 19:35", "4 12:00");
+    expect(await due(j, "10")).toBe(false);
+    expect(await due(j, "11")).toBe(true);
+  });
+
+  it.each(Object.entries(TAKES).filter(([way]) => way !== "Telegram button"))(
+    "entered later with its own time, %s",
+    async (_, way) => {
+      const j = await start(NOON, ["1 12:00", ...run("08:00", 1, 13)]);
+      await j.skip("7 12:03", "7 12:00");
+      await j.take("page", "10 12:03", "10 12:00");
+      vi.setSystemTime(at("11 19:35"));
+      await way(j, "4 12:10", "4 12:00");
+      expect(await recorded(j)).toContain("4 12:00 taken 4 12:10");
+      expect(await due(j, "11")).toBe(false);
+      expect(await due(j, "13")).toBe(true);
+    },
+  );
+});
