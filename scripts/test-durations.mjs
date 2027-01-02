@@ -41,10 +41,21 @@ for (const report of reports) {
   for (const result of parsed.testResults ?? []) {
     if (typeof result.startTime !== "number") continue;
     if (typeof result.endTime !== "number") continue;
-    const file = relative(root, result.name).split("\\").join("/");
+    // A report from CI names the files under the runner's checkout.
+    const inRoot = relative(root, result.name).split("\\").join("/");
+    const file = inRoot.startsWith("../")
+      ? inRoot.replace(/^.*?\/(?=(?:src|tests)\/)/, "")
+      : inRoot;
     const seconds = Math.max(0, (result.endTime - result.startTime) / 1000);
     measured.set(file, Math.max(measured.get(file) ?? 0, seconds));
   }
+}
+
+const unknown = [...measured.keys()].filter(
+  (file) => !existsSync(resolve(root, file)),
+);
+if (unknown.length > 0) {
+  console.warn(`${unknown.length} measured files are not in this checkout`);
 }
 
 if (measured.size === 0) {
