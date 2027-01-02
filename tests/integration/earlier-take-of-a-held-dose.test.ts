@@ -359,6 +359,74 @@ describe.each(DOORS)("sent by %s", (door) => {
     },
   );
 
+  it.skipIf(door === "entry")(
+    "nor where one of the plans has another time since",
+    async () => {
+      for (const after of [
+        [fromLast(3, "09:30"), daily("08:00")],
+        [fromLast(3, NINE), daily("08:30")],
+      ]) {
+        await truncateAllTables(prisma);
+        const j = await start([fromLast(3, NINE), daily("08:00")], []);
+        for (let day = 1; day <= 6; day++) {
+          const tablet = `${day} 08:03`;
+          await send(j, "page", tablet, tablet, `${day} 08:00`);
+        }
+        await send(j, "page", "6 13:51", "6 13:51", "1 09:00");
+        await j.change("6 14:30", after);
+        for (const round of ["sent", "sent again"]) {
+          // The dose of the 1st is open, and no date of the count is the 5th.
+          await send(j, door, "6 16:51", "5 09:05", "5 09:00");
+          expect([round, ...(await weekly(j))]).toEqual([
+            round,
+            "5 09:05",
+            "6 13:51",
+          ]);
+        }
+      }
+    },
+  );
+
+  it.skipIf(door === "entry")(
+    "one dose ticked under its old and its new time is one",
+    async () => {
+      // Alone, and beside a tablet nearer to the second tap than the first.
+      for (const other of [[], [daily("13:00")]]) {
+        for (const [first, second] of [
+          ["19 13:51", "19 13:20"],
+          ["19 13:20", "19 13:51"],
+        ] as const) {
+          // The open dose, and where tablets lie near it a later date as well.
+          const day = other.length > 0 ? "15" : "1";
+          for (const [one, two] of [
+            ["1 09:00", `${day} 09:00`],
+            [`${day} 09:30`, `${day} 09:00`],
+            [`${day} 09:00`, `${day} 09:30`],
+          ] as const) {
+            await truncateAllTables(prisma);
+            const j = await start([fromLast(7, NINE), ...other], []);
+            for (let day = 1; other.length > 0 && day <= 18; day++) {
+              const tablet = `${day} 13:03`;
+              await send(j, "page", tablet, tablet, `${day} 13:00`);
+            }
+            await j.change("19 10:00", [fromLast(7, "09:30"), ...other]);
+            if (other.length > 0) {
+              await send(j, "page", "19 13:03", "19 13:03", "19 13:00");
+            }
+            await send(j, "page", first, first, one);
+            const before = await takes(j);
+            await send(j, door, "19 16:51", second, two);
+            const label = [other.length, first, one, two];
+            expect([...label, ...(await takes(j))]).toEqual([
+              ...label,
+              ...before,
+            ]);
+          }
+        }
+      }
+    },
+  );
+
   it("every dose of a phone that was offline is stored in any order", async () => {
     const days = ["2", "3", "4"];
     const orders = [

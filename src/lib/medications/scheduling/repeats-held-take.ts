@@ -49,15 +49,12 @@ function isWithinRhythm(
 /** How long before a take a change of plan may lie for its phone to miss it. */
 const OLD_PLAN_DAYS = 14;
 
-/**
- * The shortest rhythm among the plans a phone may still show at `takenAt`. One
- * on yesterday's daily plan names a dose a day, whatever the plan counts now.
- */
-async function shortestRhythmShown(
-  input: { userId: string; medicationId: string; takenAt: Date },
-  clock: string,
-  intervalMs: number,
-): Promise<number> {
+/** The plans of each change a phone may have missed at `takenAt`, as they were. */
+async function replacedPlans(input: {
+  userId: string;
+  medicationId: string;
+  takenAt: Date;
+}): Promise<ArchivedPlan[][]> {
   const { userId, medicationId, takenAt } = input;
   const replaced = await prisma.medicationScheduleRevision.findMany({
     where: {
@@ -68,9 +65,22 @@ async function shortestRhythmShown(
     },
     select: { payload: true },
   });
-  const days = replaced
-    .flatMap(({ payload }) => (Array.isArray(payload) ? payload : []))
-    .map((plan) => plan as unknown as ArchivedRhythm)
+  return replaced.map(({ payload }) =>
+    Array.isArray(payload) ? (payload as unknown as ArchivedPlan[]) : [],
+  );
+}
+
+/**
+ * The shortest rhythm among the plans a phone may still show at `takenAt`. One
+ * on yesterday's daily plan names a dose a day, whatever the plan counts now.
+ */
+async function shortestRhythmShown(
+  input: { userId: string; medicationId: string; takenAt: Date },
+  clock: string,
+  intervalMs: number,
+): Promise<number> {
+  const days = (await replacedPlans(input))
+    .flat()
     .flatMap(({ rollingIntervalDays, timesOfDay }) =>
       // One on fixed days can be due every day at its time.
       rollingIntervalDays
@@ -82,7 +92,7 @@ async function shortestRhythmShown(
   return Math.min(intervalMs, ...days.map((count) => count * DAY_MS));
 }
 
-interface ArchivedRhythm {
+interface ArchivedPlan {
   rollingIntervalDays?: number | null;
   timesOfDay?: string[] | null;
 }
@@ -125,7 +135,7 @@ const isOnNoSlot = (row: RecordedTake) =>
 /**
  * Whether a recorded take is the dose of another plan than the one a take
  * names. The injection of 09:05 is not the 09:00 tablet once more, however
- * near. A name no plan has any more, from before a change, says nothing.
+ * near. One from before a change is looked up among the plans of that time.
  */
 export async function isOfAnotherPlan(
   take: {
@@ -139,18 +149,24 @@ export async function isOfAnotherPlan(
 ): Promise<boolean> {
   const { medicationId, userId, userTz } = take;
   if (isOnNoSlot(recorded)) return false;
-  const plans = await prisma.medicationSchedule.findMany({
+  const today: ArchivedPlan[] = await prisma.medicationSchedule.findMany({
     where: { medicationId, medication: { userId } },
     select: { timesOfDay: true },
   });
-  const [named, held] = [take.named, recorded.scheduledFor].map((at) => {
-    const clock = clockAt(at, userTz);
-    return plans.filter(({ timesOfDay }) => timesOfDay.includes(clock));
-  });
-  const isOther =
-    named!.length > 0 &&
-    held!.length > 0 &&
-    !held!.some((plan) => named!.includes(plan));
+  const clock = clockAt(take.named, userTz);
+  const has = (time: string) => (plan: ArchivedPlan) =>
+    plan.timesOfDay?.includes(time) === true;
+  // One set at a time: a plan moved to another time is no second plan.
+  const sets = [today, ...(await replacedPlans(take))].filter((plans) =>
+    plans.some(has(clock)),
+  );
+  const slotClock = (row: RecordedTake) => clockAt(row.scheduledFor, userTz);
+  const held = slotClock(recorded);
+  const isOther = sets.some(
+    (plans) =>
+      plans.some(has(held)) &&
+      !plans.some((plan) => has(clock)(plan) && has(held)(plan)),
+  );
   if (!isOther) return false;
   const { takenAt } = take;
   const near = await prisma.medicationIntakeEvent.findMany({
@@ -166,12 +182,13 @@ export async function isOfAnotherPlan(
     select: { takenAt: true, scheduledFor: true, attributionSource: true },
   });
   const tap = sameTapAs(takenAt);
-  const clock = clockAt(take.named, userTz);
-  // Its own dose is on record near by, only further off than the other plan's;
-  // or it was sent before, and is stored beside that dose already.
+  // Its own dose is on record near by, only further off than the other plan's,
+  // maybe under the time it has now; or it was sent before, and is stored
+  // beside that dose already.
   return !near.some((row) =>
     isOnNoSlot(row)
       ? row.takenAt! > tap.gt && row.takenAt! < tap.lt
-      : clockAt(row.scheduledFor, userTz) === clock,
+      : slotClock(row) === clock ||
+        !sets.some((plans) => plans.some(has(slotClock(row)))),
   );
 }
