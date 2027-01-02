@@ -580,9 +580,6 @@ describe("an earlier take sent late is a take of its own", () => {
       for (const [when, after] of MOVED) {
         for (const beside of [[], [BESIDE]]) {
           for (const order of ["oldest first", "newest first"]) {
-            // The 3rd is a date of every two days, and the take of the 4th
-            // stands on it: a name that is answered is that dose.
-            if (every === 2 && order === "newest first") continue;
             await truncateAllTables(prisma);
             const j = await start([fromLast(1, NINE), ...beside], ["1 09:00"]);
             await j.change(when, [after, ...beside]);

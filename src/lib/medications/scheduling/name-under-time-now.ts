@@ -24,7 +24,6 @@ import {
   findSlotRows,
   loadAttributeMedication,
 } from "@/lib/medications/scheduling/slot-upsert";
-import { isEarlierTake } from "@/lib/medications/scheduling/take-among-plans";
 import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
@@ -71,13 +70,7 @@ export function nameUnderTimeNow(
  */
 export async function loadNameUnderTimeNow(
   client: Parameters<typeof findSlotRows>[0],
-  input: {
-    userId: string;
-    medicationId: string;
-    userTz: string;
-    /** When the dose was taken; a skip has no time of its own. */
-    takenAt?: Date;
-  },
+  input: { userId: string; medicationId: string; userTz: string },
   named: Date,
 ): Promise<Date> {
   const { userId, medicationId, userTz } = input;
@@ -99,23 +92,13 @@ export async function loadNameUnderTimeNow(
     named,
   );
   if (+now === +named) return named;
-  const answersOn = async (slot: Date) =>
-    (await findSlotRows(client, userId, medicationId, slot)).filter(
-      holdsAnswer,
-    );
-  if ((await answersOn(named)).length > 0) return named;
-  const answers = await answersOn(now);
-  const { takenAt } = input;
-  if (
-    takenAt &&
-    answers.some((row) => row.takenAt && isEarlierTake(takenAt, row.takenAt))
-  ) {
-    return named;
-  }
+  const isAnswered = async (slot: Date) =>
+    (await findSlotRows(client, userId, medicationId, slot)).some(holdsAnswer);
+  if (await isAnswered(named)) return named;
   // Only the dose open at the change went along, and those after it. One of
   // before, entered late, is found under the time it had.
   const changes = (scheduleRevisions ?? []).map((r) => +r.validUntil);
-  if (+named > Math.max(...changes) || answers.length > 0) return now;
+  if (+named > Math.max(...changes) || (await isAnswered(now))) return now;
   const open = await openCountedDosesOf({ ...input, takenAt: new Date() });
   return open.some((dose) => +dose.at === +now) ? now : named;
 }

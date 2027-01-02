@@ -27,7 +27,7 @@
  * of the stored rows too, not only of the plan: a plan counted from the last
  * take moves on with each one, so the dose just taken is no slot of it any
  * more, and a second phone still naming it means that dose, until the next
- * one is near (`bindTakenDose`, `repeatsHeldRollingDose`).
+ * one is near (`bindTakenDose`, `repeatsHeldTake`).
  *
  * The bulk route bound by the band alone, so the same take answered a slot on
  * one route and an extra dose on the other, and two doses whose windows
@@ -51,7 +51,6 @@ import {
   NEAR_SLOT_CEILING_MINUTES,
   ON_TIME_MINUTES,
 } from "@/lib/medications/dose-state/take-rule";
-import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import {
   holdsAnswer,
   holdsTake,
@@ -61,6 +60,10 @@ import {
   openCountedDosesOf,
   openRollingDosesOf,
 } from "@/lib/medications/scheduling/open-counted-doses";
+import {
+  repeatsHeldTake,
+  rollingIntervalMs,
+} from "@/lib/medications/scheduling/repeats-held-take";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { isExtra } from "@/lib/medications/scheduling/rows-before-change";
@@ -588,45 +591,12 @@ async function isRemovedDose(input: NamedTake, named: Date): Promise<boolean> {
   );
 }
 
-/** The shortest rhythm of the medication's plans counted from the last take. */
-async function rollingIntervalMs(
-  userId: string,
-  medicationId: string,
-): Promise<number | null> {
-  const plan = await prisma.medicationSchedule.findFirst({
-    where: {
-      medicationId,
-      medication: { userId },
-      rollingIntervalDays: { gt: 0 },
-    },
-    orderBy: [{ rollingIntervalDays: "asc" }, { id: "asc" }],
-    select: { rollingIntervalDays: true },
-  });
-  return plan?.rollingIntervalDays ? plan.rollingIntervalDays * DAY_MS : null;
-}
-
 /**
- * Whether a take that names a dose held since `heldAt` is that dose: until
- * the early window of the next one opens. From then on the name is a screen
- * that was never refreshed, and the take is the next dose.
- */
-export function repeatsHeldRollingDose(
-  heldAt: Date,
-  takenAt: Date,
-  intervalMs: number,
-): boolean {
-  const early = Math.min(
-    DOSE_WINDOW_DEFAULTS.weeklyOnTimeDays * DAY_MS,
-    intervalMs / 2,
-  );
-  return takenAt.getTime() < heldAt.getTime() + intervalMs - early;
-}
-
-/**
- * A take that names a dose is that dose, whatever its own time says: with a
- * take on record for it, it is that one once more. Asked of the stored rows, not
- * of the plan: one counted from the last take does not know the time of a dose
- * taken early any more. Null when no take stands there.
+ * A take that names a dose is that dose: with a take on record for it, it is
+ * that one once more, unless the two lie a dose apart (`repeatsHeldTake`).
+ * Asked of the stored rows, not of the plan: one counted from the last take
+ * does not know the time of a dose taken early any more. Null when no take
+ * stands there.
  *
  * Every named take comes through here: by `scheduledFor` and by its row in
  * {@link bindNamedTake}, pinned or from a reminder in {@link slotOfPin}.
@@ -635,6 +605,7 @@ async function bindTakenDose(
   input: {
     userId: string;
     medicationId: string;
+    userTz: string;
     takenAt: Date;
     pinned?: boolean;
     external?: boolean;
@@ -654,7 +625,7 @@ async function bindTakenDose(
   if (
     heldAt &&
     intervalMs !== null &&
-    !repeatsHeldRollingDose(heldAt, takenAt, intervalMs)
+    !(await repeatsHeldTake(input, { named, heldAt, intervalMs }))
   ) {
     return {
       canonicalSlot: null,
