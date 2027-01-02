@@ -13,9 +13,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPrismaClient, truncateAllTables } from "./setup";
+import { getPrismaClient, switchSessionTo, truncateAllTables } from "./setup";
 import { callRoute, anonymous } from "../kit/call-route";
-import { makeSession, makeUser } from "../kit/factories";
+import { makeGrant, makeSession, makeUser } from "../kit/factories";
 import { POST as mintPairing } from "@/app/api/health-connect/pairing/route";
 import { POST as pair } from "@/app/api/health-connect/pair/route";
 import { GET as readState } from "@/app/api/health-connect/state/route";
@@ -697,6 +697,33 @@ describe("screen time over the Android sync", () => {
       screenTimeDays: Array<{ day: string }>;
     };
     expect(again.screenTimeDays.map((d) => d.day)).toEqual([yesterday]);
+  });
+
+  it("gives somebody who reads a shared record the day, never the app names", async () => {
+    const p = await pairDevice();
+    const yesterday = shiftDateKey(today(), -1);
+    const apps = [
+      { package: "org.example.chat", category: "social", minutes: 50 },
+    ];
+    await send(p, [day(yesterday, { appLevel: true, apps })]);
+    const reader = await makeUser({ timezone: TZ });
+    await makeGrant({ id: p.userId }, reader);
+    const auth = await makeSession(reader);
+    await switchSessionTo(auth.sessionId, p.userId);
+
+    const read = await callRoute<ScreenTimeResponse>(readScreenTime, {
+      method: "GET",
+      route: "/api/screen-time",
+      auth,
+    });
+    expect(read.status).toBe(200);
+    expect(read.data.days).toHaveLength(1);
+    expect(read.data.days[0]).toMatchObject({
+      day: yesterday,
+      totalMinutes: 180,
+      apps: null,
+    });
+    expect(JSON.stringify(read.data)).not.toContain("org.example.chat");
   });
 
   it("reads an empty list for an account without screen time", async () => {

@@ -37,7 +37,12 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+vi.mock("@/lib/integrations/oauth-kit/disconnect", () => ({
+  disconnectBeforeCredentialDelete: vi.fn(),
+}));
+
 import { DELETE } from "../route";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { auditLog } from "@/lib/auth/audit";
@@ -63,6 +68,16 @@ beforeEach(() => {
 });
 
 describe("DELETE /api/withings/credentials", () => {
+  it("ends the connection at the provider before the credentials go", async () => {
+    vi.mocked(prisma.withingsConnection.delete).mockRejectedValue(p2025());
+    await DELETE();
+    const ended = vi.mocked(disconnectBeforeCredentialDelete);
+    expect(ended).toHaveBeenCalledWith("withings", "user-1");
+    expect(ended.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(prisma.user.update).mock.invocationCallOrder[0],
+    );
+  });
+
   it("disconnects and nulls the credential columns on the happy path", async () => {
     vi.mocked(prisma.withingsConnection.delete).mockResolvedValue({} as never);
     const res = await DELETE();

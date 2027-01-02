@@ -37,7 +37,7 @@ import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 const POLICY_VERSION = "1.51.0";
-const LAST_UPDATED = "2026-12-30";
+const LAST_UPDATED = "2027-01-02";
 const LAST_UPDATED_DATE = new Date(`${LAST_UPDATED}T12:00:00Z`);
 // The date as each language writes it, on the line that language reads.
 const LAST_UPDATED_DE = new Intl.DateTimeFormat("de-DE", {
@@ -1581,8 +1581,9 @@ export default function PrivacyPage() {
                 der Endpunkt zur Konto-Löschung läuft kaskadiert durch jede
                 nutzer-skopierte Tabelle: Gesundheitsmessungen, Sitzungen,
                 Audit-Log, Integrations-Token, Push- Abonnements, Erfolge,
-                hochgeladene Dateien. Die Löschung erfolgt sofort im aktiven
-                Serverbestand; neue Backups enthalten das Konto danach nicht
+                hochgeladene Dateien. Das Konto wird sofort gesperrt und nach
+                der Wartefrist des Servers gelöscht, ohne andere Einstellung
+                nach 14 Tagen; neue Backups enthalten das Konto danach nicht
                 mehr, ältere Abbilder der Datenbank enthalten es, bis sie
                 auslaufen, auf dem Server nach der dort eingestellten Zahl von
                 Nächten, im Bucket nach dessen Lifecycle-Regel.
@@ -1664,11 +1665,12 @@ export default function PrivacyPage() {
                 <span className="text-foreground font-medium">Deletion</span> —
                 the account-deletion endpoint cascades through every user-scoped
                 table: health observations, sessions, audit log, integration
-                tokens, push subscriptions, achievements, uploaded files.
-                Deletion is immediate in the active server store. New backups
-                then omit the account; older database dumps contain it until
-                they age out, on the server after the number of nights set
-                there, in the bucket under its lifecycle rule.
+                tokens, push subscriptions, achievements, uploaded files. The
+                account is locked at once and erased after the server&apos;s
+                waiting period, 14 days unless set otherwise. New backups then
+                omit the account; older database dumps contain it until they age
+                out, on the server after the number of nights set there, in the
+                bucket under its lifecycle rule.
               </li>
             </ul>
           }

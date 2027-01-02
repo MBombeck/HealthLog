@@ -33,7 +33,7 @@ function render() {
 }
 
 const POLICY_VERSION = "1.51.0";
-const LAST_UPDATED = "2026-12-30";
+const LAST_UPDATED = "2027-01-02";
 
 describe("<PrivacyPage>", () => {
   it("renders without crashing and includes the bilingual H1", () => {
@@ -48,8 +48,8 @@ describe("<PrivacyPage>", () => {
     const html = render();
     expect(html).toContain(`Policy version ${POLICY_VERSION}`);
     // Each language writes the date its own way, on its own line.
-    expect(html).toContain("Stand: 30. Dezember 2026");
-    expect(html).toContain("Last updated: 30 December 2026");
+    expect(html).toContain("Stand: 2. Januar 2027");
+    expect(html).toContain("Last updated: 2 January 2027");
     expect(html).toContain(`dateTime="${LAST_UPDATED}"`);
     expect(html).toContain('data-slot="privacy-last-updated"');
   });
@@ -261,6 +261,13 @@ describe("<PrivacyPage>", () => {
     expect(html).toContain("keeps the last seven");
     expect(html).toContain("lifecycle rule removes them by age");
     expect(html).toContain("behält die letzten sieben");
+  });
+
+  it("says that a deleted account waits before it is erased", () => {
+    const html = render().replace(/\s+/g, " ");
+    expect(html).toContain("ohne andere Einstellung nach 14 Tagen");
+    expect(html).toContain("14 days unless set otherwise");
+    expect(html).not.toContain("Deletion is immediate");
   });
 
   it("discloses the current deletion route, MFA handoff, and cascade", () => {

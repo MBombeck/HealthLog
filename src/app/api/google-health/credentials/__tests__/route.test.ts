@@ -23,7 +23,12 @@ vi.mock("@/lib/crypto", () => ({ encrypt: (value: string) => `enc:${value}` }));
 vi.mock("@/lib/auth/audit", () => ({ auditLog: vi.fn() }));
 vi.mock("@/lib/integrations/status", () => ({ markDisconnected: vi.fn() }));
 
+vi.mock("@/lib/integrations/oauth-kit/disconnect", () => ({
+  disconnectBeforeCredentialDelete: vi.fn(),
+}));
+
 import { DELETE } from "../route";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { markDisconnected } from "@/lib/integrations/status";
@@ -37,6 +42,16 @@ beforeEach(() => {
 });
 
 describe("DELETE /api/google-health/credentials", () => {
+  it("ends the connection at the provider before the credentials go", async () => {
+    connectionDelete.mockRejectedValue({ code: "P2025" });
+    await DELETE();
+    const ended = vi.mocked(disconnectBeforeCredentialDelete);
+    expect(ended).toHaveBeenCalledWith("google-health", "u1");
+    expect(ended.mock.invocationCallOrder[0]).toBeLessThan(
+      userUpdate.mock.invocationCallOrder[0],
+    );
+  });
+
   it("succeeds when the connection is already missing", async () => {
     connectionDelete.mockRejectedValue({ code: "P2025" });
 

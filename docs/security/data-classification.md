@@ -39,6 +39,10 @@ Reproductive-health data has its own, more detailed note:
 | Audit `details`                                                                                                                                                                                                                                                                                                        | P     | Plaintext JSON: ids, counts and reasons, and for a changed or deleted entry the values it replaced (level H), so the person's own activity feed can say what went missing. An admin sees the field names, not the values |
 | Instance settings, job queue, host metrics                                                                                                                                                                                                                                                                             | O     | Plaintext, except the secrets among the settings (S)                                                                                                                                                                     |
 
+One exception among the Coach conversations: `CoachMessage.metricSourceJson`,
+the source details of an answer, is plaintext. It holds the figures the answer
+used and the text of a suggested note.
+
 The list of encrypted columns is not hand-kept: `ENCRYPTED_COLUMNS`
 (`src/lib/crypto/encrypted-columns.ts`) is checked by
 `src/lib/crypto/__tests__/encrypted-column-writers.test.ts`, which follows

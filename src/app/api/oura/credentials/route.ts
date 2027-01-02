@@ -8,6 +8,7 @@ import {
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { markDisconnected } from "@/lib/integrations/status";
 import {
   OURA_DISCONNECTED,
@@ -91,6 +92,8 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 export const DELETE = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "oura.credentials.delete" } });
+
+  await disconnectBeforeCredentialDelete("oura", user.id);
 
   await prisma.user.update({
     where: { id: user.id },

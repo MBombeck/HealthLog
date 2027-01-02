@@ -176,3 +176,26 @@ export async function disconnectOAuth(
   await markDisconnected(userId, provider);
   return "disconnected";
 }
+
+/**
+ * End the connection before the provider app behind it is deleted. Strava and
+ * Withings have to be told, and that takes the stored token, so it cannot be
+ * done afterwards. A borrowed app's marker goes as well when nothing was
+ * connected; left behind, it would later claim an app of the record's own.
+ * Best effort: whatever fails here must not keep the credentials, and the
+ * caller clears the grant itself in any case.
+ */
+export async function disconnectBeforeCredentialDelete(
+  provider: OAuthKitProvider,
+  userId: string,
+): Promise<void> {
+  try {
+    if ((await disconnectOAuth(provider, userId)) === "not_connected") {
+      await releaseSharedClientApp(provider, userId, "disconnected");
+    }
+  } catch (err) {
+    getEvent()?.addWarning(
+      `${provider}: disconnect before credential delete failed: ${err}`,
+    );
+  }
+}

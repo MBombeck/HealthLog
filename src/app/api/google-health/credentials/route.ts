@@ -10,6 +10,7 @@ import {
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { encrypt } from "@/lib/crypto";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { markDisconnected } from "@/lib/integrations/status";
 import { googleHealthCredentialsSchema } from "@/lib/validations/google-health";
 import { NextRequest } from "next/server";
@@ -83,6 +84,8 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 export const DELETE = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "google_health.credentials.delete" } });
+
+  await disconnectBeforeCredentialDelete("google-health", user.id);
 
   await prisma.googleHealthConnection
     .delete({ where: { userId: user.id } })

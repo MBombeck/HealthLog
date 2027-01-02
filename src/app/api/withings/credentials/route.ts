@@ -9,6 +9,7 @@ import {
 import { isP2025 } from "@/lib/prisma-errors";
 import { auditLog } from "@/lib/auth/audit";
 import { annotate } from "@/lib/logging/context";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { markDisconnected } from "@/lib/integrations/status";
 import { encrypt } from "@/lib/crypto";
 import { withingsCredentialsSchema } from "@/lib/validations/withings";
@@ -82,6 +83,10 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 export const DELETE = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "withings.credentials.delete" } });
+
+  // Withings keeps calling a subscribed address, so the subscriptions go while
+  // the token is still there.
+  await disconnectBeforeCredentialDelete("withings", user.id);
 
   // Remove connection first. A missing connection row (P2025) is a benign
   // "already disconnected" no-op; any other failure must propagate rather
