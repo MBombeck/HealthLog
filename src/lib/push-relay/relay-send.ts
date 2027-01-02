@@ -88,11 +88,7 @@ import {
   type RelayPushClass,
 } from "@/lib/push-relay/relay-outbox";
 
-export type {
-  RelayActivity,
-  RelayItemInput,
-  RelayPushClass,
-} from "@/lib/push-relay/relay-outbox";
+export type { RelayItemInput, RelayPushClass };
 
 /**
  * What became of one item in this attempt:
