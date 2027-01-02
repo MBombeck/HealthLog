@@ -1,5 +1,7 @@
 import { ageInYears } from "@/lib/tz/date-only";
 
+import { adultReferencesApply } from "./classifications";
+
 /**
  * Automatic BP target calculation based on ESH 2023 guidelines (the
  * last *joint* ESC/ESH document was 2018; ESC withdrew from the 2023
@@ -11,9 +13,11 @@ import { ageInYears } from "@/lib/tz/date-only";
  *   https://journals.lww.com/jhypertension/fulltext/2023/12000/2023_esh_guidelines_for_the_management_of_arterial.2.aspx
  *
  * Age-based systolic/diastolic target ranges:
- * - <65:  Sys 120–129, Dia 70–79
+ * - 18–64: Sys 120–129, Dia 70–79
  * - 65–79: Sys 130–139, Dia 70–79
  * - ≥80:  Sys 130–150, Dia 70–79
+ *
+ * Under 18 there is no band (`adultReferencesApply`).
  *
  * These are the guideline's office treatment-target ranges, not its
  * classification table (optimal <120/<80, normal 120–129/80–84,
@@ -55,7 +59,8 @@ export const BP_SCHEME = "ESH 2023";
 
 /**
  * The age-based target bands, youngest first: the one place their numbers
- * live. A band applies from its `fromAge` until the next one's. The cards,
+ * live. A band applies from its `fromAge` until the next one's; below the
+ * first there is none. The cards,
  * the score, the chart lines and the AI prompts all read them from here.
  */
 export const BP_TARGET_BANDS: readonly {
@@ -63,7 +68,7 @@ export const BP_TARGET_BANDS: readonly {
   targets: Readonly<BpTargets>;
 }[] = [
   {
-    fromAge: 0,
+    fromAge: 18,
     targets: { sysLow: 120, sysHigh: 129, diaLow: 70, diaHigh: 79 },
   },
   {
@@ -104,10 +109,36 @@ export function bpOrangeWings(
 }
 
 /**
- * The band of an age, for a caller that already holds the age from
- * `ageInYears`. Every surface reads this one ladder.
+ * Where low blood pressure starts for an adult (<90/60, AHA and NIH, see
+ * `bpOrangeWings`). Without blood-pressure medication nothing pushes a
+ * pressure down, so from here up to the target band a reading is not too low:
+ * it classifies as optimal or normal and carries no warning tone. Under
+ * treatment the stretch keeps its tone, the J-curve caution above.
  */
-export function bpTargetsForAge(age: number): BpTargets {
+export const BP_UNREMARKABLE_FROM = { sys: 90, dia: 60 } as const;
+
+/**
+ * The unremarkable stretch below a default band, as the piece of a
+ * `TrafficRange` that carries it, laid over `bpOrangeWings`: no amber below
+ * the band, red from the hypotension line down. `takesBpMedication` undefined means the
+ * caller does not know, and the stretch keeps its warning tone.
+ */
+export function bpUnremarkable(
+  component: "sys" | "dia",
+  takesBpMedication: boolean | undefined,
+): { orangeMin?: number; unremarkableMin?: number } {
+  const from = BP_UNREMARKABLE_FROM[component];
+  return takesBpMedication === false
+    ? { orangeMin: from, unremarkableMin: from }
+    : {};
+}
+
+/**
+ * The band of an age, for a caller that already holds the age from
+ * `ageInYears`; null under 18. Every surface reads this one ladder.
+ */
+export function bpTargetsForAge(age: number): BpTargets | null {
+  if (!adultReferencesApply(age)) return null;
   let band = BP_TARGET_BANDS[0];
   for (const entry of BP_TARGET_BANDS) if (age >= entry.fromAge) band = entry;
   return { ...band.targets };

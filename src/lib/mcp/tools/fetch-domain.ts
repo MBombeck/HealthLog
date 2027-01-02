@@ -8,6 +8,7 @@
  * (sleep, glucose, workouts, adherence) as not found. Every row resolves here
  * now, and one that holds measured values quotes them with unit and day.
  */
+import { publishedRangeApplies } from "@/lib/analytics/classifications";
 import { prisma } from "@/lib/db";
 import { aggregationKind } from "@/lib/ai/coach/results/chart-spec";
 import { referenceBandSentence } from "@/lib/ai/coach/reference-grounding";
@@ -21,6 +22,8 @@ import { resolveUnitPreferences } from "@/lib/measurements/display-transform";
 import { buildMcpDataInventory } from "@/lib/mcp/data-inventory";
 import type { FetchResult } from "@/lib/mcp/record-search";
 import { ownValue } from "@/lib/own-key";
+import { ageInYears } from "@/lib/tz/date-only";
+import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { userDayKey } from "@/lib/tz/format";
 import { resolveUserTimezone } from "@/lib/tz/resolver";
 import { plainLabText } from "./render/citation-text";
@@ -41,6 +44,7 @@ import {
  * adult cut-offs do not grade a child or a pregnancy, and this answer does not
  * know which it is speaking of. So is blood pressure, a pair the reference
  * table holds one side of, with an optimal band the app does not grade by.
+ * Under 18 an adult band is left out (`publishedRangeApplies`).
  */
 async function bandFor(
   userId: string,
@@ -52,8 +56,15 @@ async function bandFor(
   if (!metric || metric === "BMI") return null;
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { unitPreference: true, glucoseUnit: true },
+    select: {
+      unitPreference: true,
+      glucoseUnit: true,
+      dateOfBirth: true,
+      timezone: true,
+    },
   });
+  const age = ageInYears(user?.dateOfBirth, user?.timezone ?? DEFAULT_TIMEZONE);
+  if (!publishedRangeApplies(metric, age)) return null;
   return referenceBandSentence(metric, resolveUnitPreferences(user ?? {}));
 }
 

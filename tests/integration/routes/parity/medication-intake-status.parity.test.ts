@@ -59,6 +59,22 @@ vi.mock(
     };
   },
 );
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/notifications/medication-intake-recorded")
+      >();
+    const { effectRecorder } = await import("../../../kit/parity");
+    return {
+      ...actual,
+      announceRecorded: async (...args: unknown[]) => {
+        effectRecorder.record("announceRecorded", args);
+      },
+    };
+  },
+);
 vi.mock("@/lib/notifications/delegated-intake", async (importOriginal) => {
   const actual =
     await importOriginal<
@@ -409,8 +425,8 @@ describe("medication-intake-status parity walk", { shuffle: false }, () => {
     });
 
     it("20 a delegate who marks an open dose, a snooze, a correction, a reader and nobody", async () => {
-      // Taken now, the evening dose binds to the morning slot, which already
-      // holds a take: refused, and nothing changes.
+      // Ticked eight hours ahead, the evening dose is not taken by it: the take
+      // is stored as an extra one, and the evening dose stays open.
       await post(
         "20a-writer-take",
         { intakeId: ev.todayEvening, status: "taken" },

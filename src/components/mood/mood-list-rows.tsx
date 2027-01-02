@@ -18,6 +18,7 @@ import { MOOD_LABEL_KEYS } from "@/lib/mood/labels";
 import type { MoodContextWire } from "@/lib/mood/context";
 import type { RatedFactor } from "./mood-tag-picker";
 import { ClampedText } from "@/components/ui/clamped-text";
+import { useEntryTagNames } from "./use-entry-tag-names";
 
 export interface MoodEntry {
   id: string;
@@ -70,6 +71,7 @@ export function MoodTableRow({
 }: MoodRowProps) {
   const { t } = useTranslations();
   const instant = useInstant();
+  const tags = useEntryTagNames(entry);
   return (
     <TableRow
       data-state={isSelected ? "selected" : undefined}
@@ -97,14 +99,14 @@ export function MoodTableRow({
       <TableCell className="text-muted-foreground max-w-[18rem] text-sm whitespace-normal">
         {/* Clamped like the note below: a long tag line never pushes the
           date and the actions out of the row. */}
-        {entry.tags.length > 0 ? (
+        {tags.names ? (
           <ClampedText
-            text={entry.tags.join(", ")}
+            text={tags.names}
             lines={2}
             className="[overflow-wrap:anywhere]"
           />
         ) : (
-          <span>-</span>
+          tags.none && <span>-</span>
         )}
         {entry.note && (
           <MoodNoteText
@@ -166,6 +168,7 @@ export function MoodCardRow({
 }: MoodRowProps) {
   const { t } = useTranslations();
   const instant = useInstant();
+  const tags = useEntryTagNames(entry);
   return (
     <div
       data-testid="mood-row"
@@ -207,9 +210,9 @@ export function MoodCardRow({
               {instant(entry.moodLoggedAt)}
             </DayLink>
           </p>
-          {entry.tags.length > 0 && (
+          {tags.names && (
             <ClampedText
-              text={entry.tags.join(", ")}
+              text={tags.names}
               lines={2}
               className="text-muted-foreground text-xs [overflow-wrap:anywhere]"
             />

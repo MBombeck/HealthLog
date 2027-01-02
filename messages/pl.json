@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: ostatnio {latest} {arrow}",
     "summaryAdherence": "Przestrzeganie zaleceń lekowych: {rate}% (średnia ważona).",
     "chartsTitle": "Wykresy trendów",
-    "packageReadme": "Raport dla lekarza z HealthLog\n\nTen pakiet zawiera:\n- report.pdf: raport dla lekarza w formacie PDF.\n- bundle.json: te same dane jako dokument HL7 FHIR R4 (Bundle), zgodny z ePA.\n\nWygenerowano w HealthLog.",
+    "packageReadme": "Raport dla lekarza z HealthLog\n\nTen pakiet zawiera:\n- report.pdf: raport dla lekarza w formacie PDF.\n- bundle.json: raport jako dokument HL7 FHIR R4 (Bundle), zgodny z ePA. Nie jest dokładnie tym samym co PDF: na przykład tylko ten plik zawiera miejsce wkłucia i gabinet przy szczepieniu, a tylko PDF Twoje wizyty.\n\nWygenerowano w HealthLog.",
     "wellnessTitle": "Podsumowanie dobrostanu",
     "wellnessDisclaimer": "To opisowe wyniki dobrostanu obliczone na podstawie śledzonych sygnałów (0–100). Nie są to oceny kliniczne ani diagnozy.",
     "wellnessRecovery": "Regeneracja",
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: zastosowane, {time}, jako dawka z {slot}",
       "toastExtra": "{name}: zastosowane, {time}, jako dodatkowa dawka",
       "alreadyTaken": "{name} był już zapisany jako zastosowany. Nic nowego nie zapisano.",
+      "alreadyRecorded": "{name} jest już zapisany jako zastosowany, {when}",
       "markAsTaken": "Oznacz jako zastosowaną",
       "takenAt": "Zastosowano {time}",
       "title": "Zastosowanie",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: pominięte",
     "intakeToastFailed": "Nie udało się zapisać {name}. Spróbuj ponownie",
     "intakeAlreadyTaken": "{name} był już zapisany jako przyjęty. Nic nowego nie zapisano.",
+    "alreadyRecorded": {
+      "taken": "{name} jest już zapisany jako przyjęty, {when}",
+      "extraHint": "To była kolejna dawka? Zapisz ją jako dodatkową dawkę w „{form}”."
+    },
     "intakeUndoFailed": "Nie udało się cofnąć. Popraw w historii",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}})",
@@ -2899,13 +2904,14 @@
       "doseLabel": "Dawka",
       "injectionSiteLabel": "Miejsce wstrzyknięcia",
       "countsFor": "Liczy się jako dawka z {time}.",
-      "countsForLate": "Liczy się jako dawka z {time}, z opóźnieniem.",
-      "countsForEarly": "Liczy się jako dawka z {time}, przyjęta wcześniej.",
+      "countsForLate": "Z opóźnieniem.",
+      "countsForEarly": "Przyjęta wcześniej.",
       "countNearLabel": "Policz jako dawkę z {time}",
       "timeOnDay": "{time} dnia {date}",
       "skips": "Pomija dawkę z {time}.",
       "nothingToSkip": "Nie znaleziono otwartej dawki do pominięcia. Wybierz inną godzinę.",
-      "extraDose": "Nie wlicza się do przestrzegania zaleceń.",
+      "extraDose": "Dodatkowa dawka, nie wlicza się do przestrzegania zaleceń.",
+      "noPlan": "Nie wlicza się do przestrzegania zaleceń.",
       "scheduleLoading": "Sprawdzanie dawek zaplanowanych na ten dzień…",
       "scheduleUnavailable": "Nie udało się odczytać planu na ten dzień, więc zostanie zapisana jako dodatkowa dawka.",
       "noMedications": "Najpierw dodaj lek, a potem będziesz mógł rejestrować jego przyjęcia."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Środek snu ~{clock}"
       },
       "rating": {
-        "label": "Jakość snu",
         "level5": "Bardzo dobra",
         "level4": "Dobra",
         "level3": "Przeciętna",
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "nieznany typ pomiaru",
             "reasonInvalidValue": "wartość nie jest liczbą",
             "reasonValueOutOfRange": "wartość poza wiarygodnym zakresem",
+            "reasonDeletedHere": "usunięto tutaj",
             "reasonUnknownUnit": "jednostka nierozpoznana dla tego typu",
             "reasonMissingTimezoneOffset": "znacznik czasu bez przesunięcia strefy czasowej",
             "reasonInvalidTimestamp": "nie udało się odczytać znacznika czasu",
@@ -8577,6 +8583,7 @@
         "restoreSkippedToast": "Przywracanie zakończone, ale nie wszystko udało się odtworzyć",
         "restoreSkippedTitle": "Nie wszystko zostało przywrócone",
         "restoreSkippedDescription": "Tego, co jest na tej liście, nie udało się przywrócić. Wszystko pozostałe zostało przywrócone. Ta sama lista znajduje się w dzienniku audytu.",
+        "restoreLeftUnchanged": "Nie ma w pliku, pozostawiono bez zmian",
         "restoreSkippedLinks": "{count, plural, one {# powiązanie} few {# powiązania} many {# powiązań} other {# powiązania}}",
         "restoreSkippedCycleSymptom": "Objaw cyklu",
         "restoreSkippedIllnessSymptom": "Objaw choroby",
@@ -8598,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Analit docelowy leku",
         "restoreSkippedScheduleRevisionLink": "Następstwo okresów schematu",
         "restoreSkippedAccountSetting": "Ustawienie konta",
+        "restoreSkippedMirroredMedication": "Leki z Apple Health, których powiązania nie ma w pliku: następna synchronizacja iPhone’a może dodać je lub policzone tu dawki drugi raz",
         "restoreLostWorkoutRoute": "Trasy GPS bez pasującego treningu",
         "restoreLostWorkoutSamples": "Próbki bez pasującego treningu",
         "restoreLostWorkoutInsight": "Napisane akapity bez pasującego treningu",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Ta wersja językowa jest tłumaczona maszynowo, w tym instrukcje krytyczne dla bezpieczeństwa Coacha. Automatyczna kontrola dryftu działa w CI; proszę zgłaszać wszelkie regresje Coacha na GitHubie.",
+      "notice": "Ta wersja jest tłumaczona maszynowo, także zasady bezpieczeństwa Coacha. Widzisz błąd?",
       "cta": "Zgłoś na GitHubie",
       "dismiss": "Zamknij"
     }
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name} odłożone o {duration}.",
     "skipped": "{name} pominięte.",
     "alreadyRecorded": "{name} było już zarejestrowane.",
+    "extraDoseHint": "To była kolejna dawka? Zapisz ją w HealthLog jako dodatkową dawkę w „{form}”.",
+    "doseStillOpen": "Dawka z {slot} jest nadal otwarta.",
+    "reminderNotAnswerable": "Na to przypomnienie nie można już tutaj odpowiedzieć. Zapisz dawkę w HealthLog.",
     "recordedAsTaken": "{name} zarejestrowane jako przyjęte.",
     "confirmed": "{name} potwierdzone.",
     "genericConfirmed": "Potwierdzone.",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Jesteś w karcie użytkownika {name}",
+      "viewing": "Jesteś w karcie użytkownika {name}.",
       "readOnly": "Możesz ją czytać, nie zmieniać.",
       "canAdd": "Możesz coś dodać, ale nie zmieniać ani usuwać tego, co już jest.",
       "leave": "Wróć do mojej karty",
@@ -16251,6 +16262,7 @@
     "qrAlt": "Kod QR dla aplikacji Zdrowie",
     "error": "Nie udało się utworzyć karty.",
     "nameMissing": "Najpierw dodaj swoje imię w profilu.",
+    "uncoded": "Nie można umieścić na karcie: {names}",
     "unavailable": "Ten serwer nie ma publicznego adresu https",
     "docsLink": "Import do aplikacji Zdrowie",
     "footLink": "SMART Health Card dla aplikacji Zdrowie"

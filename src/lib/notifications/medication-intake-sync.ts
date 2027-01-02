@@ -92,10 +92,6 @@ import {
   type ActivityEndState,
 } from "@/lib/notifications/live-activity-answered";
 import {
-  queueIntakeRecorded,
-  type IntakeRecordedEvent,
-} from "@/lib/notifications/medication-intake-recorded";
-import {
   attemptResultOf,
   loadPushContext,
   owedReason,
@@ -126,12 +122,6 @@ export interface IntakeSyncRequest {
    * from the fan-out. `null` / unmatched skips nothing.
    */
   originDeviceToken?: string | null;
-  /**
-   * The take or skip this mutation recorded, when it recorded one. It also
-   * sends the visible confirmation to the owner's other iOS devices
-   * (`medication-intake-recorded.ts`), coalesced per slot.
-   */
-  recorded?: IntakeRecordedEvent | readonly IntakeRecordedEvent[];
 }
 
 interface CoalesceWindow {
@@ -157,18 +147,6 @@ const openWindows = new Map<string, CoalesceWindow>();
  * dispatch when it closes.
  */
 export function queueMedicationIntakeSync(input: IntakeSyncRequest): void {
-  const recorded = input.recorded;
-  for (const event of Array.isArray(recorded)
-    ? recorded
-    : recorded
-      ? [recorded]
-      : []) {
-    queueIntakeRecorded({
-      userId: input.userId,
-      event,
-      originDeviceToken: input.originDeviceToken ?? null,
-    });
-  }
   const existing = openWindows.get(input.userId);
   if (existing) {
     existing.queued += 1;

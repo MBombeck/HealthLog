@@ -407,6 +407,20 @@ A height fills the profile's height when it has none and never replaces one
 (`profile_height_set`); BMI and the waist-to-height ratio read it from
 there. Deleting a height record leaves the profile as it is.
 
+### When an app revises a night
+
+A night sent again replaces the version HealthLog holds: a stage it no longer
+has goes. Three things of yours stay:
+
+- a stage or a whole night you deleted stays deleted;
+- a stage whose time you corrected keeps it, as long as the night still has
+  that stage. HealthLog reads the correction from the audit log, so it holds
+  for as long as the log does, 365 days unless the operator changes
+  `AUDIT_LOG_RETENTION_DAYS`. When the app deletes the night and writes it
+  again, the time comes from Health Connect;
+- a night of which you deleted every stage the phone sends is left as you see
+  it.
+
 ### Several phones on one account
 
 Each phone counts its own day. Of their totals the largest is the day's:

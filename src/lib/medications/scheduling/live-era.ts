@@ -17,17 +17,19 @@
  * medication has never had a schedule revision: the live rows have been in
  * force since it was created, and the callers' own creation handling applies.
  */
+import { slotsMovedBehind } from "@/lib/medications/scheduling/moved-slots";
 
 /**
  * Prisma relation args selecting the newest ACTIVE revision's boundary.
  * Superseded revisions are audit records whose `validUntil` may sit past a
- * later correction, so only active rows count.
+ * later correction, so only active rows count. Its plans say whether the live
+ * one went over from fixed days to the last dose (`rolling-anchor.ts`).
  */
 export const LIVE_ERA_REVISION_ARGS = {
   where: { supersededByRevisionId: null },
   orderBy: { validUntil: "desc" },
   take: 1,
-  select: { validUntil: true },
+  select: { validUntil: true, payload: true },
 } as const;
 
 /** The live era start from revisions read with {@link LIVE_ERA_REVISION_ARGS}. */
@@ -59,9 +61,19 @@ export function liveEraStartsByMedication(
   return out;
 }
 
-/** True when a slot anchored at `slot` predates the live era. */
-export function isBeforeLiveEra(slot: Date, eraStart: Date | null): boolean {
-  return eraStart !== null && slot.getTime() < eraStart.getTime();
+/**
+ * True when a slot anchored at `slot` predates the live era, unless the change
+ * that began it put an open dose there (`moved-slots.ts`).
+ */
+export function isBeforeLiveEra(
+  slot: Date,
+  revisions:
+    readonly { validUntil: Date; payload?: unknown }[] | null | undefined,
+): boolean {
+  const start = liveEraStart(revisions);
+  if (start === null || slot >= start) return false;
+  const last = revisions?.find((r) => +r.validUntil === +start);
+  return !slotsMovedBehind(last).some((at) => +at === +slot);
 }
 
 /**

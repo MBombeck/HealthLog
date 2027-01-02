@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: 최근 {latest} {arrow}",
     "summaryAdherence": "복약 순응도: {rate}% (가중 평균).",
     "chartsTitle": "추이 차트",
-    "packageReadme": "HealthLog 진료용 리포트\n\n이 패키지에 들어 있는 파일:\n- report.pdf: PDF로 된 진료용 리포트.\n- bundle.json: 같은 데이터를 HL7 FHIR R4 document Bundle로 담은 파일, ePA 호환.\n\nHealthLog로 생성했어요.",
+    "packageReadme": "HealthLog 진료용 리포트\n\n이 패키지에 들어 있는 파일:\n- report.pdf: PDF로 된 진료용 리포트.\n- bundle.json: 리포트를 HL7 FHIR R4 document Bundle로 담은 파일, ePA 호환. PDF와 완전히 같지는 않아요. 예를 들어 예방접종의 접종 부위와 의료기관은 이 파일에만, 진료 방문은 PDF에만 들어 있어요.\n\nHealthLog로 생성했어요.",
     "wellnessTitle": "웰니스 요약",
     "wellnessDisclaimer": "기록된 지표로 계산한 서술적 웰니스 점수예요 (0–100). 임상적 평가나 진단이 아니에요.",
     "wellnessRecovery": "회복",
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: 바름, {time}, {slot} 분",
       "toastExtra": "{name}: 바름, {time}, 추가로 바름",
       "alreadyTaken": "{name}은(는) 이미 바른 것으로 기록되어 있습니다. 새로 저장된 내용은 없습니다.",
+      "alreadyRecorded": "{name}: 이미 바른 것으로 기록돼 있어요, {when}",
       "markAsTaken": "바름으로 표시",
       "takenAt": "{time}에 바름",
       "title": "바르기",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: 건너뜀",
     "intakeToastFailed": "기록하지 못했어요: {name}. 다시 시도해 주세요",
     "intakeAlreadyTaken": "{name}은(는) 이미 복용한 것으로 기록되어 있습니다. 새로 저장된 내용은 없습니다.",
+    "alreadyRecorded": {
+      "taken": "{name}: 이미 복용한 것으로 기록돼 있어요, {when}",
+      "extraHint": "한 번 더 사용한 건가요? ‘{form}’에서 추가 복용으로 기록해 주세요."
+    },
     "intakeUndoFailed": "되돌리지 못했어요. 기록에서 수정해 주세요",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} ({days, plural, other {#일}} 후)",
@@ -2899,13 +2904,14 @@
       "doseLabel": "용량",
       "injectionSiteLabel": "주사 부위",
       "countsFor": "{time} 복용분으로 기록돼요.",
-      "countsForLate": "{time} 복용분으로, 늦게 복용한 것으로 기록돼요.",
-      "countsForEarly": "{time} 복용분으로, 일찍 복용한 것으로 기록돼요.",
+      "countsForLate": "늦게 복용한 것으로 기록돼요.",
+      "countsForEarly": "일찍 복용한 것으로 기록돼요.",
       "countNearLabel": "{time} 복용분으로 기록",
       "timeOnDay": "{date} {time}",
       "skips": "{time} 복용분을 건너뛰어요.",
       "nothingToSkip": "건너뛸 복용분이 없어요. 다른 시간을 선택하세요.",
-      "extraDose": "복약 순응도에 포함되지 않습니다.",
+      "extraDose": "추가 복용이라 복약 순응도에 포함되지 않습니다.",
+      "noPlan": "복약 순응도에 포함되지 않습니다.",
       "scheduleLoading": "그날 예정된 복용을 확인하는 중…",
       "scheduleUnavailable": "그날 일정을 불러오지 못해 추가 복용으로 기록돼요.",
       "noMedications": "약을 먼저 추가하면 복용을 기록할 수 있어요."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "수면 중간 시각 ~{clock}"
       },
       "rating": {
-        "label": "수면의 질",
         "level5": "매우 좋음",
         "level4": "좋음",
         "level3": "보통",
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "알 수 없는 측정 유형",
             "reasonInvalidValue": "값이 숫자가 아님",
             "reasonValueOutOfRange": "값이 타당한 범위를 벗어남",
+            "reasonDeletedHere": "여기서 삭제됨",
             "reasonUnknownUnit": "이 유형에 맞지 않는 단위",
             "reasonMissingTimezoneOffset": "시각에 시간대 오프셋이 없음",
             "reasonInvalidTimestamp": "시각을 읽을 수 없음",
@@ -8554,6 +8560,7 @@
         "restoreSkippedToast": "복원을 마쳤지만 일부는 되돌리지 못했어요",
         "restoreSkippedTitle": "일부는 복원하지 못했어요",
         "restoreSkippedDescription": "여기 나온 항목은 되돌리지 못했어요. 나머지는 모두 복원했어요. 같은 목록이 감사 로그에도 남아 있어요.",
+        "restoreLeftUnchanged": "파일에 없어서 그대로 두었어요",
         "restoreSkippedLinks": "연결 {count, plural, other {#개}}",
         "restoreSkippedCycleSymptom": "생리 주기 증상",
         "restoreSkippedIllnessSymptom": "아픈 날 증상",
@@ -8575,6 +8582,7 @@
         "restoreSkippedMedicationTarget": "약 목표 분석물",
         "restoreSkippedScheduleRevisionLink": "일정 개정 연결",
         "restoreSkippedAccountSetting": "계정 설정",
+        "restoreSkippedMirroredMedication": "파일에 연결 정보가 없는 Apple Health의 약: 다음 iPhone 동기화 때 약이나 여기에 집계된 복용 기록이 한 번 더 추가될 수 있습니다",
         "restoreLostWorkoutRoute": "맞는 운동이 없는 GPS 경로",
         "restoreLostWorkoutSamples": "맞는 운동이 없는 세부 측정값",
         "restoreLostWorkoutInsight": "맞는 운동이 없는 설명 문단",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "이 언어는 코치의 안전 관련 지시문까지 기계 번역이에요. CI에서 자동 드리프트 검사를 돌리고 있어요. 코치 동작에 문제가 보이면 GitHub에 알려 주세요.",
+      "notice": "코치의 안전 안내까지 기계 번역이에요. 잘못된 표현이 있나요?",
       "cta": "GitHub에 신고",
       "dismiss": "닫기"
     }
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name}: {duration} 동안 미뤘어요.",
     "skipped": "{name}: 건너뛰었어요.",
     "alreadyRecorded": "{name}: 이미 기록돼 있어요.",
+    "extraDoseHint": "한 번 더 사용한 건가요? HealthLog의 ‘{form}’에서 추가 복용으로 기록해 주세요.",
+    "doseStillOpen": "{slot} 복용분은 아직 기록되지 않았어요.",
+    "reminderNotAnswerable": "이 알림에는 이제 여기에서 답할 수 없어요. 복용은 HealthLog에서 기록해 주세요.",
     "recordedAsTaken": "{name}: 복용으로 기록했어요.",
     "confirmed": "{name}: 확인했어요.",
     "genericConfirmed": "확인했어요.",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "{name} 님의 기록을 보고 있어요",
+      "viewing": "{name} 님의 기록을 보고 있어요.",
       "readOnly": "열람만 할 수 있고 수정은 할 수 없어요.",
       "canAdd": "기록을 추가할 수 있지만, 이미 있는 내용은 수정하거나 삭제할 수 없어요.",
       "leave": "내 기록으로 돌아가기",
@@ -16251,6 +16262,7 @@
     "qrAlt": "Apple 건강용 QR 코드",
     "error": "카드를 만들 수 없습니다.",
     "nameMissing": "먼저 프로필에 이름을 입력하세요.",
+    "uncoded": "카드에 넣을 수 없음: {names}",
     "unavailable": "이 서버에는 공개 https 주소가 없습니다",
     "docsLink": "Apple 건강으로 가져오기",
     "footLink": "Apple 건강용 SMART Health Card"

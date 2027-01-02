@@ -2,9 +2,10 @@
 // (the barrel) for the module map. Pure move — no logic changes.
 
 import {
-  anchorPastSkips,
+  rollingPosition,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
+import { rollingPlansOf } from "@/lib/medications/scheduling/rolling-plans";
 import {
   advanceRollingOccurrence,
   nextOccurrenceAfter,
@@ -135,6 +136,33 @@ function skipsAfter(
   );
 }
 
+/** The dose the last take was recorded for. */
+const lastTakeIn = (intakes: ComplianceIntakeInstant[], at: Date | null) =>
+  intakes.flatMap(({ takenAt, scheduledFor, skipped }) =>
+    takenAt && scheduledFor && !skipped && +takenAt === +(at ?? 0)
+      ? [{ takenAt, scheduledFor }]
+      : [],
+  )[0];
+
+/** Where a rolling plan stands: the last take, past the doses skipped since. */
+export function rollingPositionOf(
+  schedules: ComplianceSchedule[],
+  ctx: ComplianceMedicationContext,
+  intakes: ComplianceIntakeInstant[],
+): Date | null {
+  const lastIntakeAt = lastNonSkippedTakenAt(intakes) ?? ctx.lastIntakeAt;
+  return rollingPosition(
+    schedules.map((s, i) => toCanonicalSchedule(s, `position-${i}`)),
+    ctx.scheduleRevisions,
+    {
+      ...toRecurrenceCtx(ctx, "position"),
+      lastIntakeAt,
+      lastTake: lastTakeIn(intakes, lastIntakeAt),
+    },
+    skipsAfter(lastIntakeAt, intakes),
+  );
+}
+
 export function buildCurrentCycle(
   schedules: ComplianceSchedule[],
   ctx: ComplianceMedicationContext,
@@ -142,8 +170,20 @@ export function buildCurrentCycle(
   expectedShort: number,
   intakes?: ComplianceIntakeInstant[],
 ): CurrentCycle {
-  const recurrenceCtx = toRecurrenceCtx(ctx, "compliance-cycle");
   const allIntakes = intakes ?? [];
+  const canonicals = schedules.map((s, i) =>
+    toCanonicalSchedule(s, `compliance-cycle-${i}`),
+  );
+  const onePlan = toRecurrenceCtx(ctx, "compliance-cycle");
+  const rollingPlans = rollingPlansOf({
+    schedules: canonicals,
+    revisions: ctx.scheduleRevisions,
+    ctx: onePlan,
+    rows: allIntakes.flatMap(({ scheduledFor, ...e }) =>
+      scheduledFor ? [{ ...e, scheduledFor }] : [],
+    ),
+  });
+  const recurrenceCtx = rollingPlans ? { ...onePlan, rollingPlans } : onePlan;
 
   // The open cycle's due instant + grace, picked as the SOONEST across every
   // schedule, always by the engine: the card asked for a rolling dose at the
@@ -151,25 +191,34 @@ export function buildCurrentCycle(
   let dueAt: Date | null = null;
   let graceUntil: Date | null = null;
   const consider = (at: Date, grace: Date): void => {
-    if (dueAt === null || at.getTime() < dueAt.getTime()) {
+    // Beside another plan a missed dose gives way to the one that can still
+    // be taken, as on the list: it hid the daily dose due today.
+    const wasMissed = graceUntil !== null && graceUntil < now;
+    if (
+      dueAt === null ||
+      (wasMissed === grace < now ? at < dueAt : wasMissed)
+    ) {
       dueAt = at;
       graceUntil = grace;
     }
   };
 
-  const canonicals = schedules.map((s, i) =>
-    toCanonicalSchedule(s, `compliance-cycle-${i}`),
-  );
   const lastTake = lastNonSkippedTakenAt(allIntakes) ?? ctx.lastIntakeAt;
-  // Past the doses skipped since, like the list's next dose.
-  const lastIntakeAt = anchorPastSkips(
+  // Through the plan's changes and past the doses skipped since, like the
+  // list's next dose.
+  const lastIntakeAt = rollingPosition(
     canonicals,
-    { ...recurrenceCtx, lastIntakeAt: lastTake },
+    ctx.scheduleRevisions,
+    {
+      ...recurrenceCtx,
+      lastIntakeAt: lastTake,
+      lastTake: lastTakeIn(allIntakes, lastTake),
+    },
     skipsAfter(lastTake, allIntakes),
   );
   // Skips the anchor already went past must not answer the next dose as well.
   const rollingAnswers =
-    lastIntakeAt === lastTake
+    lastIntakeAt === lastTake && !rollingPlans
       ? allIntakes
       : allIntakes.filter((e) => !e.skipped || e.autoMissed);
   const nearestCache: NearestOccurrenceCache = new Map();

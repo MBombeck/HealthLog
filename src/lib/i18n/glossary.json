@@ -50,7 +50,7 @@
           "name": "Сводка"
         },
         "tr": {
-          "name": "Ana sayfa"
+          "name": "Genel bakış"
         },
         "zh-CN": {
           "name": "总览"
@@ -74,7 +74,7 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
-        "tr": [],
+        "tr": ["ana sayfa"],
         "zh-CN": []
       }
     },
@@ -863,7 +863,7 @@
           "name": "Профилактика"
         },
         "tr": {
-          "name": "Sağlık kontrolleri"
+          "name": "Sağlık bakımı"
         },
         "zh-CN": {
           "name": "保健"
@@ -927,7 +927,7 @@
           }
         ],
         "ru": [],
-        "tr": [],
+        "tr": ["sağlık kontrolleri"],
         "zh-CN": []
       }
     },
@@ -2222,7 +2222,7 @@
           "name": "Аналитика"
         },
         "tr": {
-          "name": "Analizler"
+          "name": "İçgörüler"
         },
         "zh-CN": {
           "name": "洞察"
@@ -2308,7 +2308,7 @@
           "name": "Тренер"
         },
         "tr": {
-          "name": "Koç"
+          "name": "Sağlık Asistanı"
         },
         "zh-CN": {
           "name": "教练"
@@ -2332,7 +2332,10 @@
         "nl": [],
         "pt-BR": [],
         "ru": [],
-        "tr": ["antrenör"],
+        "tr": [
+          "antrenör",
+          { "text": "Koç", "caseSensitive": true, "wholeWord": true }
+        ],
         "zh-CN": []
       }
     },
@@ -2777,7 +2780,7 @@
           "name": "Informe médico"
         },
         "it": {
-          "name": "Referto medico"
+          "name": "Report per il medico"
         },
         "pl": {
           "name": "Raport dla lekarza"
@@ -2847,6 +2850,7 @@
         "it": [
           "rapporto sanitario",
           "rapporto personale di salute",
+          "referto medico",
           "referto sanitario",
           "referto per il medico"
         ],

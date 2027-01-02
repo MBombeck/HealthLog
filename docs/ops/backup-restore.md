@@ -25,7 +25,35 @@ and ECG traces included, with the database's ciphertext inside them as
 stored. An uploaded copy holds whatever its file held. The personal export is
 portable: readable values, and documents as metadata only. It is meant for
 the person to keep and read. A restore refuses it when the file lists any
-document, because it carries no document content to put back.
+document, because it carries no document content to put back. It does not hold:
+
+- completed mental-health questionnaires (WHO-5, PHQ, GAD),
+- the record of consents given,
+- the files and the extracted text of documents, and what documents are linked
+  to,
+- entries that were deleted.
+
+What a file does not hold, a restore leaves as it is in the account. That goes
+for the kinds above, and for a copy from an older version, which has no word
+for what came later. The result lists them under
+"Not in the file, left unchanged" with their number. An empty part is not a
+missing one: where the file says there was nothing, nothing is what comes back.
+
+A personal export put back into the account it came from also leaves the
+deletions standing, so the next sync of a phone does not bring deleted entries
+back. Where the file holds an entry that was deleted after the download, the
+file wins and the entry returns. Medications, doses and lab results the account
+still holds keep their ids, so a dose waiting on a phone finds its medication.
+A medication that was deleted in the meantime returns as a new one, and a dose
+a phone still holds for the old one is refused. Into another account, or after
+the record was wiped, everything in the file comes in new.
+A file written before 1.51.0 does not hold the link between a medication, or a
+dose, and Apple Health. When the account no longer has the medication either, the next iPhone sync adds it and
+its doses a second time. The same goes for doses an older file took out of the
+account when a newer file is restored right after it, without a sync in
+between. The result names each medication with such doses. Delete the restored one after the sync, or restore one of this
+server's own copies instead, which hold the link. A file from 1.51.0 on holds it
+for the account it came from; another account does not take it over.
 
 Two kinds of data are not in any account copy: workout GPS routes and sample
 series (heart rate, pace, power over the session). A restore leaves the ones of
@@ -76,7 +104,7 @@ In **Admin > Backups**, every stored copy has **Restore**. The dialog first
 shows what the copy holds, then asks you to type `RESTORE`. The restore runs
 in the background and replaces the account's data tables: every row the copy
 holds comes back under its original id, and every row the account gained
-after the copy was taken is deleted. The account's current state is stored
+after the copy was taken is deleted, in every kind of record the copy holds. The account's current state is stored
 first, as a copy of its own (shown as "Before a restore"), so a restore of the
 wrong copy can be undone the same way, except for the GPS routes and sample
 series of workouts added since: no copy holds those. The dialog

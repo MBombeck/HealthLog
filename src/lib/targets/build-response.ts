@@ -49,6 +49,7 @@ import { buildGlucoseTargets } from "./glucose-builder";
 import { readGlucoseTargetSummaries } from "./glucose-read";
 import { buildMedicationTarget } from "./medication-builder";
 import { buildMoodTargets } from "./mood-builder";
+import { takesBpMedication } from "@/lib/medications/bp-medication";
 import { buildSleepTarget } from "./sleep-builder";
 import { buildTargetPageSummary } from "./summary-builder";
 import { buildVitalTargets } from "./vitals-builder";
@@ -125,6 +126,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     restingPulseProxy,
     windowMeans,
     stepDays,
+    bpMedication,
   ] = await Promise.all([
     limit(() =>
       prisma.user.findUnique({
@@ -213,6 +215,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     // The cards' thirty-day average is the tile's `avg30` from the same read.
     limit(() => readWindowMeans(userId)),
     limit(() => readStepDays(userId, timezone, queryNow)),
+    limit(() => takesBpMedication(userId, timezone, queryNow)),
   ]);
 
   const moodDays =
@@ -257,12 +260,15 @@ export async function buildTargetsResponse(user: AuthedUser) {
     // The blood-pressure and resting-pulse cards likewise name the user's own
     // band; the BP chart zones come from the same range, so they agree.
     ...ownVitalTargets(dbUser, heightCm, timezone),
+    takesBpMedication: bpMedication,
   });
   const sleepTarget = buildSleepTarget({
     sleepStageRows,
     timezone,
     sourcePriorityJson: dbUser?.sourcePriorityJson ?? null,
     now,
+    age,
+    thresholdsJson: dbUser?.thresholdsJson ?? null,
   });
   const pulseIndex = vitalSection.targets.findIndex(
     (target) => target.type === "PULSE",
@@ -348,12 +354,7 @@ export async function buildTargetsResponse(user: AuthedUser) {
     bpDiastolic: {
       current: latestByType.BLOOD_PRESSURE_DIA ?? null,
       average30: average30ByType.BLOOD_PRESSURE_DIA ?? null,
-      range: vitalSection.bpRange
-        ? {
-            min: vitalSection.bpRange.diaLow,
-            max: vitalSection.bpRange.diaHigh,
-          }
-        : null,
+      range: vitalSection.bpDiastolicRange,
     },
     profile: {
       heightCm,
@@ -381,6 +382,7 @@ function ownVitalTargets(
     timezone,
   };
   return {
+    thresholdsJson: dbUser?.thresholdsJson ?? null,
     bpTargetOverride: resolveBpTargetOverride(profile, dbUser?.thresholdsJson),
     pulseTargetOverride: resolvePulseTargetOverride(
       profile,

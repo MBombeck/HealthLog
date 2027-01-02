@@ -3,7 +3,8 @@
  *
  * Every selected id must be a live row of the caller's record: one that is
  * missing, deleted or someone else's refuses the whole card rather than
- * signing a smaller one the person did not ask for. The card is verified
+ * signing a smaller one the person did not ask for, and so does a vaccination
+ * no card can carry, one without a CVX code. The card is verified
  * against the published key set before it leaves, so a card that the
  * instance's own JWKS cannot verify is never handed out.
  */
@@ -18,6 +19,7 @@ import {
   type CardLabResult,
   type CardVaccination,
 } from "./bundle";
+import { cvxForSlug } from "./cvx";
 import { signHealthCardJws, verifyHealthCardJws } from "./jws";
 import { healthCardQrStrings } from "./qr";
 import { getActiveSigningKey, publishedJwks } from "./signing-key";
@@ -31,7 +33,11 @@ export type IssueOutcome =
       labCount: number;
       vaccinationCount: number;
     }
-  | { ok: false; reason: "item_not_found" | "name_missing" | "empty_result" };
+  | {
+      ok: false;
+      reason:
+        "item_not_found" | "name_missing" | "empty_result" | "vaccine_uncoded";
+    };
 
 function named(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -70,15 +76,16 @@ export async function issueHealthCard(input: {
           select: {
             occurredAt: true,
             antigenSlug: true,
-            vaccineName: true,
             lotNumber: true,
-            customVaccine: { select: { name: true, deletedAt: true } },
           },
         }),
   ]);
 
   if (labs.length !== labIds.length || doses.length !== doseIds.length) {
     return { ok: false, reason: "item_not_found" };
+  }
+  if (doses.some((d) => !cvxForSlug(d.antigenSlug))) {
+    return { ok: false, reason: "vaccine_uncoded" };
   }
   const name = named(user?.fullName) ?? named(user?.displayName);
   if (!name) return { ok: false, reason: "name_missing" };
@@ -102,11 +109,6 @@ export async function issueHealthCard(input: {
   const vaccinations: CardVaccination[] = doses.map((d) => ({
     occurredAt: d.occurredAt,
     antigenSlug: d.antigenSlug,
-    vaccineName: d.vaccineName,
-    customVaccineName:
-      d.customVaccine && d.customVaccine.deletedAt === null
-        ? d.customVaccine.name
-        : null,
     lotNumber: d.lotNumber,
   }));
   const content = {

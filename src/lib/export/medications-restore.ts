@@ -10,13 +10,18 @@ import { encryptToBytes } from "@/lib/ai/coach/bytes-codec";
 import { encryptNote } from "@/lib/crypto/note-cipher";
 import { sealMedicationNote } from "@/lib/medications/medication-note";
 import { restoredLeafletUrl } from "@/lib/medications/leaflet-url";
-import { toJson } from "@/lib/db";
 import { restoredTakeOrigin } from "@/lib/export/before-1510";
 import { restoredMedicationCreatedAt } from "@/lib/export/medication-created-at";
 import {
   decodeEncryptedBytes,
   type RestoreContext,
 } from "@/lib/export/restore-context";
+import {
+  restoredLinesOf,
+  restoredPlanFact,
+  type RestoredLines,
+} from "@/lib/export/restored-plan-lines";
+import { restoreScheduleRevisions } from "@/lib/export/schedule-revisions-restore";
 import { recordUnknownKeys } from "@/lib/export/restore-skips";
 import {
   encryptCategoryLabel,
@@ -238,7 +243,11 @@ function phaseConfigData(m: BackupMedication) {
  * file has it, legacy plaintext encrypted on the way in, and the plaintext
  * column left null either way.
  */
-function medicationChildrenData(m: BackupMedication, ownerId: string) {
+function medicationChildrenData(
+  m: BackupMedication,
+  ownerId: string,
+  lines: RestoredLines,
+) {
   return {
     schedules: {
       create: m.schedules.map((s) => ({
@@ -259,6 +268,7 @@ function medicationChildrenData(m: BackupMedication, ownerId: string) {
         cyclicOnWeeks: s.cyclicOnWeeks ?? null,
         cyclicOffWeeks: s.cyclicOffWeeks ?? null,
         doseWindows: (s.doseWindows ?? null) as never,
+        lineId: s.lineId === s.id ? null : lines(s.lineId),
       })),
     },
     sideEffects: {
@@ -438,84 +448,6 @@ async function restoreCourses(
 }
 
 /**
- * The archived schedule eras, in two passes.
- *
- * An era carries `supersededByRevisionId`, the pointer from a corrected
- * ARCHIVED row to the MANUAL one that replaced it. The column has no
- * `@relation`, so a value addressing nothing costs no error — it just stops
- * meaning anything, which is the more dangerous shape here, because every era
- * consumer SKIPS a row that carries the pointer. Lose it and the superseded
- * original goes live again beside its own correction: two overlapping eras
- * for one window, and past days minted against a plan the account had already
- * corrected.
- *
- * A portable restore mints fresh ids, so the pointer cannot travel as one. It
- * travels as a POSITION in this drug's own ordered era list, because that
- * list is the only thing both ends agree on: the builder sorts it totally
- * (validFrom, then createdAt, then id) so two eras sharing an instant cannot
- * swap places between two exports of the same account, and the pointer never
- * crosses a drug — every route that writes it scopes the update to one
- * medication — so the drug's own list is a complete address space.
- *
- * Pass one writes every era with the link NULL, because the row a link
- * addresses is as often written after the row addressing it as before. Pass
- * two patches the links once every position has an id.
- */
-async function restoreScheduleRevisions(
-  tx: Prisma.TransactionClient,
-  m: BackupMedication,
-  medicationId: string,
-  medicationIndex: number,
-  unresolvedRevisionLinks: string[],
-): Promise<void> {
-  const revisionIds: string[] = [];
-  for (const revision of m.scheduleRevisions) {
-    const row = await tx.medicationScheduleRevision.create({
-      data: {
-        ...(revision.id ? { id: revision.id } : {}),
-        medicationId,
-        validFrom: new Date(revision.validFrom),
-        validUntil: new Date(revision.validUntil),
-        payload: toJson(revision.payload),
-        source: revision.source ?? "ARCHIVED",
-        supersededByRevisionId: null,
-        ...(revision.createdAt
-          ? { createdAt: new Date(revision.createdAt) }
-          : {}),
-      },
-      select: { id: true },
-    });
-    revisionIds.push(row.id);
-  }
-  for (const [index, revision] of m.scheduleRevisions.entries()) {
-    const to = revision.supersededByIndex;
-    if (to === null || to === undefined) continue;
-    // A hand-edited file can name a position this drug does not have, or the
-    // era's OWN position — and a row that supersedes itself is skipped by
-    // every consumer, so the era would disappear from the timeline while
-    // still sitting in the table. Neither can be honoured and neither may be
-    // guessed at, so the link stays NULL and the position is reported. The
-    // era still restores: the window and the plan it held are the history,
-    // and the correction pointer is the smaller loss.
-    if (
-      !Number.isInteger(to) ||
-      to < 0 ||
-      to >= revisionIds.length ||
-      to === index
-    ) {
-      unresolvedRevisionLinks.push(
-        `medications[${medicationIndex}].scheduleRevisions[${index}].supersededByIndex=${to}`,
-      );
-      continue;
-    }
-    await tx.medicationScheduleRevision.update({
-      where: { id: revisionIds[index] },
-      data: { supersededByRevisionId: revisionIds[to] },
-    });
-  }
-}
-
-/**
  * The dose history. An event whose medication did not come back used to be
  * mapped to null and filtered away: the dose history came back short and the
  * restore reported success. That is the same silent-drop shape the cycle
@@ -526,6 +458,7 @@ async function restoreScheduleRevisions(
 async function restoreIntakeEvents(
   ctx: RestoreContext,
   medByName: ReadonlyMap<string, string>,
+  linesOf: ReadonlyMap<string, RestoredLines>,
 ): Promise<void> {
   const { tx, ownerId, payload, links } = ctx;
   if (payload.intakeEvents.length === 0) return;
@@ -568,7 +501,7 @@ async function restoreIntakeEvents(
     .map((e) => {
       const medId = medicationFor(e);
       if (!medId) return null;
-      if (e.ref && !e.id) {
+      if (e.ref) {
         links.intakeSlotBySourceId.set(e.ref, {
           medicationId: medId,
           scheduledFor: new Date(e.scheduledFor),
@@ -608,6 +541,7 @@ async function restoreIntakeEvents(
           !isMerged && e.appleHealthDeletedAt
             ? new Date(e.appleHealthDeletedAt)
             : null,
+        ...restoredPlanFact(e, linesOf.get(medId) ?? (() => null)),
       };
     })
     .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -649,6 +583,7 @@ async function restoreIntakeEvents(
 export async function restoreMedications(ctx: RestoreContext): Promise<void> {
   const { tx, ownerId, payload, skips, links } = ctx;
   const medByName = new Map<string, string>();
+  const linesOf = new Map<string, RestoredLines>();
   const unresolvedRevisionLinks: string[] = [];
   const categoryKeyRemap = await restoreCustomCategories(ctx);
   for (const [from, to] of categoryKeyRemap) {
@@ -671,6 +606,7 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
   ctx.reportSection("medications");
   const restoreStartedAt = new Date();
   for (const m of payload.medications) {
+    const lines = restoredLinesOf(m);
     const created = await tx.medication.create({
       data: {
         ...medicationRowData(
@@ -679,10 +615,11 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
           payload.intakeEvents,
           restoreStartedAt,
         ),
-        ...medicationChildrenData(m, ownerId),
+        ...medicationChildrenData(m, ownerId, lines),
       },
     });
     links.restoredMedicationIds.add(created.id);
+    linesOf.set(created.id, lines);
     // The id each medication had in the source account, to the id it got
     // here. A disaster-recovery file keeps the id, so this is the identity
     // there; a portable file names the source row only through `ref`, and
@@ -716,6 +653,7 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
       created.id,
       medicationIndex,
       unresolvedRevisionLinks,
+      lines,
     );
     // The writes above (the course window) moved the row's `updatedAt` to
     // now; a file that carries the row's own last write puts it back.
@@ -736,7 +674,7 @@ export async function restoreMedications(ctx: RestoreContext): Promise<void> {
     [...new Set(unresolvedRevisionLinks)],
     unresolvedRevisionLinks,
   );
-  await restoreIntakeEvents(ctx, medByName);
+  await restoreIntakeEvents(ctx, medByName, linesOf);
 }
 
 /**

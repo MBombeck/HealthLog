@@ -80,6 +80,7 @@ export async function readTodayIntakes(input: {
     from: todayStart,
     to: todayEnd,
     now,
+    keepsOpenDoses: true,
   });
   const events = rows.filter((e) => !leftover.has(e.id));
 

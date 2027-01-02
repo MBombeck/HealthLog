@@ -49,6 +49,13 @@ function cellTag(html: string, date: string): string {
   return match[0];
 }
 
+/** One day's cell with its markers, up to where the next cell starts. */
+function cellHtml(html: string, date: string): string {
+  const start = html.indexOf(cellTag(html, date));
+  const next = html.indexOf("data-date=", start + cellTag(html, date).length);
+  return html.slice(start, next === -1 ? undefined : next);
+}
+
 describe("<CycleCalendar>", () => {
   const today = "2026-06-15";
 
@@ -70,16 +77,71 @@ describe("<CycleCalendar>", () => {
     expect(html).toContain("Logged period");
   });
 
-  it("renders the predicted period as a dashed soft fill, distinct from a logged pip", () => {
-    const days = [{ ...dayBase("2026-06-20"), isPredictedPeriod: true }];
+  it("draws a predicted day as an outline and a logged day as a fill", () => {
     const html = render(
-      <CycleCalendar days={days} today={today} onSelectDay={() => {}} />,
+      <CycleCalendar
+        days={[
+          { ...dayBase("2026-06-10"), isPeriodLogged: true },
+          { ...dayBase("2026-06-20"), isPredictedPeriod: true },
+        ]}
+        today={today}
+        onSelectDay={() => {}}
+      />,
     );
-    // Predicted days are a soft FILL with a dashed outline (not the old
-    // underline), tagged data-predicted; the solid logged pip has no dashes.
-    expect(html).toContain("Predicted period");
-    expect(html).toContain('data-predicted="true"');
-    expect(html).toContain("border-dashed");
+    const predicted = cellHtml(html, "2026-06-20");
+    expect(predicted).toContain("Predicted period");
+    expect(predicted).toContain('data-predicted="true"');
+    expect(predicted).toContain("border-dashed");
+    expect(predicted).not.toContain("background-color");
+
+    const logged = cellHtml(html, "2026-06-10");
+    expect(logged).toContain("background-color");
+    expect(logged).not.toContain("border-dashed");
+
+    const swatch = (key: string) =>
+      html.split(`data-legend="cycle.calendar.${key}"`)[1].split("</li>")[0];
+    expect(swatch("legendPredicted")).toContain("border-dashed");
+    expect(swatch("legendPredicted")).not.toContain("background-color");
+    expect(swatch("legendPeriod")).toContain("background-color");
+  });
+
+  it("reads a predicted day that was logged as logged only", () => {
+    const html = render(
+      <CycleCalendar
+        days={[
+          {
+            ...dayBase("2026-06-10"),
+            isPeriodLogged: true,
+            isPredictedPeriod: true,
+          },
+        ]}
+        today={today}
+      />,
+    );
+    const cell = cellHtml(html, "2026-06-10");
+    expect(cell).toContain("Logged period");
+    expect(cell).not.toContain("Predicted period");
+    expect(cell).not.toContain("border-dashed");
+  });
+
+  it("rings today and no other day", () => {
+    const html = render(<CycleCalendar days={[]} today={today} />);
+    expect(cellTag(html, today)).toContain("border-primary");
+    expect(html.match(/border-primary/g)).toHaveLength(1);
+  });
+
+  it("offers no control on a day without onSelectDay", () => {
+    const html = render(
+      <CycleCalendar
+        days={[{ ...dayBase("2026-06-10"), isPeriodLogged: true }]}
+        today={today}
+      />,
+    );
+    const cell = cellTag(html, "2026-06-10");
+    expect(cell).toMatch(/^<div/);
+    expect(cell).toContain("Logged period");
+    // Only the two month arrows are buttons.
+    expect(html.match(/<button/g)).toHaveLength(2);
   });
 
   it("labels a fertile-window day (only present when goal-gated server allows it)", () => {

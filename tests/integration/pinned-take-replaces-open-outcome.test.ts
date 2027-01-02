@@ -8,6 +8,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+
+import type { Prisma } from "@/generated/prisma/client";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import {
@@ -44,7 +46,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function setup() {
+/** Doses at 08:00 and 20:00, and the plans beside them. */
+async function setup(
+  besides: Prisma.MedicationScheduleCreateWithoutMedicationInput[] = [],
+) {
   const prisma = getPrismaClient();
   const user = await prisma.user.create({
     data: {
@@ -68,13 +73,16 @@ async function setup() {
       startsOn: since,
       createdAt: since,
       schedules: {
-        create: {
-          windowStart: "08:00",
-          windowEnd: "08:00",
-          timesOfDay: ["08:00", "20:00"],
-          daysOfWeek: null,
-          scheduleType: "SCHEDULED",
-        },
+        create: [
+          {
+            windowStart: "08:00",
+            windowEnd: "08:00",
+            timesOfDay: ["08:00", "20:00"],
+            daysOfWeek: null,
+            scheduleType: "SCHEDULED",
+          },
+          ...besides,
+        ],
       },
     },
   });
@@ -432,17 +440,41 @@ describe("a take pinned at the minute of its slot", () => {
     expect(await liveRows(s)).toHaveLength(1);
   });
 
-  it("an extra dose let go at that minute stays an extra dose", async () => {
-    const s = await setup();
-    const res = await perMedPost(s.medId, {
-      takenAt: MORNING.toISOString(),
-      extraDose: true,
-    });
-    expect(res.status).toBe(201);
-    const kinds = (await readLedger(s.medId, MORNING))
-      .filter((r) => r.at === MORNING.toISOString())
-      .map((r) => r.kind)
-      .sort();
-    expect(kinds).toEqual(["ad_hoc", "slot"]);
-  });
+  const weekly = {
+    windowStart: "13:00",
+    windowEnd: "13:00",
+    timesOfDay: ["13:00"],
+    rollingIntervalDays: 7,
+  };
+  it.each([
+    [false, []],
+    [true, []],
+    [false, [weekly]],
+    [true, [weekly]],
+  ])(
+    "an extra dose at that minute stays an extra dose, slot taken: %s, beside %j",
+    async (slotTaken, besides) => {
+      const s = await setup(besides);
+      if (slotTaken) {
+        await store(s, { scheduledFor: MORNING, takenAt: HELD_AT });
+      }
+      const res = await perMedPost(s.medId, {
+        takenAt: MORNING.toISOString(),
+        extraDose: true,
+      });
+      expect(res.status).toBe(201);
+      // The extra dose stands a millisecond beside the slot.
+      const onTheMinute = (await readLedger(s.medId, MORNING)).filter((r) => {
+        const off = new Date(r.at).getTime() - MORNING.getTime();
+        return off >= 0 && off < 1_000;
+      });
+      expect(onTheMinute.map((r) => r.kind).sort()).toEqual(["ad_hoc", "slot"]);
+      expect(onTheMinute.find((r) => r.kind === "slot")?.status).toBe(
+        slotTaken ? "taken_on_time" : "missed",
+      );
+      expect(
+        (await liveRows(s)).filter((row) => row.takenAt !== null),
+      ).toHaveLength(slotTaken ? 2 : 1);
+    },
+  );
 });

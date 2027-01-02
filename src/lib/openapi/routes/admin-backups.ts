@@ -55,7 +55,7 @@ const restoreSkipEntry = z
   .meta({
     id: "AdminBackupRestoreSkipEntry",
     description:
-      "One catalogue key the file referenced and this instance could not resolve, with the number of links it cost.",
+      "One catalogue key the file referenced and this instance could not resolve, with the number of links it cost. With `catalogue` `leftUnchanged`, `key` is a part the file does not hold and `links` how many records of it the account kept; the report's total leaves those out.",
   });
 
 const restoreQueued = z

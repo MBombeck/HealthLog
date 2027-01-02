@@ -43,6 +43,7 @@ import {
 import {
   buildReferenceGroundingBlock,
   type GroundingValues,
+  groundingProfile,
 } from "./reference-grounding";
 import { COACH_SOURCE_MEASUREMENT_TYPES } from "@/lib/ai/coach/source-measurement-types";
 import { CLUSTER_PRIORITY, sourceCluster } from "./clusters";
@@ -367,7 +368,7 @@ async function buildCoachSnapshotImpl(
     maxChars,
     registry: acc.registry,
     groundingValues: acc.groundingValues,
-    hasDiabetes: prefsRow?.hasDiabetes ?? false,
+    profile: groundingProfile(prefsRow, userTz, now),
     units,
     windows: acc.windows,
     metrics: acc.metrics,
@@ -416,7 +417,7 @@ function finaliseSnapshot(input: {
   maxChars: number;
   registry: SnapshotBlockRegistry;
   groundingValues: GroundingValues;
-  hasDiabetes: boolean;
+  profile: ReturnType<typeof groundingProfile>;
   units: CoachSnapshotResult["units"];
   windows: Set<CoachProvenance["windows"][number]>;
   metrics: Set<CoachProvenance["metrics"][number]>;
@@ -518,7 +519,7 @@ function finaliseSnapshot(input: {
   ).filter(({ metric }) => !isExcludedFromModels(metric, input.exclusions));
   const referenceGrounding = buildReferenceGroundingBlock({
     metrics: groundingMetrics,
-    hasDiabetes: input.hasDiabetes,
+    ...input.profile,
     units,
   });
   if (referenceGrounding) {

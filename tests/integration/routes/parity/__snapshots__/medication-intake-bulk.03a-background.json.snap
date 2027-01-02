@@ -50,8 +50,7 @@
       "args": [
         {
           "userId": "<id:3>",
-          "originDeviceToken": null,
-          "recorded": []
+          "originDeviceToken": null
         }
       ]
     }

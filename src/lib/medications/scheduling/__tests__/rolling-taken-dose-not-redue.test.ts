@@ -83,21 +83,21 @@ function makeClient(rows: Row[]): BandClient {
       })),
     },
     medicationIntakeEvent: {
-      // Latest non-tombstoned takenAt — the rolling anchor.
-      findFirst: vi.fn(async () => {
+      // The latest take, which the plan is counted from; no skips.
+      findFirst: vi.fn(async (args?: { where?: { skipped?: boolean } }) => {
+        if (args?.where?.skipped) return null;
         const sorted = [...rows].sort(
           (a, b) => b.takenAt.getTime() - a.takenAt.getTime(),
         );
         return sorted[0] ? { takenAt: sorted[0].takenAt } : null;
       }),
-      // Non-skipped takes at or before `around`, ascending.
-      findMany: vi.fn(async (args: { where: { takenAt: { lte: Date } } }) =>
-        [...rows]
-          .filter(
-            (r) => r.takenAt.getTime() <= args.where.takenAt.lte.getTime(),
-          )
-          .sort((a, b) => a.takenAt.getTime() - b.takenAt.getTime())
-          .map((r) => ({ takenAt: r.takenAt })),
+      // Non-skipped takes at or before `around`, ascending; no skips.
+      findMany: vi.fn(
+        async ({ where }: { where: { takenAt?: { lte: Date } } }) =>
+          [...rows]
+            .filter((r) => where.takenAt && r.takenAt <= where.takenAt.lte)
+            .sort((a, b) => a.takenAt.getTime() - b.takenAt.getTime())
+            .map((r) => ({ takenAt: r.takenAt })),
       ),
     },
   } as unknown as BandClient;

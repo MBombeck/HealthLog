@@ -39,6 +39,7 @@ const REASON: ReadonlyMap<string, string> = new Map([
   ["future_date", "reasonImplausibleTimestamp"],
   ["missing_unit", "reasonUnknownUnit"],
   ["unit_mismatch", "reasonUnknownUnit"],
+  ["deleted_in_healthlog", "reasonDeletedHere"],
 ]);
 
 /**

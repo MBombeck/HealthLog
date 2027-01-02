@@ -404,7 +404,7 @@ const cyclePeriodResponse = z.object({
     .nullable()
     .optional()
     .describe(
-      'v1.43 — a later start within the period length that this start folded in (it stops being a start of its own), or null. Present on every `action: "start"` answer; null on `end`.',
+      'v1.43 — the later of two starts within one period, which is no start of its own, or null: a later start that this start folded in, or, since v1.51, this start itself when a cycle that began up to nine days before it stands (`startDate` is then the date sent, `cycleId` the cycle that stands). `cycle.startDate` is the start that stands. Present on every `action: "start"` answer; null on `end`.',
     ),
 });
 
@@ -523,7 +523,7 @@ const cycleBulkEntryResult = z.object({
     .string()
     .optional()
     .describe(
-      "On a `skipped` entry. `deleted_in_healthlog` (since v1.49.0): an `APPLE_HEALTH` re-post of a `cycle-hk:<day>` externalId whose day the person deleted in HealthLog; nothing is written, the day stays deleted, and resending gives the same answer. A day the phone reported deleted through `DELETE /api/cycle/day-logs/by-external-ids` is written again from empty fields. `unstable_external_id` is a verdict on the entry and terminal: resending it unchanged is skipped again. `constraint` means the database refused the row, for good. `upsert_failed` is carried by every entry from the first failed write on. `upsert_failed` is a write failure on the server's side: nothing was stored, the entry should be sent again, and the response carrying it is not replayed, so a retry under the same `Idempotency-Key` writes again rather than replaying the failure.",
+      "On a `skipped` entry. `deleted_in_healthlog` (since v1.49.0): an `APPLE_HEALTH` re-post of a `cycle-hk:<day>` externalId whose day the person deleted in HealthLog; nothing is written, the day stays deleted, and resending gives the same answer. A day the phone reported deleted through `DELETE /api/cycle/day-logs/by-external-ids` is written again from empty fields. Since v1.51.0 a sample fills only what is empty on a day the person wrote to, and that day stays `MANUAL` without an `externalId`; a re-post finds it again and answers `duplicate` when there is nothing to fill. `unstable_external_id` is a verdict on the entry and terminal: resending it unchanged is skipped again. `constraint` means the database refused the row, for good. `upsert_failed` is carried by every entry from the first failed write on. `upsert_failed` is a write failure on the server's side: nothing was stored, the entry should be sent again, and the response carrying it is not replayed, so a retry under the same `Idempotency-Key` writes again rather than replaying the failure.",
     ),
 });
 

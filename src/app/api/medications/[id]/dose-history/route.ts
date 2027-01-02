@@ -30,6 +30,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { isoDateTime } from "@/lib/validations/datetime";
 import {
   slotDoseOf,
+  slotDosesAt,
   slotDosesOf,
 } from "@/lib/medications/scheduling/slot-dose";
 import { withRollingTakes } from "@/lib/medications/rolling-takes";
@@ -37,6 +38,7 @@ import type { SlotDose } from "@/lib/medications/slot-dose-text";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import {
   doseInstantsOfBand,
+  resolveDoseState,
   resolveLedgerSlot,
   wireDoseState,
   type WireDoseState,
@@ -45,6 +47,12 @@ import {
   DOSE_LEDGER_MEDICATION_INCLUDE,
   loadDoseLedger,
 } from "@/lib/medications/dose-state/ledger";
+import {
+  openDosesFor,
+  rowsWithOpenDoses,
+  stillOpenRow,
+} from "@/lib/medications/dose-state/open-doses";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -215,14 +223,19 @@ export const GET = apiHandler(
       Math.max(requestedFrom.getTime(), spanFloor.getTime()),
     );
 
-    const { rows, horizon, family, bands } = await loadDoseLedger({
-      medication,
-      userId: user.id,
-      userTz,
-      from,
-      to,
-      now,
-    });
+    const withEarlier = parsed.data.earlierSlots === "true";
+    const read = { medication, userId: user.id, userTz, to, now };
+    const [ledger, wider] = await Promise.all([
+      loadDoseLedger({ ...read, from }),
+      withEarlier
+        ? loadDoseLedger({
+            ...read,
+            from: new Date(from.getTime() - OVERDUE_LOOKBACK_MS),
+          })
+        : null,
+    ]);
+    const { horizon, family, bands } = ledger;
+    const rows = rowsWithOpenDoses(ledger, medication, { from, to });
 
     // A form that logs a dose for an earlier time needs to know how the slot
     // stood then; `state` is the one of now.
@@ -232,9 +245,8 @@ export const GET = apiHandler(
       to: horizon,
     });
     const { start: todayStart } = getUserTodayBounds(now, userTz);
-    const withEarlier = parsed.data.earlierSlots === "true";
     const serialized: SerializedDoseHistoryRow[] = rows.map((row) => {
-      const resolved = resolveLedgerSlot(row, now);
+      const resolved = resolveLedgerSlot(stillOpenRow(row, ledger), now);
       const wire = resolved
         ? wireDoseState(resolved.state)
         : { state: null, takenLate: false };
@@ -279,6 +291,28 @@ export const GET = apiHandler(
           }))
       : undefined;
 
+    // Doses of another day that are still open, and the one of a plan counted
+    // from the last dose, which stands on no row while it is alone.
+    const open = wider && openDosesFor(wider, medication, { from, to }, now);
+    const openSlotDoses =
+      open &&
+      slotDosesAt(
+        withTakes ?? medication,
+        userTz,
+        open.map((b) => b.at),
+      );
+    const openDoses = open?.map((band) => ({
+      at: band.at.toISOString(),
+      timeOfDay: band.timeOfDay,
+      missedAfter: doseInstantsOfBand(band).missedAfter.toISOString(),
+      slotDose: slotDoseOf(
+        openSlotDoses ?? undefined,
+        { state: resolveDoseState(band, null, now).state, at: band.at },
+        todayStart,
+        band.scheduleId,
+      ),
+    }));
+
     annotate({
       action: {
         name: "medication.dose_history",
@@ -300,6 +334,7 @@ export const GET = apiHandler(
       ...(earlierSlots && {
         earlierSlots,
         addedAt: medication.createdAt.toISOString(),
+        openDoses,
       }),
     });
   },

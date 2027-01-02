@@ -241,6 +241,31 @@ describe("refusals", () => {
     ).toBe(0);
   });
 
+  it("refuses a vaccination no card can name, and signs no smaller card", async () => {
+    const user = await owner();
+    const { dose } = await rows(user);
+    const session = await makeSession(user);
+    for (const data of [
+      { antigenSlug: "diphtheria" },
+      { antigenSlug: "tdap-ipv" },
+      { antigenSlug: "hepa-typhoid" },
+      { vaccineName: "From the old card" },
+    ]) {
+      const uncoded = await prisma.vaccinationRecord.create({
+        data: {
+          userId: user.id,
+          occurredAt: new Date("2025-10-01T12:00:00Z"),
+          ...data,
+        },
+      });
+      const res = await issue(session, {
+        vaccinationIds: [dose.id, uncoded.id],
+      });
+      expect(res.status).toBe(422);
+      expect(JSON.stringify(res.body)).toContain("health-card.vaccine-uncoded");
+    }
+  });
+
   it("refuses a record without a name", async () => {
     const user = await makeUser();
     await prisma.user.update({

@@ -7,7 +7,7 @@
  * offers. And a stored value shown in another unit must not wander by more
  * than the display grain.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -45,8 +45,8 @@ function storeTyped(display: number, type: string, pref: UnitPreference) {
 }
 
 describe("metric and imperial display", () => {
-  it("inverts the unrounded transform exactly", () => {
-    assertProperty(
+  it("inverts the unrounded transform exactly", async () => {
+    await assertProperty(
       fc.property(typeArb, preferenceArb, canonicalArb, (type, pref, raw) => {
         const t = getDisplayTransform(type, pref);
         const back = invertDisplayTransform(
@@ -61,8 +61,8 @@ describe("metric and imperial display", () => {
     );
   });
 
-  it("rounds a displayed value to within half a display step", () => {
-    assertProperty(
+  it("rounds a displayed value to within half a display step", async () => {
+    await assertProperty(
       fc.property(typeArb, preferenceArb, canonicalArb, (type, pref, raw) => {
         const t = getDisplayTransform(type, pref);
         const shown = applyDisplayTransform(raw, t);
@@ -74,8 +74,8 @@ describe("metric and imperial display", () => {
     );
   });
 
-  it("shows back exactly the value a person typed in their own unit", () => {
-    assertProperty(
+  it("shows back exactly the value a person typed in their own unit", async () => {
+    await assertProperty(
       fc.property(
         typeArb,
         preferenceArb,
@@ -92,8 +92,8 @@ describe("metric and imperial display", () => {
     );
   });
 
-  it("converts a difference by the factor alone, never the offset", () => {
-    assertProperty(
+  it("converts a difference by the factor alone, never the offset", async () => {
+    await assertProperty(
       fc.property(
         typeArb,
         preferenceArb,
@@ -117,8 +117,8 @@ describe("metric and imperial display", () => {
 });
 
 describe("blood glucose", () => {
-  it("shows back exactly the mmol/L value a person typed", () => {
-    assertProperty(
+  it("shows back exactly the mmol/L value a person typed", async () => {
+    await assertProperty(
       fc.property(fc.integer({ min: 10, max: 400 }), (tenths) => {
         const typed = tenths / 10;
         const stored = toCanonicalMgdl(typed, "mmol/L");
@@ -130,8 +130,8 @@ describe("blood glucose", () => {
     );
   });
 
-  it("moves a stored mg/dL value by at most 1 through a mmol/L round trip", () => {
-    assertProperty(
+  it("moves a stored mg/dL value by at most 1 through a mmol/L round trip", async () => {
+    await assertProperty(
       fc.property(fc.integer({ min: 18, max: 720 }), (mgdl) => {
         expect(
           Math.abs(mmolToMgdl(mgdlToMmol(mgdl)) - mgdl),
@@ -140,8 +140,8 @@ describe("blood glucose", () => {
     );
   });
 
-  it("prints the same figure through the reading transform as through convertGlucose", () => {
-    assertProperty(
+  it("prints the same figure through the reading transform as through convertGlucose", async () => {
+    await assertProperty(
       fc.property(fc.integer({ min: 18, max: 720 }), (mgdl) => {
         const t = getReadingTransform("BLOOD_GLUCOSE", {
           system: "metric",
@@ -154,8 +154,8 @@ describe("blood glucose", () => {
     );
   });
 
-  it("keeps mg/dL canonical: typing mg/dL stores the whole number typed", () => {
-    assertProperty(
+  it("keeps mg/dL canonical: typing mg/dL stores the whole number typed", async () => {
+    await assertProperty(
       fc.property(fc.integer({ min: 18, max: 720 }), (mgdl) => {
         expect(toCanonicalMgdl(mgdl, "mg/dL")).toBe(mgdl);
         expect(convertGlucose(mgdl, "mg/dL")).toBe(mgdl);

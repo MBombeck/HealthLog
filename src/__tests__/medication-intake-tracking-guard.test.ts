@@ -84,6 +84,12 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the recent takes and skips a purge of one medication removes, announced as reopened, no rate",
   "lib/medications/update-medication/write.ts":
     "one medication's open slots, tombstoned on a schedule replace or the tracking switch",
+  "lib/medications/update-medication/plan-handover.ts":
+    "the last takes of one plan, moved onto the slot of the plan after it",
+  "lib/medications/update-medication/moved-doses.ts":
+    "the recent doses of one plan, moved with its changed time, no rate",
+  "lib/medications/update-medication/open-rolling-dose.ts":
+    "today's skips of one medication, moved with its changed plan, no rate",
   "lib/medications/course-end-placeholders.ts":
     "gives back the open slots one medication's End course took, no rate",
   "lib/medications/intake-bulk/ingest.ts": "writes recorded doses",
@@ -97,10 +103,20 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "binds a recorded dose to its slot",
   "lib/medications/ad-hoc-intake.ts":
     "the instants one medication's rows hold, for the ad-hoc insert",
-  "lib/medications/record-intake/write.ts":
-    "the repeat check of one write against one medication's recorded doses",
+  "lib/medications/ad-hoc-take.ts":
+    "the repeat check of one take against one medication's recorded doses",
+  "lib/medications/scheduling/named-slot.ts":
+    "whether the dose a take names is taken already, no rate",
+  "lib/medications/scheduling/take-before-change.ts":
+    "whether the slot a plan change moved a dose to holds a take, no rate",
+  "lib/medications/scheduling/as-needed-take.ts":
+    "the take a second tap within a minute repeats, no rate",
   "lib/medications/scheduling/extra-dose.ts":
     "whether a recorded dose on a slot is another one, split from slot-upsert",
+  "lib/medications/scheduling/take-among-plans.ts":
+    "which dose of one medication a take being recorded is, no rate",
+  "lib/medications/scheduling/take-before-move.ts":
+    "whether the dose being recorded was taken before a move, no rate",
   "lib/medications/scheduling/worker-helpers.ts":
     "slot lookups for one medication the caller already selected",
   "lib/medications/inventory/consumption.ts":
@@ -109,12 +125,12 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "removes open rows of doses already recorded",
   "lib/doctor-report/collect-medications.ts":
     "the report's administration ledger lists recorded doses; collect.ts gates rates via expectsDoses",
-  "lib/notifications/live-activity-answered.ts":
-    "whether the slot a Live Activity shows was answered, to end it, no rate; open doses come from openActivityDoses, which filters by tracking",
   "lib/medications/ingredients/recompute.ts":
     "sums the nutrients of doses that were taken; a recorded dose counts whatever the switch says",
-  "lib/medications/rolling-takes.ts":
-    "the takes that place a plan counted from the last dose, to name an amount, no rate",
+  "lib/medications/scheduling/rolling-plans-load.ts":
+    "the answered doses that place a plan counted from the last dose beside another, no rate",
+  "lib/push-relay/live-activity-dose.ts":
+    "whether the slot a Live Activity shows was answered, to end it, no rate; open doses come from openActivityDoses, which filters by tracking",
 };
 
 /**
@@ -122,8 +138,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
  * why no due dose, reminder or adherence figure can come out of the file.
  */
 const MAY_READ_EVERY_ROW: Record<string, string> = {
-  "lib/medications/dose-state/today.ts":
-    "asks only whether a medication has a plan counted from the last dose; what is due comes from loadDoseLedgers, which reads dueSchedules()",
+  "lib/medications/ad-hoc-intake.ts":
+    "asks only whether an extra dose being recorded falls on the time of a plan counted from the last one",
   // Record-keeping: a backup, a restore and an export carry the medication
   // as stored, schedule and switch included.
   "lib/export/medications-backup.ts": "backup carries the stored rows",
@@ -143,8 +159,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // it to the slot it belongs to and consume stock. They derive nothing due.
   "lib/medications/scheduling/named-slot.ts":
     "the interval of the plan whose dose a take names",
-  "lib/medications/scheduling/slot-upsert.ts":
-    "binds a recorded dose to its slot",
+  "lib/medications/scheduling/attribute-intake.ts":
+    "the columns slot-upsert binds a recorded dose to its slot with",
   "lib/medications/intake-slot-dedup.ts":
     "removes open rows of doses already recorded",
   // The medication create and edit write the schedule rows and answer
@@ -179,6 +195,8 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   // gates its next-injection prediction on the flag inline.
   "lib/ai/coach/glp1-snapshot.ts":
     "cadence as information; prediction gated on trackIntake",
+  "lib/push-relay/live-activity-dose.ts":
+    "whether the one dose a Live Activity already shows was answered; it derives no new one",
 };
 
 function sourceFiles(): string[] {

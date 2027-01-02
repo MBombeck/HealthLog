@@ -89,7 +89,8 @@ export function useBackupRestores(
           setSkipped(report as RestoreSkipSummary);
           toast.warning(t("admin.section.backups.restoreSkippedToast"));
         } else {
-          setSkipped(null);
+          // What the file did not hold and the account kept is still named.
+          setSkipped((report as RestoreSkipSummary | undefined) ?? null);
           toast.success(t("admin.section.backups.restoreSuccess"));
         }
         // Restore touches every personal-data table; nuke the broader cache

@@ -145,7 +145,11 @@ describe("emergencyHelp", () => {
     ["de", undefined, /ruf jetzt 112 an/],
     ["fr", undefined, /appelez le 112 maintenant/],
     ["es", undefined, /llama ahora al número local de emergencias/],
-    ["tr", undefined, /hemen 112 numarasını arayın/],
+    [
+      "tr",
+      undefined,
+      /^Acil tehlike altındaysanız hemen 112 numarasını arayın\.$/,
+    ],
   ] as const)("%s in %s has its emergency line", (locale, timezone, line) => {
     expect(helpFor(locale, { timezone }).line).toMatch(line);
   });

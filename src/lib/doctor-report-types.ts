@@ -140,6 +140,8 @@ export interface DoctorReportData extends SelfRecordedReport {
    */
   glucoseKetoneIndex?: DoctorReportStats | null;
   bmi: number | null;
+  /** False under 18: no ESH class then. Absent (older fixtures) classifies. */
+  adultReferences?: boolean;
   /** Keyed by medication id; see `DoctorReportCompliance`. */
   compliance: Record<string, DoctorReportCompliance>;
   medications: Array<{
@@ -494,12 +496,17 @@ export interface DoctorReportData extends SelfRecordedReport {
    * the free-text fallback.
    */
   immunizations?: Array<{
+    /** The row's id; the FHIR export digests it into a stable resource id. */
+    id: string;
     occurredAt: string;
     antigenSlug: string | null;
     vaccineName: string | null;
     lotNumber: string | null;
     /** The batch's expiry date, `YYYY-MM-DD`. */
     lotExpiresOn: string | null;
+    /** As the person recorded them; `series` is the resolved position. */
+    doseNumber: number | null;
+    seriesDoses: number | null;
     site: string | null;
     practitionerName: string | null;
     series: Array<{

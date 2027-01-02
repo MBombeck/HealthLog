@@ -176,6 +176,13 @@ const PINS: ReadonlyArray<{
     covered:
       "The manual SparkyFitness sync route (`app/api/sparkyfitness/sync/route.ts`) wraps its run in `withDataChangeOrigin` so the existing `DATA_CHANGED` silent nutrition wake does not fire back to the device that triggered the sync, matching every sibling provider sync route. No new push kind, class, lifetime or sender file: it uses the existing silent sync wake (`seesWhen`, a silent sync and when) already sent for server-side nutrition syncs.",
   },
+  {
+    version: "2026-11-22",
+    fingerprint:
+      "c93b7ddc64bad78ee5f8304a675549c5f3a9e7f8548b23fd807b38a896b2b5d7",
+    covered:
+      "The confirmation of a dose names the slot the dose answers, or none for an additional take, where it named the stored time of the row (`announceRecorded`). The slot is inside the sealed part as before. No new kind and no new occasion, and fewer alerts than before: an undone dose whose slot is not open again sends the silent sync alone. The texts name both, an alert or a silent sync at the moment something changed (`seesWhen`, `seesTiming`).",
+  },
 ];
 
 /**

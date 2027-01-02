@@ -56,6 +56,8 @@ export const medicationScheduleSchema = z
     cyclicOnWeeks: z.number().int().nullable().optional(),
     cyclicOffWeeks: z.number().int().nullable().optional(),
     doseWindows: z.unknown().nullable().optional(),
+    // Absent in older files.
+    lineId: z.string().min(1).nullable().optional(),
   })
   .passthrough();
 /**
@@ -344,6 +346,15 @@ export const medicationSchema = z
     minimumStockDoses: z.number().int().nullable().optional(),
     externalSource: z.enum(IntakeSource).nullable().optional(),
     externalId: z.string().nullable().optional(),
+    // A portable file's own name for the two above, so that no restore takes
+    // them over by accident: read only back into the account they came from
+    // (`restore-same-account.ts`). Absent in files written before v1.51.0.
+    syncIds: z
+      .object({
+        externalSource: z.enum(IntakeSource),
+        externalId: z.string().min(1),
+      })
+      .optional(),
     createdAt: isoDateTime.optional(),
     updatedAt: isoDateTime.optional(),
     schedules: z.array(medicationScheduleSchema).default([]),
@@ -402,9 +413,22 @@ export const intakeEventSchema = z
     doseTaken: z.string().nullable().optional(),
     inventoryConsumption: z.unknown().nullable().optional(),
     externalId: z.string().nullable().optional(),
+    // As on the medication: a portable file's dose, only for its own account.
+    syncIds: z
+      .object({
+        externalId: z.string().min(1).optional(),
+        idempotencyKey: z.string().min(1).optional(),
+      })
+      .optional(),
     updatedAt: isoDateTime.optional(),
     syncVersion: z.number().int().optional(),
     deletedAt: isoDateTime.nullable().optional(),
     appleHealthDeletedAt: isoDateTime.nullable().optional(),
+    // Which planned dose the row was for. Absent in
+    // older files, null where the writer did not know it.
+    planLineId: z.string().min(1).nullable().optional(),
+    plannedAt: isoDateTime.nullable().optional(),
+    plannedZone: z.string().min(1).nullable().optional(),
+    outsidePlan: z.boolean().nullable().optional(),
   })
   .passthrough();

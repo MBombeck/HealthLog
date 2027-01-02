@@ -8,15 +8,24 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import type { DoseEvent } from "@/lib/notifications/medication-intake-recorded";
 import { cookieJar, headerJar } from "./mock-next-headers";
 import { getPrismaClient, truncateAllTables } from "./setup";
 import { DAY_MS, TZ } from "./medication-dose-state-fixtures";
 
-const syncCalls: Array<{ recorded?: unknown }> = [];
+const { announced } = vi.hoisted(() => ({ announced: [] as DoseEvent[] }));
 vi.mock("@/lib/notifications/medication-intake-sync", () => ({
-  queueMedicationIntakeSync: (arg: { recorded?: unknown }) =>
-    syncCalls.push(arg),
+  queueMedicationIntakeSync: () => {},
 }));
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    announceRecorded: async ({ events }: { events: readonly DoseEvent[] }) => {
+      announced.push(...events);
+    },
+  }),
+);
 vi.mock("next/headers", async () =>
   (await import("./medication-dose-state-fixtures")).nextHeadersMock(),
 );
@@ -25,18 +34,12 @@ vi.mock("next/headers", async () =>
 const NOW = new Date("2026-11-21T07:10:00.000Z");
 const SLOT = new Date("2026-11-21T07:00:00.000Z");
 
-function recordedEvents(): unknown[] {
-  return syncCalls.flatMap((c) =>
-    Array.isArray(c.recorded) ? c.recorded : c.recorded ? [c.recorded] : [],
-  );
-}
-
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   await truncateAllTables(getPrismaClient());
   cookieJar.clear();
   headerJar.clear();
-  syncCalls.length = 0;
+  announced.length = 0;
 });
 
 afterEach(() => {
@@ -137,7 +140,7 @@ describe("bulk intake: one dose per slot, said out loud", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].takenAt?.getTime()).toBe(boxAt.getTime());
     // Nothing recorded, so nothing to confirm.
-    expect(recordedEvents()).toHaveLength(0);
+    expect(announced).toHaveLength(0);
   });
 
   it("a replay of the same key stays duplicate", async () => {
@@ -162,10 +165,9 @@ describe("bulk intake: one dose per slot, said out loud", () => {
         idempotencyKey: "phone-3",
       },
     ]);
-    const recorded = recordedEvents();
-    expect(recorded).toHaveLength(1);
-    expect(recorded[0]).toMatchObject({
-      medicationId: medId,
+    expect(announced).toHaveLength(1);
+    expect(announced[0]).toMatchObject({
+      row: { medicationId: medId, scheduledFor: SLOT },
       outcome: "taken",
       takenVia: "APP",
     });

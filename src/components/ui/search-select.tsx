@@ -156,6 +156,7 @@ export function SearchSelect({
                     <button
                       key={option.id}
                       type="button"
+                      aria-pressed={option.id === value}
                       data-slot={group.optionSlot ?? `${slot}-option`}
                       data-option-id={option.id}
                       onClick={() => {

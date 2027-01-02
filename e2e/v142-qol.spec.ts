@@ -75,7 +75,10 @@ test.describe("documents", () => {
           '[data-slot="documents-customize"] [data-slot="list-item-action"]',
         )
         .click();
-      await expect(page).toHaveURL(/\/settings\/layout\/documents$/);
+      // The address carries the page to lead back to.
+      await expect(page).toHaveURL(
+        /\/settings\/layout\/documents\?from=%2Fdocuments$/,
+      );
       const settings = page.locator('[data-slot="documents-layout-settings"]');
       await settings.locator("#documents-view").selectOption("list");
       await expect(settings.locator("#documents-view")).toHaveValue("list");

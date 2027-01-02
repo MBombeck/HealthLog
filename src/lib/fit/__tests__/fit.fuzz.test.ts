@@ -10,7 +10,7 @@
  */
 import { gzipSync } from "node:zlib";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -25,7 +25,6 @@ import { decodeFitFile } from "../parse";
 import { scanFitFile } from "../scan";
 
 import {
-  assertAsyncProperty,
   assertProperty,
   propertyTimeout,
 } from "../../../../tests/property/fast-check";
@@ -73,8 +72,8 @@ const options = {
 };
 
 describe("FIT container and scan", () => {
-  it("refuse arbitrary bytes with a FitImportError", () => {
-    assertProperty(
+  it("refuse arbitrary bytes with a FitImportError", async () => {
+    await assertProperty(
       fc.property(fc.uint8Array({ maxLength: 512 }), (bytes) => {
         onlyFitErrors(() =>
           scanFitFile(unwrapFitUpload(Buffer.from(bytes)).fit),
@@ -84,9 +83,9 @@ describe("FIT container and scan", () => {
     );
   });
 
-  it("refuse a damaged file, a damaged gzip and a damaged header the same way", () => {
+  it("refuse a damaged file, a damaged gzip and a damaged header the same way", async () => {
     const gz = gzipSync(BASE);
-    assertProperty(
+    await assertProperty(
       fc.property(fc.constantFrom(BASE, gz), mutation, (source, edits) => {
         const bytes = Buffer.from(source);
         for (const [at, value] of edits) bytes[at % bytes.length] = value;
@@ -96,8 +95,8 @@ describe("FIT container and scan", () => {
     );
   });
 
-  it("scan a re-framed file or refuse it", () => {
-    assertProperty(
+  it("scan a re-framed file or refuse it", async () => {
+    await assertProperty(
       fc.property(mutation, (edits) => {
         onlyFitErrors(() => {
           const scan = scanFitFile(reframed(edits));
@@ -113,8 +112,8 @@ describe("FIT decode and mapping", () => {
   it(
     "decode a re-framed file in its worker and map it, or refuse",
     async () => {
-      await assertAsyncProperty(
-        fc.asyncProperty(mutation, async (edits) => {
+      await assertProperty(
+        fc.property(mutation, async (edits) => {
           const file = reframed(edits);
           let decoded;
           try {
@@ -137,7 +136,7 @@ describe("FIT decode and mapping", () => {
     propertyTimeout(120_000),
   );
 
-  it("map an arbitrary decoded object, or refuse it", () => {
+  it("map an arbitrary decoded object, or refuse it", async () => {
     const value = fc.oneof(
       fc.double(),
       fc.integer(),
@@ -186,7 +185,7 @@ describe("FIT decode and mapping", () => {
       },
       { requiredKeys: [] },
     );
-    assertProperty(
+    await assertProperty(
       fc.property(decoded, (d) => {
         onlyFitErrors(() => {
           const mapped = mapFitActivity(d, options);

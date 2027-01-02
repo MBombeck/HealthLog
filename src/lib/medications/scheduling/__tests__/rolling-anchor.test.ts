@@ -72,6 +72,22 @@ describe("a skip on a plan counted from the last dose", () => {
     );
   });
 
+  it("counts a second one the same day once today's dose is due", () => {
+    // 08:35 answers last week's, 09:20 the dose of 09:00.
+    expect(next([["2026-03-18T07:35:00Z"], ["2026-03-18T08:20:00Z"]])).toBe(
+      "2026-03-25T08:00:00.000Z",
+    );
+  });
+
+  it.each([
+    ["before today's dose is due", "2026-03-18T07:35:00Z", "07:50"],
+    ["after it", "2026-03-18T08:20:00Z", "08:40"],
+  ])("reads the same one from a second phone once, %s", (_, first, again) => {
+    expect(next([[first], [`2026-03-18T${again}:00Z`]])).toBe(
+      "2026-03-18T08:00:00.000Z",
+    );
+  });
+
   it("moves on by one more interval when today's is skipped too", () => {
     expect(
       next([

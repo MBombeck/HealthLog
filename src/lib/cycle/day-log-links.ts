@@ -5,6 +5,11 @@
  */
 import type { MeasurementSource, Prisma } from "@/generated/prisma/client";
 import {
+  afterPerson,
+  DAY_FIELD_EMPTY,
+  type DayField,
+} from "@/lib/cycle/apple-health-marks";
+import {
   dayLogSymptomInclude,
   toCycleDayLogDTO,
   type DayLogWithLinks,
@@ -151,8 +156,8 @@ function dayContent(row: DayLogWithLinks): string {
 }
 
 /**
- * Hand a day Health Connect wrote to the person who changed it, and answer
- * the day as it stands.
+ * Hand a day Health Connect or Apple Health wrote to the person who changed
+ * it, and answer the day as it stands.
  *
  * Who owns a day is its `source`: the sync, the export import and the phone's
  * delete report write and remove `HEALTH_CONNECT` days only. A day the person
@@ -165,27 +170,51 @@ function dayContent(row: DayLogWithLinks): string {
  *
  * Call it after every write by the person, with the day as it read before:
  * the forms send every field, so only the comparison says whether anything
- * changed, and saving a form unchanged takes nothing over. An Apple Health day
- * is left alone, because the app's next send adopts the day either way.
+ * changed, and saving a form unchanged takes nothing over. `said` names what
+ * the person stated outright, whatever the day already held: the one-tap
+ * period start and end.
+ *
+ * On a day Apple Health wrote to, the marks of the fields the person left
+ * alone stay (`apple-health-marks.ts`), so the next send keeps those up to
+ * date and a deletion takes those back, and nothing else.
+ *
+ * A deleted day the person writes again is theirs whatever it held: it starts
+ * empty, so nothing the deleted day held counts as emptied by them.
  */
 export async function claimChangedDay(
-  before: DayLogWithLinks,
+  stored: DayLogWithLinks,
   db: LinkDb = prisma,
+  said: readonly DayField[] = [],
 ) {
-  const after = await readDayWithLinks(before.id, db);
+  const before = stored.deletedAt
+    ? {
+        ...stored,
+        ...DAY_FIELD_EMPTY,
+        sensitiveEncrypted: null,
+        notesEncrypted: null,
+        symptomLinks: [],
+      }
+    : stored;
+  const after = await readDayWithLinks(stored.id, db);
+  const synced =
+    after.source === "HEALTH_CONNECT" || after.source === "APPLE_HEALTH";
   if (
-    after.source !== "HEALTH_CONNECT" ||
-    dayContent(before) === dayContent(after)
+    (!synced && !(after.hcRecordRefs ?? []).length) ||
+    (said.length === 0 && dayContent(before) === dayContent(after))
   ) {
     return after;
   }
   await db.cycleDayLog.updateMany({
-    where: { id: after.id, source: "HEALTH_CONNECT" },
+    where: { id: after.id, source: after.source },
     data: {
-      source: "MANUAL",
-      externalId: null,
-      hcRecordRefs: [],
-      syncVersion: { increment: 1 },
+      ...(synced
+        ? {
+            source: "MANUAL",
+            externalId: null,
+            syncVersion: { increment: 1 },
+          }
+        : {}),
+      hcRecordRefs: afterPerson(before, after, said),
     },
   });
   return readDayWithLinks(after.id, db);

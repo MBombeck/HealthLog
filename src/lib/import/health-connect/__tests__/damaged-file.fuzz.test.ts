@@ -13,12 +13,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { buildHealthConnectFixture } from "../../../../../tests/fixtures/health-connect/build-fixture";
 import {
-  assertAsyncProperty,
+  assertProperty,
   propertyTimeout,
 } from "../../../../../tests/property/fast-check";
 import {
@@ -68,8 +68,8 @@ describe("a damaged Health Connect database", () => {
     "is read to the end or refused as the uploader's file",
     async () => {
       const outcomes = new Set<string>();
-      await assertAsyncProperty(
-        fc.asyncProperty(
+      await assertProperty(
+        fc.property(
           fc.array(
             fc.tuple(
               fc.integer({ min: 100, max: BYTES.length - 1 }),

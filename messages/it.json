@@ -400,7 +400,7 @@
     }
   },
   "doctorReport": {
-    "title": "Referto medico",
+    "title": "Report per il medico",
     "anamnesisTitle": "Anamnesi",
     "anamnesisNotRecorded": "Non registrato",
     "anamnesisUnreadable": "Impossibile leggere il valore salvato",
@@ -418,7 +418,7 @@
     "genderFemale": "Donna",
     "genderOther": "Non binario",
     "height": "Altezza",
-    "period": "Periodo del rapporto",
+    "period": "Periodo del report",
     "createdOn": "Creato il",
     "vitalsTitle": "Parametri vitali: riepilogo",
     "colParameter": "Parametro",
@@ -434,7 +434,7 @@
     "bmiRow": "IMC: {bmi} kg/m², classificazione: {class} (OMS)",
     "complianceTitle": "Aderenza ai farmaci",
     "glp1Title": "Terapia GLP-1",
-    "glp1WeightSummary": "Peso nel periodo del referto: da {start} kg a {end} kg ({delta} kg)",
+    "glp1WeightSummary": "Peso nel periodo del report: da {start} kg a {end} kg ({delta} kg)",
     "glp1CurrentDose": "Dose attuale: {value} {unit} (dal {since})",
     "glp1Compliance": "Aderenza: {taken} / {total} ({rate}%)",
     "glp1SideEffectsTitle": "Effetti collaterali nelle voci dell'umore",
@@ -454,7 +454,7 @@
     "colMood": "Umore",
     "colCount": "Quantità",
     "colShare": "Quota",
-    "footerDisclaimer1": "Questo rapporto è stato generato automaticamente da dati auto-registrati ed è destinato a supportare",
+    "footerDisclaimer1": "Questo report è stato generato automaticamente da dati auto-registrati ed è destinato a supportare",
     "footerDisclaimer2": "il dialogo medico-paziente. Non sostituisce una diagnosi medica. Le correlazioni non implicano causalità.",
     "footerSource": "Fonte: HealthLog | Fuso orario: {timezone} | Creato: {timestamp}",
     "unitSteps": "Passi",
@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: ultimo {latest} {arrow}",
     "summaryAdherence": "Aderenza ai farmaci: {rate}% (media ponderata).",
     "chartsTitle": "Grafici di tendenza",
-    "packageReadme": "Referto medico HealthLog\n\nQuesto pacchetto contiene:\n- report.pdf: il referto medico in PDF.\n- bundle.json: gli stessi dati come Bundle documento HL7 FHIR R4, compatibile ePA.\n\nGenerato con HealthLog.",
+    "packageReadme": "Report HealthLog per il medico\n\nQuesto pacchetto contiene:\n- report.pdf: il report per il medico in PDF.\n- bundle.json: il report come Bundle documento HL7 FHIR R4, compatibile ePA. Non è esattamente uguale al PDF: per esempio, solo questo file contiene la sede di iniezione e lo studio di una vaccinazione, solo il PDF le tue visite.\n\nGenerato con HealthLog.",
     "wellnessTitle": "Riepilogo del benessere",
     "wellnessDisclaimer": "Sono punteggi di benessere descrittivi calcolati dai tuoi segnali registrati (0–100). Non sono valutazioni cliniche né diagnosi.",
     "wellnessRecovery": "Recupero",
@@ -634,11 +634,11 @@
     "screenerUnvalidated": "{label}: {count, plural, one {# risultato su {total, plural, other {#}} è stato ottenuto} other {# risultati su {total, plural, other {#}} sono stati ottenuti}} con una traduzione non validata scientificamente; vanno considerati come orientamento.",
     "pregnancy": {
       "title": "Gravidanza",
-      "pregnantWeek": "Incinta, settimana {weeks}+{days} alla data del referto",
+      "pregnantWeek": "Incinta, settimana {weeks}+{days} alla data del report",
       "pregnant": "Incinta",
       "startDate": "Primo giorno dell'ultimo ciclo",
       "dueDate": "Data presunta del parto",
-      "postpartumWeek": "Dopo il parto, settimana {weeks} alla data del referto",
+      "postpartumWeek": "Dopo il parto, settimana {weeks} alla data del report",
       "deliveryDate": "Data del parto",
       "predictionsPaused": "Dichiarato dalla persona. Le previsioni del ciclo sono in pausa."
     },
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: applicata, {time}, per la dose delle {slot}",
       "toastExtra": "{name}: applicata, {time}, come dose extra",
       "alreadyTaken": "{name} era già registrato come applicato. Non è stato salvato nulla di nuovo.",
+      "alreadyRecorded": "{name} è già registrato come applicato, {when}",
       "markAsTaken": "Segna come applicata",
       "takenAt": "Applicata alle {time}",
       "title": "Applicazione",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: saltata",
     "intakeToastFailed": "Impossibile registrare {name}; riprova",
     "intakeAlreadyTaken": "{name} era già registrato come assunto. Non è stato salvato nulla di nuovo.",
+    "alreadyRecorded": {
+      "taken": "{name} è già registrato come assunto, {when}",
+      "extraHint": "Era un’altra dose? Registrala come dose extra in «{form}»."
+    },
     "intakeUndoFailed": "Impossibile annullare; correggi nella cronologia",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (tra {days, plural, one {# giorno} other {# giorni}})",
@@ -2899,13 +2904,14 @@
       "doseLabel": "Dose",
       "injectionSiteLabel": "Sito di iniezione",
       "countsFor": "Conta per la dose delle {time}.",
-      "countsForLate": "Conta per la dose delle {time}, come in ritardo.",
-      "countsForEarly": "Conta per la dose delle {time}, assunta in anticipo.",
+      "countsForLate": "In ritardo.",
+      "countsForEarly": "Assunta in anticipo.",
       "countNearLabel": "Contala per la dose delle {time}",
       "timeOnDay": "{time} del {date}",
       "skips": "Salta la dose delle {time}.",
       "nothingToSkip": "Nessuna dose aperta da saltare. Scegli un altro orario.",
-      "extraDose": "Non conta per l’aderenza.",
+      "extraDose": "Dose extra, non conta per l’aderenza.",
+      "noPlan": "Non conta per l’aderenza.",
       "scheduleLoading": "Verifica delle dosi previste quel giorno…",
       "scheduleUnavailable": "Impossibile leggere il programma di quel giorno, quindi viene registrata come dose extra.",
       "noMedications": "Aggiungi prima un farmaco, poi potrai registrarne le assunzioni."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Punto medio del sonno ~{clock}"
       },
       "rating": {
-        "label": "Qualità del sonno",
         "level5": "Molto buona",
         "level4": "Buona",
         "level3": "Discreta",
@@ -5440,8 +5445,8 @@
           "body": "Analisi dei tuoi dati, ogni affermazione con la sua prova."
         },
         "export": {
-          "title": "Referto medico",
-          "body": "Un referto per la visita medica, in PDF o FHIR."
+          "title": "Report per il medico",
+          "body": "Un report per la visita medica, in PDF o FHIR."
         },
         "wrapUp": {
           "title": "Questa è la visita guidata",
@@ -5827,7 +5832,7 @@
             "description": "Tutto, cifrato se vuoi"
           },
           "doctorReport": {
-            "title": "Referto medico",
+            "title": "Report per il medico",
             "description": "PDF, FHIR o ZIP"
           }
         },
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "tipo di misurazione sconosciuto",
             "reasonInvalidValue": "il valore non è un numero",
             "reasonValueOutOfRange": "valore fuori dall'intervallo plausibile",
+            "reasonDeletedHere": "eliminato qui",
             "reasonUnknownUnit": "unità non riconosciuta per questo tipo",
             "reasonMissingTimezoneOffset": "marca temporale senza offset del fuso orario",
             "reasonInvalidTimestamp": "marca temporale illeggibile",
@@ -6259,13 +6265,13 @@
         "partOff": "Disattivato: {name}",
         "partsOff": "{count} disattivati",
         "doctorReportOff": {
-          "title": "Disattivare il referto medico?",
-          "body": "I link di condivisione aperti mostreranno solo i documenti allegati. Se lo riattivi, mostreranno di nuovo il referto.",
+          "title": "Disattivare il report per il medico?",
+          "body": "I link di condivisione aperti mostreranno solo i documenti allegati. Se lo riattivi, mostreranno di nuovo il report.",
           "confirm": "Disattiva"
         }
       },
       "health-record": {
-        "title": "Referto medico"
+        "title": "Report per il medico"
       },
       "coach": {
         "title": "Coach"
@@ -7209,7 +7215,7 @@
       "rangeCustomEnd": "Al",
       "errorGeneric": "Non è stato possibile generare l'esportazione. Riprova.",
       "errorRateLimit": "Hai raggiunto il limite di esportazioni per questa ora.",
-      "errorModuleDisabled": "Il referto medico è disattivato.",
+      "errorModuleDisabled": "Il report per il medico è disattivato.",
       "visitOffer": "Il {when} c'è una visita: {what}.",
       "visitOfferApplyWindow": "Usa questo periodo"
     },
@@ -8577,6 +8583,7 @@
         "restoreSkippedToast": "Ripristino completato, ma non tutto è stato recuperato",
         "restoreSkippedTitle": "Non tutto è stato ripristinato",
         "restoreSkippedDescription": "Ciò che è elencato qui non è stato ripristinato. Tutto il resto è stato ripristinato. Lo stesso elenco è nel registro di audit.",
+        "restoreLeftUnchanged": "Non presente nel file, rimasto invariato",
         "restoreSkippedLinks": "{count, plural, one {# collegamento} other {# collegamenti}}",
         "restoreSkippedCycleSymptom": "Sintomo del ciclo",
         "restoreSkippedIllnessSymptom": "Sintomo di malattia",
@@ -8598,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Analita obiettivo di un farmaco",
         "restoreSkippedScheduleRevisionLink": "Successione dei periodi di schema",
         "restoreSkippedAccountSetting": "Impostazione dell'account",
+        "restoreSkippedMirroredMedication": "Farmaci da Apple Health il cui collegamento non è nel file: la prossima sincronizzazione dell’iPhone può aggiungerli, o aggiungere le assunzioni contate qui, una seconda volta",
         "restoreLostWorkoutRoute": "Percorsi GPS senza un allenamento corrispondente",
         "restoreLostWorkoutSamples": "Dati di campionamento senza un allenamento corrispondente",
         "restoreLostWorkoutInsight": "Paragrafi scritti senza un allenamento corrispondente",
@@ -9570,7 +9578,7 @@
       },
       "hiddenDoctorPdf": {
         "title": "Visita a domicilio",
-        "description": "Hai esportato il tuo primo referto medico in PDF."
+        "description": "Hai esportato il tuo primo report per il medico in PDF."
       },
       "hiddenLocaleFlip": {
         "title": "Poliglotta",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Questa lingua è tradotta automaticamente, incluse le istruzioni critiche per la sicurezza del Coach. Un controllo di deriva automatico gira in CI; segnali qualsiasi regressione del Coach su GitHub.",
+      "notice": "Lingua tradotta automaticamente, comprese le istruzioni di sicurezza del Coach. Un errore?",
       "cta": "Segnala su GitHub",
       "dismiss": "Chiudi"
     }
@@ -9847,7 +9855,7 @@
     },
     "edit": {
       "title": "Modifica range obiettivo: {metric}",
-      "description": "Regola il range obiettivo usato in grafici, insights e referto medico. Valori in {unit}.",
+      "description": "Regola il range obiettivo usato nei grafici, negli insights e nel report per il medico. Valori in {unit}.",
       "derivedHint": "Deriva da altri obiettivi.",
       "minLabel": "Min",
       "maxLabel": "Max",
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name} rinviato di {duration}.",
     "skipped": "{name} saltato.",
     "alreadyRecorded": "{name} era già registrato.",
+    "extraDoseHint": "Era un’altra dose? Registrala in HealthLog come dose extra in «{form}».",
+    "doseStillOpen": "La dose delle {slot} è ancora aperta.",
+    "reminderNotAnswerable": "Non è più possibile rispondere a questo promemoria da qui. Registra la dose in HealthLog, per favore.",
     "recordedAsTaken": "{name} registrato come assunto.",
     "confirmed": "{name} confermato.",
     "genericConfirmed": "Confermato.",
@@ -11164,7 +11175,7 @@
       "label": "Analisi IA"
     },
     "doctorReport": {
-      "label": "Referto medico"
+      "label": "Report per il medico"
     },
     "medications": {
       "label": "Farmaci"
@@ -12420,7 +12431,7 @@
     "pageUpload": "Carica",
     "ownerOnlyUpload": "Solo il titolare della cartella può aggiungere documenti.",
     "kind": {
-      "DOCTOR_REPORT": "Referto medico",
+      "DOCTOR_REPORT": "Report per il medico",
       "DISCHARGE_LETTER": "Lettera di dimissione",
       "OTHER": "Altro",
       "LAB_RESULT": "Risultato di laboratorio",
@@ -12527,7 +12538,7 @@
       "importedFromWithId": "Importato da {system}, ID {id}",
       "openInSource": "Apri in {system}",
       "sourceOther": "un altro sistema",
-      "sourceReportSchedule": "pianificazione dei referti",
+      "sourceReportSchedule": "pianificazione dei report",
       "share": "Condividi",
       "labValuesLink": "Vedi {count, plural, one {# risultato di laboratorio} other {# risultati di laboratorio}}",
       "saving": "Salvataggio…",
@@ -13396,7 +13407,7 @@
     "leafFamilyHistory": "Anamnesi familiare",
     "leafMood": "Umore",
     "leafCycle": "Ciclo mestruale",
-    "templateStandard": "Referto medico standard",
+    "templateStandard": "Report standard per il medico",
     "applyStandard": "Applica {template}",
     "groupCount": "{on}/{total}",
     "groupDisclosure": "Mostra le voci di {group}",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Sei nella cartella di {name}",
+      "viewing": "Sei nella cartella di {name}.",
       "readOnly": "Puoi leggerla, non modificarla.",
       "canAdd": "Puoi aggiungere qualcosa, ma non modificare né eliminare ciò che c'è.",
       "leave": "Torna alla mia cartella",
@@ -14395,7 +14406,7 @@
       "allFew": "Mostra tutte le {count}",
       "allOther": "Mostra tutte le {count}",
       "fewer": "Mostra meno",
-      "report": "Referto medico dal {date} a oggi"
+      "report": "Report per il medico dal {date} a oggi"
     },
     "travel": "In viaggio",
     "event": {
@@ -14852,7 +14863,7 @@
       "gadgetbridge": "Gadgetbridge, Android, smartwatch, banca dati",
       "fhirBundle": "FHIR, pacchetto, cartella clinica, importazione",
       "healthConnectFolder": "Health Connect, WebDAV, Nextcloud, cartella, Android",
-      "reportSchedule": "pianificazione, mensile, trimestrale, referto medico, automatico",
+      "reportSchedule": "pianificazione, mensile, trimestrale, report per il medico, automatico",
       "careCalendar": "calendario, ICS, abbonamento, appuntamenti, controlli, vaccini",
       "whoHasAccess": "accesso, chi vede, condivisione, link, token, sessioni",
       "adminPush": "push, relay, Web Push, VAPID, APNs, recapito",
@@ -15467,7 +15478,7 @@
       "emergency": "Assistenza d'emergenza",
       "sectionContext": "Fattori scatenanti e testimone",
       "triggers": "Fattori scatenanti sospetti",
-      "triggersHint": "Il tuo sospetto, indicato come sospetto nel referto.",
+      "triggersHint": "Il tuo sospetto, indicato come sospetto nel report.",
       "witnessed": "Qualcuno l'ha vista",
       "witnessRole": "Chi l'ha vista",
       "witnessNote": "Cosa ha visto",
@@ -15555,10 +15566,10 @@
     }
   },
   "reportSchedule": {
-    "title": "Referto medico pianificato",
-    "description": "Archivia da solo il referto medico nei tuoi documenti quando finisce un mese, un trimestre o un anno.",
+    "title": "Report pianificato per il medico",
+    "description": "Archivia da solo il report per il medico nei tuoi documenti quando finisce un mese, un trimestre o un anno.",
     "cadenceLabel": "Con che frequenza",
-    "windowLabel": "Cosa copre ogni referto",
+    "windowLabel": "Cosa copre ogni report",
     "cadence": {
       "MONTHLY": "Ogni mese",
       "QUARTERLY": "Ogni trimestre",
@@ -15571,19 +15582,19 @@
     },
     "turnOn": "Attiva",
     "turnOff": "Disattiva",
-    "turnOffTitle": "Disattivare il referto pianificato?",
-    "turnOffBody": "Non verranno archiviati nuovi referti. Quelli già nei tuoi documenti restano lì.",
-    "due": "Prossimo referto: {period}, archiviato entro un'ora dalla scadenza.",
-    "upToDate": "Aggiornato. Il prossimo referto arriva alla fine del periodo in corso.",
-    "documentTitle": "Referto medico {period}",
+    "turnOffTitle": "Disattivare il report pianificato?",
+    "turnOffBody": "Non verranno archiviati nuovi report. Quelli già nei tuoi documenti restano lì.",
+    "due": "Prossimo report: {period}, archiviato entro un'ora dalla scadenza.",
+    "upToDate": "Aggiornato. Il prossimo report arriva alla fine del periodo in corso.",
+    "documentTitle": "Report per il medico {period}",
     "outcome": {
-      "stored": "Il referto di {period} è nei tuoi documenti.",
-      "alreadyFiled": "Il referto di {period} era già nei tuoi documenti.",
-      "deletedByOwner": "Il referto di {period} è stato eliminato, quindi non viene archiviato di nuovo.",
-      "quotaExceeded": "Il referto di {period} non entrava nello spazio dei documenti. Il prossimo periodo riprova.",
-      "tooLarge": "Il referto di {period} superava la dimensione massima di un documento qui. Il prossimo periodo riprova.",
-      "noSelection": "Non c'è nulla di selezionato per l'esportazione sopra, quindi non è stato archiviato alcun referto. Scegli cosa deve contenere e verrà archiviato alla prossima esecuzione.",
-      "failed": "Non è stato possibile archiviare il referto di {period}. Nuovo tentativo entro un'ora."
+      "stored": "Il report di {period} è nei tuoi documenti.",
+      "alreadyFiled": "Il report di {period} era già nei tuoi documenti.",
+      "deletedByOwner": "Il report di {period} è stato eliminato, quindi non viene archiviato di nuovo.",
+      "quotaExceeded": "Il report di {period} non entrava nello spazio dei documenti. Il prossimo periodo riprova.",
+      "tooLarge": "Il report di {period} superava la dimensione massima di un documento qui. Il prossimo periodo riprova.",
+      "noSelection": "Non c'è nulla di selezionato per l'esportazione sopra, quindi non è stato archiviato alcun report. Scegli cosa deve contenere e verrà archiviato alla prossima esecuzione.",
+      "failed": "Non è stato possibile archiviare il report di {period}. Nuovo tentativo entro un'ora."
     }
   },
   "emergencyCard": {
@@ -16251,6 +16262,7 @@
     "qrAlt": "Codice QR per Apple Salute",
     "error": "Non è stato possibile creare la card.",
     "nameMissing": "Aggiungi prima il tuo nome nel profilo.",
+    "uncoded": "Non possibile su una tessera: {names}",
     "unavailable": "Questo server non ha un indirizzo https pubblico",
     "docsLink": "Importare in Apple Salute",
     "footLink": "SMART Health Card per Apple Salute"

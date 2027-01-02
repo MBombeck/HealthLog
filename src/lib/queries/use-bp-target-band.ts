@@ -18,8 +18,8 @@ interface BpTargetsSlice {
 }
 
 export interface BpTargetBand {
-  systolic: TargetRange;
-  diastolic: TargetRange;
+  systolic: TargetRange | null;
+  diastolic: TargetRange | null;
 }
 
 /**
@@ -56,6 +56,6 @@ export function selectBpTargetBand(
     data.targets.find((entry) => entry.type === "BLOOD_PRESSURE")?.range ??
     null;
   const diastolic = data.bpDiastolic?.range ?? null;
-  if (!systolic || !diastolic) return null;
+  if (!systolic && !diastolic) return null;
   return { systolic, diastolic };
 }

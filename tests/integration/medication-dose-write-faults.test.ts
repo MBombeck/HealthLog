@@ -375,16 +375,27 @@ describe("a Telegram message delivered twice", () => {
         userId: USER,
         userTz: "UTC",
         medicationId,
-        chatId: "1",
-        messageId: 3,
+        tap: {
+          chatId: "1",
+          messageId: 3,
+          dose: {
+            date: new Date().toISOString().slice(0, 10),
+            timeOfDay: "08:00",
+          },
+        },
       });
-    expect(await tap()).toBe("skipped");
+    expect(await tap()).toMatchObject({ before: null });
     await correct({ takenAt: new Date().toISOString(), skipped: false });
     const before = await prisma().medicationIntakeEvent.findMany({
       where: { medicationId },
       orderBy: { id: "asc" },
     });
-    expect(await tap()).toBe("alreadyTaken");
+    // The correction keeps the take in a row of its own.
+    const takes = await liveTakes();
+    expect(takes).toHaveLength(1);
+    expect(await tap()).toMatchObject({
+      before: { id: takes[0].id, takenAt: takes[0].takenAt },
+    });
     expect(
       await prisma().medicationIntakeEvent.findMany({
         where: { medicationId },

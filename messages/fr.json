@@ -247,8 +247,8 @@
     "biomarkers": {
       "unit": {
         "locked": "Ce marqueur a des valeurs enregistrées, son unité ne peut donc pas être retirée.",
-        "moved": "Ce marqueur a une nouvelle unité. Recharge la page, puis saisis à nouveau le nombre dans la nouvelle unité.",
-        "notConvertible": "Les valeurs ne peuvent pas être converties dans cette unité. Retire les autres unités du marqueur et réessaie."
+        "moved": "Ce marqueur a une nouvelle unité. Rechargez la page, puis saisissez à nouveau le nombre dans la nouvelle unité.",
+        "notConvertible": "Les valeurs ne peuvent pas être converties dans cette unité. Retirez les autres unités du marqueur et réessayez."
       }
     },
     "symptoms": {
@@ -494,7 +494,7 @@
     "summaryTrend": "{label} : dernier {latest} {arrow}",
     "summaryAdherence": "Observance médicamenteuse : {rate} % (moyenne pondérée).",
     "chartsTitle": "Graphiques de tendance",
-    "packageReadme": "Rapport médical HealthLog\n\nCe paquet contient :\n- report.pdf : le rapport médical au format PDF.\n- bundle.json : les mêmes données sous forme de Bundle document HL7 FHIR R4, compatible ePA.\n\nCréé avec HealthLog.",
+    "packageReadme": "Rapport médical HealthLog\n\nCe paquet contient :\n- report.pdf : le rapport médical au format PDF.\n- bundle.json : le rapport sous forme de Bundle document HL7 FHIR R4, compatible ePA. Pas exactement identique au PDF : par exemple, seul ce fichier contient le site d’injection et le cabinet d’une vaccination, et seul le PDF contient vos rendez-vous.\n\nCréé avec HealthLog.",
     "wellnessTitle": "Résumé de bien-être",
     "wellnessDisclaimer": "Ce sont des scores de bien-être descriptifs calculés à partir de vos signaux suivis (0–100). Ce ne sont pas des évaluations cliniques ni des diagnostics.",
     "wellnessRecovery": "Récupération",
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name} : appliquée, {time}, pour la dose de {slot}",
       "toastExtra": "{name} : appliquée, {time}, en dose supplémentaire",
       "alreadyTaken": "{name} était déjà enregistré comme appliqué. Rien de nouveau n’a été enregistré.",
+      "alreadyRecorded": "{name} est déjà enregistré comme appliqué, {when}",
       "markAsTaken": "Marquer comme appliquée",
       "takenAt": "Appliquée à {time}",
       "title": "Application",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name} : sautée",
     "intakeToastFailed": "Impossible d'enregistrer {name}. Réessayez",
     "intakeAlreadyTaken": "{name} était déjà enregistré comme pris. Rien de nouveau n’a été enregistré.",
+    "alreadyRecorded": {
+      "taken": "{name} est déjà enregistré comme pris, {when}",
+      "extraHint": "C’était une autre dose ? Enregistrez-la comme dose supplémentaire sous « {form} »."
+    },
     "intakeUndoFailed": "Annulation impossible. Corrigez dans l'historique",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (dans {days, plural, one {# jour} other {# jours}})",
@@ -2899,13 +2904,14 @@
       "doseLabel": "Dose",
       "injectionSiteLabel": "Site d'injection",
       "countsFor": "Compte pour la dose de {time}.",
-      "countsForLate": "Compte pour la dose de {time}, comme prise en retard.",
-      "countsForEarly": "Compte pour la dose de {time}, prise en avance.",
+      "countsForLate": "En retard.",
+      "countsForEarly": "Prise en avance.",
       "countNearLabel": "La compter pour la dose de {time}",
       "timeOnDay": "{time} le {date}",
       "skips": "Saute la dose de {time}.",
       "nothingToSkip": "Aucune dose ouverte à sauter. Choisissez une autre heure.",
-      "extraDose": "Ne compte pas dans l’observance.",
+      "extraDose": "Dose supplémentaire, ne compte pas dans l’observance.",
+      "noPlan": "Ne compte pas dans l’observance.",
       "scheduleLoading": "Vérification des doses prévues ce jour-là…",
       "scheduleUnavailable": "Impossible de lire le planning de ce jour, elle est donc enregistrée comme dose supplémentaire.",
       "noMedications": "Ajoutez d’abord un médicament, puis vous pourrez enregistrer des prises pour celui-ci."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Milieu du sommeil ~{clock}"
       },
       "rating": {
-        "label": "Qualité du sommeil",
         "level5": "Très bonne",
         "level4": "Bonne",
         "level3": "Moyenne",
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "type de mesure inconnu",
             "reasonInvalidValue": "la valeur n'est pas un nombre",
             "reasonValueOutOfRange": "valeur hors de la plage plausible",
+            "reasonDeletedHere": "supprimé ici",
             "reasonUnknownUnit": "unité non reconnue pour ce type",
             "reasonMissingTimezoneOffset": "horodatage sans décalage horaire",
             "reasonInvalidTimestamp": "horodatage illisible",
@@ -8577,6 +8583,7 @@
         "restoreSkippedToast": "Restauration terminée, mais tout n'a pas pu être rétabli",
         "restoreSkippedTitle": "Tout n'a pas été restauré",
         "restoreSkippedDescription": "Les éléments listés ici n'ont pas pu être restaurés. Tout le reste a été restauré. La même liste figure dans le journal d'audit.",
+        "restoreLeftUnchanged": "Absent du fichier, laissé inchangé",
         "restoreSkippedLinks": "{count, plural, one {# lien} other {# liens}}",
         "restoreSkippedCycleSymptom": "Symptôme de cycle",
         "restoreSkippedIllnessSymptom": "Symptôme de maladie",
@@ -8598,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Analyte cible d'un médicament",
         "restoreSkippedScheduleRevisionLink": "Succession des périodes de schéma",
         "restoreSkippedAccountSetting": "Réglage du compte",
+        "restoreSkippedMirroredMedication": "Médicaments d’Apple Health dont le lien ne figure pas dans le fichier : la prochaine synchronisation de l’iPhone peut les ajouter, ou ajouter les prises comptées ici, une seconde fois",
         "restoreLostWorkoutRoute": "Tracés GPS sans entraînement correspondant",
         "restoreLostWorkoutSamples": "Données d'échantillons sans entraînement correspondant",
         "restoreLostWorkoutInsight": "Paragraphes rédigés sans entraînement correspondant",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Cette langue est traduite automatiquement, y compris les instructions critiques pour la sécurité du Coach. Un contrôle de dérive automatique tourne en CI ; signalez toute régression du Coach sur GitHub.",
+      "notice": "Langue traduite automatiquement, y compris les consignes de sécurité du Coach. Une erreur ?",
       "cta": "Signaler sur GitHub",
       "dismiss": "Ignorer"
     }
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name} reporté de {duration}.",
     "skipped": "{name} sauté.",
     "alreadyRecorded": "{name} était déjà enregistré.",
+    "extraDoseHint": "Une autre dose ? Enregistrez-la dans HealthLog comme dose supplémentaire sous « {form} ».",
+    "doseStillOpen": "La dose de {slot} est encore ouverte.",
+    "reminderNotAnswerable": "Il n’est plus possible de répondre à ce rappel ici. Merci d’enregistrer la dose dans HealthLog.",
     "recordedAsTaken": "{name} enregistré comme pris.",
     "confirmed": "{name} confirmé.",
     "genericConfirmed": "Confirmé.",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Vous êtes dans le dossier de {name}",
+      "viewing": "Vous êtes dans le dossier de {name}.",
       "readOnly": "Vous pouvez le lire, pas le modifier.",
       "canAdd": "Vous pouvez y ajouter, mais pas modifier ni supprimer ce qui s'y trouve.",
       "leave": "Revenir à mon dossier",
@@ -16251,6 +16262,7 @@
     "qrAlt": "Code QR pour Apple Santé",
     "error": "La carte n’a pas pu être créée.",
     "nameMissing": "Ajoutez d’abord votre nom dans le profil.",
+    "uncoded": "Impossible sur une carte : {names}",
     "unavailable": "Ce serveur n’a pas d’adresse https publique",
     "docsLink": "Importer dans Apple Santé",
     "footLink": "SMART Health Card pour Apple Santé"

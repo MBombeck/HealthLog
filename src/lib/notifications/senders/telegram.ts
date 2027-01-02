@@ -18,11 +18,16 @@ import {
   buildMeasurementKeyboard,
 } from "@/lib/notifications/senders/telegram-keyboards";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/config";
+import type { NamedDose } from "@/lib/telegram-dose-button";
 import { escapeMarkup } from "@/lib/notifications/escape-markup";
 import { telegramLinkMode } from "@/lib/notifications/tap-target";
 
 /** The reminder job's keyboard, for a dose reminder that arrives without one. */
-async function buildDoseKeyboard(userId: string, medicationId: string) {
+async function buildDoseKeyboard(
+  userId: string,
+  medicationId: string,
+  dose: NamedDose | null,
+) {
   const [locale, user, medication] = await Promise.all([
     resolveSenderLocale(userId),
     prisma.user.findUnique({
@@ -40,6 +45,7 @@ async function buildDoseKeyboard(userId: string, medicationId: string) {
     locale,
     resolveSnoozeMinutes(user?.notificationPrefs),
     medication && shownDeliveryForm(medication),
+    dose,
   );
 }
 
@@ -229,7 +235,11 @@ export async function sendViaTelegram(
     !interactiveKeyboard &&
     payload.eventType === "MEDICATION_REMINDER" &&
     medicationId
-      ? await buildDoseKeyboard(userId, medicationId)
+      ? await buildDoseKeyboard(
+          userId,
+          medicationId,
+          date && timeOfDay ? { date, timeOfDay } : null,
+        )
       : undefined;
   const keyboard = sendOnly
     ? undefined

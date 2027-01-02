@@ -9,7 +9,7 @@
  * schedule, day and zone is a defect in one of the two, and the oracle is
  * small enough to be obviously right.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -80,8 +80,8 @@ function weeklySchedule(
 }
 
 describe("expected doses per local day", { timeout: 60_000 }, () => {
-  it("a weekly schedule expects its doses exactly on its weekdays", () => {
-    assertProperty(
+  it("a weekly schedule expects its doses exactly on its weekdays", async () => {
+    await assertProperty(
       fc.property(
         weekdaysArb,
         timesArb,
@@ -105,8 +105,8 @@ describe("expected doses per local day", { timeout: 60_000 }, () => {
     );
   });
 
-  it("a daily schedule expects every one of its times on every day", () => {
-    assertProperty(
+  it("a daily schedule expects every one of its times on every day", async () => {
+    await assertProperty(
       fc.property(timesArb, dayKeyArb, zoneArb, (times, key, tz) => {
         const { dayStart, dayEnd } = localDayWindow(key, tz);
         const count = slotsBetween(
@@ -129,8 +129,8 @@ describe("expected doses per local day", { timeout: 60_000 }, () => {
     );
   });
 
-  it("an as-needed schedule never expects a dose", () => {
-    assertProperty(
+  it("an as-needed schedule never expects a dose", async () => {
+    await assertProperty(
       fc.property(timesArb, dayKeyArb, zoneArb, (times, key, tz) => {
         const { dayStart, dayEnd } = localDayWindow(key, tz);
         const count = slotsBetween(
@@ -153,8 +153,8 @@ describe("expected doses per local day", { timeout: 60_000 }, () => {
     );
   });
 
-  it("a week of a weekly schedule holds weekdays × times doses", () => {
-    assertProperty(
+  it("a week of a weekly schedule holds weekdays × times doses", async () => {
+    await assertProperty(
       fc.property(
         weekdaysArb,
         timesArb,
@@ -228,8 +228,8 @@ function rateOf(outcomes: readonly string[]) {
 }
 
 describe("the compliance rate", { timeout: 60_000 }, () => {
-  it("stays within 0 to 100 and never counts more doses than expected", () => {
-    assertProperty(
+  it("stays within 0 to 100 and never counts more doses than expected", async () => {
+    await assertProperty(
       fc.property(historyArb, (outcomes) => {
         const result = rateOf(outcomes);
         expect(result.rate).toBeGreaterThanOrEqual(0);
@@ -240,8 +240,8 @@ describe("the compliance rate", { timeout: 60_000 }, () => {
     );
   });
 
-  it("never falls when a missed dose is taken", () => {
-    assertProperty(
+  it("never falls when a missed dose is taken", async () => {
+    await assertProperty(
       fc.property(
         historyArb,
         fc.integer({ min: 0, max: 13 }),

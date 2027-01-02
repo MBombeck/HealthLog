@@ -111,6 +111,7 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, ReadonlyArray<string>>> =
       "informe",
       "rapport médical",
       "rapport",
+      "report per il medico",
       "referto medico",
       "rapporto",
       "의사 보고서",

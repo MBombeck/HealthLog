@@ -201,7 +201,7 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
     unitPreference: unitData.unitPreference ?? user.unitPreference,
   });
 
-  await auditRegionWrites(request, user, unitData, timezoneChanged);
+  await auditRegionWrites(request, user, unitData);
 
   annotate({
     action: { name: "onboarding.needs.save" },
@@ -234,7 +234,8 @@ export const PATCH = apiHandler(async (request: NextRequest) => {
  * The audit rows of the region and unit columns the answer wrote. Each column
  * has a dedicated settings route that writes one, and the trail should not
  * depend on which surface the person changed it from: same event names, so
- * the activity panel groups them.
+ * the activity panel groups them. The time zone is audited where it is written
+ * (`writeUserTimezone`).
  */
 async function auditRegionWrites(
   request: NextRequest,
@@ -242,16 +243,13 @@ async function auditRegionWrites(
     id: string;
     glucoseUnit: string | null;
     unitPreference: string | null;
-    timezone: string | null;
     medicineRegistry: string | null;
   },
   unitData: {
     glucoseUnit?: string;
     unitPreference?: string;
-    timezone?: string;
     medicineRegistry?: string;
   },
-  timezoneChanged: boolean,
 ): Promise<void> {
   if (unitData.glucoseUnit !== undefined) {
     await auditLog("user.glucose-unit.update", {
@@ -276,17 +274,6 @@ async function auditRegionWrites(
     });
   }
 
-  if (timezoneChanged) {
-    await auditLog("user.timezone.update", {
-      userId: user.id,
-      ipAddress: getClientIp(request),
-      details: {
-        previous: user.timezone,
-        next: unitData.timezone,
-        source: "onboarding",
-      },
-    });
-  }
   if (
     unitData.medicineRegistry !== undefined &&
     unitData.medicineRegistry !== user.medicineRegistry

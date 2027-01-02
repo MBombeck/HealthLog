@@ -50,7 +50,7 @@ const ANSWERS: Record<string, string> = {
   "app/api/ingest/medication/route.ts":
     "ingestAnswer; a retry names the planned time the dose is on now, so also one the person moved it to",
   "app/api/ingest/openscale/route.ts":
-    "counts per outcome; a refusal names the openScale users the message named, or the one the token was set up for",
+    "counts of what the message held, the same whether the record had it; a refusal names the openScale users the message named, or the one the token was set up for",
   "app/api/measurements/batch/route.ts": "a status per entry",
   "app/api/measurements/route.ts":
     "a new row; a named sleep stage stored before through writeOnlyAnswer",

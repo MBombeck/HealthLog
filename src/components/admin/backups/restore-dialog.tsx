@@ -96,6 +96,11 @@ const RESTORE_PREVIEW_SECTIONS: ReadonlyArray<{
   { labelKey: "previewHealthScores", keys: ["healthScoreRecords"] },
 ];
 
+/** The preview's label for a part of the file, for the result after it. */
+export const restorePartLabelKey = (part: string) =>
+  RESTORE_PREVIEW_SECTIONS.find((section) => section.keys.includes(part))
+    ?.labelKey ?? "previewOther";
+
 /**
  * What a copy contains, fetched the moment the restore dialog opens, so the
  * typed confirmation is an informed one. A failed preview never blocks the

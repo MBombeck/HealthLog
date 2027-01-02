@@ -41,7 +41,8 @@ import {
 
 import { resolveDataFloors } from "./data-floors";
 import type { DashboardData } from "./use-dashboard-data";
-import { seriesColorsFor } from "@/components/measurements/measurement-type-colors";
+import { bpTargetZones } from "@/components/charts/bp-target-zones";
+import type { TrafficRange } from "@/lib/analytics/value-bands";
 
 /**
  * The resolved bands in the shape the tiles and charts draw them: weight in
@@ -76,40 +77,18 @@ function bandsForDisplay(
           max: unitDisplay.toDisplay("WEIGHT", band.max),
         }))
       : weightBands;
-  const bpTargets = bands.bpTargets;
-  // The zones take their series' colours, so a zone and its line agree.
-  const [sysColor, diaColor] = seriesColorsFor([
-    "BLOOD_PRESSURE_SYS",
-    "BLOOD_PRESSURE_DIA",
-  ]);
-  const bpTargetZones = bpTargets
-    ? [
-        {
-          min: bpTargets.sysLow,
-          max: bpTargets.sysHigh,
-          color: sysColor,
-          opacity: 0.21,
-          label: t("charts.systolic"),
-          textColor: sysColor,
-          lineOpacity: 0.24,
-        },
-        {
-          min: bpTargets.diaLow,
-          max: bpTargets.diaHigh,
-          color: diaColor,
-          opacity: 0.21,
-          label: t("charts.diastolic"),
-          textColor: diaColor,
-          lineOpacity: 0.24,
-        },
-      ]
-    : undefined;
+  const side = (range: TrafficRange | null) =>
+    range && { min: range.greenMin, max: range.greenMax };
 
   return {
     weightRange,
     weightHintRange,
     weightDisplayBands,
-    bpTargetZones,
+    bpTargetZones: bpTargetZones(
+      side(bands.bpSysRange),
+      side(bands.bpDiaRange),
+      t,
+    ),
     bpSysRange: bands.bpSysRange,
     bpDiaRange: bands.bpDiaRange,
     pulseDisplayRange: bands.pulseDisplayRange,

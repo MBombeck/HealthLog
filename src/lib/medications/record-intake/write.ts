@@ -6,8 +6,18 @@
  */
 import type { MedicationIntakeEvent, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { createAdHocIntake } from "@/lib/medications/ad-hoc-intake";
+import {
+  createAdHocIntake,
+  type AdHocIntakeData,
+} from "@/lib/medications/ad-hoc-intake";
+import {
+  createAdHocTake,
+  namesDose,
+  takeOfSameTap,
+} from "@/lib/medications/ad-hoc-take";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
+import { sameTapAs } from "@/lib/medications/scheduling/as-needed-take";
+import { holdsTake } from "@/lib/medications/scheduling/holds-take";
 import { retryLostRace } from "@/lib/medications/scheduling/slot-lock";
 import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import {
@@ -15,6 +25,7 @@ import {
   mayConvergeOntoSuppliedSlot,
   type ApplyCanonicalSlotWriteResult,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import type { AttributionSource } from "./attribution";
 
 type IntakeRow = MedicationIntakeEvent | ApplyCanonicalSlotWriteResult["row"];
@@ -60,18 +71,16 @@ export type IntakeWriteResult =
 export const takenViaOf = (source: IntakeWrite["intakeSource"]) =>
   source === "WEB" ? "WEB" : "APP";
 
-/** How close to a recorded dose a second one is the same tap: a minute. */
-const REPEAT_TAP_MS = 60_000;
-
 type ReplayedIntake = Extract<
   IntakeWriteResult,
   { kind: "existing" } | { kind: "alreadyTaken" }
 >;
 
 /**
- * The dose a write without a key repeats, when no slot answers it: the same
- * dose recorded within a minute of it (a double tap, a retried request). One
- * with a key is known by its key (`record-intake.ts`).
+ * The dose a write repeats, when no slot answers it: the same dose recorded
+ * less than a minute from it (a double tap, a retried request), also where each
+ * tap has a key of its own in the body. Such a take that names a dose too far
+ * ahead, and a skip with a key, are known by the key alone (`record-intake.ts`).
  *
  * The repeat is judged on what a row records, never on when the row was
  * created: a live take of the same kind with its take time within a minute,
@@ -91,47 +100,48 @@ export async function findReplayedIntake(
   const { userId, medicationId: id, skipped } = write;
   // A scheduled dose converges onto its slot row, whose write answers its
   // own repeats under the slot lock.
-  if (write.idempotencyKey || write.canonicalSlot) return null;
+  // A skip on the instant it names can be one of a dose taken when needed,
+  // whose row stands on no slot.
+  const isOnSlot =
+    write.canonicalSlot !== null &&
+    !(
+      skipped &&
+      write.canonicalSlot.getTime() === write.incomingScheduledFor.getTime() &&
+      (await isTakenAsNeeded(userId, id))
+    );
+  if (isOnSlot) return null;
   if (skipped) {
-    const at = write.incomingScheduledFor.getTime();
+    if (write.idempotencyKey) return null;
     const skip = await prisma.medicationIntakeEvent.findFirst({
       where: {
         userId,
         medicationId: id,
         deletedAt: null,
         skipped: true,
-        scheduledFor: {
-          gte: new Date(at - REPEAT_TAP_MS),
-          lte: new Date(at + REPEAT_TAP_MS),
-        },
+        autoMissed: false,
+        scheduledFor: sameTapAs(write.incomingScheduledFor),
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
-    // Found only for a skip no slot answers: on no slot either.
-    return skip ? { kind: "existing", row: skip, slotInstant: null } : null;
+    return (
+      skip && {
+        kind: "existing",
+        row: skip,
+        slotInstant: write.canonicalSlot,
+      }
+    );
   }
   const takenAt = write.resolvedTakenAt;
   if (takenAt === null) return null;
-  const extra = write.attributionSource === "USER_PIN";
-  const candidates = await prisma.medicationIntakeEvent.findMany({
-    where: {
-      userId,
-      medicationId: id,
-      deletedAt: null,
-      skipped: false,
-      takenAt: {
-        gte: new Date(takenAt.getTime() - REPEAT_TAP_MS),
-        lte: new Date(takenAt.getTime() + REPEAT_TAP_MS),
-      },
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  if (write.idempotencyKey && namesDose(write.scheduledFor, takenAt)) {
+    return null;
+  }
+  const repeat = await takeOfSameTap(prisma, {
+    userId,
+    medicationId: id,
+    takenAt,
+    isExtra: write.attributionSource === "USER_PIN",
   });
-  const repeat = candidates.find(
-    (row) =>
-      row.takenAt !== null &&
-      row.scheduledFor.getTime() === row.takenAt.getTime() &&
-      (row.attributionSource === "USER_PIN") === extra,
-  );
   const held = repeat
     ? await claimTake(prisma, repeat, takenViaOf(write.intakeSource))
     : null;
@@ -211,7 +221,9 @@ async function writeOntoSlot(
  * instant (it has no takenAt). On the exact instant of a slot row it moves to
  * the next free millisecond (`ad-hoc-intake.ts`).
  */
-async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
+async function insertStandalone(
+  write: IntakeWrite,
+): Promise<IntakeWriteResult> {
   const {
     userId,
     medicationId: id,
@@ -221,11 +233,10 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
     resolvedDoseTaken,
   } = write;
   const insert = async (tx: Prisma.TransactionClient) => {
-    const event = await createAdHocIntake(tx, {
+    const dose: Omit<AdHocIntakeData, "takenAt"> = {
       userId,
       medicationId: id,
       scheduledFor: resolvedTakenAt ?? write.incomingScheduledFor,
-      takenAt: resolvedTakenAt,
       skipped,
       source: write.intakeSource,
       ...(resolvedTakenAt !== null && {
@@ -245,7 +256,24 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
       ...(resolvedDoseTaken !== null && {
         doseTaken: resolvedDoseTaken,
       }),
-    });
+    };
+    const { row: event, isRepeat } = resolvedTakenAt
+      ? await createAdHocTake(
+          tx,
+          { ...dose, takenAt: resolvedTakenAt },
+          {
+            isExtra: write.attributionSource === "USER_PIN",
+            namesDose: namesDose(write.scheduledFor, resolvedTakenAt),
+          },
+        )
+      : {
+          row: await createAdHocIntake(tx, { ...dose, takenAt: null }),
+          isRepeat: false,
+        };
+    // A second tap sent at the same moment, stored by the first.
+    if (isRepeat) {
+      return { kind: "alreadyTaken", row: event, slotInstant: null } as const;
+    }
     // Reset snooze when medication is taken
     if (!skipped) {
       await tx.medication.update({
@@ -253,7 +281,7 @@ async function insertStandalone(write: IntakeWrite): Promise<IntakeRow> {
         data: { snoozedUntil: null },
       });
     }
-    return event;
+    return { kind: "written", event, slotInstant: null } as const;
   };
   return retryLostRace(() => prisma.$transaction(insert));
 }
@@ -302,15 +330,16 @@ export async function writeIntake(
             scheduledFor: write.incomingScheduledFor,
             deletedAt: null,
           },
-          select: { id: true },
         })
       : null;
-  if (existingSlotRow) {
+  // A take on that instant is no slot's: a second one is asked for there.
+  const isSecondDose =
+    !skipped &&
+    existingSlotRow !== null &&
+    holdsTake(existingSlotRow) &&
+    (await isTakenAsNeeded(userId, id));
+  if (existingSlotRow && !isSecondDose) {
     return writeOntoSlot(write, write.incomingScheduledFor);
   }
-  return {
-    kind: "written",
-    event: await insertStandalone(write),
-    slotInstant: null,
-  };
+  return insertStandalone(write);
 }

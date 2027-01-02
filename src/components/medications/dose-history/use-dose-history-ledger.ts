@@ -9,6 +9,10 @@ import {
 import { toast } from "sonner";
 
 import {
+  showAlreadyRecorded,
+  type AlreadyTakenAnswer,
+} from "@/components/medications/already-recorded-toast";
+import {
   intakeToastOptions,
   runDeleteIntake,
   runUndoIntake,
@@ -152,13 +156,27 @@ export function useDoseHistoryLedger({
         // POST returns the created event; its id drives the Undo affordance
         // (the same soft-delete route the cards use).
         const created = await apiPost<
-          { id?: string; takenAt?: string | null } | undefined
+          | ({ id?: string; alreadyTaken?: boolean } & AlreadyTakenAnswer)
+          | undefined
         >(
           `/api/medications/${medicationId}/intake`,
           slotMarkRequestBody(row, action),
         );
         const eventId: string | undefined = created?.id;
         const skipped = action === "skipped";
+        // Another device recorded the dose first: nothing of this tap to undo.
+        if (created?.alreadyTaken) {
+          showAlreadyRecorded({
+            doses: [{ name: medicationName, answer: created }],
+            skipped,
+            t,
+            formatTime: fmt.time,
+            formatDay: fmt.dateShortSmart,
+            control: "medications.detail.verlauf.backfill",
+          });
+          await reconcileLedger(queryClient, queryKey);
+          return;
+        }
         toast.success(
           t(
             action === "skipped"
@@ -247,6 +265,7 @@ function useDoseHistoryEdits({
   const [pendingPin, setPendingPin] = useState<{
     eventId: string;
     slotAt: string;
+    label: string;
   } | null>(null);
 
   /**

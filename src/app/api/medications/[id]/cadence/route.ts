@@ -97,7 +97,7 @@ export const GET = apiHandler(
     // Whether the plan holds another dose at all, however far ahead: with
     // none left the streak ends with its last one.
     const nextDueAt = computeNextDueAt({
-      medication: med,
+      medication: { ...med, rollingPlans: ledger.rollingPlans },
       schedules: med.schedules,
       now: asOf,
       userTz,

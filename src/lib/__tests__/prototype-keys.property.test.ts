@@ -17,7 +17,7 @@
  */
 import { Readable } from "node:stream";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { parseAppleHealthEcgCsv } from "@/lib/apple-health/ecg-csv";
@@ -50,10 +50,7 @@ import { ownRecord, ownValue } from "@/lib/own-key";
 import { managedModulePreferencesFrom } from "@/lib/record-settings/configuration";
 import { parseCoachPrefs } from "@/lib/validations/coach-prefs";
 
-import {
-  assertAsyncProperty,
-  assertProperty,
-} from "../../../tests/property/fast-check";
+import { assertProperty } from "../../../tests/property/fast-check";
 import {
   PROTOTYPE_KEYS,
   expectPrototypesUntouched,
@@ -116,8 +113,8 @@ describe("own-key helpers", () => {
 });
 
 describe("FHIR readers", () => {
-  it("maps a vital sign whose code and unit are prototype names to a reason", () => {
-    assertProperty(
+  it("maps a vital sign whose code and unit are prototype names to a reason", async () => {
+    await assertProperty(
       fc.property(prototypeKey, prototypeKey, (code, unit) => {
         const out = mapVital(
           {
@@ -136,8 +133,8 @@ describe("FHIR readers", () => {
     );
   });
 
-  it("resolves no lab coding for an analyte or unit spelled like a prototype member", () => {
-    assertProperty(
+  it("resolves no lab coding for an analyte or unit spelled like a prototype member", async () => {
+    await assertProperty(
       fc.property(prototypeKey, prototypeKey, (analyte, unit) => {
         expect(resolveLabCoding(analyte, unit)).toBeNull();
         expect(resolveLabCoding("glucose", unit)?.ucum ?? null).toBeNull();
@@ -146,8 +143,8 @@ describe("FHIR readers", () => {
     );
   });
 
-  it("maps a lab Observation with prototype-named codes without throwing", () => {
-    assertProperty(
+  it("maps a lab Observation with prototype-named codes without throwing", async () => {
+    await assertProperty(
       fc.property(prototypeKey, prototypeKey, (code, unit) => {
         const out = mapFhirLabRecord({
           resource: {
@@ -167,8 +164,8 @@ describe("FHIR readers", () => {
 });
 
 describe("Apple Health readers", () => {
-  it("routes a cycle sample with a prototype-named identifier or value to a skip", () => {
-    assertProperty(
+  it("routes a cycle sample with a prototype-named identifier or value to a skip", async () => {
+    await assertProperty(
       fc.property(
         withPrototypeKeys(
           fc.constantFrom(
@@ -188,8 +185,8 @@ describe("Apple Health readers", () => {
     );
   });
 
-  it("maps no record and converts no unit for prototype-named types and units", () => {
-    assertProperty(
+  it("maps no record and converts no unit for prototype-named types and units", async () => {
+    await assertProperty(
       fc.property(prototypeKey, prototypeKey, (identifier, unit) => {
         expect(
           mapAppleHealthEntry({
@@ -211,8 +208,8 @@ describe("Apple Health readers", () => {
   });
 
   it("reads an ECG export whose metadata keys and classification are prototype names", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(prototypeKey, prototypeKey, async (key, verdict) => {
+    await assertProperty(
+      fc.property(prototypeKey, prototypeKey, async (key, verdict) => {
         const csv = [
           "Name,Someone",
           `${key},${verdict}`,
@@ -240,8 +237,8 @@ describe("Apple Health readers", () => {
 });
 
 describe("CSV and JSON imports", () => {
-  it("maps CSV headers spelled like prototype members to no field", () => {
-    assertProperty(
+  it("maps CSV headers spelled like prototype members to no field", async () => {
+    await assertProperty(
       fc.property(
         fc.array(prototypeKey, { minLength: 1, maxLength: 6 }),
         fc.constantFrom("labs" as const, "medications" as const),
@@ -254,8 +251,8 @@ describe("CSV and JSON imports", () => {
     );
   });
 
-  it("normalises a JSON import whose entries carry prototype-named keys", () => {
-    assertProperty(
+  it("normalises a JSON import whose entries carry prototype-named keys", async () => {
+    await assertProperty(
       fc.property(keyedJunk, (entries) => {
         const entry = parsedObject(entries);
         const out = normalizeJsonImportFile({ measurements: [entry] });
@@ -268,8 +265,8 @@ describe("CSV and JSON imports", () => {
 
 describe("backup restore", () => {
   it("scans members named like prototype members as members", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(keyedJunk, async (entries) => {
+    await assertProperty(
+      fc.property(keyedJunk, async (entries) => {
         const text = JSON.stringify(parsedObject(entries));
         const { document } = await scanBackupJson(
           (async function* () {
@@ -282,8 +279,8 @@ describe("backup restore", () => {
     );
   });
 
-  it("admits settings sections keyed by prototype names without throwing", () => {
-    assertProperty(
+  it("admits settings sections keyed by prototype names without throwing", async () => {
+    await assertProperty(
       fc.property(keyedJunk, (entries) => {
         const section = parsedObject(entries);
         const admitted = admitAccountSettings(
@@ -305,8 +302,8 @@ describe("backup restore", () => {
 });
 
 describe("stored preferences", () => {
-  it("parses prototype-named keys in every stored preference document", () => {
-    assertProperty(
+  it("parses prototype-named keys in every stored preference document", async () => {
+    await assertProperty(
       fc.property(keyedJunk, prototypeKey, (entries, key) => {
         const raw = parsedObject(entries);
         expect(parseCoachPrefs(raw)).toBeTypeOf("object");
@@ -332,8 +329,8 @@ describe("stored preferences", () => {
 });
 
 describe("request and third-party payloads", () => {
-  it("resolves no MCP metric, nutrient unit or Google Health type for a prototype name", () => {
-    assertProperty(
+  it("resolves no MCP metric, nutrient unit or Google Health type for a prototype name", async () => {
+    await assertProperty(
       fc.property(prototypeKey, (key) => {
         expect(resolveRichMetric(key)).toBeNull();
         expect(parseNutrientInputUnit(key)).toBeNull();
@@ -343,8 +340,8 @@ describe("request and third-party payloads", () => {
     );
   });
 
-  it("redacts and fingerprints bodies with prototype-named keys without swapping prototypes", () => {
-    assertProperty(
+  it("redacts and fingerprints bodies with prototype-named keys without swapping prototypes", async () => {
+    await assertProperty(
       fc.property(keyedJunk, (entries) => {
         const body = parsedObject(entries);
         const out = redactSensitiveFields(body) as object;

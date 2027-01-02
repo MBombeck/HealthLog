@@ -16,4 +16,11 @@ describe("forModel", () => {
     expect(forModel({ role: "assistant", content: answer })).toBe(answer);
     expect(forModel({ role: "user", content })).toBe(content);
   });
+
+  it("knows the wording stored before a sentence was changed", () => {
+    const content = `Buradayım.${underAnswer(
+      "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:\n\nHat\n112",
+    )}`;
+    expect(forModel({ role: "assistant", content })).toBe("Buradayım.");
+  });
 });

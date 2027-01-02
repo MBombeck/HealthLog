@@ -9,6 +9,7 @@
  */
 import { getEvent } from "@/lib/logging/context";
 import { safeFetch } from "@/lib/safe-fetch";
+import { shiftDateKey } from "@/lib/tz/format";
 import { OuraApiError, classifyOuraResponse } from "./response-classifier";
 
 import { walkPages } from "@/lib/integrations/page-walk";
@@ -33,7 +34,7 @@ const OURA_API_BASE = "https://api.ouraring.com";
 
 interface DateRangeQuery {
   startDate: string; // YYYY-MM-DD
-  endDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD, the last day wanted, itself included
   maxPages?: number;
 }
 
@@ -156,19 +157,30 @@ async function readCollectionPage<T>(
   return { items: json?.data ?? [], next: json?.next_token ?? null };
 }
 
+/**
+ * Read a day-range collection, `query.endDate` included.
+ *
+ * Oura does not document how it reads `end_date`. The day-keyed scores include
+ * it. `sleep`, `daily_activity` and `workout` leave it out, so a window ending
+ * today came back without last night until the next day (#2379); those pass
+ * `"exclusive"` and ask for one day more.
+ */
 async function fetchCollection<T>(
   path: string,
   accessToken: string,
   verb: string,
   query: DateRangeQuery,
+  end: "inclusive" | "exclusive" = "inclusive",
 ): Promise<T[]> {
+  const endDate =
+    end === "exclusive" ? shiftDateKey(query.endDate, 1) : query.endDate;
   const walk = await walkPages<string, T>(
     `oura.${verb}`,
     query.maxPages ?? 100,
     (nextToken, page) => {
       const params = new URLSearchParams({
         start_date: query.startDate,
-        end_date: query.endDate,
+        end_date: endDate,
       });
       if (nextToken) params.set("next_token", nextToken);
       return readCollectionPage<T>(path, accessToken, verb, params, page);
@@ -229,6 +241,7 @@ export function fetchSleep(
     accessToken,
     "fetchSleep",
     query,
+    "exclusive",
   );
 }
 
@@ -253,6 +266,7 @@ export function fetchDailyActivity(
     accessToken,
     "fetchDailyActivity",
     query,
+    "exclusive",
   );
 }
 
@@ -345,6 +359,7 @@ export function fetchWorkouts(
     accessToken,
     "fetchWorkouts",
     query,
+    "exclusive",
   );
 }
 

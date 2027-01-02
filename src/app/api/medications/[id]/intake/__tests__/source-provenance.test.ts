@@ -34,6 +34,11 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationScheduleRevision: { findMany: async () => [] },
+    medicationSchedule: {
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     medication: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -74,7 +79,7 @@ vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
   applyCanonicalSlotWrite: vi.fn(),
 }));
 vi.mock("@/lib/medications/scheduling/pin-conflict", () => ({
-  findPinConflictRow: vi.fn(async () => null),
+  findPinConflictOfNewTake: vi.fn(async () => null),
   pinConflictWire: vi.fn(),
 }));
 

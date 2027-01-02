@@ -33,7 +33,10 @@ import { ownValue } from "@/lib/own-key";
 // no id to remap: Prisma binds the child to whatever id the parent row
 // actually got.
 const MEDICATION_BACKUP_INCLUDE = {
-  schedules: { orderBy: [{ windowStart: "asc" }, { id: "asc" }] },
+  schedules: {
+    orderBy: [{ windowStart: "asc" }, { id: "asc" }],
+    omit: { lineId: false },
+  },
   sideEffects: { orderBy: [{ occurredAt: "desc" }, { id: "asc" }] },
   pauseEras: { orderBy: [{ pausedAt: "asc" }, { id: "asc" }] },
   courses: { orderBy: [{ startsOn: "asc" }, { id: "asc" }] },
@@ -100,8 +103,18 @@ function serialiseMedicationRow(
             m.categoryAssignment?.updatedAt.toISOString() ?? null,
         }
       : // No id: a portable restore mints a fresh one. The relation links
-        // still name this drug, so the file says which row they mean.
-        { ref: m.id }),
+        // still name this drug, so the file says which row they mean. What
+        // Apple Health knows it by counts only back in this account.
+        {
+          ref: m.id,
+          ...(m.externalSource &&
+            m.externalId && {
+              syncIds: {
+                externalSource: m.externalSource,
+                externalId: m.externalId,
+              },
+            }),
+        }),
     // What the drug is and how the person set it up, so both purposes: a
     // portable restore without them brought an injection back as a tablet,
     // an as-needed drug back as a scheduled one, and every reminder switch
@@ -186,6 +199,9 @@ function serialiseMedicationHistory(
       windowEnd: s.windowEnd,
       label: s.label,
       dose: s.dose,
+      // The line the doses and the archived plans below name. Both purposes:
+      // a portable restore gives each line a fresh id and maps those names.
+      lineId: s.lineId ?? s.id,
     })),
     // What the person recorded against the drug, and the reason a drug may
     // have been stopped. `notes` is the same dual-column arrangement
@@ -443,8 +459,18 @@ function serialiseIntakeEvent(e: BackupIntakeEvent, disasterRecovery: boolean) {
       : // No ids: a portable restore mints fresh ones. The source ids still
         // travel as references, because a medication name is not unique on
         // an account (one drug in two strengths), and a seizure rescue dose
-        // names the intake it wrote.
-        { ref: e.id, medicationRef: e.medicationId }),
+        // names the intake it wrote. What a phone knows the dose by counts
+        // only back in this account.
+        {
+          ref: e.id,
+          medicationRef: e.medicationId,
+          ...((e.externalId || e.idempotencyKey) && {
+            syncIds: {
+              ...(e.externalId && { externalId: e.externalId }),
+              ...(e.idempotencyKey && { idempotencyKey: e.idempotencyKey }),
+            },
+          }),
+        }),
     // The name stays beside the reference: an older reader and a person
     // reading the file both resolve a dose by it.
     medication: e.medication.name,
@@ -469,6 +495,12 @@ function serialiseIntakeEvent(e: BackupIntakeEvent, disasterRecovery: boolean) {
     doseTaken: e.doseTaken,
     attributionSource: e.attributionSource,
     autoMissed: e.autoMissed,
+    // Which planned dose the row was decided for. Both purposes: it cannot be
+    // worked out again once the plan has changed.
+    planLineId: e.planLineId,
+    plannedAt: e.plannedAt?.toISOString() ?? null,
+    plannedZone: e.plannedZone,
+    outsidePlan: e.outsidePlan,
   };
 }
 
@@ -492,6 +524,12 @@ export async function* iterateBackupIntakeEvents(
       await prisma.medicationIntakeEvent.findMany({
         where: disasterRecovery ? { userId } : { userId, deletedAt: null },
         include: { medication: { select: { name: true } } },
+        omit: {
+          planLineId: false,
+          plannedAt: false,
+          plannedZone: false,
+          outsidePlan: false,
+        },
         orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
         take: BULK_PAGE_SIZE,
         ...(cursorId !== null ? { cursor: { id: cursorId }, skip: 1 } : {}),

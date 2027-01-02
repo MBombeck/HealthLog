@@ -501,7 +501,7 @@
     "summaryTrend": "{label}：最新 {latest} {arrow}",
     "summaryAdherence": "服药依从性：{rate}%（加权平均）。",
     "chartsTitle": "趋势图",
-    "packageReadme": "HealthLog 医生报告\n\n此压缩包包含：\n- report.pdf：医生报告的 PDF 版本。\n- bundle.json：同一份数据的 HL7 FHIR R4 文档 Bundle，兼容 ePA。\n\n由 HealthLog 生成。",
+    "packageReadme": "HealthLog 医生报告\n\n此压缩包包含：\n- report.pdf：医生报告的 PDF 版本。\n- bundle.json：报告的 HL7 FHIR R4 文档 Bundle，兼容 ePA。内容与 PDF 不完全相同：例如，只有此文件包含疫苗的接种部位和接种机构，只有 PDF 包含你的就诊记录。\n\n由 HealthLog 生成。",
     "wellnessTitle": "健康状态摘要",
     "wellnessDisclaimer": "这些是由你追踪的信号计算出的描述性健康评分（0–100），不是临床评估或诊断。",
     "wellnessRecovery": "恢复",
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}：已涂，{time}，对应{slot}",
       "toastExtra": "{name}：已涂，{time}，作为额外一次",
       "alreadyTaken": "{name} 已被记录为已涂。没有新增内容。",
+      "alreadyRecorded": "{name} 已记录为已涂，{when}",
       "markAsTaken": "标记为已涂",
       "takenAt": "{time}已涂",
       "title": "涂用记录",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}：已跳过",
     "intakeToastFailed": "无法记录{name}。请重试",
     "intakeAlreadyTaken": "{name} 已被记录为已服。没有新增内容。",
+    "alreadyRecorded": {
+      "taken": "{name} 已记录为已服，{when}",
+      "extraHint": "这是另外一次吗？请在“{form}”中记为额外一次。"
+    },
     "intakeUndoFailed": "无法撤销。请打开历史记录修正",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label}（{days, plural, other {#天后}}）",
@@ -2899,13 +2904,14 @@
       "doseLabel": "剂量",
       "injectionSiteLabel": "注射部位",
       "countsFor": "计入 {time} 那次剂量。",
-      "countsForLate": "计入 {time} 那次剂量，算作延迟。",
-      "countsForEarly": "计入 {time} 那次剂量，算作提前。",
+      "countsForLate": "算作延迟。",
+      "countsForEarly": "算作提前。",
       "countNearLabel": "计入 {time} 那次剂量",
       "timeOnDay": "{date} {time}",
       "skips": "跳过 {time} 那次剂量。",
       "nothingToSkip": "没有可跳过的剂量。请选择其他时间。",
-      "extraDose": "不计入依从性。",
+      "extraDose": "额外一次，不计入依从性。",
+      "noPlan": "不计入依从性。",
       "scheduleLoading": "正在检查那一天有哪些剂量……",
       "scheduleUnavailable": "无法读取那天的计划，因此这次记为额外一次。",
       "noMedications": "请先添加药物，之后才能为它记录服药。"
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "睡眠中点 ~{clock}"
       },
       "rating": {
-        "label": "睡眠质量",
         "level5": "很好",
         "level4": "好",
         "level3": "一般",
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "未知的测量类型",
             "reasonInvalidValue": "值不是数字",
             "reasonValueOutOfRange": "值超出合理范围",
+            "reasonDeletedHere": "已在此处删除",
             "reasonUnknownUnit": "该类型不识别这个单位",
             "reasonMissingTimezoneOffset": "时间戳没有时区偏移",
             "reasonInvalidTimestamp": "无法读取时间戳",
@@ -8577,6 +8583,7 @@
         "restoreSkippedToast": "恢复完成，但并非所有内容都能放回",
         "restoreSkippedTitle": "并非所有内容都已恢复",
         "restoreSkippedDescription": "此处列出的内容未能恢复。其余内容均已恢复。同样的清单也记录在审计日志中。",
+        "restoreLeftUnchanged": "文件中没有，保持不变",
         "restoreSkippedLinks": "{count, plural, other {#个关联}}",
         "restoreSkippedCycleSymptom": "周期症状",
         "restoreSkippedIllnessSymptom": "疾病症状",
@@ -8598,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "用药目标分析物",
         "restoreSkippedScheduleRevisionLink": "方案版本接续",
         "restoreSkippedAccountSetting": "账户设置",
+        "restoreSkippedMirroredMedication": "来自 Apple Health、但文件中没有其关联信息的药物：下次 iPhone 同步可能会再次添加这些药物或此处统计的服药记录",
         "restoreLostWorkoutRoute": "没有对应运动的 GPS 路线",
         "restoreLostWorkoutSamples": "没有对应运动的采样数据",
         "restoreLostWorkoutInsight": "没有对应运动的说明段落",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "本语言由机器翻译，包括教练中与安全相关的指示。CI 会运行自动漂移检查；若发现与教练相关的回退，请在 GitHub 上反馈。",
+      "notice": "由机器翻译，包括教练的安全提示。发现错误？",
       "cta": "在 GitHub 上反馈",
       "dismiss": "忽略"
     }
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name} 已推迟 {duration}。",
     "skipped": "{name} 已跳过。",
     "alreadyRecorded": "{name} 已经记录过了。",
+    "extraDoseHint": "这是另外一次吗？请在 HealthLog 的“{form}”中记为额外一次。",
+    "doseStillOpen": "{slot}那次剂量仍未记录。",
+    "reminderNotAnswerable": "此提醒已无法在这里回复。请在 HealthLog 中记录这次用药。",
     "recordedAsTaken": "{name} 已记录为已服用。",
     "confirmed": "{name} 已确认。",
     "genericConfirmed": "已确认。",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "你正在 {name} 的记录中",
+      "viewing": "你正在 {name} 的记录中。",
       "readOnly": "你可以阅读，但不能更改。",
       "canAdd": "你可以添加内容，但不能更改或删除已有内容。",
       "leave": "返回我的记录",
@@ -16251,6 +16262,7 @@
     "qrAlt": "用于 Apple 健康的二维码",
     "error": "无法创建卡片。",
     "nameMissing": "请先在个人资料中填写姓名。",
+    "uncoded": "无法放入卡片：{names}",
     "unavailable": "此服务器没有公开的 https 地址",
     "docsLink": "导入 Apple 健康",
     "footLink": "用于 Apple 健康的 SMART Health Card"

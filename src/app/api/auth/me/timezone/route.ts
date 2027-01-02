@@ -24,14 +24,8 @@
  */
 import { NextRequest } from "next/server";
 import { apiHandler, requireAuth } from "@/lib/api-handler";
-import {
-  apiError,
-  apiSuccess,
-  getClientIp,
-  safeJson,
-} from "@/lib/api-response";
+import { apiError, apiSuccess, safeJson } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
-import { auditLog } from "@/lib/auth/audit";
 import { isValidTimezone } from "@/lib/tz/resolver";
 import {
   afterIdentityFieldsChanged,
@@ -89,15 +83,6 @@ export const PUT = apiHandler(async (request: NextRequest) => {
   await afterIdentityFieldsChanged(user.id, {
     anthropometrics: false,
     timezone: (before?.timezone ?? null) !== tz,
-  });
-
-  await auditLog("user.timezone.update", {
-    userId: user.id,
-    ipAddress: getClientIp(request),
-    details: {
-      previous: before?.timezone ?? null,
-      next: tz,
-    },
   });
 
   annotate({

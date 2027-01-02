@@ -16,7 +16,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const { emptyDb } = vi.hoisted(() => {
@@ -81,7 +81,6 @@ import { RecordFileImportTally } from "@/lib/import/file-import/tally";
 import { importFhirBundleFile, mapVital } from "../import";
 
 import {
-  assertAsyncProperty,
   assertProperty,
   propertyTimeout,
 } from "../../../../../tests/property/fast-check";
@@ -380,8 +379,8 @@ describe("importFhirBundleFile on generated files", () => {
   it(
     "imports a generated Bundle or refuses the file",
     async () => {
-      await assertAsyncProperty(
-        fc.asyncProperty(bundle, async (b) => {
+      await assertProperty(
+        fc.property(bundle, async (b) => {
           const { err } = await importText(JSON.stringify(b));
           if (err !== null) expect(err).toBeInstanceOf(RecordFileImportError);
         }),
@@ -392,8 +391,8 @@ describe("importFhirBundleFile on generated files", () => {
   );
 
   it("refuses bytes that are not a Bundle", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(
+    await assertProperty(
+      fc.property(
         fc.oneof(
           fc.uint8Array({ maxLength: 300 }),
           fc.json({ maxDepth: 4 }),
@@ -420,8 +419,8 @@ describe("importFhirBundleFile on generated files", () => {
 });
 
 describe("mapVital", () => {
-  it("maps an Observation to finite, dated rows or a reason", () => {
-    assertProperty(
+  it("maps an Observation to finite, dated rows or a reason", async () => {
+    await assertProperty(
       fc.property(observation, (o) => {
         const out = mapVital(
           o as Record<string, unknown>,

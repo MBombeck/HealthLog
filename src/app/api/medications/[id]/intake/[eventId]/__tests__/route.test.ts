@@ -5,8 +5,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
+    medicationScheduleRevision: { findMany: async () => [] },
+    medicationSchedule: {
+      findFirst: async () => null,
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationIntakeEvent: {
       findUnique: vi.fn(),
@@ -60,12 +69,21 @@ vi.mock("next/headers", () => ({
 // (#22) — silent cross-device intake sync. Mocked so the route test can
 // assert the hook fires on edit + undo without reaching the APNs senders
 // or the coalescing timers.
+// The slot of the confirmation is read from the ledger after the answer.
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    announceRecorded: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: vi.fn(),
 }));
 
 import { PUT, DELETE } from "../route";
 import { queueMedicationIntakeSync } from "@/lib/notifications/medication-intake-sync";
+import { announceRecorded } from "@/lib/notifications/medication-intake-recorded";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { auditLog } from "@/lib/auth/audit";
@@ -249,13 +267,18 @@ describe("DELETE /api/medications/[id]/intake/[eventId] — one-shot reconcile",
     expect(queueMedicationIntakeSync).toHaveBeenCalledWith({
       userId: "user-1",
       originDeviceToken: null,
-      recorded: expect.objectContaining({
-        intakeId: "e1",
-        outcome: "reopened",
-        takenAt: null,
-        takenVia: null,
-      }),
     });
+    expect(announceRecorded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        events: [
+          expect.objectContaining({
+            row: expect.objectContaining({ id: "e1" }),
+            outcome: "reopened",
+            takenVia: null,
+          }),
+        ],
+      }),
+    );
   });
 
   it("is idempotent on a non-one-shot medication", async () => {

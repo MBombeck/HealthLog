@@ -35,4 +35,19 @@ export const earlierSlotsFields = {
     .describe(
       "Since v1.51.0, beside `earlierSlots`: the medication's `createdAt`. For a dose logged at a later time than this the `earlierSlots` stand behind the regular slots; for an earlier time they count like any other.",
     ),
+  openDoses: z
+    .array(
+      z.object({
+        at: isoDateTime(),
+        timeOfDay: z.string(),
+        missedAfter: isoDateTime().describe(
+          "The last instant a take answers the dose. Offer it only for a take up to then.",
+        ),
+        slotDose: slotDoseField,
+      }),
+    )
+    .optional()
+    .describe(
+      "Since v1.51.0, only with `earlierSlots=true`: the doses a take in the window can still answer, from whatever day: a scheduled one whose time has come and that is not answered, also from before `from`, and the open dose of a plan counted from the last one, also when it is the only plan. A dose can stand in `rows` too; match by `at`. A form that finds none in `rows` offers these before it files a take as an extra dose.",
+    ),
 };

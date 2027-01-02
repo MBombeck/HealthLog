@@ -29,6 +29,11 @@ import {
   type MeasurementRestorePrepass,
   type RestoreContext,
 } from "@/lib/export/restore-context";
+import {
+  isOwnExportInPlace,
+  setAsideReadingIds,
+  withStoredReadingIds,
+} from "@/lib/export/restore-same-account";
 import { resolveUserTimezone } from "@/lib/measurements/consolidation-base";
 import {
   FOLDED_TYPES,
@@ -145,7 +150,11 @@ export function createMeasurementRestorePrepass(): MeasurementRestorePrepass {
   };
 }
 
+const inPlace = (ctx: RestoreContext) =>
+  isOwnExportInPlace(ctx.streamed.raw, ctx.retargeted);
+
 export async function clearMeasurements(ctx: RestoreContext): Promise<void> {
+  if (inPlace(ctx)) await setAsideReadingIds(ctx.tx, ctx.ownerId);
   const measurements = await ctx.tx.measurement.deleteMany({
     where: { userId: ctx.ownerId },
   });
@@ -529,9 +538,12 @@ export async function restoreMeasurements(ctx: RestoreContext): Promise<void> {
         (measurement) => !isExpiredTombstone(measurement),
       );
       ctx.outputs.expiredTombstonesSkipped += fileBatch.length - kept.length;
-      const batch = kept
+      const keyed = kept
         .filter((measurement) => !isShadowedLegacyRmssd(measurement))
         .map(withRatingKey);
+      const batch = inPlace(ctx)
+        ? await withStoredReadingIds(tx, keyed)
+        : keyed;
       await learnZones(batch);
       const stableRows = batch.flatMap((measurement): MeasurementInsertRow[] =>
         measurement.id

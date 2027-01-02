@@ -60,6 +60,7 @@ interface FakeUser {
   cycleProfile: {
     cycleTrackingEnabled: boolean | null;
     predictionEnabled: boolean;
+    rawChartMode?: boolean;
     discreetNotifications: boolean;
     goal?: string;
   } | null;
@@ -532,7 +533,10 @@ describe("runCycleReminderTick", () => {
     expect(summary.dispatchedPeriodSoon).toBe(1);
   });
 
-  it("suppresses everything when predictionEnabled is false", async () => {
+  it.each([
+    { predictionEnabled: false, rawChartMode: false },
+    { predictionEnabled: true, rawChartMode: true },
+  ])("suppresses everything without a forecast: %j", async (off) => {
     const state: FakeState = {
       predictions: [
         {
@@ -541,7 +545,7 @@ describe("runCycleReminderTick", () => {
           user: baseUser({
             cycleProfile: {
               cycleTrackingEnabled: null,
-              predictionEnabled: false,
+              ...off,
               discreetNotifications: false,
             },
           }),

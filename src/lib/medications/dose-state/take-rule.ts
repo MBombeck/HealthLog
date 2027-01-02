@@ -4,8 +4,8 @@
  * form, the medication card, the detail page and the table.
  *
  * The card's "Take (07:00 PM)" used to post the evening slot as
- * `scheduledFor` at noon. The server does not bind a named slot that lies
- * ahead of the take (a late-morning dose must never consume the evening
+ * `scheduledFor` at noon. The server does not bind a named slot more than six
+ * hours ahead of the take (a late-morning dose must never consume the evening
  * slot), so it filed an extra dose and the card said "taken" while the
  * 19:00 dose stayed open. The intake form already asked the right question;
  * this is that question, in one place:
@@ -21,8 +21,8 @@
  * A slot whose dose is already due, overdue or missed is not measured by
  * the gap: the server binds a named slot that lies behind the take, so
  * `scheduledFor` records it ("a late take still counts"). The card pins a
- * take on a slot still ahead whenever it counts (`cardTakeSlot`), because the
- * server never binds a named slot ahead of the take by `scheduledFor`; a pin
+ * take on a slot still ahead whenever it counts (`cardTakeSlot`): the choice is
+ * the person's, and older servers did not bind it by `scheduledFor`. A pin
  * reads on time when the take falls inside the band's early grace.
  *
  * Client-safe and pure.

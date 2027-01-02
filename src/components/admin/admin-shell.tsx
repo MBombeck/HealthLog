@@ -25,6 +25,7 @@ import { AREA_ICONS } from "@/components/layout/destination-icons/areas";
 import { SHARED_ICONS } from "@/components/layout/destination-icons/shared";
 import { PageHeader } from "@/components/ui/page-header";
 import { SubNavLink, SubNavRow } from "@/components/ui/sub-nav";
+import { useActivePillInView } from "@/components/ui/use-active-pill-in-view";
 import { SUB_SHELL_GRID_FLOOR } from "@/components/layout/shell-metrics";
 import {
   SUB_SHELL_NAV_CLASS,
@@ -222,41 +223,6 @@ function deriveActiveSlug(
   return isAdminSectionSlug(candidate) ? candidate : null;
 }
 
-function useActivePillInView(activeSlug: string | null) {
-  // v1.4.34 — mirror the settings-shell auto-scroll pattern so
-  // the active chip stays in view when the user lands on a deeper
-  // admin route. Without it the 16-chip strip stays scrolled to the
-  // left and the active chip lives off-screen, reading as a broken nav.
-  const stripRef = React.useRef<HTMLDivElement | null>(null);
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const strip = stripRef.current;
-    if (!strip) return;
-    const activeChip = strip.querySelector<HTMLElement>(
-      '[aria-current="page"]',
-    );
-    if (!activeChip) return;
-    // Adjust only the strip's own horizontal offset, instantly. The old
-    // `scrollIntoView` walked every scrollable ancestor and could nudge the
-    // document vertically, and a smooth behaviour animated the strip from a
-    // reset `scrollLeft: 0` to the target on every tap — an unwanted "scroll
-    // from the start" sweep. `scrollTo({ left, behavior: "auto" })` confines
-    // the motion to the strip's horizontal axis and jumps without animation.
-    // The pill lands on the page gutter, not on the screen edge: the strip
-    // bleeds to the edge and pads itself back to the gutter.
-    const gutter = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
-    const offset =
-      activeChip.getBoundingClientRect().left -
-      strip.getBoundingClientRect().left +
-      strip.scrollLeft -
-      gutter;
-    const maxScroll = strip.scrollWidth - strip.clientWidth;
-    const target = Math.max(0, Math.min(offset, maxScroll));
-    strip.scrollTo({ left: target, behavior: "auto" });
-  }, [activeSlug]);
-  return stripRef;
-}
-
 export function AdminShell({ active, title, children }: AdminShellProps) {
   const pathname = usePathname();
   const { t } = useTranslations();
@@ -269,7 +235,8 @@ export function AdminShell({ active, title, children }: AdminShellProps) {
   // never leave a group heading without an allowed destination below it.
   const visibleSections = isConfirmedAdmin ? ADMIN_SECTIONS : [];
 
-  const mobileStripRef = useActivePillInView(activeSlug);
+  const mobileStripRef = React.useRef<HTMLDivElement | null>(null);
+  useActivePillInView(mobileStripRef, activeSlug);
   // The overview shows the console title, a section its own; it names the tab.
   const headingTitle =
     title ??

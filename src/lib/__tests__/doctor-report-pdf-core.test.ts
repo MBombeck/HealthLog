@@ -1262,6 +1262,22 @@ describe("extracted doctor-report section boundaries", () => {
     expect(footerCount).toBe(doc.getNumberOfPages());
   });
 
+  it("prints no adult blood-pressure class for a record under 18", async () => {
+    const { t } = getServerTranslator("en");
+    const text = await extractText(
+      renderDoctorReportPdfBytes(makeData({ adultReferences: false }), {
+        t,
+        locale: "en",
+        now: FIXED_NOW,
+        timeFormat: "AUTO",
+        dateFormat: "AUTO",
+      }),
+    );
+    expect(text).not.toContain(t("doctorReport.bpClassificationTitle"));
+    // The readings themselves stay.
+    expect(text).toContain("122");
+  });
+
   it("preserves the baseline section order and exact page count", async () => {
     const { t } = getServerTranslator("en");
     const data = makeData();
@@ -1377,11 +1393,14 @@ describe("doctor report — the user's date order", () => {
           immunizations: [
             {
               // A dose date at UTC midnight: 10 April, 20:00 in New York.
+              id: "dose-1",
               occurredAt: "2026-04-11T00:00:00.000Z",
               antigenSlug: null,
               vaccineName: "Influenza",
               lotNumber: null,
               lotExpiresOn: null,
+              doseNumber: null,
+              seriesDoses: null,
               site: null,
               practitionerName: null,
               series: [],

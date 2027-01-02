@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, Wrench } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { ListGroup } from "@/components/ui/list-row";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { SettingRows } from "@/components/ui/setting-row";
 import { useTranslations } from "@/lib/i18n/context";
+import { withSettingsOrigin } from "@/lib/navigation/settings-origin";
 import { cn } from "@/lib/utils";
 
 /** In a file of its own, for a page that has the button but no sheet. */
@@ -33,7 +35,8 @@ export type PageCustomizeGroupKey =
 
 /**
  * The wrench in a page's header. It opens the page's sheet (`onClick`) or,
- * where the page's settings still live in Settings, leads there (`href`).
+ * where the page's settings still live in Settings, leads there (`href`) and
+ * tells it the way back.
  * Glyph, colour, place and name are the same either way.
  */
 export function PageCustomizeButton({
@@ -44,6 +47,7 @@ export function PageCustomizeButton({
   label?: string;
 }) {
   const { t } = useTranslations();
+  const pathname = usePathname();
   const shared = {
     variant: "ghost",
     size: "icon",
@@ -58,7 +62,7 @@ export function PageCustomizeButton({
   const glyph = <Wrench className="size-4.5" aria-hidden="true" />;
   return "href" in target ? (
     <Button asChild {...shared}>
-      <Link href={target.href}>{glyph}</Link>
+      <Link href={withSettingsOrigin(target.href, pathname)}>{glyph}</Link>
     </Button>
   ) : (
     <Button type="button" onClick={target.onClick} {...shared}>

@@ -115,7 +115,7 @@ const FORMATS: Record<StructuredLeafId, { pdf: string; fhir: Carried }> = {
   },
   IMMUNIZATIONS: {
     pdf: "Seasonal influenza",
-    fhir: { absent: "Decided at `buildFhirDocumentBundle`: no Immunization." },
+    fhir: { marker: "Seasonal influenza" },
   },
   CUSTOM_METRICS: {
     pdf: "Grip strength",

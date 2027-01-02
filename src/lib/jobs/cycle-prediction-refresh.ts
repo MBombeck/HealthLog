@@ -9,8 +9,8 @@
  * looked — or was never scanned at all. Moving the write here makes the
  * reminder's input a function of the account's data instead of its browsing.
  *
- * Cohort: accounts that hold a `CycleProfile` with prediction not explicitly
- * off, resolved through the same two-layer cycle gate the routes use, so an
+ * Cohort: accounts that hold a `CycleProfile`, those without a forecast
+ * included, so a row left over from before the switch goes; resolved through the same two-layer cycle gate the routes use, so an
  * operator-disabled module refreshes nothing. Per-account failures are
  * counted and the pass continues; a pass that failed for every account it
  * touched fails the job so the operator sees it.
@@ -63,7 +63,7 @@ export async function runCyclePredictionRefresh(
   const prisma = getWorkerPrisma();
 
   const profiles = await prisma.cycleProfile.findMany({
-    where: { NOT: { predictionEnabled: false }, ...OWNED_BY_ACTIVE_ACCOUNT },
+    where: OWNED_BY_ACTIVE_ACCOUNT,
     select: { userId: true },
   });
 

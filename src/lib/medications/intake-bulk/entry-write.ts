@@ -7,7 +7,11 @@ import { prisma } from "@/lib/db";
 import {
   createAdHocIntake,
   findRowForExternalDoseAt,
+  slotOfStoredRow,
+  type AdHocIntakeData,
 } from "@/lib/medications/ad-hoc-intake";
+import { createAdHocTake, namesDose } from "@/lib/medications/ad-hoc-take";
+import { claimTake } from "@/lib/medications/scheduling/slot-move";
 import type { SessionUser } from "@/lib/auth/session-user";
 import type { InjectionSiteKey } from "@/lib/medications/injection-sites";
 import {
@@ -15,6 +19,7 @@ import {
   mayConvergeOntoSuppliedSlot,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { anotherDoseThan } from "@/lib/medications/scheduling/extra-dose";
+import { isTakenAsNeeded } from "@/lib/medications/scheduling/take-among-plans";
 import type { BatchState, BulkIntakeEntry } from "./batch-state";
 import type { EntryAttribution } from "./entry-attribution";
 
@@ -27,6 +32,29 @@ export interface EntryWrite {
   isExplicitSkip: boolean;
   attribution: EntryAttribution;
   resolvedInjectionSite: InjectionSiteKey | null;
+}
+
+/**
+ * The dose is recorded already: nothing written, and the entry says when and
+ * how so the app can warn before a second dose. Advances the cursor like
+ * `duplicate`.
+ */
+function answerAlreadyTaken(
+  state: BatchState,
+  index: number,
+  row: NonNullable<BatchState["results"][number]["intake"]>,
+  slot: Date | null,
+): void {
+  state.duplicates += 1;
+  state.results.push({
+    index,
+    status: "alreadyTaken",
+    id: row.id,
+    intake: row,
+    takenAt: row.takenAt?.toISOString() ?? null,
+    takenVia: row.takenVia ?? null,
+    slotInstant: slot?.toISOString() ?? null,
+  });
 }
 
 /**
@@ -79,19 +107,7 @@ async function writeOntoSlot(
   }
   const slotInstant = canonicalSlot.toISOString();
   if (applied.alreadyTaken && entry.source !== "APPLE_HEALTH") {
-    // The slot already holds a take: nothing written, and the entry says
-    // when and how that take was recorded so the app can warn before a
-    // second dose. Advances the cursor like `duplicate`.
-    state.duplicates += 1;
-    state.results.push({
-      index: i,
-      status: "alreadyTaken",
-      id: applied.row.id,
-      intake: applied.row,
-      takenAt: applied.row.takenAt?.toISOString() ?? null,
-      takenVia: applied.row.takenVia ?? null,
-      slotInstant,
-    });
+    answerAlreadyTaken(state, i, applied.row, canonicalSlot);
   } else if (applied.noDowngradeNoOp) {
     // Nothing was written: a pending echo onto an already-actioned slot, or
     // an Apple Health skip of a dose taken in HealthLog. `duplicate`
@@ -142,11 +158,10 @@ async function insertStandalone(
   state: BatchState,
 ): Promise<Date> {
   const { user, entry, index: i, resolvedInjectionSite } = write;
-  const row = await createAdHocIntake(prisma, {
+  const dose: Omit<AdHocIntakeData, "takenAt"> = {
     userId: user.id,
     medicationId: entry.medicationId,
     scheduledFor: entry.takenAt ?? write.incomingScheduledFor,
-    takenAt: entry.takenAt ?? null,
     skipped: entry.skipped,
     // Apple provenance on a standalone (ad-hoc) row;
     // every other caller keeps today's "API".
@@ -155,6 +170,10 @@ async function insertStandalone(
       takenVia: entry.source === "APPLE_HEALTH" ? "APPLE_HEALTH" : "APP",
     }),
     idempotencyKey: entry.idempotencyKey ?? null,
+    // An extra dose is a released pin: no reader binds it to a band.
+    ...(write.attribution.attributionSource === "USER_PIN" && {
+      attributionSource: "USER_PIN",
+    }),
     // External dose-event UUID for the idempotent
     // re-sync dedup.
     ...(entry.externalId !== undefined && {
@@ -166,7 +185,27 @@ async function insertStandalone(
     }),
     // Dose override only on a taken entry carrying one.
     ...(!entry.skipped && entry.doseTaken && { doseTaken: entry.doseTaken }),
-  });
+  };
+  const { takenAt } = entry;
+  const isTap = takenAt && !entry.skipped && entry.externalId === undefined;
+  const { row, isRepeat } = isTap
+    ? await createAdHocTake(
+        prisma,
+        { ...dose, takenAt },
+        { namesDose: namesDose(entry.scheduledFor, takenAt) },
+      )
+    : {
+        row: await createAdHocIntake(prisma, {
+          ...dose,
+          takenAt: takenAt ?? null,
+        }),
+        isRepeat: false,
+      };
+  if (isRepeat) {
+    const held = (await claimTake(prisma, row, "APP")) ?? row;
+    answerAlreadyTaken(state, i, held, slotOfStoredRow(held));
+    return held.scheduledFor;
+  }
   state.inserted += 1;
   // On no slot: the row is anchored on its own instant.
   state.results.push({
@@ -176,6 +215,24 @@ async function insertStandalone(
     slotInstant: null,
   });
   return row.scheduledFor;
+}
+
+/**
+ * Whether the row on the entry's instant is a dose taken when needed, which is
+ * no slot: whether the entry repeats it is asked at the insert.
+ */
+async function isSecondDose(
+  { user, entry }: EntryWrite,
+  row: { takenAt: Date | null },
+): Promise<boolean> {
+  return (
+    row.takenAt !== null &&
+    !entry.skipped &&
+    entry.takenAt !== undefined &&
+    entry.idempotencyKey !== undefined &&
+    entry.externalId === undefined &&
+    (await isTakenAsNeeded(user.id, entry.medicationId))
+  );
 }
 
 /**
@@ -228,7 +285,7 @@ export async function writeEntry(
           externalId: entry.externalId ?? null,
         })
       : null;
-  if (existingSlotRow) {
+  if (existingSlotRow && !(await isSecondDose(write, existingSlotRow))) {
     return writeOntoSlot(write, state, incomingScheduledFor);
   }
   return insertStandalone(write, state);

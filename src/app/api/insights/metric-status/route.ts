@@ -59,16 +59,18 @@ const METRIC_MODULE: Partial<Record<MetricStatusMetricId, ModuleKey>> = {
   SLEEP_SCORE: "sleep",
   BLOOD_GLUCOSE: "glucose",
   CARDIO_RECOVERY: "recovery",
-  // v1.18.1 — device-native recovery / strain signals gate on the
-  // recovery module like CARDIO_RECOVERY.
+  // Training load exists only because workouts are tracked; the same owner
+  // as in `moduleForMeasurementType`.
+  DAY_STRAIN: "workouts",
+  WORKOUT_STRAIN: "workouts",
+  CARDIO_LOAD: "workouts",
+  ACUTE_TRAINING_LOAD: "workouts",
+  // v1.18.1 — device-native recovery signals gate on the recovery module
+  // like CARDIO_RECOVERY.
   ANS_CHARGE: "recovery",
-  DAY_STRAIN: "recovery",
-  WORKOUT_STRAIN: "recovery",
-  CARDIO_LOAD: "recovery",
   BODY_BATTERY: "recovery",
   STRESS_LEVEL: "recovery",
   TRAINING_READINESS: "recovery",
-  ACUTE_TRAINING_LOAD: "recovery",
   AVERAGE_HEART_RATE: "recovery",
   MAX_HEART_RATE: "recovery",
   ENERGY_EXPENDITURE_KJ: "recovery",
@@ -99,7 +101,7 @@ export const GET = apiHandler(async (request: NextRequest) => {
   const metric = parsed.data.metric as MetricStatusMetricId;
 
   // Per-domain gate: a metric that belongs to a toggleable module
-  // (sleep / glucose / recovery) is refused with a 403 module.disabled
+  // (sleep / glucose / recovery / workouts) is refused with a 403 module.disabled
   // envelope when the account has that module turned off. Core vitals,
   // body composition, gait and environmental signals carry no module and
   // stay open.

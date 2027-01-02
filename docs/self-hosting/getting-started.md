@@ -253,9 +253,10 @@ NEXT_PUBLIC_APP_URL="https://your-instance.example.com"
 APP_URL="https://your-instance.example.com"
 ```
 
-Set both to the same address, the one people open. Sign-in with single
-sign-on, OAuth redirects, invitations, passkeys and the links in
-notifications are built from them.
+Set both to the same address, the one people open. `NEXT_PUBLIC_APP_URL`
+builds the addresses a sign-in comes back to, single sign-on and connected
+services such as Withings; `APP_URL` is read first for passkeys, invitations,
+the links in notifications, the Telegram webhook and the MCP endpoint.
 
 Restart the app container after editing:
 

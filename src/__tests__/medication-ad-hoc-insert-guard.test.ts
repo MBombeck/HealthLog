@@ -9,7 +9,8 @@
  * on the exact minute of a slot answered 500 on the first, `duplicate` without
  * an id on the second (the dose was gone), and rolled back on every Telegram
  * redelivery. `createAdHocIntake` (`src/lib/medications/ad-hoc-intake.ts`)
- * moves the row to the next free millisecond, and this test holds every
+ * moves the row to the next free millisecond, `createAdHocTake` beside it asks
+ * first whether the take is the same tap again, and this test holds every
  * `medicationIntakeEvent.create(` outside it to the slot writers below, each
  * of which aims at a slot instant on purpose and answers its own conflict.
  *
@@ -67,8 +68,8 @@ describe("intake rows are created by a slot writer or the ad-hoc insert", () => 
     expect(Object.keys(SLOT_WRITERS).filter((f) => !files.has(f))).toEqual([]);
   });
 
-  it("every ad-hoc writer goes through createAdHocIntake", () => {
-    const calls = scanSourceMatches(SRC, /\bcreateAdHocIntake\s*\(/g, {
+  it("every ad-hoc writer goes through the shared insert", () => {
+    const calls = scanSourceMatches(SRC, /\bcreateAdHoc(?:Intake|Take)\s*\(/g, {
       fileFloor: AD_HOC_WRITERS.length,
       matchFloor: AD_HOC_WRITERS.length,
       stripComments: true,

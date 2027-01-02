@@ -276,25 +276,40 @@
       "args": [
         {
           "userId": "<id:2>",
-          "originDeviceToken": null,
-          "recorded": [
+          "originDeviceToken": null
+        }
+      ]
+    },
+    {
+      "effect": "announceRecorded",
+      "args": [
+        {
+          "userId": "<id:2>",
+          "events": [
             {
-              "medicationId": "<id:3>",
-              "intakeId": "<id:6>",
-              "slotInstant": "2026-10-15T20:00:00.000Z",
+              "row": {
+                "id": "<id:6>",
+                "medicationId": "<id:3>",
+                "scheduledFor": "2026-10-15T20:00:00.000Z",
+                "takenAt": null,
+                "skipped": true
+              },
               "outcome": "skipped",
-              "takenAt": null,
               "takenVia": "APP"
             },
             {
-              "medicationId": "<id:3>",
-              "intakeId": "<id:8>",
-              "slotInstant": "2026-10-16T08:00:00.000Z",
+              "row": {
+                "id": "<id:8>",
+                "medicationId": "<id:3>",
+                "scheduledFor": "2026-10-16T08:00:00.000Z",
+                "takenAt": null,
+                "skipped": false
+              },
               "outcome": "taken",
-              "takenAt": null,
               "takenVia": "APP"
             }
-          ]
+          ],
+          "originDeviceToken": null
         }
       ]
     }

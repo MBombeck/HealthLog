@@ -47,6 +47,8 @@ describe("no hand-built segmented control", () => {
       "a graded severity scale per symptom, one circle per level",
     "components/charts/chart-overlay-controls.tsx":
       "baselines stay pressable while greyed, with a tooltip saying why there is no data",
+    "components/ui/search-select.tsx":
+      "the rows of a searchable list in a popover, one below the other",
     "components/timeline/timeline-view.tsx":
       "a single button that opens the range sheet, beside the zoom Segmented",
   };

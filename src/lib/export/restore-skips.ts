@@ -201,6 +201,10 @@ import { ownValue } from "@/lib/own-key";
  *
  * `screenTimeCiphertext` is the same rule for a screen-time day's app level
  * (`screenTimeDays.<day>.appsEncrypted`); the day restores without it.
+ *
+ * `mirroredMedication` names a medication of a person's own export that Apple
+ * Health mirrors (`medications.<ref>`), with the number of its doses that came
+ * back without their Apple Health id: the next sync adds them a second time.
  */
 export type SkippedCatalogue =
   | "cycleSymptom"
@@ -235,7 +239,10 @@ export type SkippedCatalogue =
   | "mealCiphertext"
   | "screenTimeCiphertext"
   | "environmentLocationCiphertext"
-  | "unknownSection";
+  | "unknownSection"
+  | "mirroredMedication"
+  // Not a loss: a part the file does not hold, which the account kept.
+  | "leftUnchanged";
 
 /**
  * Rows of the live account that no copy holds and that fit nothing the copy
@@ -267,7 +274,10 @@ export type RestoreSkipLog = SkippedCatalogueKey[];
 export interface RestoreSkipSummary {
   /** Distinct unknown keys, ordered by catalogue then key. */
   catalogueKeys: SkippedCatalogueKey[];
-  /** Total links dropped across every catalogue. Zero means nothing was lost. */
+  /**
+   * Total links dropped across every catalogue. Zero means nothing was lost;
+   * what was left unchanged (`leftUnchanged`) is listed and not counted.
+   */
   links: number;
 }
 
@@ -334,7 +344,9 @@ export function summarizeRestoreSkips(log: RestoreSkipLog): RestoreSkipSummary {
   );
   return {
     catalogueKeys,
-    links: catalogueKeys.reduce((total, entry) => total + entry.links, 0),
+    links: catalogueKeys
+      .filter((entry) => entry.catalogue !== "leftUnchanged")
+      .reduce((total, entry) => total + entry.links, 0),
   };
 }
 

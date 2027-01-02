@@ -1,3 +1,4 @@
+import { doseOfCallback } from "@/lib/telegram-dose-button";
 import { describe, it, expect } from "vitest";
 
 import {
@@ -70,6 +71,15 @@ describe("reminderPhaseAt", () => {
   it("says missed for a day at most, not for every old dose", () => {
     expect(phase(DAILY, "28T11:45")).toBe("RED");
     expect(phase(DAILY, "28T12:15")).toBeNull();
+  });
+
+  it("asks again at the plan's time for a dose open a rhythm later, for a day", () => {
+    // Due every four days: the 27th, then the 31st.
+    const open = { ...WEEKLY, repeatAt: at("31T08:00") };
+    expect(phase(open, "31T08:00")).toBe("ORANGE");
+    // Past its window it is overdue on the list, and no word of missed follows.
+    expect(phase(open, "31T09:00")).toBe("ORANGE");
+    expect(phase({ ...open, repeatAt: at("29T08:00") }, "31T08:15")).toBeNull();
   });
 
   it("lets the settings delay a reminder, never move it ahead of the state", () => {
@@ -272,6 +282,25 @@ describe("getPhaseKeyboard — localised", () => {
       expect(cb).toContain("taken:med-x");
       expect(cb).toContain("snooze:med-x:30");
       expect(cb).toContain("skip:med-x");
+    }
+  });
+});
+
+describe("getPhaseKeyboard — the dose of the message", () => {
+  // Telegram refuses a button with more than 64 bytes.
+  const id = "0b6ef4c2-6a0e-4f0c-9a40-3a5b8f0a1c2d";
+  const dose = { date: "2026-07-08", timeOfDay: "08:00" };
+
+  it.each(["GREEN", "RED"] as const)("rides on every answer: %s", (phase) => {
+    const data = getPhaseKeyboard(phase, id, "en", 240, null, dose)
+      .inline_keyboard.flat()
+      .map((b) => b.callback_data)
+      .filter((d) => !d.startsWith("ack:"));
+    expect(data.length).toBeGreaterThan(0);
+    for (const d of data) {
+      expect(doseOfCallback(d)).toEqual(dose);
+      expect(d.split(":")[1]).toBe(id);
+      expect(new TextEncoder().encode(d).length).toBeLessThanOrEqual(64);
     }
   });
 });

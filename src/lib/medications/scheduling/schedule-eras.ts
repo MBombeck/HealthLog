@@ -34,6 +34,14 @@ import {
   type ScheduleBandGroup,
 } from "@/lib/medications/scheduling/band-minter";
 import {
+  movedSlotsOf,
+  latestSlotBefore,
+  slotsMovedBehind,
+  type StoredMovedSlot,
+} from "@/lib/medications/scheduling/moved-slots";
+import { plannedDosesOf } from "@/lib/medications/scheduling/planned-doses";
+import { endedByNextPlan } from "@/lib/medications/scheduling/superseded-tail";
+import {
   SCHEDULE_TYPES,
   type CanonicalSchedule,
   type Occurrence,
@@ -85,6 +93,17 @@ export interface ScheduleRevisionEntry {
   /** Its own units; null took the medication's, absent was not recorded. */
   unitsPerDose?: number | null;
   reminderGraceMinutes: number | null;
+  /** The line the row was (`plan-line.ts`); absent before migration 0744. */
+  lineId?: string;
+  /** The doses the change put on another time; absent when it moved none. */
+  movedSlots?: StoredMovedSlot[];
+  /**
+   * What a plan counted from the last dose counted from at the change, where
+   * doses skipped since its last take had moved it on. Left out, the dose open
+   * then was the one after that take, skipped already, and nobody was asked for
+   * the one still owed.
+   */
+  countsFrom?: string;
 }
 
 /** One minting era: an inclusive `[from, to]` sub-range + its schedules. */
@@ -96,6 +115,33 @@ export interface ScheduleEra {
   planEnd?: Date;
   /** True for the era backed by the live `medication_schedules` rows. */
   live: boolean;
+  /** Slots before the era that the change put a dose on (`moved-slots.ts`). */
+  movedIn: readonly Date[];
+  /** The latest time such a dose had before, by its slot. */
+  movedFrom: ReadonlyMap<number, Date>;
+  /** By schedule, the slots whose dose has another time since the change. */
+  movedAway: ReadonlyMap<string, ReadonlySet<number>>;
+}
+
+const NO_SLOTS: ReadonlySet<number> = new Set();
+
+/**
+ * The slots one plan of an era expects, from `expand` over the time it was in
+ * force: with the doses a change put on it, without those it gave away.
+ */
+export function slotsOfEra<T extends { at: Date }>(
+  era: ScheduleEra,
+  schedule: Pick<CanonicalSchedule, "id">,
+  expand: (range: { from: Date; to: Date }) => T[],
+): T[] {
+  const away = era.movedAway.get(schedule.id) ?? NO_SLOTS;
+  if (away.size === 0 && era.movedIn.length === 0) return expand(era);
+  const first = Math.min(...[era.from, ...era.movedIn].map(Number));
+  return expand({ from: new Date(first), to: era.to }).filter(
+    ({ at }) =>
+      !away.has(+at) &&
+      (at >= era.from || era.movedIn.some((slot) => +slot === +at)),
+  );
 }
 
 /**
@@ -138,6 +184,10 @@ export function canonicalSchedulesFromRevision(
       cyclicOffWeeks:
         typeof e.cyclicOffWeeks === "number" ? e.cyclicOffWeeks : null,
       doseWindows: normaliseDoseWindows(e.doseWindows),
+      ...(typeof e.lineId === "string" && { lineId: e.lineId }),
+      ...(typeof e.countsFrom === "string" && {
+        countsFrom: new Date(e.countsFrom),
+      }),
     };
     return withStartAsTimeOfDay(base, options?.oneShot === true);
   });
@@ -182,6 +232,18 @@ export function segmentRangeIntoEras(
   const sorted = revisions
     .filter((r) => r.supersededByRevisionId == null)
     .sort((a, b) => a.validFrom.getTime() - b.validFrom.getTime());
+  const movedInto = (index: number) => {
+    const movedIn = slotsMovedBehind(sorted[index - 1]).filter(
+      (slot) => slot >= range.from && slot <= range.to,
+    );
+    const changes = sorted.slice(0, index);
+    return {
+      movedIn,
+      movedFrom: new Map(
+        movedIn.map((slot) => [+slot, latestSlotBefore(changes, slot)]),
+      ),
+    };
+  };
   for (const [index, revision] of sorted.entries()) {
     // The earliest era also covers the time before its `validFrom` (the
     // medication's creation): with no revision that stretch mints against
@@ -200,13 +262,31 @@ export function segmentRangeIntoEras(
     // that begins there, never to the one ending there.
     const planEnd = new Date(revision.validUntil.getTime() - 1);
     const to = new Date(Math.min(planEnd.getTime(), range.to.getTime()));
-    if (from.getTime() > to.getTime()) continue;
+    const into = movedInto(index);
+    if (from.getTime() > to.getTime() && into.movedIn.length === 0) continue;
+    const moved = movedSlotsOf(revision.payload);
+    // Left behind by a later change, when the plan in between had no dose that
+    // day: taken under the second plan and moved by the third, the dose stood
+    // open again on its first slot.
+    const movedLater = sorted.slice(index + 1).flatMap((later) =>
+      movedSlotsOf(later.payload)
+        .flat()
+        .filter(({ from }) => from < later.validFrom),
+    );
+    const schedules = canonicalSchedulesFromRevision(revision, options);
     eras.push({
       from,
       to,
-      schedules: canonicalSchedulesFromRevision(revision, options),
+      schedules,
       planEnd,
       live: false,
+      ...into,
+      movedAway: new Map(
+        schedules.map(({ id }, i) => [
+          id,
+          new Set([...(moved[i] ?? []), ...movedLater].map((s) => +s.from)),
+        ]),
+      ),
     });
   }
   const liveFrom =
@@ -218,15 +298,116 @@ export function segmentRangeIntoEras(
           ),
         )
       : range.from;
-  if (liveFrom.getTime() <= range.to.getTime()) {
+  const into = movedInto(sorted.length);
+  if (liveFrom.getTime() <= range.to.getTime() || into.movedIn.length > 0) {
     eras.push({
       from: liveFrom,
       to: range.to,
       schedules: liveSchedules,
       live: true,
+      ...into,
+      movedAway: new Map(),
     });
   }
   return eras;
+}
+
+/** Every stretch of the plan, from the first to the one in force. */
+export function erasOfPlan(
+  revisions: readonly ScheduleRevisionLike[],
+  liveSchedules: readonly CanonicalSchedule[],
+  options?: { oneShot?: boolean },
+): ScheduleEra[] {
+  const always = { from: new Date(0), to: new Date(8.64e15) };
+  return segmentRangeIntoEras(
+    always,
+    [...revisions],
+    [...liveSchedules],
+    options,
+  );
+}
+
+/**
+ * What the archived plans counted from the last dose went over to.
+ *
+ * To fixed days: the open dose goes over to the new plan's slot of that day
+ * (`open-rolling-dose.ts`), else it stays open, like one of fixed days. With no slot
+ * until it was half a cycle late it vanished at the change and came back days
+ * later, and a skip or a take that named it was refused or answered another
+ * dose.
+ *
+ * To another rhythm or time: the open dose is the new plan's
+ * (`anchorAtChange`), and the archived one has none (`expected-ledger.ts`).
+ */
+export function rollingSince(
+  eras: readonly ScheduleEra[],
+): Map<string, "fixed" | "rolling"> {
+  return new Map(
+    plannedDosesOf(eras)
+      .flat()
+      .flatMap(({ rolling, next, scheduleId }) =>
+        rolling && next
+          ? [[scheduleId, next.rolling ? "rolling" : "fixed"]]
+          : [],
+      ),
+  );
+}
+
+/**
+ * The open dose of a changed plan counts from the last take under that plan.
+ * Counted from a later one, the dose taken an hour after the change had no slot
+ * any more, and the take stood as an extra one beside nothing.
+ */
+function asOfPlanEnd(
+  ctx: RecurrenceContext,
+  { planEnd }: ScheduleEra,
+  takes: readonly Date[] | undefined,
+  { countsFrom }: CanonicalSchedule,
+) {
+  const last = ctx.lastIntakeAt;
+  const isLater = planEnd && takes?.length && last && last > planEnd;
+  const before = [
+    ...(isLater ? takes.filter((at) => at <= planEnd) : last ? [last] : []),
+    ...(countsFrom ? [countsFrom] : []),
+  ];
+  if (!isLater && !countsFrom) return ctx;
+  return {
+    ...ctx,
+    lastIntakeAt:
+      before.length > 0 ? new Date(Math.max(...before.map(Number))) : null,
+  };
+}
+
+/** {@link slotsOfEra} over the group a plan's bands come in. */
+function bandsOfEra(
+  era: ScheduleEra,
+  schedule: CanonicalSchedule,
+  mint: (range: { from: Date; to: Date }) => ScheduleBandGroup[],
+): ScheduleBandGroup[] {
+  let groups: ScheduleBandGroup[] = [];
+  const own = new Set(
+    slotsOfEra(era, schedule, (range) => {
+      groups = mint(range);
+      return groups.flatMap((group) => group.bands);
+    }),
+  );
+  return groups.map((group) => ({
+    ...group,
+    bands: group.bands
+      .filter((band) => own.has(band))
+      .map((band, i, bands) => {
+        const before = era.movedFrom.get(+band.at) ?? band.at;
+        if (before <= band.at) return band;
+        // As long as before, up to the window of the next dose.
+        const until = Math.min(
+          +band.overdueEnd + (+before - +band.at),
+          +(bands[i + 1]?.onTimeStart ?? Infinity),
+        );
+        return until > +band.overdueEnd
+          ? { ...band, overdueEnd: new Date(until) }
+          : band;
+      }),
+  }));
 }
 
 /**
@@ -260,24 +441,87 @@ export function buildBandsForSchedulesWithEras(input: {
       oneShot: input.medication.oneShot,
     },
   );
-  const groups: ScheduleBandGroup[] = [];
-  for (const era of eras) {
-    groups.push(
-      ...buildBandsForSchedules({
-        medication: input.medication,
-        schedules: era.schedules,
-        ctx: input.ctx,
-        userTz: input.userTz,
-        range: { from: era.from, to: era.to },
-        now: input.now,
-        intakeInstants: input.intakeInstants,
-        includeOpenRollingOccurrence:
-          era.live && input.includeOpenRollingOccurrence,
+  const history = erasOfPlan(input.revisions, input.schedules, {
+    oneShot: input.medication.oneShot,
+  });
+  const since = rollingSince(history);
+  const doses = plannedDosesOf(history);
+  const slotsIn = (
+    index: number,
+    scheduleId: string,
+    range: { from: Date; to: Date },
+  ) => {
+    const { schedules, movedAway } = history[index]!;
+    return buildBandsForSchedules({
+      ...input,
+      schedules: schedules.filter(({ id }) => id === scheduleId),
+      range,
+    })
+      .flatMap((group) => group.bands)
+      .filter(({ at }) => !movedAway.get(scheduleId)?.has(+at));
+  };
+  const ended = (era: ScheduleEra, groups: ScheduleBandGroup[], id: string) =>
+    groups.map((group) => ({
+      ...group,
+      bands: endedByNextPlan(group.bands, {
         planEnd: era.planEnd,
+        userTz: input.userTz,
+        scheduleId: id,
+        eras: history,
+        doses,
+        slotsIn,
       }),
-    );
-  }
-  return groups;
+    }));
+  const bandsOf = (era: ScheduleEra) =>
+    era.schedules.flatMap((schedule) => {
+      // The plan's doses that have another time since.
+      const away = era.movedAway.get(schedule.id) ?? NO_SLOTS;
+      const mint = (range: { from: Date; to: Date }) =>
+        buildBandsForSchedules({
+          medication: input.medication,
+          schedules: [schedule],
+          ctx: asOfPlanEnd(input.ctx, era, input.intakeInstants, schedule),
+          userTz: input.userTz,
+          range,
+          now: input.now,
+          intakeInstants: input.intakeInstants,
+          includeOpenRollingOccurrence: era.live
+            ? input.includeOpenRollingOccurrence
+            : since.get(schedule.id) === "fixed" && away.size === 0,
+          planEnd: era.planEnd,
+        });
+      if (!schedule.rollingIntervalDays) {
+        return ended(era, bandsOfEra(era, schedule, mint), schedule.id);
+      }
+      const groups = mint(era).map((group) => ({
+        ...group,
+        bands: group.bands
+          .filter((band) => !away.has(+band.at))
+          // A take entered later counts the open dose anew, and it is the new
+          // plan's already: no second one stays open behind the change.
+          .map((band) =>
+            away.size > 0 && era.planEnd && band.overdueEnd > era.planEnd
+              ? { ...band, overdueEnd: era.planEnd }
+              : band,
+          ),
+      }));
+      return ended(era, groups, schedule.id);
+    });
+  const groups = eras.flatMap(bandsOf);
+  if (!input.includeOpenRollingOccurrence) return groups;
+  // Due before the plan was changed, the open dose of a plan counted from the
+  // last one is asked for by the plan in force now, and lies before its era.
+  const isKnown = ({ at }: { at: Date }) =>
+    groups.some(({ bands }) => bands.some((band) => +band.at === +at));
+  const open = buildBandsForSchedules({
+    ...input,
+    schedules: input.schedules.filter((s) => s.rollingIntervalDays !== null),
+    intakeInstants: [],
+  }).map((group) => ({
+    ...group,
+    bands: group.bands.filter((band) => !isKnown(band)),
+  }));
+  return [...groups, ...open.filter(({ bands }) => bands.length > 0)];
 }
 
 /**
@@ -296,7 +540,11 @@ export function occurrencesAcrossEras(
   const all: Occurrence[] = [];
   for (const era of eras) {
     for (const schedule of era.schedules) {
-      all.push(...expand(schedule, era.from, era.to));
+      all.push(
+        ...slotsOfEra(era, schedule, ({ from, to }) =>
+          expand(schedule, from, to),
+        ),
+      );
     }
   }
   return all.sort((a, b) => a.at.getTime() - b.at.getTime());
@@ -323,6 +571,7 @@ export interface ScheduleSnapshotRow {
   /** Left out when nobody said how many units a dose took. */
   unitsPerDose?: { toString(): string } | number | null;
   reminderGraceMinutes: number | null;
+  lineId?: string;
 }
 
 /** Snapshot one schedule row into a revision payload entry. */
@@ -346,6 +595,7 @@ export function toRevisionPayloadEntry(
       unitsPerDose: row.unitsPerDose === null ? null : Number(row.unitsPerDose),
     }),
     reminderGraceMinutes: row.reminderGraceMinutes,
+    ...(row.lineId !== undefined && { lineId: row.lineId }),
   };
 }
 

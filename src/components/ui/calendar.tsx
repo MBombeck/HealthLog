@@ -168,7 +168,7 @@ function Calendar({
         Dropdown: ({ options, className, ...props }) => (
           <NativeSelect
             className={cn(
-              "h-8 w-auto ps-2.5 pe-8 font-medium sm:h-8 pointer-coarse:min-h-11",
+              "min-h-8 w-auto ps-2.5 pe-8 font-medium sm:min-h-8 pointer-coarse:min-h-11",
               className,
             )}
             {...props}

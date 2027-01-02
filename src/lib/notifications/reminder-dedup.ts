@@ -61,6 +61,10 @@ export const CONFIG_NOTICE_EVENT_TYPE = "ADMIN_CONFIG_NOTICE";
  * reminder, when one did. "Remind me later" asks for the reminder again, so
  * each snooze opens a claim of its own: the phase the dose is in then goes
  * out once more, and once only. Null leaves the key unchanged.
+ *
+ * `repeats` tells the reminder of a dose open since days from today's own of
+ * the same time: with one key, the dose due tonight stayed silent when the old
+ * one had just been skipped.
  */
 export function medicationReminderDedupKey(input: {
   medicationId: string;
@@ -69,6 +73,8 @@ export function medicationReminderDedupKey(input: {
   phase: string;
   localDate: string;
   snoozedAt?: Date | null;
+  /** The dose an open one of a plan counted from the last is, when repeated. */
+  repeats?: Date | null;
 }): string {
   return [
     "med",
@@ -78,6 +84,7 @@ export function medicationReminderDedupKey(input: {
     input.phase,
     input.localDate,
     ...(input.snoozedAt ? [`snooze-${input.snoozedAt.getTime()}`] : []),
+    ...(input.repeats ? [`open-${input.repeats.getTime()}`] : []),
   ].join(":");
 }
 

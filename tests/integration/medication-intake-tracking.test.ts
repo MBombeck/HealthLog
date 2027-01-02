@@ -546,19 +546,22 @@ describe("the live era floors every slot minted from the live schedule", () => {
     ).toBe(0);
   });
 
-  it("a same-day times edit on a tracked medication mints no earlier slot", async () => {
+  it("a same-day times edit on a tracked medication adds no dose to the day", async () => {
     const prisma = getPrismaClient();
     const userId = await makeUser();
     const medicationId = await seedDaily(userId, "Ramipril", true);
 
     at("2026-06-10T12:30:00.000Z"); // 14:30 local: 08:00 moves to 09:00
     expect((await putSchedule(medicationId, "09:00")).status).toBe(200);
+    // The day keeps the one dose it had, missed at 08:00, and none is due.
     const block = await buildMedsTodayBlock(prisma, userId, TZ, new Date());
-    expect(block.scheduledToday).toBe(0);
+    expect(block.scheduledToday).toBe(1);
     expect((block.dueCandidates ?? []).every((c) => !c.overdue)).toBe(true);
-    expect(await pendingFor(medicationId)).toEqual([]);
+    expect(await pendingFor(medicationId)).toEqual([
+      { scheduledFor: new Date("2026-06-10T06:00:00.000Z"), autoMissed: false },
+    ]);
 
-    // The worker does not remind the 09:00 slot either.
+    // The worker reminds neither of it nor of a dose at 09:00.
     await handleReminderCheck([]);
     expect(dispatchedFor(medicationId)).toBe(0);
   });

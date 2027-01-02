@@ -13,6 +13,7 @@ import { SettingsShell } from "@/components/settings/settings-shell";
 import { SettingsHubBackLink } from "@/components/settings/settings-hub-back-link";
 import { resolveServerLocale } from "@/lib/i18n/server-locale";
 import { getServerTranslator } from "@/lib/i18n/server-translator";
+import { SETTINGS_ORIGIN_PARAM } from "@/lib/navigation/settings-origin";
 
 /**
  * A module's own settings: `/settings/modules/<id>`.
@@ -31,10 +32,15 @@ export function generateStaticParams() {
 
 interface PageProps {
   params: Promise<{ module: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function SettingsModulePage({ params }: PageProps) {
+export default async function SettingsModulePage({
+  params,
+  searchParams,
+}: PageProps) {
   const { module } = await params;
+  const { [SETTINGS_ORIGIN_PARAM]: from } = await searchParams;
   if (!isModuleSettingsPageId(module)) notFound();
 
   const locale = await resolveServerLocale();
@@ -52,6 +58,7 @@ export default async function SettingsModulePage({ params }: PageProps) {
           <SettingsHubBackLink
             href="/settings/modules"
             labelKey="settings.sections.modules.backToHub"
+            origin={from}
           />
         ),
       }}

@@ -20,6 +20,9 @@
  * (`nearest-open-slot.ts`) and the medication card's button: see
  * `slotForTake`.
  *
+ * A dose of an earlier day that is still open counts too, when no dose of the
+ * chosen time is nearer: the weekly injection due yesterday.
+ *
  * The slots come from the server's dose ledger around the chosen day
  * (`openSlotsOf`), never from the schedule on the client: a weekly
  * medication's off day, an interval week that does not fall due and a rolling
@@ -65,6 +68,12 @@ export interface DayLedger {
   >;
   /** When the medication was added; sent beside `earlierSlots`. */
   addedAt?: string;
+  /** The doses a take can still answer, from whatever day; also in `rows`. */
+  openDoses?: ReadonlyArray<
+    Pick<DayLedgerRow, "at" | "missedAfter" | "slotDose"> & {
+      timeOfDay: string;
+    }
+  >;
 }
 
 /** A slot the chosen day really has: its `HH:mm` label and its instant. */
@@ -76,6 +85,10 @@ export interface DaySlot {
    * added, for a take from after it, or last evening's dose once missed.
    */
   standsBehind?: true;
+  /** Still open at the chosen time, on whatever day. */
+  isOpen?: true;
+  /** On fixed days, beside a plan counted from the last dose. */
+  isFixedBesideRolling?: true;
   /** The amount the slot is for, when the ledger knows it. */
   slotDose?: SlotDose;
 }
@@ -125,17 +138,30 @@ export function openSlotsOf(
     state: null,
     ...(behind && { standsBehind: true as const }),
   }));
+  const open = new Map(
+    (ledger.openDoses ?? [])
+      .filter(
+        ({ missedAfter }) =>
+          !takenAt || !missedAfter || taken <= new Date(missedAfter).getTime(),
+      )
+      .map((dose) => [new Date(dose.at).getTime(), dose]),
+  );
   const rows: (DayLedgerRow & Pick<DaySlot, "standsBehind">)[] = [
     ...ledger.rows,
     ...earlier,
   ];
+  const listed = new Set(rows.map((row) => new Date(row.at).getTime()));
+  for (const [at, dose] of open) {
+    if (!listed.has(at)) rows.push({ ...dose, kind: "slot", state: null });
+  }
   for (const row of rows) {
     if (row.kind !== "slot" || !row.timeOfDay) continue;
     if (row.state === "taken" || row.state === "skipped") continue;
     const instant = new Date(row.at);
     const ms = instant.getTime();
     if (Number.isNaN(ms)) continue;
-    if (ms < from.getTime() || ms > to.getTime()) continue;
+    const isOpen = open.has(ms);
+    if ((ms < from.getTime() && !isOpen) || ms > to.getTime()) continue;
     const standsBehind =
       row.standsBehind ||
       // Its `state` says how it stands now, not at the chosen time.
@@ -146,6 +172,7 @@ export function openSlotsOf(
       slotHm: row.timeOfDay,
       instant,
       ...(standsBehind && { standsBehind: true }),
+      ...(isOpen && { isOpen: true }),
       ...(row.slotDose && { slotDose: row.slotDose }),
     });
   }
@@ -153,9 +180,10 @@ export function openSlotsOf(
 }
 
 /**
- * The slots a dose at `takenAt` may name: every one of its own day, and one of
- * a neighbouring day only within the rule's reach. A skip has no reach of its
- * own, so without this it would answer last night's dose at noon.
+ * The slots a dose at `takenAt` may name: every one of its own day, one of an
+ * earlier day while it is still open, and one of a neighbouring day only within
+ * the rule's reach. A skip has no reach of its own, so without this it would
+ * answer last night's dose at noon.
  */
 export function slotsForTake(
   slots: readonly DaySlot[],
@@ -164,9 +192,34 @@ export function slotsForTake(
 ): DaySlot[] {
   const taken = new Date(takenAt).getTime();
   return slots.filter(
-    ({ instant }) =>
+    ({ instant, isOpen }) =>
       (instant >= day.dayStart && instant < day.dayEnd) ||
+      (isOpen && instant.getTime() <= taken) ||
       Math.abs(instant.getTime() - taken) <= REACH_MS,
+  );
+}
+
+/**
+ * How far ahead a dose on fixed days goes before one already due, beside a
+ * plan counted from the last dose: two hours, as on the server
+ * (`take-among-plans.ts`). At 06:30 the daily 08:00 tablet is meant, not the
+ * weekly injection due yesterday.
+ */
+const FIXED_AHEAD_MINUTES = 120;
+
+/** Marks the slots of the plans on fixed days, where both kinds stand. */
+export function markFixedSlots(
+  slots: DaySlot[],
+  schedules: ReadonlyArray<{
+    timesOfDay?: readonly string[];
+    rollingIntervalDays?: number | null;
+  }>,
+): DaySlot[] {
+  const rolling = schedules.filter((s) => s.rollingIntervalDays != null);
+  if (rolling.length === 0 || rolling.length === schedules.length) return slots;
+  const times = new Set(rolling.flatMap((s) => s.timesOfDay ?? []));
+  return slots.map((slot) =>
+    times.has(slot.slotHm) ? slot : { ...slot, isFixedBesideRolling: true },
   );
 }
 
@@ -183,7 +236,8 @@ export interface SlotForTake {
  * The open slot a dose at the chosen time answers, or null. The most recent
  * one behind it comes first, however late: a take at 14:30 with 08:00 open and
  * 18:00 to come is the morning dose, though 18:00 is nearer. A coming one goes
- * before it only when it is at most an hour ahead and nearer.
+ * before it only when it is at most an hour ahead and nearer, two hours for a
+ * dose on fixed days beside a plan counted from the last one.
  *
  * After the medication was added, its doses from before stand behind the
  * regular ones: nobody was asked for them, so at 16:05 the 18:00 dose is
@@ -230,15 +284,20 @@ function meantSlot(
 ): SlotForTake | null {
   let past: SlotForTake | null = null;
   let next: SlotForTake | null = null;
+  let reach: number = ON_TIME_MINUTES;
   for (const daySlot of slots) {
     const slot = measured(taken, daySlot);
     const { gapMinutes } = slot;
     if (slot.early) {
-      if (!next || gapMinutes < next.gapMinutes) next = slot;
+      if (next && gapMinutes >= next.gapMinutes) continue;
+      next = slot;
+      reach = daySlot.isFixedBesideRolling
+        ? FIXED_AHEAD_MINUTES
+        : ON_TIME_MINUTES;
     } else if (!past || gapMinutes < past.gapMinutes) past = slot;
   }
   if (!past || !next) return past ?? next;
-  return next.gapMinutes <= ON_TIME_MINUTES && next.gapMinutes < past.gapMinutes
+  return next.gapMinutes <= reach && next.gapMinutes < past.gapMinutes
     ? next
     : past;
 }
@@ -298,8 +357,15 @@ export function attributeIntake(input: {
  * The slot fields of the intake POST for an attribution. An extra dose says
  * so (`extraDose`): left unnamed, the server would bind a take within reach
  * of a slot to it, and the form would have said "extra dose" for nothing.
+ *
+ * `countsAnyTake`: the one plan is counted from the last dose. Its open dose is
+ * named as a tap on it does. The server takes no pin for one after a skip, and
+ * the take would be refused.
  */
-export function slotFieldsOf(attribution: SlotAttribution): {
+export function slotFieldsOf(
+  attribution: SlotAttribution,
+  countsAnyTake = false,
+): {
   scheduledFor?: string;
   forceSlotInstant?: string;
   extraDose?: true;
@@ -309,7 +375,10 @@ export function slotFieldsOf(attribution: SlotAttribution): {
     case "skip":
       return takeFields("slot", attribution.slot.instant);
     case "late":
-      return takeFields("pinned", attribution.slot.instant);
+      return takeFields(
+        countsAnyTake ? "slot" : "pinned",
+        attribution.slot.instant,
+      );
     case "extra":
       return takeFields("extra", new Date(0));
     default:

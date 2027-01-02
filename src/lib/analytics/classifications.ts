@@ -4,6 +4,50 @@
  * `health-alerts.ts` (server only, worded through the message catalog).
  */
 
+// ── Who the adult references describe ───────────────────
+
+/**
+ * Whether the adult reference values grade a record: the one rule.
+ *
+ * The ESH blood-pressure bands and categories, the WHO weight and BMI
+ * cut-offs, the ACE body-fat table, the AASM sleep span, the step target and
+ * the body-composition spans are published for adults. Below 18 none of them
+ * names a band, a category, a colour or a prefilled goal: the reading stands
+ * alone unless the person or their guardian set an own target. HealthLog
+ * carries no paediatric band in their place (the resting pulse is the
+ * exception: its age table knows children, `resting-pulse-range.ts`).
+ *
+ * An unknown age keeps the adult values, as it always has; weight and BMI are
+ * stricter for a managed record and in a pregnancy (`whoWeightBandsApply`).
+ */
+const ADULT_FROM_AGE = 18;
+
+export function adultReferencesApply(ageYears: number | null): boolean {
+  return ageYears === null || ageYears >= ADULT_FROM_AGE;
+}
+
+/**
+ * Published ranges that hold for a child as for an adult, by measurement type
+ * or reference metric. Every other fixed range is an adult one.
+ */
+const HOLDS_FOR_CHILDREN: ReadonlySet<string> = new Set([
+  "OXYGEN_SATURATION",
+  "BODY_TEMPERATURE",
+  "BLOOD_GLUCOSE",
+  "HBA1C",
+  "AUDIO_EXPOSURE_ENV",
+  "AUDIO_EXPOSURE_HEADPHONE",
+  "PAIN_NRS",
+]);
+
+/** Whether the fixed published range of one metric describes this age. */
+export function publishedRangeApplies(
+  metric: string,
+  ageYears: number | null,
+): boolean {
+  return adultReferencesApply(ageYears) || HOLDS_FOR_CHILDREN.has(metric);
+}
+
 // ── BMI (WHO) ───────────────────────────────────────────
 
 /** Height in metres, squared: the BMI divisor. */
@@ -90,7 +134,7 @@ export interface WeightFraming {
 export function whoWeightBandsApply(framing: WeightFraming): boolean {
   if (framing.pregnancy) return false;
   return framing.ageYears != null
-    ? framing.ageYears >= 18
+    ? adultReferencesApply(framing.ageYears)
     : !framing.managedProfile;
 }
 

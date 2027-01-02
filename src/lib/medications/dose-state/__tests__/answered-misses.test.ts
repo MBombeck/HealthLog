@@ -18,7 +18,11 @@ const take = (at: string) => row({ at, takenAt: at });
 const miss = (at: string) => row({ at, autoMissed: true });
 /** The misses left of `rows` on one plan every `days` days. */
 const missesLeft = (days: number | null, rows: ReturnType<typeof row>[]) =>
-  withoutAnsweredMisses([{ rollingIntervalDays: days }], rows, TZ)
+  withoutAnsweredMisses(
+    { schedules: [{ rollingIntervalDays: days }] },
+    rows,
+    TZ,
+  )
     .filter((r) => r.autoMissed)
     .map((r) => r.scheduledFor.toISOString());
 
@@ -73,5 +77,41 @@ describe("a miss beside the take or skip that answered the dose", () => {
     expect(
       missesLeft(1, [...days.map(miss), take("2026-07-24T07:00:00Z")]),
     ).toEqual(days);
+  });
+
+  it("stays beside a plan on fixed days, whose take is no answer", () => {
+    // Weekly at 9 and daily at 21: yesterday evening's dose was taken, this
+    // evening's forgotten, the weekly one of the next morning too.
+    const rows = [
+      take("2026-07-21T19:00:00Z"),
+      miss("2026-07-22T19:00:00.000Z"),
+      miss("2026-07-22T07:00:00.000Z"),
+      take("2026-07-23T06:50:00Z"),
+    ];
+    const kept = withoutAnsweredMisses(
+      {
+        schedules: [{ rollingIntervalDays: 7 }, { rollingIntervalDays: null }],
+      },
+      rows,
+      TZ,
+    );
+    expect(kept).toEqual(rows);
+  });
+
+  it("stays where it lies in the time of an earlier plan on fixed days", () => {
+    const rows = [take("2026-07-21T19:00:00Z"), miss(MISS)];
+    const kept = (payload: unknown) =>
+      withoutAnsweredMisses(
+        {
+          schedules: [{ rollingIntervalDays: 7 }],
+          scheduleRevisions: [
+            { validUntil: new Date("2026-07-25T00:00:00Z"), payload },
+          ],
+        },
+        rows,
+        TZ,
+      );
+    expect(kept([{ rollingIntervalDays: null }])).toEqual(rows);
+    expect(kept([{ rollingIntervalDays: 14 }])).toHaveLength(1);
   });
 });

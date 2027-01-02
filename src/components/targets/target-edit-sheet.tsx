@@ -13,7 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { GoalValueInput } from "@/components/targets/goal-value-input";
 import { Label } from "@/components/ui/label";
-import { useTranslations } from "@/lib/i18n/context";
+import { useFormatters, useTranslations } from "@/lib/i18n/context";
 import { queryKeys, refetchInactiveDailyReads } from "@/lib/query-keys";
 import {
   METRIC_BOUNDS,
@@ -130,6 +130,7 @@ function TargetEditSheetBody({
   onOpenChange,
 }: TargetEditSheetProps) {
   const { t } = useTranslations();
+  const fmt = useFormatters();
   const queryClient = useQueryClient();
 
   const isBp = targetType === "BLOOD_PRESSURE";
@@ -141,8 +142,7 @@ function TargetEditSheetBody({
   // mmol/L user types glucose thresholds in mmol/L, and the typed number is
   // inverted back to the canonical kg / mg/dL before the PUT. The parent
   // hands `unit` and `initialRange` already in the display unit; the
-  // persisted override and `METRIC_BOUNDS` are canonical and go through the
-  // adapter. Every other metric takes the identity path.
+  // persisted override and `METRIC_BOUNDS` are canonical and go through it.
   // A glucose sheet speaks the unit its panel registered, so the sheet and
   // the band it edits can never disagree.
   const { preference, glucoseUnit: accountGlucoseUnit } = useUnitDisplay();
@@ -176,7 +176,7 @@ function TargetEditSheetBody({
     },
   });
 
-  // Seed input strings from override → initialRange → default bound.
+  // Seed input strings from override → initialRange, else empty.
   // We use strings so the user can type a partial number (e.g. "12") without
   // the input snapping back to a parsed value.
   const seedRange = (
@@ -191,9 +191,9 @@ function TargetEditSheetBody({
       const override = thresholdsData.overrides[m]!;
       return { min: toDisplay(override.min), max: toDisplay(override.max) };
     }
-    if (fallback) return fallback;
-    if (m) return toDisplayBounds(METRIC_BOUNDS[m]);
-    return { min: 0, max: 100 };
+    // No default either (the other blood-pressure side of a child's own
+    // goal): the field starts empty, the outer bounds are no suggestion.
+    return fallback ?? { min: "", max: "" };
   };
 
   const primary = seedRange(isBp ? "BLOOD_PRESSURE_SYS" : metric, initialRange);
@@ -564,8 +564,8 @@ function TargetEditSheetBody({
 
             <p className="text-muted-foreground text-xs">
               {t("targets.edit.boundsHint", {
-                min: String(primaryBounds.min),
-                max: String(primaryBounds.max),
+                min: fmt.number(primaryBounds.min),
+                max: fmt.number(primaryBounds.max),
                 unit: primaryBounds.unit,
               })}
             </p>

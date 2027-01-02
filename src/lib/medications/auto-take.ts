@@ -23,6 +23,7 @@ import {
   rollingIntakeAnchorFor,
   type Occurrence,
 } from "@/lib/medications/scheduling/recurrence";
+import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import { isInPauseEra } from "@/lib/medications/scheduling/pause-eras";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
@@ -222,6 +223,34 @@ export function autoTakeRollingAnchor(input: {
 }
 
 /**
+ * {@link autoTakeRollingAnchor} for each plan of its own: beside another plan
+ * one is moved past its passed-over doses without moving the others.
+ */
+export function autoTakeRollingPlans(
+  input: Omit<Parameters<typeof autoTakeRollingAnchor>[0], "lastIntakeAt"> & {
+    plans: RollingPlans;
+  },
+): RollingPlans {
+  const { medication, plans, ...rest } = input;
+  const out = new Map(plans);
+  for (const schedule of medication.schedules) {
+    const plan = plans.get(schedule.id);
+    if (!plan) continue;
+    const anchor = autoTakeRollingAnchor({
+      ...rest,
+      medication: {
+        ...medication,
+        schedules: [schedule],
+        rollingPlans: undefined,
+      },
+      lastIntakeAt: plan.anchor,
+    });
+    out.set(schedule.id, { ...plan, anchor });
+  }
+  return out;
+}
+
+/**
  * The row window the job reads around one medication, and the read paths
  * read for the same purpose: every row (tombstones included) whose slot or
  * take falls within a day of `[floor, now]`.
@@ -333,11 +362,19 @@ export async function loadAutoTakeRollingAnchors(
     now: Date;
     userTz: string;
     lastIntakeAt: (medicationId: string) => Date | null;
+    rollingPlans: (medicationId: string) => RollingPlans | undefined;
   },
-): Promise<(medicationId: string) => Date | null> {
+): Promise<{
+  anchorOf: (medicationId: string) => Date | null;
+  plansOf: (medicationId: string) => RollingPlans | undefined;
+}> {
   const out = new Map<string, Date | null>();
-  const resolve = (id: string) =>
-    out.has(id) ? (out.get(id) ?? null) : input.lastIntakeAt(id);
+  const outPlans = new Map<string, RollingPlans>();
+  const resolve = {
+    anchorOf: (id: string) =>
+      out.has(id) ? (out.get(id) ?? null) : input.lastIntakeAt(id),
+    plansOf: (id: string) => outPlans.get(id) ?? input.rollingPlans(id),
+  };
   if (input.medicationIds.length === 0) return resolve;
   const { now } = input;
   const medications = await prisma.medication.findMany({
@@ -389,13 +426,18 @@ export async function loadAutoTakeRollingAnchors(
   });
 
   for (const m of medications) {
-    const anchor = autoTakeRollingAnchor({
+    const of = {
       medication: m as AutoTakeRollingMedication,
       userTz: input.userTz,
       floor: floors.get(m.id)!,
       now,
-      lastIntakeAt: input.lastIntakeAt(m.id),
       rows: rows.filter((r) => r.medicationId === m.id),
+    };
+    const plans = input.rollingPlans(m.id);
+    if (plans) outPlans.set(m.id, autoTakeRollingPlans({ ...of, plans }));
+    const anchor = autoTakeRollingAnchor({
+      ...of,
+      lastIntakeAt: input.lastIntakeAt(m.id),
     });
     out.set(m.id, anchor);
   }

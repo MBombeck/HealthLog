@@ -71,6 +71,8 @@ export interface SlotBand extends SlotWindowInput {
   earlyStart: Date;
   /** The schedule the slot was minted from, live or archived (`rev:…`). */
   scheduleId?: string;
+  /** Its plan was changed, and the cutoff is where the new one takes over. */
+  endedByChange?: true;
 }
 
 export type AttributionStatus = "on_time" | "late";

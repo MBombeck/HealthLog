@@ -46,6 +46,7 @@ describe("target section builders", () => {
         sleepStageRows: [],
         timezone: TZ,
         sourcePriorityJson: null,
+        age: null,
         now: NOW,
       }),
     ).toEqual({

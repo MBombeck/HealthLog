@@ -16,14 +16,15 @@ describe("live era start", () => {
   });
 
   it("is the newest revision boundary, and floors earlier slots", () => {
-    const start = liveEraStart([
+    const revisions = [
       { validUntil: d("2026-06-01T00:00:00Z") },
       { validUntil: d("2026-06-10T12:30:00Z") },
-    ]);
+    ];
+    const start = liveEraStart(revisions);
     expect(start?.toISOString()).toBe("2026-06-10T12:30:00.000Z");
-    expect(isBeforeLiveEra(d("2026-06-10T06:00:00Z"), start)).toBe(true);
-    expect(isBeforeLiveEra(d("2026-06-10T12:30:00Z"), start)).toBe(false);
-    expect(isBeforeLiveEra(d("2026-06-11T06:00:00Z"), start)).toBe(false);
+    expect(isBeforeLiveEra(d("2026-06-10T06:00:00Z"), revisions)).toBe(true);
+    expect(isBeforeLiveEra(d("2026-06-10T12:30:00Z"), revisions)).toBe(false);
+    expect(isBeforeLiveEra(d("2026-06-11T06:00:00Z"), revisions)).toBe(false);
   });
 
   it("maps a groupBy of active revisions", () => {

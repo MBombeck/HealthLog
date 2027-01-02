@@ -100,6 +100,33 @@ describe("RestoreSkipReport", () => {
     );
   });
 
+  it("says what the file did not hold and the account kept, without calling it a loss", () => {
+    const unchanged: RestoreSkipSummary["catalogueKeys"] = [
+      { catalogue: "leftUnchanged", key: "mentalHealthAssessments", links: 3 },
+      { catalogue: "leftUnchanged", key: "documents", links: 2 },
+      { catalogue: "leftUnchanged", key: "lifeEvents", links: 4 },
+      { catalogue: "leftUnchanged", key: "documents.contentIndex", links: 1 },
+    ];
+    const html = render({ links: 0, catalogueKeys: unchanged });
+    expect(html).toContain("Not in the file, left unchanged");
+    expect(html).toContain("Mental-health screeners: 3");
+    expect(html).toContain("Documents: 2");
+    expect(html).toContain("Other records: 5");
+    expect(html).not.toContain("Not everything was restored");
+    expect(html).not.toContain("lifeEvents");
+
+    const both = render({
+      links: REPORT.links,
+      catalogueKeys: [...REPORT.catalogueKeys, ...unchanged],
+    });
+    expect(both).toContain("Not everything was restored");
+    expect(both).toContain("cs.retired_symptom");
+    expect(both).toContain("Mental-health screeners: 3");
+    expect(render({ links: 0, catalogueKeys: unchanged }, "de")).toContain(
+      "Nicht in der Datei, unverändert geblieben",
+    );
+  });
+
   it("renders nothing when the restore dropped nothing", () => {
     expect(render({ links: 0, catalogueKeys: [] })).toBe("");
   });

@@ -20,18 +20,17 @@ import {
 import { putOffCheckup } from "@/lib/measurement-reminders/put-off";
 import {
   isTelegramCapturableType,
-  logTelegramMeasurement,
   telegramValuePrompt,
 } from "@/lib/measurements/create-from-telegram";
 // Every Telegram path that offers, records or snoozes a dose resolves the
 // medication here: tracked, active, course not ended, Medications module on.
 import {
-  findTelegramDoseMedication,
   listTelegramDoseMedications,
   telegramDoseButtons,
 } from "@/lib/telegram-dose-medications";
 import { answerMoodTap } from "@/lib/telegram-mood-callback";
 import { answerDoseSnooze } from "@/lib/telegram-dose-snooze";
+import { answerValueReply } from "@/lib/telegram-value-reply";
 import { linkedAccount } from "@/lib/telegram-linked-account";
 import { unlinkedChatReply } from "@/lib/telegram-unlinked-chat";
 import { GREETING_WORDS, HELP_WORDS } from "@/lib/telegram-bare-words";
@@ -40,10 +39,9 @@ import {
   greetingReply,
   medicationNamed,
 } from "@/lib/telegram-typed-words";
-import {
-  markMedicationSkipped,
-  markMedicationTaken,
-} from "@/lib/telegram-dose-writes";
+import { markMedicationTaken } from "@/lib/telegram-dose-writes";
+import { answerDoseSkip } from "@/lib/telegram-dose-skip";
+import { doseOfCallback } from "@/lib/telegram-dose-button";
 
 /**
  * Telegram webhook update handlers, split out of
@@ -113,23 +111,6 @@ function resolveBotLocale(value: string | null | undefined): Locale {
   return "de";
 }
 
-async function cleanupReminderTracking(
-  recipientUserId: string,
-  medicationId: string,
-): Promise<void> {
-  try {
-    await prisma.telegramReminderMessage.deleteMany({
-      where: {
-        recipientUserId,
-        medicationId,
-        medication: { userId: recipientUserId },
-      },
-    });
-  } catch {
-    // Best-effort cleanup
-  }
-}
-
 /**
  * A managed-record reminder is tracked under the Guardian recipient so a
  * replacement can delete the prior message. Its callback must never mutate
@@ -146,6 +127,7 @@ async function isManagedReminderCallback(input: {
       chatId: input.chatId,
       messageId: input.messageId,
     },
+    orderBy: { sentAt: "desc" },
     select: { medication: { select: { userId: true } } },
   });
   return (
@@ -180,6 +162,8 @@ export async function handleCallback(update: TelegramUpdate) {
 
   const data = callback.data ?? "";
   const messageId = callback.message?.message_id;
+  // The dose a reminder's button answers: the one of its own message.
+  const tap = { chatId, messageId, dose: doseOfCallback(data) };
 
   if (
     messageId !== undefined &&
@@ -199,7 +183,7 @@ export async function handleCallback(update: TelegramUpdate) {
   }
 
   if (data.startsWith("taken:")) {
-    const medicationId = data.slice("taken:".length).trim();
+    const medicationId = data.split(":")[1]?.trim();
     if (!medicationId) {
       await answerTelegramCallbackQuery(
         botToken,
@@ -219,26 +203,27 @@ export async function handleCallback(update: TelegramUpdate) {
       idempotencyKey,
       locale,
       user.timezone,
-      messageId !== undefined ? { chatId, messageId } : undefined,
+      tap,
     );
     await answerTelegramCallbackQuery(botToken, callback.id, result.message);
-    if (messageId) {
+    // A dose still to be recorded keeps its message.
+    if (messageId && !result.unmatched) {
       await deleteMessage(botToken, chatId, messageId);
     }
-    await cleanupReminderTracking(user.id, medicationId);
   } else if (data.startsWith("snooze:")) {
     await answerDoseSnooze({
       data,
+      tap,
       user,
+      locale,
       t,
       reply: (text) => answerTelegramCallbackQuery(botToken, callback.id, text),
-      done: async (medicationId) => {
+      done: async () => {
         if (messageId) await deleteMessage(botToken, chatId, messageId);
-        await cleanupReminderTracking(user.id, medicationId);
       },
     });
   } else if (data.startsWith("skip:")) {
-    const medicationId = data.slice("skip:".length).trim();
+    const medicationId = data.split(":")[1]?.trim();
     if (!medicationId) {
       await answerTelegramCallbackQuery(
         botToken,
@@ -248,37 +233,10 @@ export async function handleCallback(update: TelegramUpdate) {
       return;
     }
 
-    const medication = await findTelegramDoseMedication(
-      user.id,
-      user.timezone,
-      { id: medicationId },
-    );
-    if (!medication) {
-      await answerTelegramCallbackQuery(
-        botToken,
-        callback.id,
-        t("telegram.errorMedicationNotFound"),
-      );
-      return;
-    }
-
-    const skip = await markMedicationSkipped({
-      userId: user.id,
-      userTz: user.timezone,
-      medicationId: medication.id,
-      chatId,
-      messageId,
-    });
-    const name = medication.name;
-    await answerTelegramCallbackQuery(
-      botToken,
-      callback.id,
-      skip === "alreadyTaken"
-        ? t("telegram.alreadyRecorded", { name })
-        : t("telegram.skipped", { name }),
-    );
-    if (messageId) await deleteMessage(botToken, chatId, messageId);
-    await cleanupReminderTracking(user.id, medicationId);
+    const skip = await answerDoseSkip({ user, locale, medicationId, tap });
+    await answerTelegramCallbackQuery(botToken, callback.id, skip.reply);
+    if (messageId && skip.done)
+      await deleteMessage(botToken, chatId, messageId);
   } else if (data.startsWith("ack:")) {
     const medicationId = data.slice("ack:".length).trim();
     if (!medicationId) {
@@ -305,7 +263,6 @@ export async function handleCallback(update: TelegramUpdate) {
     if (messageId) {
       await deleteMessage(botToken, chatId, messageId);
     }
-    await cleanupReminderTracking(user.id, medicationId);
   } else if (data.startsWith("add:")) {
     // Format: "add:{medicationId}" or "add:{medicationId}:umid:{userMsgId}"
     const withoutPrefix = data.slice("add:".length);
@@ -562,8 +519,19 @@ export async function handleTextMessage(update: TelegramUpdate) {
     if (
       context &&
       context.userId === user.id &&
-      (context.kind === "mood_note" || context.kind === "measure_value")
+      context.kind === "measure_value"
     ) {
+      return answerValueReply({
+        user,
+        botToken,
+        chatId,
+        text,
+        messageId: message?.message_id,
+        question: { refId: context.refId, expiresAt: context.expiresAt },
+        t,
+      });
+    }
+    if (context && context.userId === user.id && context.kind === "mood_note") {
       // The delete IS the replay guard: consuming the context row is what
       // stops a redelivered reply from being applied to the entry twice. Make
       // it authoritative: if the delete fails for any reason OTHER than the row
@@ -581,52 +549,8 @@ export async function handleTextMessage(update: TelegramUpdate) {
         const resp = await sendTelegramMessage(
           botToken,
           chatId,
-          context.kind === "measure_value"
-            ? t("telegram.measureValueExpired")
-            : t("telegram.moodNoteExpired"),
+          t("telegram.moodNoteExpired"),
         );
-        const toDelete = [userMsgId, replyToId, resp.messageId].filter(
-          (id): id is number => id != null,
-        );
-        if (toDelete.length > 0) {
-          await scheduleAutoDelete(user.id, chatId, toDelete);
-        }
-        return;
-      }
-
-      if (context.kind === "measure_value") {
-        // v1.19.2 — numeric value capture for a measurement reminder. The
-        // reminder named on the context row carries the expected metric; the
-        // userId is the chat-resolved one (never the payload). A reply that is
-        // no number or out of range gets a hint, not a write.
-        const reminder = await prisma.measurementReminder.findFirst({
-          where: { id: context.refId, userId: user.id, deletedAt: null },
-          select: { measurementType: true },
-        });
-        let confirmation: string;
-        if (!isTelegramCapturableType(reminder?.measurementType)) {
-          confirmation = t("telegram.measurementNotFound");
-        } else {
-          const externalId = `telegram:measure:${chatId}:${replyToId}`.slice(
-            0,
-            120,
-          );
-          const result = await logTelegramMeasurement({
-            userId: user.id,
-            type: reminder.measurementType,
-            rawText: text,
-            units: user.units,
-            tz: user.timezone,
-            externalId,
-          });
-          confirmation =
-            result.status === "ok"
-              ? t("telegram.measureValueSaved")
-              : result.status === "out_of_range"
-                ? t("telegram.measureValueOutOfRange")
-                : t("telegram.measureValueInvalid");
-        }
-        const resp = await sendTelegramMessage(botToken, chatId, confirmation);
         const toDelete = [userMsgId, replyToId, resp.messageId].filter(
           (id): id is number => id != null,
         );

@@ -141,3 +141,47 @@ export async function slotHeldByAnotherDose(
   });
   return rows.some(anotherDoseThan(input));
 }
+
+/**
+ * The take recorded in HealthLog that an unscheduled external record repeats:
+ * the nearest within {@link UNSCHEDULED_SAME_DOSE_MS}, on whatever slot. The
+ * band asks only the slot the record falls in, so a tablet of 08:00 taken at
+ * 09:12 came back from Apple Health as the injection due at 09:00, and nobody
+ * was asked for that one any more.
+ *
+ * `joined` when each such take has a record of its own already: then this is
+ * another dose, and still not surely the open one. Null for a record that names
+ * its scheduled time and when no take is near.
+ */
+export async function takeRepeatedBy(
+  dose: Omit<ExternalDose, "canonicalSlot" | "userTz"> & {
+    userId: string;
+    medicationId: string;
+  },
+): Promise<{ slot: Date; joined: boolean } | null> {
+  const taken = dose.takenAt.getTime();
+  if (dose.scheduledFor && dose.scheduledFor.getTime() !== taken) return null;
+  const rows = await defaultPrisma.medicationIntakeEvent.findMany({
+    where: {
+      userId: dose.userId,
+      medicationId: dose.medicationId,
+      deletedAt: null,
+      takenAt: {
+        gte: new Date(taken - UNSCHEDULED_SAME_DOSE_MS),
+        lte: new Date(taken + UNSCHEDULED_SAME_DOSE_MS),
+      },
+    },
+  });
+  const gap = (row: (typeof rows)[number]) =>
+    Math.abs((row.takenAt as Date).getTime() - taken);
+  const takes = rows
+    .filter((row) => holdsTake(row) && row.takenVia !== "APPLE_HEALTH")
+    .sort((a, b) => gap(a) - gap(b));
+  const free = takes.find(
+    (row) => row.externalId === null || row.externalId === dose.externalId,
+  );
+  const repeated = free ?? takes[0];
+  return repeated
+    ? { slot: repeated.scheduledFor, joined: free === undefined }
+    : null;
+}

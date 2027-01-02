@@ -186,12 +186,24 @@ describe("writes by row id hold the slot", () => {
     const { medId, morningRow, middayTake } = await setup({
       takenAt: morningAt,
     });
-    // The corrected time falls in the midday band, which the pill box holds.
     const res = await eventPut(medId, morningRow.id, {
       takenAt: new Date("2026-11-21T12:01:00.000Z").toISOString(),
+      forceSlotInstant: MIDDAY.toISOString(),
     });
     expect(res.status).toBe(422);
     expect(await errorCode(res)).toBe("medications.intake.force_slot.occupied");
     await expectUnchanged(morningRow.id, morningAt, middayTake.id);
+  });
+
+  it("a corrected time near a taken slot stays with its own dose", async () => {
+    const { medId, morningRow, middayTake } = await setup({
+      takenAt: new Date("2026-11-21T07:02:00.000Z"),
+    });
+    const corrected = new Date("2026-11-21T12:01:00.000Z");
+    const res = await eventPut(medId, morningRow.id, {
+      takenAt: corrected.toISOString(),
+    });
+    expect(res.status).toBe(200);
+    await expectUnchanged(morningRow.id, corrected, middayTake.id);
   });
 });

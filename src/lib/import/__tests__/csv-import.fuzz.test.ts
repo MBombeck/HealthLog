@@ -11,7 +11,7 @@
  * held several gigabytes of heap for most of a minute. The regression case at
  * the end is that file.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -103,8 +103,8 @@ function elapsed<T>(fn: () => T): { value: T | Error; ms: number } {
 }
 
 describe("splitCsvRows", () => {
-  it("returns bounded rows or a shape refusal for any text", () => {
-    assertProperty(
+  it("returns bounded rows or a shape refusal for any text", async () => {
+    await assertProperty(
       fc.property(csvText, (text) => {
         const out = elapsed(() => splitCsvRows(text));
         if (out.value instanceof Error) {
@@ -126,8 +126,8 @@ describe("splitCsvRows", () => {
     );
   });
 
-  it("never yields more characters than it was given", () => {
-    assertProperty(
+  it("never yields more characters than it was given", async () => {
+    await assertProperty(
       fc.property(csvText, (text) => {
         const rows = splitCsvRows(text);
         const chars = rows.reduce(
@@ -142,8 +142,8 @@ describe("splitCsvRows", () => {
 });
 
 describe("parseCsvMeasurements", () => {
-  it("answers every row with an ok row or a stable reason", () => {
-    assertProperty(
+  it("answers every row with an ok row or a stable reason", async () => {
+    await assertProperty(
       fc.property(fc.oneof(measurementCsv, csvText), (text) => {
         const out = parseCsvMeasurements(text, { now: NOW });
         if (out.fatal) {
@@ -169,8 +169,8 @@ describe("parseCsvMeasurements", () => {
 });
 
 describe("parseAutoExportCsv", () => {
-  it("answers any text with an outcome or a shape refusal", () => {
-    assertProperty(
+  it("answers any text with an outcome or a shape refusal", async () => {
+    await assertProperty(
       fc.property(csvText, (text) => {
         try {
           const out = parseAutoExportCsv(text, { now: NOW });
@@ -185,8 +185,8 @@ describe("parseAutoExportCsv", () => {
 });
 
 describe("CsvTokenizer", () => {
-  it("keeps every field and record inside its bounds, however the text is cut", () => {
-    assertProperty(
+  it("keeps every field and record inside its bounds, however the text is cut", async () => {
+    await assertProperty(
       fc.property(
         csvText,
         fc.array(fc.nat({ max: 50 }), { maxLength: 20 }),
@@ -267,8 +267,8 @@ describe("record CSV rows", () => {
     { maxLength: 12 },
   );
 
-  it("normalise a lab row to a reading or a refusal naming the field", () => {
-    assertProperty(
+  it("normalise a lab row to a reading or a refusal naming the field", async () => {
+    await assertProperty(
       fc.property(
         fields,
         fc.constantFrom("iso", "dmy", "mdy"),
@@ -290,8 +290,8 @@ describe("record CSV rows", () => {
     );
   });
 
-  it("normalise a medication row to a body or a refusal naming the field", () => {
-    assertProperty(
+  it("normalise a medication row to a body or a refusal naming the field", async () => {
+    await assertProperty(
       fc.property(fields, (f) => {
         const out = normaliseMedicationRow(
           { line: 2, fields: f },
@@ -307,8 +307,8 @@ describe("record CSV rows", () => {
     );
   });
 
-  it("read intake times as a list of HH:mm or not at all", () => {
-    assertProperty(
+  it("read intake times as a list of HH:mm or not at all", async () => {
+    await assertProperty(
       fc.property(fc.string({ maxLength: 80 }), (raw) => {
         const times = parseTimes(raw);
         if (times !== null) {

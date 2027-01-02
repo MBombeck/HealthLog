@@ -676,6 +676,21 @@ describe("IntakeFormFields", () => {
     expect(html).toContain("Counts for the 09:00 AM dose");
   });
 
+  it("calls a take on no dose an extra one only beside a plan", () => {
+    const line = (medication: IntakeFormMedication) =>
+      render({ takenAt: "2026-06-01T07:10:00.000Z", medication }, { rows: [] });
+    const extra = "Extra dose, doesn&#x27;t count toward adherence.";
+    expect(line(MED)).toContain(extra);
+    for (const asNeeded of [
+      { ...MED, schedules: [{ dose: null, scheduleType: "PRN" as const }] },
+      { ...MED, asNeeded: true },
+      { ...MED, schedules: [] },
+    ]) {
+      expect(line(asNeeded)).not.toContain(extra);
+      expect(line(asNeeded)).toContain("Does not count toward adherence.");
+    }
+  });
+
   it("drops the picker when opened from one medication", () => {
     const html = render({ takenAt: "2026-06-01T07:10" });
     expect(html).not.toContain('data-slot="intake-form-medication"');
@@ -686,7 +701,26 @@ describe("IntakeFormFields", () => {
     const html = render({ takenAt: "2026-06-01T09:30" });
     expect(html).toContain('data-slot="intake-form-count-near"');
     expect(html).toContain('data-kind="late"');
+    // The switch names the dose; the line under it does not say it again.
+    expect(html).toContain(">Counts as late.<");
     expect(writeOf(html).forceSlotInstant).toBe(SLOT_0900.at);
+  });
+
+  it("names the dose instead of pinning it where every take counts", () => {
+    const rolling = { ...MED, schedules: [{ rollingIntervalDays: 7 }] };
+    const html = render({ takenAt: "2026-06-01T09:30", medication: rolling });
+    expect(html).toContain('data-kind="late"');
+    expect(writeOf(html)).toEqual({ scheduledFor: SLOT_0900.at });
+  });
+
+  it("does not say an extra dose is left out where every take counts", () => {
+    const said = "count toward adherence.";
+    const takenAt = "2026-06-01T09:30";
+    const rolling = { ...MED, schedules: [{ rollingIntervalDays: 7 }] };
+    expect(render({ takenAt }, { rows: [] })).toContain(said);
+    expect(
+      render({ takenAt, medication: rolling }, { rows: [] }),
+    ).not.toContain(said);
   });
 });
 
@@ -780,6 +814,20 @@ describe("IntakeFormFields naming the day of a dose", () => {
     expect(html).toContain('data-slot="intake-form-outcome"');
     // A take now is no early take of tomorrow's dose.
     expect(html).toContain('data-kind="extra"');
+  });
+
+  it("names the dose it was opened from, also one the ledger does not list", () => {
+    // Half past ten, opened from a dose due at ten; 09:00 is open as well.
+    const props = {
+      takenAt: "2026-06-01T08:30:00.000Z",
+      initialSlotAt: "2026-06-01T08:00:00.000Z",
+    };
+    const ledgers: Ledger[] = [{ rows: [SLOT_0900] }, "error"];
+    for (const ledger of ledgers) {
+      expect(writeOf(render(props, ledger))).toEqual({
+        scheduledFor: props.initialSlotAt,
+      });
+    }
   });
 
   it("reads the day in the zone the open form holds", () => {

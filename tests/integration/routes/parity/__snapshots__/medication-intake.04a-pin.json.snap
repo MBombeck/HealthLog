@@ -56,15 +56,45 @@
       "args": [
         {
           "userId": "<id:2>",
-          "originDeviceToken": null,
-          "recorded": {
-            "medicationId": "<id:3>",
-            "intakeId": "<id:1>",
-            "slotInstant": "2026-10-14T08:00:00.000Z",
-            "outcome": "taken",
-            "takenAt": "2026-10-14T11:00:00.000Z",
-            "takenVia": "WEB"
-          }
+          "originDeviceToken": null
+        }
+      ]
+    },
+    {
+      "effect": "announceRecorded",
+      "args": [
+        {
+          "userId": "<id:2>",
+          "events": [
+            {
+              "row": {
+                "id": "<id:1>",
+                "userId": "<id:2>",
+                "medicationId": "<id:3>",
+                "scheduledFor": "2026-10-14T08:00:00.000Z",
+                "takenAt": "2026-10-14T11:00:00.000Z",
+                "skipped": false,
+                "autoMissed": false,
+                "autoRecorded": false,
+                "attributionSource": "USER_PIN",
+                "takenVia": "WEB",
+                "source": "WEB",
+                "idempotencyKey": null,
+                "createdAt": "<createdAt>",
+                "injectionSite": null,
+                "doseTaken": null,
+                "inventoryConsumption": null,
+                "externalId": null,
+                "updatedAt": "<updatedAt>",
+                "syncVersion": "<syncVersion>",
+                "deletedAt": null,
+                "appleHealthDeletedAt": null
+              },
+              "outcome": "taken",
+              "takenVia": "WEB"
+            }
+          ],
+          "originDeviceToken": null
         }
       ]
     },
@@ -640,6 +670,15 @@
         "ipAddress": null
       }
     ],
-    "idempotency": []
+    "idempotency": [
+      {
+        "userId": "<id:2>",
+        "key": "<id:21>",
+        "method": "POST",
+        "path": "/api/medications/<asNeeded>/intake",
+        "responseStatus": 201,
+        "expiresAt": "2026-10-16T12:00:00.000Z"
+      }
+    ]
   }
 }

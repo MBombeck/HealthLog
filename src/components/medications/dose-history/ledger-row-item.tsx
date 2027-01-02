@@ -70,7 +70,7 @@ export interface LedgerRowHandlers {
   /** Delete the row's intake at once; the toast carries the undo. */
   onDelete: (intake: DeletedIntakeSnapshot) => void;
   /** Open the pin confirm for an ad-hoc take onto the named slot (ISO). */
-  onPin: (eventId: string, slotAt: string) => void;
+  onPin: (eventId: string, slotAt: string, label: string) => void;
   /** Release a pinned binding (server re-attributes by band). */
   onUnpin: (eventId: string) => void;
 }
@@ -285,13 +285,19 @@ export function LedgerDoseActions({
     if (!ownIntake) return null;
     if (kind === "pin" && row.nearestSlot) {
       const slotAt = row.nearestSlot.at;
+      const slot = new Date(slotAt);
+      // A dose taken days early answers one on another day.
+      const label =
+        fmt.date(slot) === fmt.date(new Date(row.at))
+          ? fmt.time(slot)
+          : fmt.dateTime(slot);
       return {
         label: t("medications.detail.verlauf.pin.action", {
-          time: fmt.time(new Date(slotAt)),
+          time: label,
         }),
         slot: "ledger-pin",
         icon: Link2,
-        onSelect: run(() => handlers.onPin(ownIntake.id, slotAt)),
+        onSelect: run(() => handlers.onPin(ownIntake.id, slotAt, label)),
       };
     }
     if (kind === "unpin") {

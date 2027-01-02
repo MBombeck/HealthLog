@@ -53,15 +53,45 @@
       "args": [
         {
           "userId": "<id:2>",
-          "originDeviceToken": null,
-          "recorded": {
-            "medicationId": "<id:3>",
-            "intakeId": "<id:1>",
-            "slotInstant": "2026-10-15T06:00:00.000Z",
-            "outcome": "taken",
-            "takenAt": "2026-10-15T06:30:00.000Z",
-            "takenVia": "WEB"
-          }
+          "originDeviceToken": null
+        }
+      ]
+    },
+    {
+      "effect": "announceRecorded",
+      "args": [
+        {
+          "userId": "<id:2>",
+          "events": [
+            {
+              "row": {
+                "id": "<id:1>",
+                "userId": "<id:2>",
+                "medicationId": "<id:3>",
+                "scheduledFor": "2026-10-15T06:00:00.000Z",
+                "takenAt": "2026-10-15T06:30:00.000Z",
+                "skipped": false,
+                "autoMissed": false,
+                "autoRecorded": false,
+                "attributionSource": "AUTO",
+                "takenVia": "WEB",
+                "source": "REMINDER",
+                "idempotencyKey": null,
+                "createdAt": "<createdAt>",
+                "injectionSite": null,
+                "doseTaken": null,
+                "inventoryConsumption": [],
+                "externalId": null,
+                "updatedAt": "<updatedAt>",
+                "syncVersion": "<syncVersion>",
+                "deletedAt": null,
+                "appleHealthDeletedAt": null
+              },
+              "outcome": "taken",
+              "takenVia": "WEB"
+            }
+          ],
+          "originDeviceToken": null
         }
       ]
     },
@@ -210,7 +240,7 @@
         "active": true,
         "notificationsEnabled": true,
         "pausedAt": null,
-        "snoozedUntil": "2026-10-15T12:30:00.000Z",
+        "snoozedUntil": null,
         "startsOn": "2026-10-01T00:00:00.000Z",
         "endsOn": null,
         "endedAt": null,
@@ -699,6 +729,34 @@
       {
         "id": "<id:28>",
         "userId": "<id:2>",
+        "medicationId": "<id:7>",
+        "scheduledFor": "<now>",
+        "takenAt": "<now>",
+        "skipped": false,
+        "autoMissed": false,
+        "autoRecorded": false,
+        "attributionSource": "USER_PIN",
+        "takenVia": "WEB",
+        "source": "WEB",
+        "idempotencyKey": null,
+        "createdAt": "<createdAt>",
+        "injectionSite": null,
+        "doseTaken": null,
+        "inventoryConsumption": [
+          {
+            "units": 1,
+            "itemId": "<id:21>"
+          }
+        ],
+        "externalId": null,
+        "updatedAt": "<updatedAt>",
+        "syncVersion": "<syncVersion>",
+        "deletedAt": null,
+        "appleHealthDeletedAt": null
+      },
+      {
+        "id": "<id:29>",
+        "userId": "<id:2>",
         "medicationId": "<id:3>",
         "scheduledFor": "2026-10-15T13:00:00.000Z",
         "takenAt": null,
@@ -720,7 +778,7 @@
         "appleHealthDeletedAt": null
       },
       {
-        "id": "<id:29>",
+        "id": "<id:30>",
         "userId": "<id:2>",
         "medicationId": "<id:7>",
         "scheduledFor": "2026-10-15T20:00:00.000Z",
@@ -739,7 +797,7 @@
         "externalId": null,
         "updatedAt": "<updatedAt>",
         "syncVersion": "<syncVersion>",
-        "deletedAt": null,
+        "deletedAt": "<now>",
         "appleHealthDeletedAt": null
       }
     ],
@@ -752,7 +810,7 @@
         "state": "IN_USE",
         "containerType": "OTHER",
         "unitsTotal": "30",
-        "unitsRemaining": "28",
+        "unitsRemaining": "27",
         "firstUseAt": "2026-10-15T08:30:00.000Z",
         "expiresAt": null,
         "printedExpiry": null,
@@ -769,6 +827,16 @@
     "categories": [],
     "ingredients": [],
     "audit": [
+      {
+        "action": "medications.intake.update",
+        "userId": "<id:2>",
+        "actorUserId": "<id:4>",
+        "details": {
+          "intakeId": "<id:30>",
+          "status": "taken"
+        },
+        "ipAddress": null
+      },
       {
         "action": "medications.intake.update",
         "userId": "<id:2>",

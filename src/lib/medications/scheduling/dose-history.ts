@@ -190,7 +190,15 @@ export function reconstructDoseHistory(
    */
   expectedFrom: Date | null,
   /** See {@link claimSlotsOfTakes}. */
-  slotsOfTakes: ReadonlySet<SlotBand> = new Set(),
+  slotsOfTakes: ReadonlyMap<SlotBand, number> = new Map(),
+  /** Skips of a plan that has no slot in `bands` for them. */
+  skipsElsewhere: ReadonlySet<number> = new Set(),
+  /**
+   * A take stored on a slot stays there, also one from after its window.
+   * Beside a plan counted from the last dose the windows overlap: its take
+   * has one of a day either way, and drew the morning's dose off its slot.
+   */
+  storedSlotFirst = false,
 ): DoseHistoryRow[] {
   const expectedFromMs = expectedFrom?.getTime() ?? -Infinity;
   const beforeExpected = (at: Date): boolean => at.getTime() < expectedFromMs;
@@ -224,7 +232,7 @@ export function reconstructDoseHistory(
     // its slot was minted.
     if (recordsNothing(i)) continue;
     const band = nearestAnchorBand(i.scheduledFor, bands);
-    if (band && isOnSecondPass(i.scheduledFor, band)) {
+    if (band && goesAfterTakes(i, band)) {
       onSecondPass.push({ band, intake: i });
       continue;
     }
@@ -286,7 +294,10 @@ export function reconstructDoseHistory(
     }
   }
 
-  for (const { i, matched } of takesByFit(taken, bands)) {
+  const others = storedSlotFirst
+    ? bands.filter((band) => !slotsOfTakes.has(band))
+    : bands;
+  for (const { i, matched } of takesByFit(taken, others, storedSlotFirst)) {
     if (matched && !claim.has(matched.band)) {
       claim.set(matched.band, {
         intake: i,
@@ -298,7 +309,11 @@ export function reconstructDoseHistory(
   }
 
   claimFromSecondPass(onSecondPass, claim, now);
-  const unplaced = adHoc.filter((i) => !claimSlotOfSkip(i, bands, claim));
+  const unplaced = adHoc.filter(
+    (i) =>
+      skipsElsewhere.has(i.scheduledFor.getTime()) ||
+      !claimSlotOfSkip(i, others, claim),
+  );
 
   // A slot before the medication existed stays absent unless a recorded
   // dose claimed it above.
@@ -354,9 +369,26 @@ type SlotClaims = Map<
  * extra dose logged half an hour after the slot push the slot's own dose
  * out as the off-schedule one.
  */
-function takesByFit(taken: readonly HistoryIntake[], bands: SlotBand[]) {
+function takesByFit(
+  taken: readonly HistoryIntake[],
+  bands: SlotBand[],
+  storedSlotFirst: boolean,
+) {
   const ranked = taken.map((i) => {
-    const matched = attributeIntakeToSlot(i.takenAt as Date, bands);
+    const takenAt = i.takenAt as Date;
+    const byTime = attributeIntakeToSlot(takenAt, bands);
+    const own = nearestAnchorBand(i.scheduledFor, bands);
+    // No other slot draws a take off its own: after a change of the plan the
+    // new one's first slot did, and the dose just taken was asked for again.
+    // Recorded after its window and in no other, it stays an extra one.
+    const isHeld = storedSlotFirst || byTime || (own && takenAt < own.at);
+    const matched =
+      own && isHeld
+        ? {
+            band: own,
+            status: attributeIntakeToSlot(takenAt, [own])?.status ?? "late",
+          }
+        : byTime;
     if (!matched) return { i, matched, key: [2, 0, 0] as const };
     const storedOnSlot =
       anchorDistance(i.scheduledFor, matched.band) <= ANCHOR_EPSILON_MS;
@@ -380,16 +412,16 @@ function takesByFit(taken: readonly HistoryIntake[], bands: SlotBand[]) {
  * The slots a plan counted from the last dose has because a dose was taken
  * then: that take answers its slot however it was stored. An extra dose or
  * one pinned to the open slot bound nowhere, and the dose just taken came
- * back as due at the minute it was taken. Returns the takes placed.
+ * back as due at the minute it was taken. Each slot comes with the instant
+ * of its take. Returns the takes placed.
  */
 function claimSlotsOfTakes(
-  slotsOfTakes: ReadonlySet<SlotBand>,
+  slotsOfTakes: ReadonlyMap<SlotBand, number>,
   intakes: readonly HistoryIntake[],
   claim: SlotClaims,
 ): Set<HistoryIntake> {
   const placed = new Set<HistoryIntake>();
-  for (const band of slotsOfTakes) {
-    const at = band.at.getTime();
+  for (const [band, at] of slotsOfTakes) {
     const own = intakes.find(
       (i) => i.takenAt?.getTime() === at && !placed.has(i),
     );
@@ -399,6 +431,14 @@ function claimSlotsOfTakes(
   }
   return placed;
 }
+
+/**
+ * Whether a take of the slot goes before a row without one. A placeholder
+ * records nothing: an imported dose answered its slot only until the list was
+ * opened, which mints one, and again after the night, which removes it.
+ */
+const goesAfterTakes = (i: HistoryIntake, band: SlotBand): boolean =>
+  (!i.skipped && !i.autoMissed) || isOnSecondPass(i.scheduledFor, band);
 
 /**
  * Rows an earlier version filed on the second pass of a repeated clock time,
@@ -427,8 +467,22 @@ function claimFromSecondPass(
 }
 
 /**
- * A skip logged beside the slot's own minute answers the slot whose window it
- * lies in, when nothing else did. The slot read as missed next to the skip.
+ * The slot a skip is for: the one at its minute, else the nearest whose window
+ * it lies in, answered or not. Asked for a free one, a skip beside a dose
+ * already taken moved on to a missed one and hid it.
+ */
+export function slotOfSkip(at: Date, bands: SlotBand[]): SlotBand | null {
+  return (
+    nearestAnchorBand(at, bands) ??
+    attributeIntakeToSlot(at, bands)?.band ??
+    null
+  );
+}
+
+/**
+ * A skip logged beside the slot's own minute answers that slot when nothing
+ * else did; the slot read as missed next to the skip. Else it stays a row of
+ * its own.
  */
 function claimSlotOfSkip(
   i: HistoryIntake,
@@ -436,8 +490,11 @@ function claimSlotOfSkip(
   claim: SlotClaims,
 ): boolean {
   if (!i.skipped || i.takenAt) return false;
-  const free = bands.filter((band) => !claim.has(band));
-  const band = attributeIntakeToSlot(i.scheduledFor, free)?.band;
+  const own = slotOfSkip(i.scheduledFor, bands);
+  // Two plans due at one minute: the one not answered yet.
+  const band = bands.find(
+    (b) => b.at.getTime() === own?.at.getTime() && !claim.has(b),
+  );
   if (!band) return false;
   claim.set(band, { intake: i, status: "skipped" });
   return true;
@@ -468,6 +525,32 @@ function adHocRow(
     ...(i.pinned && { pinned: true }),
     ...(nearestSlot && { nearestSlot }),
   };
+}
+
+/**
+ * Offers the open dose of a plan counted from the last one for an extra take
+ * since that plan's last one, however early. It stands on no row, so an early
+ * injection recorded without its dose could not be given to it in the history.
+ */
+export function offerOpenDoses(
+  rows: readonly DoseHistoryRow[],
+  open: readonly SlotBand[],
+  /** The take the plan of a dose is counted from, also outside `rows`. */
+  countedFrom: (scheduleId: string) => Date | null,
+): DoseHistoryRow[] {
+  const lastTakeOf = (band: SlotBand) =>
+    +(countedFrom(band.scheduleId ?? "") ?? 0);
+  return rows.map((row) => {
+    const takenAt = row.kind === "ad_hoc" ? row.intake?.takenAt : null;
+    if (!takenAt || row.nearestSlot?.filled === false) return row;
+    const off = (band: SlotBand) => Math.abs(+band.at - +takenAt);
+    const [band] = open
+      .filter((b) => +takenAt > lastTakeOf(b) && takenAt <= b.overdueEnd)
+      .sort((a, b) => off(a) - off(b));
+    if (!band) return row;
+    const { at, timeOfDay } = band;
+    return { ...row, nearestSlot: { at, timeOfDay, filled: false } };
+  });
 }
 
 /**

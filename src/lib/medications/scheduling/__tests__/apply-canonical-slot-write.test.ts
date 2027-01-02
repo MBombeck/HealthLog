@@ -46,6 +46,10 @@ function row(overrides: Partial<SlotIntakeRow> = {}): SlotIntakeRow {
     takenVia: null,
     deletedAt: null,
     appleHealthDeletedAt: null,
+    planLineId: null,
+    plannedAt: null,
+    plannedZone: null,
+    outsidePlan: null,
     ...overrides,
   };
 }

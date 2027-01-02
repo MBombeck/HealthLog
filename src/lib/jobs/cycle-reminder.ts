@@ -333,6 +333,7 @@ export async function runCycleReminderTick(
               goal: true,
               cycleTrackingEnabled: true,
               predictionEnabled: true,
+              rawChartMode: true,
               discreetNotifications: true,
               ...PREGNANCY_PROFILE_SELECT,
             },
@@ -350,8 +351,7 @@ export async function runCycleReminderTick(
 
       // Gate on the FULLY-resolved cycle module (`isModuleEnabled`): the
       // per-user toggle AND the operator's switch, the same two-layer gate the
-      // routes and the Coach block read. The `profile` row below still applies
-      // the `predictionEnabled` opt-out.
+      // routes and the Coach block read. The `profile` opt-outs follow below.
       if (!(await moduleGate(user.id, "cycle"))) {
         summary.skippedModuleDisabled += 1;
         getEvent()?.addMeta("cycle_reminder.skipped_module_disabled", user.id);
@@ -359,7 +359,7 @@ export async function runCycleReminderTick(
       }
 
       // No predictions when the user opted out of algorithmic interpretation.
-      if (profile && profile.predictionEnabled === false) {
+      if (profile?.predictionEnabled === false || profile?.rawChartMode) {
         summary.skippedPredictionDisabled += 1;
         continue;
       }

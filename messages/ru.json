@@ -501,7 +501,7 @@
     "summaryTrend": "{label}: последнее {latest} {arrow}",
     "summaryAdherence": "Приверженность лечению: {rate} % (взвешенное среднее).",
     "chartsTitle": "Графики динамики",
-    "packageReadme": "Отчёт для врача из HealthLog\n\nЭтот пакет содержит:\n- report.pdf: отчёт для врача в формате PDF.\n- bundle.json: те же данные в виде документа Bundle HL7 FHIR R4, совместимого с ePA.\n\nСоздано с помощью HealthLog.",
+    "packageReadme": "Отчёт для врача из HealthLog\n\nЭтот пакет содержит:\n- report.pdf: отчёт для врача в формате PDF.\n- bundle.json: отчёт в виде документа Bundle HL7 FHIR R4, совместимого с ePA. Не полностью совпадает с PDF: например, место укола и клиника прививки есть только в этом файле, а визиты к врачу только в PDF.\n\nСоздано с помощью HealthLog.",
     "wellnessTitle": "Сводка самочувствия",
     "wellnessDisclaimer": "Это описательные баллы самочувствия, рассчитанные по вашим отслеживаемым сигналам (0–100). Они не являются клинической оценкой или диагнозом.",
     "wellnessRecovery": "Восстановление",
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: нанесено, {time}, за дозу на {slot}",
       "toastExtra": "{name}: нанесено, {time}, как дополнительная доза",
       "alreadyTaken": "{name} уже отмечено как нанесённое. Ничего нового не сохранено.",
+      "alreadyRecorded": "{name} уже отмечено как нанесённое, {when}",
       "markAsTaken": "Отметить как нанесено",
       "takenAt": "Нанесено в {time}",
       "title": "Нанесение",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: пропущено",
     "intakeToastFailed": "Не удалось записать {name}. Попробуйте ещё раз",
     "intakeAlreadyTaken": "{name} уже отмечен как принятый. Ничего нового не сохранено.",
+    "alreadyRecorded": {
+      "taken": "{name} уже отмечен как принятый, {when}",
+      "extraHint": "Это была ещё одна доза? Запишите её как дополнительную в «{form}»."
+    },
     "intakeUndoFailed": "Не удалось отменить. Откройте историю, чтобы исправить",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}})",
@@ -2899,13 +2904,14 @@
       "doseLabel": "Доза",
       "injectionSiteLabel": "Место инъекции",
       "countsFor": "Засчитывается за дозу на {time}.",
-      "countsForLate": "Засчитывается за дозу на {time}, с опозданием.",
-      "countsForEarly": "Засчитывается за дозу на {time}, принято раньше.",
+      "countsForLate": "С опозданием.",
+      "countsForEarly": "Принято раньше.",
       "countNearLabel": "Засчитать за дозу на {time}",
       "timeOnDay": "{time} {date}",
       "skips": "Пропускает дозу на {time}.",
       "nothingToSkip": "Нет открытой дозы, которую можно пропустить. Выберите другое время.",
-      "extraDose": "Не учитывается в соблюдении режима.",
+      "extraDose": "Дополнительная доза, не учитывается в соблюдении режима.",
+      "noPlan": "Не учитывается в соблюдении режима.",
       "scheduleLoading": "Проверяем, какие дозы запланированы на этот день…",
       "scheduleUnavailable": "Не удалось загрузить расписание на этот день, поэтому доза записывается как дополнительная.",
       "noMedications": "Сначала добавьте лекарство, затем можно записывать приёмы по нему."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Середина сна ~{clock}"
       },
       "rating": {
-        "label": "Качество сна",
         "level5": "Очень хорошее",
         "level4": "Хорошее",
         "level3": "Среднее",
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "неизвестный тип измерения",
             "reasonInvalidValue": "значение не является числом",
             "reasonValueOutOfRange": "значение вне допустимого диапазона",
+            "reasonDeletedHere": "удалено здесь",
             "reasonUnknownUnit": "единица не распознана для этого типа",
             "reasonMissingTimezoneOffset": "у отметки времени нет смещения часового пояса",
             "reasonInvalidTimestamp": "не удалось прочитать отметку времени",
@@ -8577,6 +8583,7 @@
         "restoreSkippedToast": "Восстановление завершено, но вернуть удалось не всё",
         "restoreSkippedTitle": "Восстановлено не всё",
         "restoreSkippedDescription": "Перечисленное здесь восстановить не удалось. Всё остальное восстановлено. Тот же список есть в журнале аудита.",
+        "restoreLeftUnchanged": "Нет в файле, оставлено без изменений",
         "restoreSkippedLinks": "{count, plural, one {# связь} few {# связи} many {# связей} other {# связи}}",
         "restoreSkippedCycleSymptom": "Симптом цикла",
         "restoreSkippedIllnessSymptom": "Симптом заболевания",
@@ -8598,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Целевой показатель лекарства",
         "restoreSkippedScheduleRevisionLink": "Преемственность эпох расписания",
         "restoreSkippedAccountSetting": "Настройка аккаунта",
+        "restoreSkippedMirroredMedication": "Лекарства из Apple Health, связи которых нет в файле: следующая синхронизация iPhone может добавить их или посчитанные здесь приёмы второй раз",
         "restoreLostWorkoutRoute": "GPS-маршруты без подходящей тренировки",
         "restoreLostWorkoutSamples": "Выборочные данные без подходящей тренировки",
         "restoreLostWorkoutInsight": "Написанные абзацы без подходящей тренировки",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Этот язык переведён машинно, включая критичные для безопасности инструкции тренера. Автоматическая проверка расхождений выполняется в CI; сообщайте о любых регрессиях тренера на GitHub.",
+      "notice": "Переведено автоматически, включая указания тренера по безопасности. Нашли ошибку?",
       "cta": "Сообщить на GitHub",
       "dismiss": "Закрыть"
     }
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name} отложено на {duration}.",
     "skipped": "{name} пропущено.",
     "alreadyRecorded": "{name} уже записано.",
+    "extraDoseHint": "Это была ещё одна доза? Запишите её в HealthLog как дополнительную в «{form}».",
+    "doseStillOpen": "Доза на {slot} всё ещё открыта.",
+    "reminderNotAnswerable": "На это напоминание здесь уже нельзя ответить. Пожалуйста, отметьте приём в HealthLog.",
     "recordedAsTaken": "{name} записано как принятое.",
     "confirmed": "{name} подтверждено.",
     "genericConfirmed": "Подтверждено.",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Вы в записи {name}",
+      "viewing": "Вы в записи {name}.",
       "readOnly": "Вы можете читать её, но не менять.",
       "canAdd": "Вы можете добавлять в неё, но не менять и не удалять то, что там есть.",
       "leave": "Назад к моей записи",
@@ -16251,6 +16262,7 @@
     "qrAlt": "QR-код для Apple Здоровье",
     "error": "Не удалось создать карту.",
     "nameMissing": "Сначала укажите имя в профиле.",
+    "uncoded": "Нельзя добавить на карту: {names}",
     "unavailable": "У этого сервера нет публичного адреса https",
     "docsLink": "Импорт в Apple Здоровье",
     "footLink": "SMART Health Card для Apple Здоровье"

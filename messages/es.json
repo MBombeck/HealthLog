@@ -494,7 +494,7 @@
     "summaryTrend": "{label}: último {latest} {arrow}",
     "summaryAdherence": "Adherencia a la medicación: {rate} % (media ponderada).",
     "chartsTitle": "Gráficos de tendencia",
-    "packageReadme": "Informe médico de HealthLog\n\nEste paquete contiene:\n- report.pdf: el informe médico en PDF.\n- bundle.json: los mismos datos como Bundle de documento HL7 FHIR R4, compatible con ePA.\n\nCreado con HealthLog.",
+    "packageReadme": "Informe médico de HealthLog\n\nEste paquete contiene:\n- report.pdf: el informe médico en PDF.\n- bundle.json: el informe como Bundle de documento HL7 FHIR R4, compatible con ePA. No es exactamente igual que el PDF: por ejemplo, solo este archivo incluye el lugar de la inyección y la consulta de una vacunación, y solo el PDF incluye tus citas.\n\nCreado con HealthLog.",
     "wellnessTitle": "Resumen de bienestar",
     "wellnessDisclaimer": "Son puntuaciones de bienestar descriptivas calculadas a partir de tus señales registradas (0–100). No son evaluaciones clínicas ni diagnósticos.",
     "wellnessRecovery": "Recuperación",
@@ -1688,6 +1688,7 @@
       "toastTakenFor": "{name}: aplicada, {time}, para la dosis de las {slot}",
       "toastExtra": "{name}: aplicada, {time}, como dosis extra",
       "alreadyTaken": "{name} ya estaba registrado como aplicado. No se guardó nada nuevo.",
+      "alreadyRecorded": "{name} ya está registrado como aplicado, {when}",
       "markAsTaken": "Marcar como aplicada",
       "takenAt": "Aplicada {time}",
       "title": "Aplicación",
@@ -1809,6 +1810,10 @@
     "intakeToastSkipped": "{name}: omitida",
     "intakeToastFailed": "No se pudo registrar {name}; inténtalo de nuevo",
     "intakeAlreadyTaken": "{name} ya estaba registrado como tomado. No se guardó nada nuevo.",
+    "alreadyRecorded": {
+      "taken": "{name} ya está registrado como tomado, {when}",
+      "extraHint": "¿Era otra dosis? Regístrala como dosis extra en «{form}»."
+    },
     "intakeUndoFailed": "No se pudo deshacer; corrígelo en el historial",
     "glp1LastInjection": "{label}",
     "glp1NextInjectionDays": "{label} (en {days, plural, one {# día} other {# días}})",
@@ -2899,13 +2904,14 @@
       "doseLabel": "Dosis",
       "injectionSiteLabel": "Lugar de inyección",
       "countsFor": "Cuenta para la dosis de las {time}.",
-      "countsForLate": "Cuenta para la dosis de las {time}, como tardía.",
-      "countsForEarly": "Cuenta para la dosis de las {time}, tomada antes de tiempo.",
+      "countsForLate": "Cuenta como tardía.",
+      "countsForEarly": "Tomada antes de tiempo.",
       "countNearLabel": "Contarla para la dosis de las {time}",
       "timeOnDay": "{time} del {date}",
       "skips": "Omite la dosis de las {time}.",
       "nothingToSkip": "No se encontró ninguna dosis abierta que omitir. Elige otra hora.",
-      "extraDose": "No cuenta para la adherencia.",
+      "extraDose": "Dosis extra, no cuenta para la adherencia.",
+      "noPlan": "No cuenta para la adherencia.",
       "scheduleLoading": "Comprobando qué dosis tiene ese día…",
       "scheduleUnavailable": "No se pudo leer el horario de ese día, así que se registra como dosis extra.",
       "noMedications": "Añade primero un medicamento y luego podrás registrar tomas para él."
@@ -4059,7 +4065,6 @@
         "midpointHeadline": "Punto medio del sueño ~{clock}"
       },
       "rating": {
-        "label": "Calidad del sueño",
         "level5": "Muy buena",
         "level4": "Buena",
         "level3": "Regular",
@@ -5960,6 +5965,7 @@
             "reasonUnknownType": "tipo de medición desconocido",
             "reasonInvalidValue": "el valor no es un número",
             "reasonValueOutOfRange": "valor fuera del rango plausible",
+            "reasonDeletedHere": "eliminado aquí",
             "reasonUnknownUnit": "unidad no reconocida para este tipo",
             "reasonMissingTimezoneOffset": "marca de tiempo sin desfase de zona horaria",
             "reasonInvalidTimestamp": "no se pudo leer la marca de tiempo",
@@ -8577,6 +8583,7 @@
         "restoreSkippedToast": "Restauración completada, pero no todo se pudo recuperar",
         "restoreSkippedTitle": "No se restauró todo",
         "restoreSkippedDescription": "Lo que aparece aquí no se pudo restaurar. Todo lo demás se restauró. La misma lista está en el registro de auditoría.",
+        "restoreLeftUnchanged": "No está en el archivo, sin cambios",
         "restoreSkippedLinks": "{count, plural, one {# vínculo} other {# vínculos}}",
         "restoreSkippedCycleSymptom": "Síntoma del ciclo",
         "restoreSkippedIllnessSymptom": "Síntoma de enfermedad",
@@ -8598,6 +8605,7 @@
         "restoreSkippedMedicationTarget": "Analito objetivo de un medicamento",
         "restoreSkippedScheduleRevisionLink": "Sucesión de periodos de pauta",
         "restoreSkippedAccountSetting": "Ajuste de la cuenta",
+        "restoreSkippedMirroredMedication": "Medicamentos de Apple Health cuyo vínculo no está en el archivo: la próxima sincronización del iPhone puede añadirlos, o añadir las tomas contadas aquí, por segunda vez",
         "restoreLostWorkoutRoute": "Rutas GPS sin un entrenamiento correspondiente",
         "restoreLostWorkoutSamples": "Muestras sin un entrenamiento correspondiente",
         "restoreLostWorkoutInsight": "Párrafos escritos sin un entrenamiento correspondiente",
@@ -9819,7 +9827,7 @@
   },
   "i18n": {
     "maintainershipBanner": {
-      "notice": "Este idioma está traducido automáticamente, incluidas las instrucciones críticas para la seguridad del Coach. Un control de deriva automático se ejecuta en CI; informe de cualquier regresión del Coach en GitHub.",
+      "notice": "Traducido automáticamente, también las instrucciones de seguridad del Coach. ¿Algún error?",
       "cta": "Informar en GitHub",
       "dismiss": "Cerrar"
     }
@@ -9943,6 +9951,9 @@
     "snoozedFor": "{name} pospuesto durante {duration}.",
     "skipped": "{name} omitido.",
     "alreadyRecorded": "{name} ya estaba registrado.",
+    "extraDoseHint": "¿Era otra dosis? Regístrala en HealthLog como dosis extra en «{form}».",
+    "doseStillOpen": "La dosis de las {slot} sigue pendiente.",
+    "reminderNotAnswerable": "Este recordatorio ya no se puede responder aquí. Registra la dosis en HealthLog, por favor.",
     "recordedAsTaken": "{name} registrado como tomado.",
     "confirmed": "{name} confirmado.",
     "genericConfirmed": "Confirmado.",
@@ -13416,7 +13427,7 @@
   },
   "recordSharing": {
     "banner": {
-      "viewing": "Estás en el historial de {name}",
+      "viewing": "Estás en el historial de {name}.",
       "readOnly": "Puedes leerlo, no modificarlo.",
       "canAdd": "Puedes añadir cosas, pero no cambiar ni borrar lo que hay.",
       "leave": "Volver a mi historial",
@@ -16251,6 +16262,7 @@
     "qrAlt": "Código QR para Apple Health",
     "error": "No se pudo crear la tarjeta.",
     "nameMissing": "Primero añade tu nombre en el perfil.",
+    "uncoded": "No es posible en una tarjeta: {names}",
     "unavailable": "Este servidor no tiene una dirección https pública",
     "docsLink": "Importar en Apple Health",
     "footLink": "SMART Health Card para Apple Health"

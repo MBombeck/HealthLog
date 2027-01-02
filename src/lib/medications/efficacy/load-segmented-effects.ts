@@ -185,6 +185,7 @@ export async function loadSegmentedEffects(params: {
         scheduledFor: true,
         autoMissed: true,
         attributionSource: true,
+        source: true,
       },
     });
     const ctx = buildComplianceMedicationContext(

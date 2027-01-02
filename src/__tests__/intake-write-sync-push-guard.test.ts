@@ -72,6 +72,10 @@ const EXEMPT: Record<string, string> = {
     "puts back doses of past days once, at boot; the devices read them with their next sync",
   "lib/medications/course-end-placeholders.ts":
     "runs inside a course write of courses.ts, which calls the seam",
+  "lib/medications/update-medication/plan-handover.ts":
+    "runs inside the edit of update-medication.ts, which calls the seam",
+  "lib/medications/update-medication/moved-doses.ts":
+    "runs inside the edit of update-medication.ts, which calls the seam",
   "lib/medications/update-medication/write.ts":
     "called by update-medication.ts, which calls the seam",
   "lib/export/medications-restore.ts":
@@ -100,6 +104,8 @@ const MEDICATION_EXEMPT: Record<string, string> = {
     "files an as-needed medication with no schedule: nothing turns due",
   "lib/import/fhir-bundle/records.ts":
     "files a medication record with no schedule rows: nothing turns due",
+  "lib/export/schedule-revisions-restore.ts":
+    "the archived plans of that restore, called by medications-restore.ts",
   "lib/export/medications-restore.ts":
     "one pass of a whole-account restore; restore-backup.ts calls the seam once it commits",
 };

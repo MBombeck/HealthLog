@@ -247,7 +247,7 @@ describe.each(ZONES)(
             "telegram:take:1:7",
             "en",
             tz,
-            { chatId: "1", messageId: 7 },
+            { chatId: "1", messageId: 7, dose: null },
           );
           expect(reply.ok).toBe(true);
         } else {
@@ -255,8 +255,7 @@ describe.each(ZONES)(
             userId: user.id,
             userTz: tz,
             medicationId: med.id,
-            chatId: "1",
-            messageId: 7,
+            tap: { chatId: "1", messageId: 7, dose: null },
           });
         }
         expect(await today(auth)).toEqual([[slotIso, answer]]);

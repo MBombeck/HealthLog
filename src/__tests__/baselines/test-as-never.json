@@ -1,7 +1,7 @@
 {
   "$comment": "as never casts in tests, per test file under src/. Maintained by src/__tests__/test-realism-ratchet.test.ts.",
   "count": 513,
-  "total": 5170,
+  "total": 5164,
   "entries": {
     "__tests__/api/auth/login/mfa-branch.test.ts": 10,
     "__tests__/api/auth/mfa/verify.test.ts": 9,
@@ -137,7 +137,7 @@
     "app/api/insights/ecg/[id]/__tests__/route.test.ts": 5,
     "app/api/insights/generate/__tests__/route.test.ts": 54,
     "app/api/insights/layout/__tests__/route.test.ts": 23,
-    "app/api/insights/metric-status/__tests__/route.test.ts": 7,
+    "app/api/insights/metric-status/__tests__/route.test.ts": 3,
     "app/api/insights/mood-status/__tests__/route.test.ts": 10,
     "app/api/insights/patterns/__tests__/route.test.ts": 1,
     "app/api/insights/patterns/[id]/__tests__/route.test.ts": 4,
@@ -436,7 +436,7 @@
     "lib/jobs/__tests__/measurement-reminder-byhour.test.ts": 2,
     "lib/jobs/__tests__/measurement-reminder.test.ts": 32,
     "lib/jobs/__tests__/medication-intake-import.test.ts": 1,
-    "lib/jobs/__tests__/medication-reminder-check.test.ts": 24,
+    "lib/jobs/__tests__/medication-reminder-check.test.ts": 23,
     "lib/jobs/__tests__/mood-reminder.test.ts": 15,
     "lib/jobs/__tests__/morning-digest-refresh.test.ts": 1,
     "lib/jobs/__tests__/oauth-callback-claim-cleanup.test.ts": 1,

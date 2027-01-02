@@ -4,6 +4,7 @@
  * and the person's reminder timing.
  */
 
+import { doseSuffix, type NamedDose } from "@/lib/telegram-dose-button";
 import { doseTranslator } from "@/lib/medications/dose-state/terms";
 import { formatDose } from "@/lib/medications/format-dose";
 import {
@@ -139,6 +140,7 @@ export type ReminderPhaseSlot = Pick<
   | "announceUntil"
   | "overdueFrom"
   | "missedFrom"
+  | "repeatAt"
 >;
 
 /** The reminder tick comes every quarter of an hour. */
@@ -158,6 +160,11 @@ const TICK_MS = 15 * 60_000;
  * settings and not a dose time still ahead. `again` says the reminder repeats
  * what was already said, or comes ahead of it, for the snooze's sake.
  *
+ * A dose counted from the last one stays open until it is answered, and the list
+ * shows it overdue. From a whole rhythm after it was due the overdue reminder
+ * comes once at each of the plan's times (`repeatAt`), for a day at most, and
+ * nothing else does: every later one asks for the same dose.
+ *
  * `followUp` is false for the reminder that announces the dose, the one a
  * phone planning its own reminders has already.
  */
@@ -175,6 +182,13 @@ export function reminderPhaseAt(
     (t >= from.getTime() &&
       minutesBetween(slot.overdueSince, now) >= minutesAfterWindow);
   const again = snoozedAt !== null;
+
+  if (slot.repeatAt) {
+    const isStale = t >= slot.repeatAt.getTime() + 24 * 60 * 60_000;
+    return !isStale || again
+      ? { phase: "ORANGE", followUp: true, again }
+      : null;
+  }
 
   const state = openDoseStateAt(slot, now);
   if (state === "missed") {
@@ -349,11 +363,15 @@ export function getPhaseKeyboard(
   snoozeMinutes: number = DEFAULT_SNOOZE_MINUTES,
   /** The form the API shows (`shownDeliveryForm`): a cream is applied. */
   deliveryForm?: string | null,
+  /** The dose the message is about: its buttons answer that one for good. */
+  dose?: NamedDose | null,
 ): { inline_keyboard: { text: string; callback_data: string }[][] } {
   const t = doseTranslator(
     getServerTranslator(resolveLocale(locale)).t,
     deliveryForm,
   );
+
+  const named = doseSuffix(dose);
 
   // The RED phase is the resolved state `missed` (`dose-state/resolve.ts`):
   // a take recorded now still counts, late, so the take button says so and
@@ -364,7 +382,7 @@ export function getPhaseKeyboard(
         [
           {
             text: t("medicationReminders.buttonTakenLate"),
-            callback_data: `taken:${medicationId}`,
+            callback_data: `taken:${medicationId}${named}`,
           },
           {
             text: t("medicationReminders.buttonConfirm"),
@@ -380,7 +398,7 @@ export function getPhaseKeyboard(
       [
         {
           text: t("medicationReminders.buttonTaken"),
-          callback_data: `taken:${medicationId}`,
+          callback_data: `taken:${medicationId}${named}`,
         },
       ],
       [
@@ -388,11 +406,11 @@ export function getPhaseKeyboard(
           text: t("medicationReminders.buttonSnooze", {
             minutes: snoozeMinutes,
           }),
-          callback_data: `snooze:${medicationId}:${snoozeMinutes}`,
+          callback_data: `snooze:${medicationId}:${snoozeMinutes}${named}`,
         },
         {
           text: t("medicationReminders.buttonSkip"),
-          callback_data: `skip:${medicationId}`,
+          callback_data: `skip:${medicationId}${named}`,
         },
       ],
     ],

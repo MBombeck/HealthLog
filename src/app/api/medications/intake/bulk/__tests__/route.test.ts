@@ -5,6 +5,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
+// No move to another time zone; `take-after-a-move.test.ts` has them.
+vi.mock("@/lib/medications/scheduling/take-before-move", () => ({
+  takeBeforeMove: async () => null,
+}));
+vi.mock("@/lib/medications/scheduling/project-today-intakes", () => ({
+  expectedSlots: async () => [],
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     medication: {
@@ -17,7 +24,13 @@ vi.mock("@/lib/db", () => ({
     medicationIntakeReplacedOutcome: { findFirst: vi.fn(), create: vi.fn() },
     medicationInventoryItem: {},
     // No plan counted from the last take; those run against Postgres.
-    medicationSchedule: { findFirst: async () => null },
+    medicationScheduleRevision: { findMany: async () => [] },
+    medicationSchedule: {
+      findFirst: async () => null,
+      findMany: async () => [],
+      count: async (q: { where: { scheduleType: unknown } }) =>
+        q.where.scheduleType === "PRN" ? 0 : 1,
+    },
     $transaction: vi.fn(),
     medicationIntakeEvent: {
       create: vi.fn(),
@@ -73,6 +86,14 @@ vi.mock("next/headers", () => ({
 // (#22) — silent cross-device intake sync. Mocked so the route test can
 // assert the batch queues exactly ONE fan-out without reaching the APNs
 // senders or the coalescing timers.
+// The slot of the confirmation is read from the ledger after the answer.
+vi.mock(
+  "@/lib/notifications/medication-intake-recorded",
+  async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    announceRecorded: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: vi.fn(),
 }));
@@ -83,6 +104,7 @@ import { getSession } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { invalidateUserMedications } from "@/lib/cache/invalidate";
 import { queueMedicationIntakeSync } from "@/lib/notifications/medication-intake-sync";
+import { announceRecorded } from "@/lib/notifications/medication-intake-recorded";
 import {
   consumeForIntake,
   restoreForIntake,
@@ -329,7 +351,7 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
   });
 
   it("C2 — an explicit takenAt still applies onto a pending slot (status updated)", async () => {
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,
@@ -371,7 +393,7 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
     // The single-intake routes null `snoozedUntil` on every recorded take;
     // before this parity fix a dose drained through the bulk route (the iOS
     // offline-queue path) left the snooze standing and the reminder ringing.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,
@@ -488,10 +510,10 @@ describe("POST /api/medications/intake/bulk — v1.8.2 reconcile", () => {
     expect(queueMedicationIntakeSync).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1", originDeviceToken: null }),
     );
-    const [call] = vi.mocked(queueMedicationIntakeSync).mock.calls[0] as [
-      { recorded?: unknown[] },
-    ];
-    expect(call.recorded).toHaveLength(2);
+    expect(announceRecorded).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(announceRecorded).mock.calls[0]![0].events).toHaveLength(
+      2,
+    );
   });
 
   it("C1 — a same-slot P2002 on create converges via re-find+update, not dropped as duplicate", async () => {
@@ -596,7 +618,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
 
   it("records an early taken-write standalone; it does NOT snap forward onto the future slot's pending row", async () => {
     // Dose-safety invariant: a taken dose must never be attributed to a slot
-    // whose anchor is still in the future (a late-morning take must not
+    // more than six hours ahead (a late-morning take must not
     // consume the evening slot just because the card / client supplied it as
     // `scheduledFor`). Band attribution already refused this off-window take
     // (resolver null); the convergence probe must honour the same
@@ -615,7 +637,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
           {
             medicationId: "med-1",
             scheduledFor: "2026-06-15T05:00:00.000Z",
-            takenAt: "2026-06-15T00:30:00.000Z",
+            takenAt: "2026-06-14T22:30:00.000Z",
           },
         ],
       }),
@@ -640,8 +662,8 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          scheduledFor: new Date("2026-06-15T00:30:00.000Z"),
-          takenAt: new Date("2026-06-15T00:30:00.000Z"),
+          scheduledFor: new Date("2026-06-14T22:30:00.000Z"),
+          takenAt: new Date("2026-06-14T22:30:00.000Z"),
         }),
       }),
     );
@@ -667,7 +689,7 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
           {
             medicationId: "med-1",
             scheduledFor: "2026-06-15T05:00:00.000Z",
-            takenAt: "2026-06-15T00:30:00.000Z",
+            takenAt: "2026-06-14T22:30:00.000Z",
           },
         ],
       }),
@@ -681,8 +703,8 @@ describe("POST /api/medications/intake/bulk — v1.15.19 resolver-null convergen
     expect(prisma.medicationIntakeEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          scheduledFor: new Date("2026-06-15T00:30:00.000Z"),
-          takenAt: new Date("2026-06-15T00:30:00.000Z"),
+          scheduledFor: new Date("2026-06-14T22:30:00.000Z"),
+          takenAt: new Date("2026-06-14T22:30:00.000Z"),
         }),
       }),
     );
@@ -812,7 +834,7 @@ describe("POST /api/medications/intake/bulk — v1.15.20 band attribution", () =
     // take must converge onto the slot's pending REMINDER row even though
     // the client named no scheduledFor (the legacy snap refused to bind a
     // defaulted anchor to a slot; the band engine binds by the take itself).
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-evening",
         takenAt: null,
@@ -1048,7 +1070,7 @@ describe("POST /api/medications/intake/bulk — v1.16.10 inventory consumption",
   });
 
   it("consumes exactly once per taken entry, on the landed row id", async () => {
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-pending",
         takenAt: null,
@@ -1121,7 +1143,7 @@ describe("POST /api/medications/intake/bulk — v1.16.10 inventory consumption",
     // doses. The upsert reports no pending→taken transition, so the
     // consume hook must not run: the stamp cannot gate a pre-v1.16.10
     // row and the replay must not drain today's stock.
-    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.medicationIntakeEvent.findMany).mockResolvedValue([
       {
         id: "row-taken",
         takenAt: new Date("2026-06-15T05:01:00Z"),
@@ -1417,11 +1439,13 @@ describe("POST /api/medications/intake/bulk — v1.28 Apple Health dose events",
   });
 
   it("stamps the externalId onto the pending slot row when the Apple dose converges by band", async () => {
-    // Dedup pre-check first (empty), then the held-dose probe (no take on
-    // the slot yet), then the canonical-slot find returns the worker-minted
-    // pending REMINDER row for the 19:00 slot.
+    // Dedup pre-check first (empty), then the take the record could repeat
+    // (none), the held-dose probe (no take on the slot yet), and the
+    // canonical-slot find returns the worker-minted pending REMINDER row for
+    // the 19:00 slot.
     vi.mocked(prisma.medicationIntakeEvent.findMany)
       .mockResolvedValueOnce([] as never)
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([] as never)
       .mockResolvedValueOnce([
         {
@@ -1489,11 +1513,12 @@ describe("POST /api/medications/intake/bulk — v1.28 Apple Health dose events",
       data: { inserted: number; entries: Array<{ status: string }> };
     };
     expect(body.data.inserted).toBe(1);
-    // Two reads: the ad-hoc insert's free-instant probe, and the
-    // settled-version read after the batch, by row id. Neither is an
-    // externalId lookup.
+    // Five reads: the open doses around the take, whether it is the tap before
+    // once more (as extra dose, as planned one), the ad-hoc insert's
+    // free-instant probe, and the settled-version read after the batch, by row
+    // id. None is an externalId lookup.
     const reads = vi.mocked(prisma.medicationIntakeEvent.findMany).mock.calls;
-    expect(reads).toHaveLength(2);
+    expect(reads).toHaveLength(5);
     for (const read of reads) {
       expect(JSON.stringify(read[0])).not.toContain("externalId");
     }

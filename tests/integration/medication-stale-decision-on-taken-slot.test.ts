@@ -211,11 +211,54 @@ describe("a decision for a slot that already holds a take", () => {
       userId: owner.id,
       userTz: TZ,
       medicationId: medId,
-      chatId: "chat-1",
-      messageId: undefined,
+      tap: {
+        chatId: "chat-1",
+        messageId: 6,
+        dose: { date: "2026-11-21", timeOfDay: "08:00" },
+      },
     });
-    expect(answer).toBe("alreadyTaken");
+    expect(answer).toMatchObject({
+      before: { id: take.id, takenAt: take.takenAt },
+    });
     await expectTakeKept(medId, take.id);
     expect(syncCalls).toHaveLength(0);
+  });
+
+  it("names the recorded time to an old Telegram take button", async () => {
+    const { owner, medId, take } = await takenByPillBox();
+    const prisma = getPrismaClient();
+    await prisma.user.update({
+      where: { id: owner.id },
+      data: { timeFormat: "H24" },
+    });
+    const { id: scheduleId } = await prisma.medicationSchedule.findFirstOrThrow(
+      { where: { medicationId: medId } },
+    );
+    await prisma.telegramReminderMessage.create({
+      data: {
+        recipientUserId: owner.id,
+        medicationId: medId,
+        scheduleId,
+        chatId: "chat-1",
+        messageId: 7,
+        phase: "GREEN",
+        date: "2026-11-21",
+        timeOfDay: "08:00",
+      },
+    });
+    const { markMedicationTaken } = await import("@/lib/telegram-dose-writes");
+    const answer = await markMedicationTaken(
+      owner.id,
+      medId,
+      "telegram:cb:chat-1:7",
+      "en",
+      TZ,
+      { chatId: "chat-1", messageId: 7, dose: null },
+    );
+    expect(answer.message).toBe(
+      "08:00: Ramipril is already recorded as taken, 08:02\n" +
+        "Was this another dose? Record it in HealthLog as an extra dose under “Log intake”.",
+    );
+    await expectTakeKept(medId, take.id);
   });
 });

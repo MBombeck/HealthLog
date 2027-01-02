@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
  *   framed field, never two.
  * - **Who gives way**: the name and its meta line wrap rather than being cut
  *   short, so a row grows past 56 px before a sentence loses its end; a
- *   value that is too long for the rest of the row is the one cut short.
+ *   value that is too long for the rest of the row is the one cut short. A
+ *   chosen one (`RowValueSelect`) takes a second line.
  *
  * `labelFor` binds the name to the control in `trailing` and renders it as a
  * `Label`; `metaId` lets that control announce the meta line. `children` are

@@ -20,6 +20,8 @@ import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
 import type { SessionUser } from "@/lib/auth/session-user";
 import { setCurrentWindow } from "@/lib/medications/courses";
+import { lineOf } from "@/lib/medications/scheduling/plan-line";
+import { carryLines } from "@/lib/medications/update-medication/carry-lines";
 import {
   scheduleReplaceChangesCadence,
   toRevisionPayloadEntry,
@@ -28,6 +30,9 @@ import { moveAutoTakeFloorToNow } from "@/lib/medications/auto-take";
 import { dayKeyForScheduledFor } from "@/lib/medications/dose-day-refresh";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
+import { OVERDUE_LOOKBACK_MS } from "@/lib/medications/scheduling/next-due";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
+import { applyHandover, planHandover, type MovedDose } from "./plan-handover";
 import type { EditableMedication } from "./preflight";
 import type { MedicationEdit, NormalisedSchedule } from "./schedule-normalise";
 import { MEDICATION_SCHEDULE_ORDER } from "@/lib/medications/read-order";
@@ -47,6 +52,8 @@ export interface EraTrail {
   tombstonedSlotCount: number | null;
   tombstonedFrom: Date | null;
   tombstonedTo: Date | null;
+  /** The takes the new plan's slots were given to (`plan-handover.ts`). */
+  movedDoses: readonly MovedDose[];
   staleDoseDays: Set<string>;
 }
 
@@ -57,6 +64,7 @@ export function createEraTrail(): EraTrail {
     tombstonedSlotCount: null,
     tombstonedFrom: null,
     tombstonedTo: null,
+    movedDoses: [],
     staleDoseDays: new Set<string>(),
   };
 }
@@ -79,7 +87,11 @@ export interface MedicationEditWrite {
   trail: EraTrail;
 }
 
-type RevisionSourceRow = Parameters<typeof toRevisionPayloadEntry>[0];
+type RevisionSourceRow = Omit<
+  Parameters<typeof toRevisionPayloadEntry>[0],
+  "lineId"
+> &
+  Parameters<typeof lineOf>[0];
 
 /**
  * Tombstone the open pending rows of this medication that the edit leaves
@@ -98,6 +110,7 @@ type RevisionSourceRow = Parameters<typeof toRevisionPayloadEntry>[0];
 async function tombstoneOpenSlots(
   db: Prisma.TransactionClient,
   edit: MedicationEditWrite,
+  removedClocks: ReadonlySet<string> = new Set(),
 ): Promise<void> {
   const { user, id, trail } = edit;
   // A schedule replace invalidates the open slot anchors the projector /
@@ -112,15 +125,39 @@ async function tombstoneOpenSlots(
   const userTz = user.timezone || DEFAULT_TIMEZONE;
   const now = new Date();
   const { start: todayStart } = getUserTodayBounds(now, userTz);
-  const tombstoneWhere = {
+  const open = {
     userId: user.id,
     medicationId: id,
     deletedAt: null,
     takenAt: null,
     skipped: false,
     autoMissed: false,
-    scheduledFor: { gte: edit.willTrack ? now : todayStart },
   } as const;
+  // And those of a dose taken off the medication, as far back as the widest
+  // window reaches: its ledger has no slot for them either.
+  const behind =
+    removedClocks.size === 0
+      ? []
+      : await db.medicationIntakeEvent.findMany({
+          where: {
+            ...open,
+            scheduledFor: {
+              gte: new Date(now.getTime() - OVERDUE_LOOKBACK_MS),
+              lt: now,
+            },
+          },
+          select: { id: true, scheduledFor: true },
+        });
+  const removed = behind.filter((row) =>
+    removedClocks.has(clockAt(row.scheduledFor, userTz)),
+  );
+  const ahead = { scheduledFor: { gte: edit.willTrack ? now : todayStart } };
+  const tombstoneWhere = {
+    ...open,
+    ...(removed.length === 0
+      ? ahead
+      : { OR: [ahead, { id: { in: removed.map((row) => row.id) } }] }),
+  };
   // Capture the affected slots BEFORE the tombstone so the compliance
   // rollups for those days can be recomputed after the commit —
   // `updateMany` does not return the touched rows. Without the
@@ -170,6 +207,7 @@ function revisionEntryOf(row: RevisionSourceRow) {
     dose: row.dose,
     unitsPerDose: row.unitsPerDose,
     reminderGraceMinutes: row.reminderGraceMinutes,
+    lineId: lineOf(row),
   });
 }
 
@@ -231,17 +269,22 @@ function cadenceOf(previousRows: RevisionSourceRow[]): string | null {
  * the old rows, archive them as ONE revision covering `[previous validUntil |
  * medication.createdAt, now)` — but only when a cadence-relevant field
  * actually changes. A no-op edit (the Zeitplan tab echoing the same rows
- * back) must not mint a phantom era.
+ * back) must not mint a phantom era. Answers the line each new row goes on
+ * from (`carry-lines.ts`).
  */
 async function replaceSchedules(
   tx: Prisma.TransactionClient,
   edit: MedicationEditWrite,
   normalisedSchedules: NormalisedSchedule[],
-): Promise<void> {
-  const { id, existing, input, wasTracked, trackingChanged, trail } = edit;
+): Promise<(string | null)[]> {
+  const { user, id, existing, input, wasTracked, trackingChanged, trail } =
+    edit;
   const previousRows = await tx.medicationSchedule.findMany({
     where: { medicationId: id },
+    omit: { lineId: false },
   });
+  const snapshots = normalisedSchedules.map((n) => n.snapshot);
+  const lines = carryLines(previousRows, snapshots);
   const previousEntries = previousRows.map(revisionEntryOf);
   trail.replacedScheduleCount = previousRows.length;
   trail.replacedCadence = cadenceOf(previousRows);
@@ -252,12 +295,44 @@ async function replaceSchedules(
   const archivedEntries = wasTracked ? previousEntries : [];
   const cadenceChanged = scheduleReplaceChangesCadence({
     before: previousEntries,
-    after: normalisedSchedules.map((n) => n.snapshot),
+    after: snapshots,
     wasTracked,
     trackingChanged,
   });
+  const userTz = user.timezone || DEFAULT_TIMEZONE;
+  const handover =
+    cadenceChanged && wasTracked && edit.willTrack
+      ? await planHandover(tx, {
+          userId: user.id,
+          medicationId: id,
+          userTz,
+          now: new Date(),
+          before: previousRows,
+          after: snapshots.map((entry, i) => ({
+            ...entry,
+            ...(lines[i] && { lineId: lines[i] }),
+          })),
+        })
+      : null;
   if (previousRows.length > 0 && cadenceChanged) {
-    await archiveEra(tx, edit, archivedEntries, {
+    const payload = archivedEntries.map((entry, i) => {
+      const movedSlots = [
+        ...(handover?.shifted ?? []),
+        ...(handover?.leftBehind ?? []),
+      ]
+        .filter((dose) => dose.scheduleId === previousRows[i]?.id)
+        .map(({ from, to }) => ({
+          from: from.toISOString(),
+          to: to.toISOString(),
+        }));
+      const countsFrom = entry.rollingIntervalDays && handover?.countsFrom;
+      return {
+        ...entry,
+        ...(movedSlots.length > 0 && { movedSlots }),
+        ...(countsFrom && { countsFrom: countsFrom.toISOString() }),
+      };
+    });
+    await archiveEra(tx, edit, payload, {
       schedule_revision_rows: archivedEntries.length,
     });
   } else if (
@@ -280,10 +355,20 @@ async function replaceSchedules(
   // Only a replace that changes what is due invalidates the open anchors.
   // An echo of the same schedule leaves them: tombstoning would re-mint the
   // same instants under new ids and wake every device for nothing.
-  if (cadenceChanged) await tombstoneOpenSlots(tx, edit);
+  if (cadenceChanged) {
+    await tombstoneOpenSlots(tx, edit, handover?.removedClocks);
+  }
+  if (handover) {
+    const ids = { userId: user.id, medicationId: id };
+    trail.movedDoses = await applyHandover(tx, ids, handover);
+    for (const slot of trail.movedDoses.flatMap((d) => [d.from, d.to])) {
+      trail.staleDoseDays.add(dayKeyForScheduledFor(slot, userTz));
+    }
+  }
   await tx.medicationSchedule.deleteMany({
     where: { medicationId: id },
   });
+  return lines;
 }
 
 /**
@@ -301,6 +386,7 @@ async function archiveTrackingSwitch(
   const { id, wasTracked, willTrack } = edit;
   const liveRows = await tx.medicationSchedule.findMany({
     where: { medicationId: id },
+    omit: { lineId: false },
   });
   if (liveRows.length > 0) {
     const archivedEntries = wasTracked ? liveRows.map(revisionEntryOf) : [];
@@ -312,7 +398,10 @@ async function archiveTrackingSwitch(
 }
 
 /** The medication row's update, field-by-field from the parsed body. */
-function medicationUpdateData(edit: MedicationEditWrite) {
+function medicationUpdateData(
+  edit: MedicationEditWrite,
+  lines: readonly (string | null)[],
+) {
   const { existing, input, normalisedSchedules } = edit;
   const {
     name,
@@ -394,7 +483,10 @@ function medicationUpdateData(edit: MedicationEditWrite) {
       }),
     ...(normalisedSchedules && {
       schedules: {
-        create: normalisedSchedules.map((n) => n.createData),
+        create: normalisedSchedules.map((n, i) => ({
+          ...n.createData,
+          ...(lines[i] && { lineId: lines[i] }),
+        })),
       },
     }),
   };
@@ -487,9 +579,10 @@ export async function writeMedicationEdit(
     edit;
   const { schedules } = input;
   return prisma.$transaction(async (tx) => {
+    let lines: (string | null)[] = [];
     // If schedules provided, replace all
     if (schedules && normalisedSchedules) {
-      await replaceSchedules(tx, edit, normalisedSchedules);
+      lines = await replaceSchedules(tx, edit, normalisedSchedules);
     } else if (trackingChanged) {
       await archiveTrackingSwitch(tx, edit);
     }
@@ -501,7 +594,7 @@ export async function writeMedicationEdit(
       await tombstoneOpenSlots(tx, edit);
     }
 
-    const baseUpdateData = medicationUpdateData(edit);
+    const baseUpdateData = medicationUpdateData(edit, lines);
 
     let edited = await tx.medication.update({
       where: { id },

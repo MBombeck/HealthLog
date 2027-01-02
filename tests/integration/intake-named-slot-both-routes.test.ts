@@ -192,8 +192,8 @@ describe.each<Route>(["single", "bulk"])("%s route", (route) => {
   it.each([
     { clock: "10:30", stored: "11:15" },
     { clock: "10:15", stored: "11:15" },
-    // More than an hour ahead: the take answers the dose of its own time.
-    { clock: "10:14", stored: "09:30" },
+    // More than an hour ahead: a dose the person names is still that dose.
+    { clock: "10:14", stored: "11:15" },
   ])(
     "with own windows a take at $clock that names 11:15 is stored on $stored",
     async ({ clock, stored }) => {
