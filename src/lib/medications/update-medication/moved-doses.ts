@@ -88,6 +88,27 @@ async function recordsSince(
     },
     orderBy: [{ scheduledFor: "desc" }, { id: "asc" }],
   });
+  /**
+   * The slot the clock gives a take, worked out once per row: it means minting
+   * the bands around it, and every slot of every dose asks.
+   */
+  const byTheClock = new Map<Row, number>();
+  const slotByTheClock = (row: Row): number => {
+    let slot = byTheClock.get(row);
+    if (slot === undefined) {
+      slot = +(
+        attributeTakenToSlot({
+          medication,
+          userTz,
+          takenAt: row.takenAt!,
+          lastIntakeAt,
+          intakeInstants: [],
+        }).slotInstant ?? 0
+      );
+      byTheClock.set(row, slot);
+    }
+    return slot;
+  };
   /** What is on record for a slot: on it, or by the clock for a take. */
   const recordOf = (slot: Date): Row | undefined =>
     rows.find((row) => +row.scheduledFor === +slot) ??
@@ -97,15 +118,7 @@ async function recordsSince(
         +row.scheduledFor === +row.takenAt! &&
         row.attributionSource !== "USER_PIN" &&
         Math.abs(+row.takenAt! - +slot) < WEEK_MS &&
-        +(
-          attributeTakenToSlot({
-            medication,
-            userTz,
-            takenAt: row.takenAt!,
-            lastIntakeAt,
-            intakeInstants: [],
-          }).slotInstant ?? 0
-        ) === +slot,
+        slotByTheClock(row) === +slot,
     );
   const isOpen = (slot: Date): boolean => {
     const band = resolveForcedSlotBand({
