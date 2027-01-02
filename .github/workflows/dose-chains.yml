@@ -1,0 +1,81 @@
+name: Dose chains
+
+# Random journeys through the medication plans, spread over fifteen runners.
+# Each one plays its own range of seeds against its own database. The last job
+# is green only when every seed was played and no rule was broken.
+on:
+  push:
+    branches: ["probe/dose-chains*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dose-chains-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FIRST_SEED: "492492"
+  CHAINS_PER_JOB: "1002"
+
+jobs:
+  chains:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Play the chains
+        env:
+          PART: ${{ matrix.part }}
+          HEALTHLOG_INTEGRATION_WORKERS: "3"
+          VITEST_MAX_WORKERS: "3"
+        run: |
+          cd tests/integration/dose-chains
+          each=$((CHAINS_PER_JOB / 3))
+          for k in 0 1 2; do
+            from=$((FIRST_SEED + PART * CHAINS_PER_JOB + k * each))
+            sed -e "s/process.env.CHAINS_FROM ?? 1/$from/" \
+                -e "s/process.env.CHAINS ?? 300/$each/" \
+                -e "s/const OUT = process.env.CHAINS_OUT;/const OUT = \"chains-out\/$from.jsonl\";/" \
+                medication-dose-chains.test.ts > "part-$k.test.ts"
+            grep -q "const FROM = Number($from)" "part-$k.test.ts"
+            grep -q "chains-out/$from.jsonl" "part-$k.test.ts"
+          done
+          cd ../../..
+          mkdir -p chains-out
+          pnpm exec vitest run --silent=true --config vitest.integration.config.mts tests/integration/dose-chains/part-
+      - name: Count and judge
+        if: always()
+        run: node tests/integration/dose-chains/judge.mjs "$CHAINS_PER_JOB" chains-out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: chains-${{ matrix.part }}
+          path: chains-out
+          retention-days: 7
+
+  summary:
+    runs-on: ubuntu-24.04
+    needs: chains
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Every part was played and found nothing
+        env:
+          RESULT: ${{ needs.chains.result }}
+        run: |
+          echo "chains: $RESULT"
+          [ "$RESULT" = "success" ]
