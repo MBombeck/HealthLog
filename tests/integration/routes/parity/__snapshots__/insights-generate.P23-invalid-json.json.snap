@@ -52,8 +52,8 @@
               "summaries": false
             }
           },
-          "promptChars": 36046,
-          "promptSha256": "6b938bb2b7b11d475db6619d0ce926179c0dd2cd098125ef4e98916912d30ae5"
+          "promptChars": 36010,
+          "promptSha256": "27fb943e5c9825347ff71bd562778177fac2dc023c018e40a7e8bc68995ed690"
         }
       ]
     },
@@ -71,8 +71,8 @@
             "responseFormat": "json",
             "timeoutMs": 180000
           },
-          "promptChars": 36655,
-          "promptSha256": "47245f674f92403eb2eeeb11600809a7e4a968cef65505737934ee193d97be16"
+          "promptChars": 36619,
+          "promptSha256": "eba0294fc3244866319f165bf72389c0b2fd6dee236dcda7223d606c821163e4"
         }
       ]
     },
