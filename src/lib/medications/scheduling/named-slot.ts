@@ -34,7 +34,10 @@
  * overlap went to whichever anchor sat nearer, not to the one the person
  * tapped.
  */
-import type { IntakeTakenVia } from "@/generated/prisma/client";
+import type {
+  IntakeTakenVia,
+  MedicationIntakeEvent,
+} from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
@@ -240,7 +243,18 @@ async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
         (await bindTakenDose(input, input.namedSlot, rhythm)));
   if (taken) return taken;
   const ofItsDay = rhythm === null ? null : await takeOfNamedDay(input);
-  if (ofItsDay) return { canonicalSlot: ofItsDay, attributionSource: "AUTO" };
+  if (ofItsDay) {
+    // Hours apart they are two times of taking: yesterday's dose at night, and
+    // today's in the morning, which was answered "already taken" and lost.
+    // On its own date, a second phone that sends it finds it there.
+    const isRepeat =
+      Math.abs(+ofItsDay.takenAt! - +input.takenAt) <= REPEAT_WINDOW_MS;
+    const slot = isRepeat ? ofItsDay.scheduledFor : input.namedSlot;
+    return {
+      canonicalSlot: slot,
+      attributionSource: isRepeat ? "AUTO" : pinSource(slot, input.takenAt),
+    };
+  }
   if (band === null) return bindOpenRollingDose(input, input.namedSlot, byBand);
   // The open dose of a plan counted from the last take is answered however
   // early: the next one is counted from this take.
@@ -437,13 +451,15 @@ export async function openDoseOfLaterDate(
 }
 
 /**
- * The slot of the take a plan counted from the last dose stands at, when the
+ * The row of the take a plan counted from the last dose stands at, when the
  * name is that plan's dose of the same day. Taken on the 4th, the dose open
  * since the 1st is held there; sent again with the 4th as its name it was
  * stored a second time.
  */
-async function takeOfNamedDay(input: NamedTake): Promise<Date | null> {
-  const { userId, medicationId, userTz, takenAt, namedSlot } = input;
+async function takeOfNamedDay(
+  input: NamedTake,
+): Promise<MedicationIntakeEvent | null> {
+  const { userId, medicationId, userTz, namedSlot } = input;
   if (input.external || !namedSlot) return null;
   const loaded = await loadAttributeMedication({ ...input, client: prisma });
   const clock = clockAt(namedSlot, userTz);
@@ -452,11 +468,10 @@ async function takeOfNamedDay(input: NamedTake): Promise<Date | null> {
   if (plans.some((p) => !p.rollingIntervalDays && p.timesOfDay.includes(clock)))
     return null;
   const line = (await openCountedDosesOf(input)).find(
-    ({ at, days, since }) =>
+    ({ at, since }) =>
       since !== null &&
       clockAt(at, userTz) === clock &&
-      userDayKey(since, userTz) === userDayKey(namedSlot, userTz) &&
-      repeatsHeldRollingDose(since, takenAt, days * DAY_MS),
+      userDayKey(since, userTz) === userDayKey(namedSlot, userTz),
   );
   if (!line?.since) return null;
   const rows = await prisma.medicationIntakeEvent.findMany({
@@ -469,7 +484,7 @@ async function takeOfNamedDay(input: NamedTake): Promise<Date | null> {
       ? rows[0]!
       : rows.find((r) => clockAt(r.scheduledFor, userTz) === clock);
   return row && holdsTake(row) && !isExtra(row) && row.scheduledFor < namedSlot
-    ? row.scheduledFor
+    ? row
     : null;
 }
 

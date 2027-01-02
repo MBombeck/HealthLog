@@ -5,7 +5,8 @@
  *   By its name (`named-slot.ts`)
  *   N1  the named dose holds a take             taken already, until the next
  *                                               dose of its plan is near
- *   N2  the day its plan was taken on           taken already
+ *   N2  the day its plan was taken on           taken already within 2 h of that
+ *                                               take, later the dose of that day
  *   N3  a dose of the plan, open or skipped     that dose; at most 6 h ahead,
  *                                               or the take inside its window
  *   N4  a later date of a plan counted from     the open dose of that plan; the
@@ -138,6 +139,37 @@ const TABLE: Row[] = [
     when: "4 12:30",
     name: "4 12:00",
     then: "1 12:00",
+  },
+  // The day's own dose, hours after the overdue one: two times of taking.
+  {
+    rule: "N2",
+    is: "daily, yesterday's taken at night, today's named in the morning",
+    plans: [fromLast(1, "08:00")],
+    taken: ["1 08:00", "2 08:00"],
+    before: [{ take: "3 08:00", when: "4 00:30" }],
+    when: "4 08:10",
+    name: "4 08:00",
+    then: "4 08:00",
+  },
+  {
+    rule: "N2",
+    is: "every 7 days, the overdue one taken in the morning, today's at night",
+    plans: [fromLast(7, "20:00")],
+    before: [{ take: "1 20:00", when: "8 07:00" }],
+    when: "8 20:05",
+    name: "8 20:00",
+    then: "8 20:00",
+  },
+  {
+    rule: "N2",
+    is: "the same beside a daily plan, whose dose stays open",
+    plans: [fromLast(7, "20:00"), daily("21:00")],
+    taken: run("21:00", 1, 7),
+    before: [{ take: "1 20:00", when: "8 07:00" }],
+    when: "8 20:05",
+    name: "8 20:00",
+    then: "8 20:00",
+    open: "8 21:00",
   },
   ...[COUNTED, fromLast(2, "12:00"), fromLast(7, "12:00")].map((plan) => ({
     rule: "N3",
@@ -418,3 +450,40 @@ it("tomorrow's dose taken, then today's entered, then counted from the last", as
     expect(naming(await j.asked(when), "5 00:30"), when).toEqual([]);
   }
 });
+
+it.each([
+  ["daily", [fromLast(1, "08:00")], "3 08:00", "4 00:30", "4 08:00", "4 08:1"],
+  [
+    "every 7 days",
+    [fromLast(7, "20:00")],
+    "1 20:00",
+    "8 07:00",
+    "8 20:00",
+    "8 20:1",
+  ],
+  [
+    "every 7 days beside a daily plan",
+    [fromLast(7, "20:00"), daily("21:00")],
+    "1 20:00",
+    "8 07:00",
+    "8 20:00",
+    "8 20:1",
+  ],
+] as Array<[string, Plan[], string, string, string, string]>)(
+  "the day's own dose, hours after the overdue one, sent twice is one, %s",
+  async (_, plans, overdue, first, named, minute) => {
+    for (const [one, two] of [
+      ["page", "batch"],
+      ["batch", "page"],
+    ] as const) {
+      await truncateAllTables(getPrismaClient());
+      const j = await start(plans, []);
+      await j.take("page", first, overdue);
+      expect((await j.take(one, `${minute}0`, named)).alreadyTaken).toBe(false);
+      expect(await j.take(two, `${minute}4`, named), two).toEqual({
+        stored: null,
+        alreadyTaken: true,
+      });
+    }
+  },
+);
