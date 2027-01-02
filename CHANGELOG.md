@@ -301,6 +301,8 @@ Three figures can look different after the update, and that is intended: readine
 - A reminder for a visit or a check-up that could not be delivered is tried again within the hour.
 - A check-up is done the moment you save the value that answers it.
 - A lab value no longer marks a vaccination reminder as done.
+- The setup names the variable each key of the recovery kit is set in, and says that the short string beside it is only its fingerprint.
+- With no medication yet, "Add medication" in the entry sheet closes the sheet on its way.
 - The Coach's nudge comes at seven and the supply warning at nine, by your own clock.
 - Cycle reminders arrive on every channel you switched on, also while your iPhone keeps its own. If you had both on, they are new there.
 - Signing out everywhere ends browser push too. A lost phone went on showing reminders.

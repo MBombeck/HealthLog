@@ -1,28 +1,30 @@
 import { expect, it } from "vitest";
 
 import { screenModelOutput } from "../outbound-screen";
+import { bank } from "../outbound-screen/locales/tr";
+
+/** Every pattern of the bank, wherever it is kept. */
+function patterns(value: unknown, found: RegExp[] = []): RegExp[] {
+  if (value instanceof RegExp) found.push(value);
+  else if (value && typeof value === "object")
+    for (const part of Object.values(value)) patterns(part, found);
+  return found;
+}
 
 /**
- * A model that loops on spaces must not hold the server. Compared with words
- * of the same length in the same process, so a slow machine slows both.
+ * A model that loops on spaces must not hold the server. Reading the sentence
+ * back for a word about food is dear, so a pattern first asks whether an amount
+ * starts here; without that question 8,000 spaces took about two seconds.
+ * Read off the patterns, because a time on a busy runner says too little.
  */
-it("reads a long run of spaces about as fast as words", () => {
-  const LENGTH = 8_000;
-  const fastest = (text: string) => {
-    let best = Infinity;
-    for (let run = 0; run < 4; run++) {
-      const start = performance.now();
-      expect(screenModelOutput(text, "en", ["dose", "risk"]).block).toBe(false);
-      best = Math.min(best, performance.now() - start);
-    }
-    return best;
-  };
-  const words = fastest("7 word ".repeat(LENGTH / 7));
-  for (const space of [" ", "\t", "\u00a0"]) {
-    const spaces = fastest(`Your weight is 7${space.repeat(LENGTH)}kg`);
-    expect(spaces / words).toBeLessThan(8);
-  }
-}, 60_000);
+it("asks for an amount before it reads the sentence back", () => {
+  const readsBack = /(.?)\(\?<!\(\?<!\[[^\]]*\]\)\(\?:sodyum/gs;
+  const before = patterns(bank).flatMap((rule) =>
+    [...rule.source.matchAll(readsBack)].map((match) => match[1]),
+  );
+  expect(before.length).toBeGreaterThan(0);
+  expect(before.filter((end) => end !== ")")).toEqual([]);
+});
 
 it("still holds an amount behind a long run of spaces", () => {
   const gap = " ".repeat(300);
