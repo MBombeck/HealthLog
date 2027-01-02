@@ -8,6 +8,7 @@ import {
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
 import { auditLog } from "@/lib/auth/audit";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { markDisconnected } from "@/lib/integrations/status";
 import {
   storeStravaClientCredentials,
@@ -77,26 +78,17 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 /**
  * Delete Strava credentials and the active connection.
  *
- * Deleting the BYO credentials drops a live connection (a token minted against
- * the deleted app is now orphaned), so this mirrors `/api/strava/disconnect`:
- * audit the event and park the integration ledger at `disconnected` rather than
- * leaving it stale at its last state.
- *
- * Both are unconditional, matching the Polar twin. They used to run only when
- * an access token happened to be present, so tearing down a stored credential
- * pair that had never been connected left no audit row at all — and a
- * credential teardown is exactly the event an operator reads the trail for. The
- * ledger park is idempotent, so running it for an already-disconnected provider
- * costs one write and changes nothing.
- *
- * Note that this route still does NOT deauthorize at Strava; only
- * `POST /api/strava/disconnect` does. Removing the keys here therefore leaves
- * the app authorised on the user's Strava account.
+ * Strava is told first, through the same disconnect as
+ * `POST /api/strava/disconnect`: once the token is gone, HealthLog could never
+ * end its authorisation there. The teardown below then runs in every case, so
+ * a grant that could not be read, or a pair that was never connected, is
+ * cleared, audited and parked at `disconnected` as well.
  */
 export const DELETE = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "strava.credentials.delete" } });
 
+  await disconnectBeforeCredentialDelete("strava", user.id);
   await prisma.user.update({
     where: { id: user.id },
     data: STRAVA_DISCONNECTED,

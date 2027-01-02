@@ -8,6 +8,7 @@ import {
   sanitiseZodIssues,
 } from "@/lib/api-response";
 import { annotate } from "@/lib/logging/context";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { markDisconnected } from "@/lib/integrations/status";
 import {
   storePolarClientCredentials,
@@ -84,6 +85,8 @@ export const PUT = apiHandler(async (request: NextRequest) => {
 export const DELETE = apiHandler(async () => {
   const { user } = await requireAuth();
   annotate({ action: { name: "polar.credentials.delete" } });
+
+  await disconnectBeforeCredentialDelete("polar", user.id);
 
   await prisma.user.update({
     where: { id: user.id },

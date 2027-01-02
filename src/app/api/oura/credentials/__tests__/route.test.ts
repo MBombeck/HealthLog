@@ -53,7 +53,12 @@ vi.mock("@/lib/api-response", () => ({
   safeJson: vi.fn(),
 }));
 
+vi.mock("@/lib/integrations/oauth-kit/disconnect", () => ({
+  disconnectBeforeCredentialDelete: vi.fn(),
+}));
+
 import { GET, PUT, DELETE } from "../route";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { markDisconnected } from "@/lib/integrations/status";
@@ -122,6 +127,15 @@ describe("PUT /api/oura/credentials", () => {
 });
 
 describe("DELETE /api/oura/credentials", () => {
+  it("ends the connection at the provider before the credentials go", async () => {
+    await (DELETE as unknown as () => Promise<unknown>)();
+    const ended = vi.mocked(disconnectBeforeCredentialDelete);
+    expect(ended).toHaveBeenCalledWith("oura", "u1");
+    expect(ended.mock.invocationCallOrder[0]).toBeLessThan(
+      userUpdate.mock.invocationCallOrder[0],
+    );
+  });
+
   const del = DELETE as unknown as () => Promise<RouteResult>;
 
   it("audits + marks disconnected when a live token was present", async () => {

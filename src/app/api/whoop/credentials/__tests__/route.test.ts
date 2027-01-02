@@ -52,7 +52,12 @@ vi.mock("@/lib/api-response", () => ({
   },
 }));
 
+vi.mock("@/lib/integrations/oauth-kit/disconnect", () => ({
+  disconnectBeforeCredentialDelete: vi.fn(),
+}));
+
 import { GET, PUT, DELETE } from "../route";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { prisma } from "@/lib/db";
 import { auditLog } from "@/lib/auth/audit";
 import { markDisconnected } from "@/lib/integrations/status";
@@ -99,6 +104,16 @@ describe("/api/whoop/credentials", () => {
         whoopClientSecretEncrypted: "enc:secret",
       },
     });
+  });
+
+  it("ends the connection at the provider before the credentials go", async () => {
+    vi.mocked(prisma.whoopConnection.delete).mockResolvedValue({} as never);
+    await (DELETE as unknown as () => Promise<unknown>)();
+    const ended = vi.mocked(disconnectBeforeCredentialDelete);
+    expect(ended).toHaveBeenCalledWith("whoop", "u1");
+    expect(ended.mock.invocationCallOrder[0]).toBeLessThan(
+      userUpdate.mock.invocationCallOrder[0],
+    );
   });
 
   it("DELETE clears credentials and connection", async () => {

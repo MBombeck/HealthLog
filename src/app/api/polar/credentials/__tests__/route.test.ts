@@ -56,7 +56,12 @@ vi.mock("@/lib/api-response", () => ({
   })),
 }));
 
+vi.mock("@/lib/integrations/oauth-kit/disconnect", () => ({
+  disconnectBeforeCredentialDelete: vi.fn(),
+}));
+
 import { PUT, DELETE } from "../route";
+import { disconnectBeforeCredentialDelete } from "@/lib/integrations/oauth-kit/disconnect";
 import { prisma } from "@/lib/db";
 
 type RouteResult = { data: unknown; error: string | null; status: number };
@@ -88,6 +93,15 @@ describe("PUT /api/polar/credentials", () => {
 });
 
 describe("DELETE /api/polar/credentials", () => {
+  it("ends the connection at the provider before the credentials go", async () => {
+    await (DELETE as unknown as () => Promise<unknown>)();
+    const ended = vi.mocked(disconnectBeforeCredentialDelete);
+    expect(ended).toHaveBeenCalledWith("polar", "u1");
+    expect(ended.mock.invocationCallOrder[0]).toBeLessThan(
+      userUpdate.mock.invocationCallOrder[0],
+    );
+  });
+
   it("clears creds + token and parks the ledger at disconnected", async () => {
     const del = DELETE as unknown as () => Promise<RouteResult>;
     const res = await del();

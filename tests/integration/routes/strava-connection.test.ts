@@ -7,8 +7,8 @@
  * the athlete id, and not the backfill markers. A resume point left standing
  * made the next account's first history walk start below the old account's
  * oldest activity, so its newer history was never asked for. Both audit the
- * teardown and park the `strava` ledger at `disconnected`; only the
- * disconnect tells Strava. Strava's deauthorize endpoint is replaced at the
+ * teardown, park the `strava` ledger at `disconnected` and tell Strava.
+ * Strava's deauthorize endpoint is replaced at the
  * `safeFetch` seam.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -206,7 +206,7 @@ describe("POST /api/strava/disconnect", () => {
 });
 
 describe("DELETE /api/strava/credentials", () => {
-  it("removes the app, the grant and the backfill markers, audits it and parks the ledger, without telling Strava", async () => {
+  it("removes the app, the grant and the backfill markers, audits it, parks the ledger and tells Strava", async () => {
     const user = await makeUser(CONNECTED);
     await seedLedger(user);
 
@@ -230,7 +230,50 @@ describe("DELETE /api/strava/credentials", () => {
       state: "disconnected",
       lastError: null,
     });
-    expect(upstream.requests).toEqual([]);
+    expect(upstream.requests.map((r) => r.url)).toEqual([
+      "https://www.strava.com/oauth/deauthorize",
+    ]);
+  });
+
+  it("removes everything when Strava refuses or the token cannot be read", async () => {
+    upstream.deauthorizeStatus = 503;
+    for (const columns of [
+      CONNECTED,
+      { ...CONNECTED, stravaAccessTokenEncrypted: "unreadable" },
+    ]) {
+      const user = await makeUser(columns);
+      const res = await callRoute(deleteCredentials, {
+        method: "DELETE",
+        route: "/api/strava/credentials",
+        auth: await makeSession(user),
+      });
+      expect(res.status).toBe(200);
+      expect(
+        await prisma.user.findUniqueOrThrow({ where: { id: user.id } }),
+      ).toMatchObject({
+        ...NOTHING_INHERITED,
+        stravaClientIdEncrypted: null,
+        stravaClientSecretEncrypted: null,
+      });
+    }
+  });
+
+  it("drops the mark of a borrowed app, so an app entered later stays", async () => {
+    const guardian = await makeUser();
+    const user = await makeUser({
+      stravaClientIdEncrypted: encrypt("client-123"),
+      stravaClientSecretEncrypted: encrypt("client-secret-xyz"),
+      clientAppSharedBy: { strava: guardian.id },
+    });
+    await callRoute(deleteCredentials, {
+      method: "DELETE",
+      route: "/api/strava/credentials",
+      auth: await makeSession(user),
+    });
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    expect(stored.clientAppSharedBy).toBeNull();
   });
 
   it("audits and parks the ledger even when nothing was ever connected", async () => {
