@@ -28,6 +28,9 @@
  *
  *   Skipped, not taken (`rolling-plans.ts`)
  *   S1  on the time a change of plan gave it    that dose, open since before
+ *   S2  two open dates within a minute          two skips, each on its date;
+ *                                               the same one twice is one
+ *                                               (`answer-to-a-passed-date`)
  *
  * The plans are read as they stood on the day of the take, also for one entered
  * weeks later. A skipped dose is never an open one in U1. "Taken already" is
