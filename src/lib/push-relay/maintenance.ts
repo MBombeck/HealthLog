@@ -11,7 +11,8 @@
  *    instance the relay forgot, its notices and its own state arrive
  *    without a push.
  * 3. Retries the outbox: pending deliveries whose next attempt is due, each
- *    with its finished envelope and its own deadline.
+ *    with its finished envelope and its own deadline. While the relay cannot
+ *    be used, only alerts past their deadline, which end there.
  * 4. Moves the staged sender-key rollout one step (announce yearly, promote
  *    after 7 days as `next`, retire `previous` after 30 days).
  * 5. Reports envelope receipts to the relay, at most every 50 minutes.
@@ -70,7 +71,7 @@ export interface RelayMaintenanceFacts {
   unbound: number;
   /** Unbinds given up after 7 days without reaching the relay. */
   unbinds_given_up: number;
-  /** Unbinds dropped unsent: no relay holds a binding of this server. */
+  /** Unbinds dropped unsent: this server has no relay instance left. */
   unbinds_moot: number;
   instance_key_rotated: boolean;
   /** Devices whose unsettled binding conflict now asks for a rebind. */
@@ -126,20 +127,27 @@ export async function runRelayMaintenance(
     row = await loadRegistration(config);
   }
 
-  if (row && relayUsable(row, "push", now)) {
-    const due = await prisma.pushRelayDelivery.findMany({
-      where: { status: "pending", nextAttemptAt: { lte: now } },
-      orderBy: { nextAttemptAt: "asc" },
-      select: { id: true },
-      take: OUTBOX_BATCH,
-    });
-    if (due.length > 0) {
-      await attemptDeliveries(
-        due.map((d) => d.id),
-        config,
-      );
-      facts.retried = due.length;
-    }
+  // A dead alert ends whatever the relay does, so the attempt ledger does not
+  // call it waiting for as long as an outage or a suspension lasts. Silent
+  // pushes stay: ended, each would be owed and queued anew every hour.
+  const due = await prisma.pushRelayDelivery.findMany({
+    where: {
+      status: "pending",
+      nextAttemptAt: { lte: now },
+      ...(relayUsable(row, "push", now)
+        ? {}
+        : { pushClass: "alert", expiresAt: { lte: now } }),
+    },
+    orderBy: { nextAttemptAt: "asc" },
+    select: { id: true },
+    take: OUTBOX_BATCH,
+  });
+  if (due.length > 0) {
+    await attemptDeliveries(
+      due.map((d) => d.id),
+      config,
+    );
+    facts.retried = due.length;
   }
 
   const unbinds = await drainRelayUnbinds(now, config);

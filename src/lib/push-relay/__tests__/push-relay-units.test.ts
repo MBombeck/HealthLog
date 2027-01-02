@@ -92,9 +92,9 @@ describe("breaker", () => {
     expect(isCircuitOpen(two)).toBe(false);
     const three = afterTransportFailure(two, now);
     expect(isCircuitOpen(three)).toBe(true);
-    expect(three.nextProbeAt?.getTime()).toBe(now.getTime() + 60_000);
+    expect(three.nextProbeAt!.getTime()).toBeGreaterThan(now.getTime());
     expect(probeDue(three, now)).toBe(false);
-    expect(probeDue(three, new Date(now.getTime() + 60_000))).toBe(true);
+    expect(probeDue(three, new Date(now.getTime() + 2 * 60_000))).toBe(true);
     expect(isCircuitOpen(afterSignedResponse())).toBe(false);
   });
 
@@ -102,8 +102,61 @@ describe("breaker", () => {
     const open = { circuitFailures: 3, circuitOpenedAt: now, nextProbeAt: now };
     const later = new Date(now.getTime() + 16 * 60_000);
     const next = afterTransportFailure(open, later);
-    expect(next.nextProbeAt?.getTime()).toBe(later.getTime() + 5 * 60_000);
+    expect(next.nextProbeAt!.getTime()).toBeGreaterThan(
+      later.getTime() + 60_000,
+    );
   });
+
+  /**
+   * The minutes between two probes of one server. Only the minute pass
+   * probes, so a probe goes with the first pass at which it is due; the relay
+   * answers (or times out) `latency` after the pass began.
+   */
+  function probeSteps(outageMinutes: number, latency: number): number[] {
+    const start = now.getTime();
+    let state = afterTransportFailure(
+      { ...closed, circuitFailures: 2 },
+      new Date(start + latency),
+    );
+    const steps: number[] = [];
+    let last = 0;
+    for (let minute = 1; ; minute += 1) {
+      const pass = start + minute * 60_000;
+      if (!probeDue(state, new Date(pass))) continue;
+      steps.push(minute - last);
+      last = minute;
+      // The first probe after the outage closes the breaker.
+      if (minute > outageMinutes) return steps;
+      state = afterTransportFailure(state, new Date(pass + latency));
+    }
+  }
+
+  it.each([
+    [5, 200, 0.75],
+    [10, 200, 0.75],
+    [14, 200, 0.75],
+    [5, 10_000, 0.75],
+    [14, 10_000, 0.75],
+    [45, 200, 0.4],
+  ])(
+    "spreads the servers over the passes after %i minutes (%i ms per answer)",
+    (outage, latency, most) => {
+      // Every server saw the outage begin at the same moment.
+      const servers = Array.from({ length: 2000 }, () =>
+        probeSteps(outage, latency),
+      );
+      const back = new Map<number, number>();
+      for (const steps of servers) {
+        const minute = steps.reduce((sum, step) => sum + step, 0);
+        back.set(minute, (back.get(minute) ?? 0) + 1);
+      }
+      expect(Math.max(...back.values()) / servers.length).toBeLessThan(most);
+      // Never rarer than every other pass at first, every sixth later: what
+      // a fixed minute and a fixed five minutes came to.
+      const slowest = Math.max(...servers.flat());
+      expect(slowest).toBeLessThanOrEqual(outage < 15 ? 2 : 6);
+    },
+  );
 
   it("counts only unexplained gateway failures as transport failures", () => {
     expect(

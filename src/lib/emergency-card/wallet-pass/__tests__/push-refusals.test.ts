@@ -78,6 +78,20 @@ const answers = new Map([
   ["d", "unavailable"],
 ]);
 
+/** Answer every item by the registration its token belongs to. */
+function answer(byRegistration: Map<string, string>) {
+  const ids = new Map(["a", "b", "c", "d"].map((id, i) => [token(i + 1), id]));
+  const reply = async (...args: unknown[]) =>
+    new Map(
+      (args.at(-1) as Array<{ ref: string; token: string }>).flatMap((item) => {
+        const result = byRegistration.get(ids.get(item.token) ?? "");
+        return result ? [[item.ref, result] as const] : [];
+      }),
+    );
+  notify.mockImplementation(reply);
+  local.mockImplementation(reply);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   forget.mockResolvedValue(true);
@@ -100,8 +114,7 @@ describe.each([
   it("drops only the unregistered token and keeps a rejected one owed", async () => {
     mode.current = signingMode;
     db.findUnique.mockResolvedValue(pass(signer));
-    notify.mockResolvedValue(answers);
-    local.mockResolvedValue(answers);
+    answer(answers);
 
     const outcome = await pushOwedWalletUpdates("p1", {
       throttle: false,
@@ -122,8 +135,7 @@ describe.each([
     mode.current = signingMode;
     db.findUnique.mockResolvedValue(pass(signer));
     const all = new Map(["a", "b", "c", "d"].map((r) => [r, "rejected"]));
-    notify.mockResolvedValue(all);
-    local.mockResolvedValue(all);
+    answer(all);
 
     const outcome = await pushOwedWalletUpdates("p1", {
       throttle: false,
@@ -139,8 +151,7 @@ describe.each([
     mode.current = signingMode;
     db.findUnique.mockResolvedValue(pass(signer));
     const all = new Map(["a", "b", "c", "d"].map((r) => [r, "unregistered"]));
-    notify.mockResolvedValue(all);
-    local.mockResolvedValue(all);
+    answer(all);
     forget.mockResolvedValue(false);
 
     const outcome = await pushOwedWalletUpdates("p1", {
@@ -163,8 +174,7 @@ describe.each([
       ["a", "accepted"],
       ["d", "accepted"],
     ]);
-    notify.mockResolvedValue(sent);
-    local.mockResolvedValue(sent);
+    answer(sent);
 
     const outcome = await pushOwedWalletUpdates("p1", {
       throttle: false,
@@ -173,9 +183,51 @@ describe.each([
 
     // Neither is sent, neither is deleted, both stay owed.
     const items = (signer === "RELAY" ? notify : local).mock.calls[0].at(-1);
-    expect(items.map((i: { ref: string }) => i.ref)).toEqual(["a", "d"]);
+    expect(items.map((i: { token: string }) => i.token)).toEqual([
+      token(1),
+      token(4),
+    ]);
     expect(forget).not.toHaveBeenCalled();
     expect(db.deleteMany).not.toHaveBeenCalled();
     expect(outcome).toMatchObject({ accepted: 2, dropped: 0, unreadable: 2 });
+  });
+});
+
+describe("the reference of a pass push", () => {
+  // The relay answers a reference it has seen in the last ten minutes from
+  // memory and sends nothing. A withdrawal minutes after a content push is a
+  // change of its own and must reach Apple.
+  async function refs(changes: { voidedAt?: Date }) {
+    notify.mockClear();
+    db.findUnique.mockResolvedValue({ ...pass("RELAY"), ...changes });
+    await pushOwedWalletUpdates("p1", { throttle: false, now });
+    const items = notify.mock.calls[0].at(-1) as Array<{ ref: string }>;
+    return items.map((i) => i.ref);
+  }
+
+  beforeEach(() => {
+    mode.current = { kind: "relay" };
+    answer(new Map(["a", "b", "c", "d"].map((r) => [r, "accepted"])));
+  });
+
+  it("is new for a new change and the same for a retry of one", async () => {
+    const content = await refs({});
+    expect(await refs({})).toEqual(content);
+    const withdrawn = await refs({
+      voidedAt: new Date("2026-12-01T09:56:00Z"),
+    });
+    expect(withdrawn.filter((r) => content.includes(r))).toEqual([]);
+    for (const ref of [...content, ...withdrawn]) {
+      expect(ref).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+    }
+    expect(new Set(withdrawn).size).toBe(4);
+  });
+
+  it("books the push on the registration it was for", async () => {
+    await refs({});
+    expect(db.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["a", "b", "c", "d"] } },
+      data: { lastPushAt: now },
+    });
   });
 });

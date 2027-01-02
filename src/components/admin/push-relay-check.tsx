@@ -6,12 +6,22 @@ import {
   type AdminPushRelayStatus,
 } from "./use-push-relay";
 
-/** The reasons of a non-ok relay state the admin is told about in words. */
+/**
+ * The reasons of a non-ok relay state the admin is told about in words. The
+ * second block is what the relay answers a push with while it can take none:
+ * the same two situations its status reports, under the code of the refusal.
+ */
 const STATE_REASON_LABEL = {
   bad_signature: "admin.pushRelay.stateReason.badSignature",
   relay_degraded: "admin.pushRelay.stateReason.relayDegraded",
   relay_maintenance: "admin.pushRelay.stateReason.relayMaintenance",
   relay_misconfigured: "admin.pushRelay.stateReason.relayMisconfigured",
+  maintenance: "admin.pushRelay.stateReason.relayMaintenance",
+  apns_unavailable: "admin.pushRelay.stateReason.relayDegraded",
+  overloaded: "admin.pushRelay.stateReason.relayDegraded",
+  storage_unavailable: "admin.pushRelay.stateReason.relayDegraded",
+  // The relay wants a newer HealthLog than this one.
+  min_server_version: "version.updateAvailable.title",
 } as const;
 
 const CHECK_STATE_LABEL = {

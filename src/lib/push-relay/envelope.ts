@@ -10,8 +10,13 @@
  * level; the Notification Service Extension sets all of that after it opened
  * the envelope.
  */
-import { fromHex, toBase64Url } from "@/lib/push-relay/encoding";
-import { sealPadded, type EnvelopeClass } from "@/lib/push-relay/hpke";
+import { fromHex, tokenTagHex, toBase64Url } from "@/lib/push-relay/encoding";
+import {
+  sealPadded,
+  x25519PrivateKey,
+  x25519RawPublic,
+  type EnvelopeClass,
+} from "@/lib/push-relay/hpke";
 import {
   buildPlaintext,
   padPlaintext,
@@ -28,6 +33,38 @@ export interface SealedPush {
   type: string;
   /** The envelope, unpadded base64url. */
   envelope: string;
+  /** What it was sealed for, kept beside it while it waits. */
+  sealedFor: SealedFor;
+}
+
+/**
+ * The three things an envelope is bound to: the device's APNs token (by its
+ * tag), the device's push key, and this server's sender key. It opens with
+ * exactly these. No secret in it.
+ */
+export type SealedFor = {
+  tokenTag: string;
+  pushKey: string;
+  sender: string;
+};
+
+/**
+ * Whether an envelope sealed for `sealedFor` still opens on `device`, whose
+ * app trusts `senders`. An envelope queued by a version that kept no mark
+ * passes: it cannot be judged.
+ */
+export function stillOpens(
+  sealedFor: unknown,
+  device: { apnsToken: string; pushKeyPublic: string | null },
+  senders: readonly string[],
+): boolean {
+  if (!sealedFor || typeof sealedFor !== "object") return true;
+  const mark = sealedFor as Partial<SealedFor>;
+  return (
+    mark.tokenTag === tokenTagHex(device.apnsToken) &&
+    mark.pushKey === device.pushKeyPublic &&
+    senders.includes(mark.sender ?? "")
+  );
 }
 
 export interface EnvelopeMessage {
@@ -73,6 +110,13 @@ export function sealForDevice(input: {
     exp: plaintext.exp,
     type: plaintext.t,
     envelope: toBase64Url(envelope),
+    sealedFor: {
+      tokenTag: tokenTagHex(input.device.apnsToken) as string,
+      pushKey: toBase64Url(input.device.pushKeyPublic),
+      sender: toBase64Url(
+        x25519RawPublic(x25519PrivateKey(input.senderPrivateKey)),
+      ),
+    },
   };
 }
 

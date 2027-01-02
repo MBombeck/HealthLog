@@ -28,7 +28,8 @@
  * alert again to the ones that have it (the outbox retries the waiting push
  * on its own). The ledger row says whether every device took it: `ok` only
  * then, by the one rule of every sealed send (`sealedOutcome`), else the
- * reason it waits on or failed with.
+ * reason it waits on or failed with. Once a push that waited went or was
+ * dropped, the row says that instead (`recordLateOutcome`, `relay-outbox.ts`).
  *
  * When nothing went anywhere the outcome says why, in the channel's own
  * words, and never borrows the plaintext sender's "not configured":
@@ -63,6 +64,7 @@ import {
   sealedAlertTemplate,
 } from "@/lib/push-relay/alert-templates";
 import type { EnvelopeMessage } from "@/lib/push-relay/envelope";
+import { ledgerEntry } from "@/lib/push-relay/relay-outbox";
 import {
   attemptResultOf,
   loadPushContext,
@@ -197,9 +199,15 @@ export async function sendApnsChannel(
     (d) =>
       routeOf(d, ctx) === "relay" && !relayCarries(payload, d, serverReminded),
   );
+  const ledger = ledgerEntry(payload.eventType);
   const targets: SealedTarget[] = devices
     .filter((d) => !notCarried.includes(d))
-    .map((device) => ({ device, message, collapseKey: slotTag }));
+    .map((device) => ({
+      device,
+      message,
+      collapseKey: slotTag,
+      ledger,
+    }));
   const sealed = await sendSealed(targets, ctx);
   const legacy =
     all.length > devices.length
@@ -232,6 +240,7 @@ export async function sendApnsChannel(
   }
   const outcome = sealedOutcome(sealed);
   recordPushAttemptForPayload(payload, userId, {
+    id: ledger.id,
     userId,
     channel: "APNS",
     eventType: payload.eventType,

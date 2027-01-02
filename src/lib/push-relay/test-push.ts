@@ -81,6 +81,7 @@ export async function sendRelayTestPush(userId: string): Promise<{
       pushClass: "alert" as const,
       eventType: "RELAY_TEST",
       envelope: sealed.envelope,
+      sealedFor: sealed.sealedFor,
       collapse: collapseIdFor(
         ctx.keys.collapseSecret,
         device.apnsToken,

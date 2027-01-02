@@ -17,8 +17,12 @@
  * `PUSH_RELAY_URL`, a switch-off the relay has not confirmed, a registration
  * still pending) the rows wait, and the admin card counts them
  * (`admin-status.ts`). A row is dropped unsent only when no registration
- * that ever reached a relay is left: then no relay holds a binding of this
- * server, and the drop is counted as `moot`, never as confirmed.
+ * that ever reached a relay is left, and the drop is counted as `moot`, never
+ * as confirmed. As a rule no relay holds a binding of this server then. The
+ * exception is a switch-off the relay refused for a week, or one after it
+ * stopped accepting this server's key (`finishRelayDisable`): the bindings are
+ * still there, this server has no key left to end them with, and they end
+ * with the relay's own retention.
  *
  * Queueing is idempotent (one row per token), and so is sending.
  */
@@ -55,11 +59,11 @@ export async function queueRelayUnbind(
 }
 
 /**
- * Whether a relay may still hold a binding of this server: a registration
- * that reached a relay (it has an instance id), under any host and in any
- * state, a switch-off in flight included.
+ * Whether this server may still have an instance at a relay: a registration
+ * that reached one (it has an instance id), under any host and in any state,
+ * a switch-off in flight included. Without it no unbind can be sent.
  */
-async function relayMayHoldBindings(): Promise<boolean> {
+async function hasRelayInstance(): Promise<boolean> {
   const held = await prisma.pushRelayRegistration.count({
     where: { instanceId: { not: null } },
   });
@@ -71,7 +75,7 @@ export interface UnbindDrainResult {
   confirmed: number;
   /** Unbinds given up after 7 days without reaching the relay. */
   givenUp: number;
-  /** Unbinds dropped unsent because no relay holds a binding of this server. */
+  /** Unbinds dropped unsent because this server has no relay instance left. */
   moot: number;
 }
 
@@ -99,9 +103,9 @@ export async function drainRelayUnbinds(
   });
   if (due.length === 0) return { confirmed: 0, givenUp, moot: 0 };
   const row = config.available ? await loadRegistration(config) : null;
-  if (!row?.instanceId && !(await relayMayHoldBindings())) {
-    // No relay holds a binding of this server any more: switching it off
-    // deleted the instance with every binding, or it never registered.
+  if (!row?.instanceId && !(await hasRelayInstance())) {
+    // Switching the relay off deleted the instance with every binding, or it
+    // never registered; the exception is in the module doc.
     await prisma.pushRelayUnbind.deleteMany({
       where: { id: { in: due.map((d) => d.id) } },
     });

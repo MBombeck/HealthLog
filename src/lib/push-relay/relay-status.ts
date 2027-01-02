@@ -20,7 +20,7 @@
 export const STATUS_INTERVAL_MS = 60 * 60_000;
 
 /** The relay states `GET /v1/status` reports. */
-const RELAY_STATES = [
+export const RELAY_STATES = [
   "ok",
   "degraded",
   "maintenance",

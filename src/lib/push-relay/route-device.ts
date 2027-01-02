@@ -32,6 +32,7 @@ import {
   loadRegistration,
   type RegistrationRow,
 } from "@/lib/push-relay/registration";
+import type { LedgerEntry } from "@/lib/push-relay/relay-outbox";
 import { relayRoutes } from "@/lib/push-relay/relay-state";
 import {
   overRelay,
@@ -157,6 +158,8 @@ export interface SealedTarget {
    * the push that activates a relay binding asks for it (`binding-proof.ts`).
    */
   via?: "relay";
+  /** The `push_attempts` row of an alert's send (`RelayItemInput.ledger`). */
+  ledger?: LedgerEntry;
 }
 
 /**
@@ -260,6 +263,8 @@ export async function sendSealed(
         pushClass: sealed.pushClass,
         eventType: target.message.type,
         envelope: sealed.envelope,
+        sealedFor: sealed.sealedFor,
+        ...(target.ledger ? { ledger: target.ledger } : {}),
         collapse,
         expiresAt: new Date(sealed.exp * 1000),
         ...(target.domains ? { domains: target.domains } : {}),
@@ -318,7 +323,9 @@ export async function sendSealed(
         code:
           outcome === "accepted"
             ? null
-            : (answer?.code ?? (outcome === "failed" ? "failed" : "deadline")),
+            : (answer?.code ??
+              summary.unsent[item.ref] ??
+              (outcome === "failed" ? "failed" : "deadline")),
         via: "relay",
       };
     }

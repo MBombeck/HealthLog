@@ -34,6 +34,8 @@ import { fireAndForget } from "@/lib/logging/fire-and-forget";
  *                    the upstream provider.
  */
 interface PushAttemptRecordBase {
+  /** The row's id, for a send whose end is written later (`settleWaitingAttempt`). */
+  id?: string;
   channel: "APNS" | "WEB_PUSH" | "TELEGRAM" | "NTFY" | "WEBHOOK" | "EMAIL";
   eventType: string;
   result: "ok" | "error" | "skipped";
@@ -80,6 +82,7 @@ export function recordPushAttemptForPayload(
 
   if (!hasRecordUserId) {
     recordPushAttempt({
+      id: record.id,
       userId: legacyUserId,
       channel: record.channel,
       eventType: record.eventType,
@@ -90,6 +93,7 @@ export function recordPushAttemptForPayload(
   }
 
   recordPushAttempt({
+    id: record.id,
     recordUserId: payload.recordUserId!,
     recipientUserId: payload.recipientUserId!,
     channel: record.channel,
@@ -119,6 +123,7 @@ export function recordPushAttempt(record: PushAttemptRecord): void {
       prisma.pushAttempt
         .create({
           data: {
+            ...(record.id ? { id: record.id } : {}),
             userId: recipientUserId,
             recordUserId,
             recipientUserId,
@@ -135,5 +140,35 @@ export function recordPushAttempt(record: PushAttemptRecord): void {
           );
         }),
     { action: "notification.push_attempt.record" },
+  );
+}
+
+/**
+ * The end of a push whose send was recorded as waiting: row `id` turns from
+ * `skipped` into the end, so whoever counts attempts counts the push once and
+ * a job that looks for today's `ok` finds it at the time it was sent. A send
+ * to several devices has one row; the first end takes it, and any further
+ * device's end is a row of its own, as is one that finds no waiting row.
+ */
+export function settleWaitingAttempt(
+  id: string,
+  record: SelfPushAttemptRecord,
+): void {
+  fireAndForget(
+    async () => {
+      try {
+        const { count } = await prisma.pushAttempt.updateMany({
+          where: { id, result: "skipped" },
+          data: { result: record.result, reason: record.reason ?? null },
+        });
+        if (count === 0) recordPushAttempt(record);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "unknown_error";
+        getEvent()?.addWarning(
+          `push_attempt_ledger_write_failed channel=${record.channel} reason=${message}`,
+        );
+      }
+    },
+    { action: "notification.push_attempt.settle" },
   );
 }

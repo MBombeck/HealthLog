@@ -7,6 +7,9 @@
  * are made if they do not exist yet, and the instance registers with a proof
  * of possession. Turning it off (`disableRelay`) deletes the instance at the
  * relay, which drops every binding, and deletes the registration and its key.
+ * While that is not confirmed the registration reads `deleting`, and nothing
+ * but the operator's own switch-on leaves that state: no answer of the relay
+ * can bring the offer back (`setState`).
  *
  * `relayCall` is the one door for instance requests. It applies the
  * request-level answer to the registration: the breaker (`circuit.ts`), a
@@ -92,19 +95,24 @@ function instanceSeedOf(row: RegistrationRow): Buffer | null {
   }
 }
 
+/**
+ * Write the state, unless the operator switched the relay off meanwhile:
+ * `deleting` is final, whatever an answer still on its way says. Returns
+ * whether it was written.
+ */
 async function setState(
   id: string,
   state: string,
   reason: string | null,
-  extra: Prisma.PushRelayRegistrationUncheckedUpdateInput = {},
-) {
+  extra: Prisma.PushRelayRegistrationUncheckedUpdateManyInput = {},
+): Promise<boolean> {
   const current = await prisma.pushRelayRegistration.findUnique({
     where: { id },
     select: { state: true, stateReason: true },
   });
   const changed = current?.state !== state || current?.stateReason !== reason;
-  await prisma.pushRelayRegistration.update({
-    where: { id },
+  const { count } = await prisma.pushRelayRegistration.updateMany({
+    where: { id, state: { not: "deleting" } },
     data: {
       state,
       stateReason: reason,
@@ -112,6 +120,7 @@ async function setState(
       ...extra,
     },
   });
+  return count === 1;
 }
 
 /** Every bound device of this instance has to bind again. */
@@ -135,7 +144,8 @@ function noticeOf(body: Record<string, unknown> | null) {
 
 /**
  * Apply the request-level part of an answer to the registration. Returns the
- * answer unchanged so the caller can read the item results.
+ * answer unchanged so the caller can read the item results. A registration
+ * that went while the relay answered (the switch-off) takes nothing.
  */
 async function applyAnswer(
   row: RegistrationRow,
@@ -155,7 +165,7 @@ async function applyAnswer(
   ) {
     if (!governsPushes) return result;
     const next = afterTransportFailure(row, now);
-    await prisma.pushRelayRegistration.update({
+    await prisma.pushRelayRegistration.updateMany({
       where: { id: row.id },
       data: next,
     });
@@ -179,7 +189,7 @@ async function applyAnswer(
   }
   const isStatus = path.split("?")[0] === "/v1/status";
   if (result.status === 401 && error === "unknown_instance") {
-    await prisma.pushRelayRegistration.update({
+    await prisma.pushRelayRegistration.updateMany({
       where: { id: row.id },
       data: { ...circuit, instanceId: null },
     });
@@ -197,7 +207,7 @@ async function applyAnswer(
     await setState(row.id, "down", "min_server_version", circuit);
   } else if (!governsPushes) {
     if (result.status < 300) {
-      await prisma.pushRelayRegistration.update({
+      await prisma.pushRelayRegistration.updateMany({
         where: { id: row.id },
         data: { lastSuccessAt: now },
       });
@@ -251,7 +261,7 @@ async function applyAnswer(
       await enqueueWalletReadyPush(undefined, 60);
     }
   } else {
-    await prisma.pushRelayRegistration.update({
+    await prisma.pushRelayRegistration.updateMany({
       where: { id: row.id },
       data: circuit,
     });
@@ -346,13 +356,18 @@ export async function relayCall(
       row.previousInstanceKeyUntil && row.previousInstanceKeyUntil > new Date()
         ? seedOf(row.previousInstanceKeyEncrypted)
         : null;
+    let unanswered: RelayCallResult | null = null;
     for (const [alt, kind] of [
       [pending, "pending"],
       [previous, "previous"],
     ] as const) {
       if (!alt) continue;
       const retry = await call(alt);
-      if (isBadSignature(retry) || retry.kind === "transport") continue;
+      if (isBadSignature(retry)) continue;
+      if (retry.kind === "transport") {
+        unanswered = retry;
+        continue;
+      }
       if (kind === "pending") {
         await promoteInstanceKey(row, alt);
       } else {
@@ -369,6 +384,9 @@ export async function relayCall(
       result = retry;
       break;
     }
+    // A key the relay was not reached with may be the right one: until every
+    // key was refused, this server is not locked out.
+    if (unanswered && isBadSignature(result)) result = unanswered;
   }
   return applyAnswer(row, result, path);
 }
@@ -403,12 +421,14 @@ export async function ensureInstanceRegistered(
     (result.status === 200 || result.status === 201) &&
     typeof result.body?.instanceId === "string"
   ) {
-    await setState(row.id, "ok", null, {
+    const registered = await setState(row.id, "ok", null, {
       instanceId: result.body.instanceId,
       tier: typeof result.body.tier === "string" ? result.body.tier : null,
       lastSuccessAt: new Date(),
       pausedUntil: null,
     });
+    // Switched off while the relay answered: the no stands.
+    if (!registered) return false;
     // The operator's yes holds from the first registration that took, also
     // when the minute pass finishes one the switch left pending.
     await recordRelayDecision("on");
@@ -454,7 +474,7 @@ export async function enableRelay(input: {
   const config = input.config ?? relayConfig();
   await ensureEnvelopeKeys();
   const now = new Date();
-  const row = await prisma.pushRelayRegistration.upsert({
+  let row = await prisma.pushRelayRegistration.upsert({
     where: { relayHost: config.host },
     create: {
       relayHost: config.host,
@@ -469,15 +489,16 @@ export async function enableRelay(input: {
       enabledByUserId: input.userId,
     },
   });
-  if (row.state === "deleting" && row.instanceId) {
-    // Switched on again before the relay confirmed the switch-off: the
-    // instance still exists there; ask it how things stand.
-    await setState(row.id, "pending", null);
-    const fresh = await loadRegistration(config);
-    if (fresh) await relayCall(fresh, "GET", "/v1/status", undefined, config);
-  } else {
-    await ensureInstanceRegistered(row, config, { invite: input.invite });
+  if (row.state === "deleting") {
+    // Switched on again before the relay confirmed the switch-off: the one
+    // way out of `deleting`.
+    row = await prisma.pushRelayRegistration.update({
+      where: { id: row.id },
+      data: { state: "pending", stateReason: null, stateSince: now },
+    });
+    if (row.instanceId) row = await rejoin(row, config);
   }
+  await ensureInstanceRegistered(row, config, { invite: input.invite });
   const after = (await loadRegistration(config)) ?? row;
   // Switched on again before the relay confirmed a switch-off: the instance
   // it kept is registered, so the answer is yes again.
@@ -485,6 +506,34 @@ export async function enableRelay(input: {
     await recordRelayDecision("on");
   }
   return after;
+}
+
+/**
+ * The instance a switch-off left at the relay: ask it how things stand and
+ * return the registration as it is then. One the relay does not know comes
+ * back without its id, and so does one for which the relay refuses every key
+ * this server has, with a fresh key: either is registered anew.
+ */
+async function rejoin(
+  row: RegistrationRow,
+  config: RelayConfig,
+): Promise<RegistrationRow> {
+  const answer = await relayCall(row, "GET", "/v1/status", undefined, config);
+  if (!isBadSignature(answer)) {
+    return (await loadRegistration(config)) ?? row;
+  }
+  return prisma.pushRelayRegistration.update({
+    where: { id: row.id },
+    data: {
+      instanceId: null,
+      instanceKeyEncrypted: encrypt(toBase64Url(randomBytes(32))),
+      instanceKeyCreatedAt: new Date(),
+      pendingInstanceKeyEncrypted: null,
+      previousInstanceKeyEncrypted: null,
+      previousInstanceKeyUntil: null,
+      badSignatureCount: 0,
+    },
+  });
 }
 
 /**
@@ -519,9 +568,49 @@ export async function disableRelay(
 }
 
 /**
- * Delete a `deleting` registration's instance at the relay, and once the
- * relay confirmed (or no longer knows it), the registration and its key.
- * Returns whether that happened.
+ * Whether the relay's answer to the deletion leaves this server nothing to
+ * delete there: it deleted the instance, does not know it, or revoked it,
+ * which drops its bindings. Or it refuses every key this server has
+ * (`relayCall` tried them all), as after restoring a database older than the
+ * last key rotation: this server cannot speak for that instance any more, so
+ * keeping the registration would only keep the operator from registering anew,
+ * which is what the admin card tells them to do. The relay drops the bindings
+ * by its own retention: 13 weeks after the last contact, and those of a
+ * suspended instance 365 days after the suspension.
+ */
+function nothingLeftToDelete(result: RelayCallResult): boolean {
+  if (result.kind !== "response") return false;
+  const error = result.body?.error;
+  return (
+    result.status === 204 ||
+    (result.status === 401 && error === "unknown_instance") ||
+    (result.status === 403 && error === "instance_revoked") ||
+    isBadSignature(result)
+  );
+}
+
+/**
+ * Until how long after the switch-off a relay that refuses the deletion is
+ * asked again: one that suspended this instance or finds this server too old
+ * may change its mind, or this server is updated. As long as a waiting unbind
+ * is tried.
+ */
+const DISABLE_GIVE_UP_MS = 7 * 24 * 3600 * 1000;
+
+function refusesDeletion(result: RelayCallResult): boolean {
+  return (
+    result.kind === "response" &&
+    (result.status === 426 ||
+      (result.status === 403 && result.body?.error === "instance_suspended"))
+  );
+}
+
+/**
+ * Delete a `deleting` registration's instance at the relay, and once nothing
+ * is left to delete there ({@link nothingLeftToDelete}), or the relay still
+ * refuses a week after the switch-off, the registration and its key. A relay
+ * that is only out of reach is asked for as long as it takes. Returns whether
+ * the registration went.
  */
 export async function finishRelayDisable(
   config: RelayConfig = relayConfig(),
@@ -537,12 +626,23 @@ export async function finishRelayDisable(
       undefined,
       config,
     );
-    gone =
-      result.kind === "response" &&
-      (result.status === 204 || result.status === 401);
+    gone = nothingLeftToDelete(result);
+    if (
+      !gone &&
+      refusesDeletion(result) &&
+      Date.now() - row.stateSince.getTime() >= DISABLE_GIVE_UP_MS
+    ) {
+      getEvent()?.addWarning("push_relay_disable_given_up");
+      gone = true;
+    }
   }
   if (!gone) return false;
-  await prisma.pushRelayRegistration.deleteMany({ where: { id: row.id } });
+  // Only while it still is a switch-off: the operator may have switched the
+  // relay on again meanwhile.
+  const { count } = await prisma.pushRelayRegistration.deleteMany({
+    where: { id: row.id, state: "deleting" },
+  });
+  if (count === 0) return false;
   if (!loadApnsConfig()) await deleteEnvelopeKeys();
   return true;
 }

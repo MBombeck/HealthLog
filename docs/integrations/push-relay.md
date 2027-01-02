@@ -209,7 +209,33 @@ reach the relay it registered with (`PUSH_RELAY_MODE=off`, or a
 the relay card says how many, and that the server is still registered there.
 That relay keeps the server's device bindings until the server leaves it:
 set the variable back and switch the relay off. An unbind is dropped unsent
-only when no relay holds a binding of this server any more.
+only once this server has no instance at a relay any more. Its bindings went
+with the instance then, with one exception: the relay refused the deletion
+until the server gave up, or no longer accepted the server's key (next
+section). The bindings stay at the relay in that case, those of an erased
+account included, until its own retention removes them: the next section says
+when.
+
+### Turning the relay off
+
+Turning the relay off on the card counts at once: your devices are released,
+nothing more is sent, and no answer of the relay turns it on again. The
+server then deletes its instance at the relay, with every binding, and asks
+again each minute while the relay is out of reach. A relay that refuses the
+deletion, because it suspended this server or wants a newer HealthLog, is
+asked until seven days after you turned it off. Then the server deletes its
+own key and registration, and the bindings stay at the relay until its
+retention removes them:
+
+- If the relay suspended the server, 365 days after the suspension. That the
+  relay no longer hears from the server does not shorten this.
+- Otherwise 13 weeks after the week of the last contact.
+
+If the card says the relay does not accept this server's signature, turn the
+relay off and on again. The server registers anew with a fresh key, and the
+app binds each device again. This can happen after a database was restored
+from a dump older than the last rotation of the instance key, which the
+server changes every 30 days.
 
 ### What goes over the relay
 
@@ -387,9 +413,13 @@ reminders from this server gets none whose deadline passes during the outage.
 Your server keeps each push with its deadline (an alert 15 minutes, a silent
 push 1 hour, a Live Activity end 4 hours, a Live Activity start or update 15
 minutes) and retries with backoff; a push past its deadline is dropped, never
-delivered late. After three failed connections in a row the server stops
-trying item by item and checks the relay's status every minute, later every
-five.
+delivered late. A push that waited is dropped as well when the device got a
+new push token or key meanwhile, because it was sealed for the old ones and
+the app could only show a placeholder. After three failed connections in a row
+the server stops trying item by item and checks the relay's status instead:
+after one or two minutes, and once the outage is older than a quarter of an
+hour after three to six. Which it is, is drawn anew each time, so the servers
+do not all come back in the same minute.
 
 Apart from pushes, the server asks the relay once an hour how its instance
 stands (a signed `GET /v1/status`: the relay's state, a notice, the device

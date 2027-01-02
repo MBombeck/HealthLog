@@ -48,6 +48,7 @@ import {
   clearOwedIntakeSync,
   oweIntakeSync,
 } from "@/lib/push-relay/owed-silent";
+import type { LedgerEntry } from "@/lib/push-relay/relay-outbox";
 import { sendRelayItems } from "@/lib/push-relay/relay-send";
 import { laRelayCanEnd } from "@/lib/push-relay/live-activity-eligibility";
 
@@ -124,17 +125,23 @@ export function intakeSyncMessage(syncedAt: Date): EnvelopeMessage {
   };
 }
 
-/** Send the confirmation sealed to every routable device. */
+/** Send the confirmation sealed to every routable device; its send is recorded under `ledger`. */
 export function sendSealedIntakeRecorded(
   devices: RoutableDevice[],
   event: RecordedFields,
   text: { title: string; body: string },
   ctx: PushContext,
+  ledger?: LedgerEntry,
 ): Promise<SealedSendResult> {
   const message = intakeRecordedMessage(event, text);
   const collapseKey = recordedCollapseId(event);
   return sendSealed(
-    devices.map((device) => ({ device, message, collapseKey })),
+    devices.map((device) => ({
+      device,
+      message,
+      collapseKey,
+      ledger,
+    })),
     ctx,
   );
 }

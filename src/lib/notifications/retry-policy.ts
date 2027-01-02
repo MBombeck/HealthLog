@@ -40,6 +40,13 @@ export interface SendOutcome {
    * channel off (`recordChannelTransientFailure`).
    */
   relayTransport?: boolean;
+  /**
+   * The push service was down or asked to slow down (`isServiceOutage`), for
+   * at least one of the person's devices: nothing says the channel is broken.
+   * The channel state keeps it out of the failure count, so an outage of
+   * Google's or Mozilla's push service can never switch the channel off.
+   */
+  serviceOutage?: boolean;
   /** Human-readable error fragment for logs (NOT for the disabled_reason column). */
   message?: string;
   /**
@@ -117,6 +124,19 @@ export function shouldAutoDisableAfterTransient(
   consecutiveFailures: number,
 ): boolean {
   return consecutiveFailures >= MAX_CONSECUTIVE_FAILURES;
+}
+
+/**
+ * Whether a failed send is an outage on the other end: no answer (`kind`, the
+ * reason `safeFetch` threw with), a `5xx`, or a request to slow down. Not a
+ * refusal of this server's request, and not an error on this side.
+ */
+export function isServiceOutage(
+  status: number | undefined,
+  kind?: string,
+): boolean {
+  if (status === undefined) return kind === "network" || kind === "timeout";
+  return status >= 500 || status === 429 || status === 408;
 }
 
 /**

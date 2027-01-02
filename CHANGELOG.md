@@ -305,6 +305,9 @@ Three figures can look different after the update, and that is intended: readine
 - Signing out everywhere ends browser push too. A lost phone went on showing reminders.
 - The Telegram bot takes your second answer when the first number had a typo or was out of range.
 - Telegram stays off once it was switched off after five failures.
+- Browser notifications stay on when Google's, Mozilla's or Apple's push service is down for a while. Five failures in a row used to switch them off in every browser, and they stayed off.
+- With the push relay, a notification that had to wait is sent by one process at a time, and the morning briefing is not sent again once one that had to wait has arrived. A notification that waited while your iPhone got a new push key is dropped; it used to arrive as "New notification. Open HealthLog to see it."
+- Withdrawing an emergency card from Apple Wallet reaches the iPhone also within ten minutes of a change to the card.
 - A medication name with a `<` in it arrives whole, two warnings of the same kind stand side by side, and an alert opens what it is about.
 
 #### Privacy and shared records
@@ -331,6 +334,9 @@ Three figures can look different after the update, and that is intended: readine
 - Invitations and pairing codes no longer start with `http://localhost:3000` when only one address was set.
 - "Run reminder check" in the admin area only shows where today's doses stand. It also sent reminders, to every account on the server.
 - VAPID keys from the environment show as set up, and generating new ones asks first.
+- The push relay stays off once you turn it off. When the relay called the server suspended or too old, the switch went back on by itself. Your server now keeps asking the relay to delete its registration, for up to seven days if the relay refuses.
+- The relay card says why the relay is disrupted and when it wants a newer HealthLog, and the delivery figures show how a notification that had to wait ended.
+- A newer push relay no longer counts as unreachable because of a word your server does not know, and after an outage the servers come back spread over a few minutes.
 - After a crash in the middle of a history import, the next one starts within about an hour instead of up to sixteen.
 - Errors of background jobs reach GlitchTip, once each, and the certificate alarm comes once per key.
 - The log and the admin status name the version that is really running. Encryption no longer reports a key rotation as complete when it ran out of time.
