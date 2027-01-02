@@ -28,6 +28,10 @@ const DAY = 24 * 60;
 const DOORS = ["page", "batch", "refused pin", "entry"] as const;
 type Door = (typeof DOORS)[number];
 
+// A test here plays up to 32 journeys, each on an empty database. That is 40
+// seconds on a fast CI runner and over a minute on a slow one.
+vi.setConfig({ testTimeout: 180_000 });
+
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   await truncateAllTables(prisma);
