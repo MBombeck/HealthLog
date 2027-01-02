@@ -42,7 +42,6 @@
  * it to a dose.
  */
 import { prisma } from "@/lib/db";
-import { isBeforeLiveEra } from "@/lib/medications/scheduling/live-era";
 import { slotOfTakeBeforeChange } from "@/lib/medications/scheduling/take-before-change";
 import {
   bindNamedTake,
@@ -246,12 +245,11 @@ async function doseOfTake(input: {
       ? (slot ?? rowScheduledFor)
       : null;
   }
-  // Recorded on a slot of the plan before this one, and now a take of this one:
-  // counted anew from the day before, tomorrow's dose was open then, the take
-  // went there, and today's was asked for again.
+  // Put right within its day, a take stays on the dose it stands on, whatever
+  // the plan says of that day now: a skip entered since, or a plan counted anew
+  // from the day before, put it on a dose still to come.
   if (
     +rowScheduledFor !== +was &&
-    isBeforeLiveEra(rowScheduledFor, loaded.medication.scheduleRevisions) &&
     userDayKey(was, userTz) === userDayKey(takenAt, userTz)
   ) {
     return rowScheduledFor;
@@ -267,6 +265,8 @@ async function doseOfTake(input: {
     loaded.medication,
     userTz,
     planRows.filter((row) => (row.takenAt ?? row.scheduledFor) < was),
+    // A skip entered weeks later put the plan on today, and the take there.
+    { asOf: was },
   );
   const [open] = openDoseOfEachPlan(
     { ...loaded.medication, schedules },
