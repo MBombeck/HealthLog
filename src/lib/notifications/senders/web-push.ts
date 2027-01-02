@@ -39,6 +39,22 @@ function deliveryOptions(payload: NotificationPayload) {
   };
 }
 
+/** Record that there was nothing to send to, and answer with the reason. */
+function nothingToSend(
+  payload: NotificationPayload,
+  userId: string,
+  reason: "web_push_vapid_not_configured" | "web_push_no_subscriptions",
+): SendOutcome {
+  recordPushAttemptForPayload(payload, userId, {
+    userId,
+    channel: "WEB_PUSH",
+    eventType: payload.eventType,
+    result: "skipped",
+    reason,
+  });
+  return { ok: false, hardReject: false, reason };
+}
+
 /**
  * Send Web Push notification to all subscribed devices of a user.
  * VAPID config is loaded from app settings first, then env as fallback.
@@ -68,18 +84,7 @@ export async function sendViaWebPush(
     const config = await getVapidConfig();
     if (!config) {
       getEvent()?.addWarning("Web Push: VAPID keys not configured");
-      recordPushAttemptForPayload(payload, userId, {
-        userId,
-        channel: "WEB_PUSH",
-        eventType: payload.eventType,
-        result: "skipped",
-        reason: "web_push_vapid_not_configured",
-      });
-      return {
-        ok: false,
-        hardReject: false,
-        reason: "web_push_vapid_not_configured",
-      };
+      return nothingToSend(payload, userId, "web_push_vapid_not_configured");
     }
 
     webpush.setVapidDetails(
@@ -95,18 +100,7 @@ export async function sendViaWebPush(
     if (!subscriptions.length) {
       // No browser subscribed (never, or push was turned off on the last
       // one). Nothing failed; the dispatcher books this as a skip.
-      recordPushAttemptForPayload(payload, userId, {
-        userId,
-        channel: "WEB_PUSH",
-        eventType: payload.eventType,
-        result: "skipped",
-        reason: "web_push_no_subscriptions",
-      });
-      return {
-        ok: false,
-        hardReject: false,
-        reason: "web_push_no_subscriptions",
-      };
+      return nothingToSend(payload, userId, "web_push_no_subscriptions");
     }
 
     const pushPayload = JSON.stringify({
