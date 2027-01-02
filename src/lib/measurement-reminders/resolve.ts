@@ -110,8 +110,9 @@ export async function findSatisfyingEvent(
     return match?.measuredAt ?? null;
   }
 
-  // A recommended check-up or a vaccination names what it waits for, and no lab
-  // value is that: a thyroid value must not mark a cancer screening as done.
+  // A recommended check-up or a vaccination names what it waits for, and the
+  // match below takes any lab value: a thyroid value must not mark a cancer
+  // screening as done.
   // These are ticked by hand or answered by the vaccination log.
   if (reminder.recommendationId || reminder.vaccinationAntigen) return null;
 
