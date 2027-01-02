@@ -213,7 +213,8 @@ only once this server has no instance at a relay any more. Its bindings went
 with the instance then, with one exception: the relay refused the deletion
 until the server gave up, or no longer accepted the server's key (next
 section). The bindings stay at the relay in that case, those of an erased
-account included, until its own retention removes them.
+account included, until its own retention removes them: the next section says
+when.
 
 ### Turning the relay off
 
@@ -223,8 +224,12 @@ server then deletes its instance at the relay, with every binding, and asks
 again each minute while the relay is out of reach. A relay that refuses the
 deletion, because it suspended this server or wants a newer HealthLog, is
 asked until seven days after you turned it off. Then the server deletes its
-own key and registration, and the bindings left at the relay end when it no
-longer hears from the server.
+own key and registration, and the bindings stay at the relay until its
+retention removes them:
+
+- If the relay suspended the server, 365 days after the suspension. That the
+  relay no longer hears from the server does not shorten this.
+- Otherwise 13 weeks after the week of the last contact.
 
 If the card says the relay does not accept this server's signature, turn the
 relay off and on again. The server registers anew with a fresh key, and the

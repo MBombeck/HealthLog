@@ -456,8 +456,11 @@ async function retryLater(
 }
 
 /**
- * Hold everything until the relay can take it again. What does not live that
- * long is dropped now, like a retry past the deadline: it is not waiting.
+ * Hold everything until the relay can take it again. An alert that does not
+ * live that long is dropped now, like a retry past the deadline: it is not
+ * waiting. Anything else stays held also past its deadline. Dropped, a silent
+ * push is owed and a Live Activity start is open again, and the next pass
+ * would queue a new one every time for as long as the pause lasts.
  */
 async function holdAll(
   rows: PendingRow[],
@@ -468,7 +471,7 @@ async function holdAll(
 ) {
   const held: PendingRow[] = [];
   for (const row of rows) {
-    if (row.expiresAt > until) held.push(row);
+    if (row.pushClass !== "alert" || row.expiresAt > until) held.push(row);
     else await dropAtDeadline(row, now, summary);
   }
   if (held.length === 0) return;

@@ -172,6 +172,49 @@ describe("a push the relay did not take", () => {
   });
 });
 
+describe("a pause that outlasts a silent push", () => {
+  it("queues one sync and one wake however often the minute job runs", async () => {
+    const prisma = getPrismaClient();
+    const { instanceId } = await enableRelay();
+    const { deviceId } = await bindDevice(instanceId, "e4".repeat(32));
+    await prisma.pushRelayDelivery.deleteMany({});
+    await prisma.pushWake.deleteMany({});
+    await prisma.pushRelayRegistration.updateMany({
+      data: { pausedUntil: new Date(Date.now() + 2 * 3600_000) },
+    });
+    const now = new Date();
+    const { oweIntakeSync, owePendingDomains } =
+      await import("@/lib/push-relay/owed-silent");
+    await oweIntakeSync([deviceId], now);
+    await owePendingDomains(deviceId, ["measurements"], now);
+
+    const { flushDueDataChanges } =
+      await import("@/lib/push-relay/data-changed");
+    const { runRelayMaintenance } =
+      await import("@/lib/push-relay/maintenance");
+    // Two hours of passes in steps the wake's own window lets through.
+    for (let minute = 0; minute < 120; minute += 10) {
+      const at = new Date(now.getTime() + minute * 60_000);
+      await flushDueDataChanges(at);
+      await runRelayMaintenance(at);
+    }
+
+    const rows = await prisma.pushRelayDelivery.findMany({
+      orderBy: { eventType: "asc" },
+      select: { eventType: true, status: true, reason: true },
+    });
+    expect(rows).toEqual([
+      { eventType: "DATA_CHANGED", status: "pending", reason: "relay_paused" },
+      {
+        eventType: "MEDICATION_INTAKE_SYNC",
+        status: "pending",
+        reason: "relay_paused",
+      },
+    ]);
+    expect(fake.apns).toHaveLength(0);
+  });
+});
+
 describe("a server that ran an older version until now", () => {
   it("keeps registration and device, and sends what was waiting once", async () => {
     const prisma = getPrismaClient();

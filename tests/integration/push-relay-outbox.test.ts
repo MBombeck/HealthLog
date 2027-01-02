@@ -181,15 +181,24 @@ describe("one run sends a row at a time", () => {
   it("picks a row up again when the process that sent it died", async () => {
     const { instanceId } = await enableRelay();
     const { session } = await bindDevice(instanceId, "a3".repeat(32));
+    // The process that sends it never comes back: its request stays open.
     const held = holdPushes();
-    const sending = alert(session.userId);
+    void alert(session.userId);
     await eventually(() => held.arrived() === 1);
     const [row] = await deliveries();
     const lease = row.nextAttemptAt!.getTime() - Date.now();
     expect(lease).toBeGreaterThan(30_000);
     expect(lease).toBeLessThanOrEqual(60_000);
-    held.release();
-    await sending;
+    relay.current = fake;
+    await maintenance();
+    expect(fake.apns).toHaveLength(0);
+    // The lease ran out.
+    await makeDue();
+    await maintenance();
+    expect(fake.apns).toHaveLength(1);
+    expect(await deliveries()).toEqual([
+      expect.objectContaining({ id: row.id, status: "accepted" }),
+    ]);
   });
 
   it("counts a device once when one batch reports it gone twice", async () => {

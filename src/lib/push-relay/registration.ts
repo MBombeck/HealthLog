@@ -575,7 +575,8 @@ export async function disableRelay(
  * last key rotation: this server cannot speak for that instance any more, so
  * keeping the registration would only keep the operator from registering anew,
  * which is what the admin card tells them to do. The relay drops the bindings
- * of a server it no longer hears from by itself.
+ * by its own retention: 13 weeks after the last contact, and those of a
+ * suspended instance 365 days after the suspension.
  */
 function nothingLeftToDelete(result: RelayCallResult): boolean {
   if (result.kind !== "response") return false;

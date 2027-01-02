@@ -306,7 +306,7 @@ Three figures can look different after the update, and that is intended: readine
 - The Telegram bot takes your second answer when the first number had a typo or was out of range.
 - Telegram stays off once it was switched off after five failures.
 - Browser notifications stay on when Google's, Mozilla's or Apple's push service is down for a while. Five failures in a row used to switch them off in every browser, and they stayed off.
-- With the push relay, a notification that had to wait is sent by one process at a time, and the morning briefing and cycle reminders no longer come twice because of it. One that waited while your iPhone got a new push key is dropped; it used to arrive as "New notification. Open HealthLog to see it."
+- With the push relay, a notification that had to wait is sent by one process at a time, and the morning briefing is not sent again once one that had to wait has arrived. A notification that waited while your iPhone got a new push key is dropped; it used to arrive as "New notification. Open HealthLog to see it."
 - Withdrawing an emergency card from Apple Wallet reaches the iPhone also within ten minutes of a change to the card.
 - A medication name with a `<` in it arrives whole, two warnings of the same kind stand side by side, and an alert opens what it is about.
 
