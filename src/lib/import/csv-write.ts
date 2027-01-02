@@ -215,6 +215,59 @@ async function planExternalIdRows(
 }
 
 /**
+ * The rows that are not in the account yet. HealthLog's own export names each
+ * reading's source but no id, so a file going back into the account it came
+ * from wrote every typed and synced reading a second time, as an IMPORT copy.
+ * A row is that reading only when type, instant, value, unit and source are
+ * all the same and the stored one is live; anything else is imported.
+ */
+async function withoutHeldReadings(
+  userId: string,
+  okRows: CsvOkRow[],
+  tally: CsvTally,
+): Promise<CsvOkRow[]> {
+  const named = okRows.filter(
+    ({ row }) =>
+      !row.externalId && row.exportedSource && row.exportedSource !== "IMPORT",
+  );
+  if (named.length === 0) return okRows;
+  const keyOf = (
+    r: { type: string; measuredAt: Date; value: number; unit: string },
+    source: string,
+  ) => [r.type, r.measuredAt.getTime(), r.value, r.unit, source].join("|");
+  const held = new Set<string>();
+  for (const [type, instants] of groupByType(named, (r) => r.row.measuredAt)) {
+    for (const chunk of chunked(instants, LOOKUP_CHUNK)) {
+      const found = await prisma.measurement.findMany({
+        where: {
+          userId,
+          type,
+          source: { not: "IMPORT" },
+          deletedAt: null,
+          measuredAt: { in: chunk },
+        },
+        select: {
+          type: true,
+          measuredAt: true,
+          value: true,
+          unit: true,
+          source: true,
+        },
+      });
+      for (const row of found) held.add(keyOf(row, row.source));
+    }
+  }
+  return okRows.filter((r) => {
+    const { row } = r;
+    if (row.externalId || !row.exportedSource) return true;
+    if (!held.has(keyOf(row, row.exportedSource))) return true;
+    tally.skipped++;
+    tally.outcome.set(r.line, "duplicate");
+    return false;
+  });
+}
+
+/**
  * Rows without an external id: create-only, deduped on the natural unique
  * key (userId, type, measuredAt, source=IMPORT, sleepStage=null). A
  * collision, against the DB or an earlier row in this same file, is a
@@ -520,7 +573,10 @@ export async function runCsvImport(input: {
   if (!dryRun) {
     await importRows(
       input.userId,
-      await keyedOnNights(input.userId, okRows),
+      await keyedOnNights(
+        input.userId,
+        await withoutHeldReadings(input.userId, okRows, tally),
+      ),
       tally,
       input.ipAddress,
     );

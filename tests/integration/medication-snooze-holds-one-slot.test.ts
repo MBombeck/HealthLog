@@ -17,6 +17,7 @@ import {
   statusPost,
 } from "./medication-dose-state-fixtures";
 import { markMedicationSkipped } from "@/lib/telegram-dose-writes";
+import { namedDoseOf } from "@/lib/telegram-dose-button";
 
 vi.mock("next/headers", async () =>
   (await import("./medication-dose-state-fixtures")).nextHeadersMock(),
@@ -154,8 +155,7 @@ describe("a snooze holds the dose it answers", () => {
       userId: user.id,
       userTz: TZ,
       medicationId: medId,
-      chatId: "1",
-      messageId: undefined,
+      tap: { chatId: "1", messageId: 7, dose: namedDoseOf(MORNING, TZ) },
     });
     const after = await readToday();
     expect(statusAt(after, MORNING)).toEqual(["skipped"]);

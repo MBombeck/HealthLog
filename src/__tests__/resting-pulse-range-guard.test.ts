@@ -92,6 +92,7 @@ describe("one normal resting pulse for adults", () => {
     const grounding = buildReferenceGroundingBlock({
       metrics: [{ metric: "RESTING_HEART_RATE", value: 52 }],
       hasDiabetes: false,
+      ageYears: null,
     });
     expect(grounding).toContain("60–100 bpm");
     expect(grounding).toContain("unremarkable");

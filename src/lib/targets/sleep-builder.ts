@@ -1,7 +1,9 @@
+import { adultReferencesApply } from "@/lib/analytics/classifications";
 import {
   classifySleepDuration,
   getSleepDurationRange,
 } from "@/lib/analytics/classifications";
+import { resolveThresholdOverride } from "@/lib/analytics/effective-range";
 import { reconstructSleepNights } from "@/lib/analytics/sleep-night";
 import { makeRangeClassifier, rollupConsistency } from "./consistency";
 import type { TargetItem, TargetSleepStageRow, TargetTrend } from "./types";
@@ -11,6 +13,10 @@ interface SleepTargetInput {
   timezone: string;
   sourcePriorityJson: unknown;
   now: Date;
+  /** Whole years on the record's calendar; null without a date of birth. */
+  age: number | null;
+  /** `User.thresholdsJson`: under 18 the own goal is the only range. */
+  thresholdsJson?: unknown;
 }
 
 export function buildSleepTarget({
@@ -18,8 +24,13 @@ export function buildSleepTarget({
   timezone,
   sourcePriorityJson,
   now,
+  age,
+  thresholdsJson = null,
 }: SleepTargetInput): TargetItem {
-  const sleepRange = getSleepDurationRange();
+  const adult = adultReferencesApply(age);
+  const sleepRange = adult
+    ? getSleepDurationRange()
+    : resolveThresholdOverride(thresholdsJson, "SLEEP_DURATION");
   const nights = reconstructSleepNights(
     sleepStageRows,
     timezone,
@@ -45,7 +56,7 @@ export function buildSleepTarget({
       : null;
 
   let classification: TargetItem["classification"] = null;
-  if (current != null) {
+  if (adult && current != null) {
     const classified = classifySleepDuration(current);
     classification = {
       category: classified.category,
@@ -79,7 +90,7 @@ export function buildSleepTarget({
     unit: "h",
     range: sleepRange,
     classification,
-    source: "AASM/SRS",
+    source: adult ? "AASM/SRS" : "Custom",
     ...rollupConsistency({
       events: sleepEvents,
       classify: makeRangeClassifier(sleepRange),

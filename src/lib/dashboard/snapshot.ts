@@ -132,6 +132,7 @@ import {
 import { buildNutrientTileBlocks } from "@/lib/dashboard/nutrient-tiles";
 import { servedTiles } from "./served-tiles";
 import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
+import { takesBpMedication } from "@/lib/medications/bp-medication";
 import { type TileComparisonMap, withTileOrder } from "./tile-attention";
 import type { TileAttentionMap } from "@/lib/dashboard/tile-priority";
 
@@ -1331,11 +1332,11 @@ export async function buildDashboardSnapshot(
       dateOfBirth: user.dateOfBirth,
       gender,
       heightCm: user.heightCm ?? null,
-      // The user's own targets replace the computed default on every tile
-      // and chart band; weight follows the framing the trend reads too.
+      // The user's own targets win; weight follows the trend's framing.
       thresholdsJson: user.thresholdsJson,
       timezone: userTz,
       weightFraming: framing,
+      takesBpMedication: await takesBpMedication(user.id, userTz, now),
     }),
     tiles: {
       summaries: slim.summaries,
@@ -1344,8 +1345,7 @@ export async function buildDashboardSnapshot(
         summary: mood.entries.length > 0 ? mood.summary : null,
         entries: mood.entries,
       },
-      // v1.28.x — gated like the SLEEP_DURATION summary itself: a
-      // disabled sleep module carries no sleep annotation either.
+      // A disabled sleep module carries no sleep annotation either.
       defaultTiles,
       sleepSourceDiscrepancy:
         modules.sleep === false ? null : slimRaw.sleepSourceDiscrepancy,

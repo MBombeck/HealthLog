@@ -73,7 +73,7 @@ import {
   metricValue,
   metricValueOrNull,
   withBmiSeries,
-  withPulseAge,
+  withAgeBand,
   type RichMetric,
 } from "@/lib/mcp/rich-metric";
 import { withWeightFraming } from "@/lib/mcp/weight-framing";
@@ -659,7 +659,7 @@ async function resolveRichMetricForUser(
     ok: true,
     metric: await withBmiSeries(
       userId,
-      await withWeightFraming(userId, await withPulseAge(userId, metric)),
+      await withWeightFraming(userId, await withAgeBand(userId, metric)),
     ),
   };
 }

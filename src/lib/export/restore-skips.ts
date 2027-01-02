@@ -201,6 +201,10 @@ import { ownValue } from "@/lib/own-key";
  *
  * `screenTimeCiphertext` is the same rule for a screen-time day's app level
  * (`screenTimeDays.<day>.appsEncrypted`); the day restores without it.
+ *
+ * `mirroredMedication` names a medication of a person's own export that Apple
+ * Health mirrors (`medications.<ref>`), with the number of its doses that came
+ * back without their Apple Health id: the next sync adds them a second time.
  */
 export type SkippedCatalogue =
   | "cycleSymptom"
@@ -236,6 +240,7 @@ export type SkippedCatalogue =
   | "screenTimeCiphertext"
   | "environmentLocationCiphertext"
   | "unknownSection"
+  | "mirroredMedication"
   // Not a loss: a part the file does not hold, which the account kept.
   | "leftUnchanged";
 

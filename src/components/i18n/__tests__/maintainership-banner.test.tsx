@@ -82,11 +82,13 @@ describe("<MaintainershipBanner>", () => {
   });
 
   // The notice stands above every page: short, in words a reader knows, and
-  // still saying that the Coach's safety instructions are translated too.
+  // still saying that the Coach's safety instructions are translated too, or,
+  // where a native speaker has read the emergency texts, how far that goes.
   const COACH: Partial<Record<Locale, RegExp>> = {
     ko: /코치/,
     ru: /тренер/i,
-    tr: /Koç/,
+    // A native speaker has read the emergency texts; the rest is a draft.
+    tr: /acil durum.*makine çevirisi/,
     "zh-CN": /教练/,
   };
 

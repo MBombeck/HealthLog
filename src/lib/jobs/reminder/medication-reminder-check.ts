@@ -41,6 +41,7 @@ import {
 import { getWorkerPrisma, parseTimeToMinutes } from "./shared";
 import { cleanupScheduledTelegramDeletions } from "./telegram-deletion-cleanup";
 import { sendsMedicationReminders } from "@/lib/medications/auto-mark-taken";
+import { namedDoseOf } from "@/lib/telegram-dose-button";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import { resolveSnoozeMinutes } from "@/lib/validations/notification-prefs";
 
@@ -235,6 +236,7 @@ export async function handleReminderCheck(
                 recipientLocale,
                 resolveSnoozeMinutes(med.user.notificationPrefs),
                 shownDeliveryForm(med),
+                namedDoseOf(slotScheduledFor, userTz),
               );
 
               // The slot as ISO 8601: the iOS snooze pins to it.

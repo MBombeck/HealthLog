@@ -15,7 +15,8 @@
  * so the band/target math lives in exactly one place. `buildTargetBands`
  * is kept as an alias for the snapshot-era import sites.
  */
-import type { BpTargets } from "@/lib/analytics/bp-targets";
+import { adultReferencesApply } from "@/lib/analytics/classifications";
+import { bpUnremarkable, type BpTargets } from "@/lib/analytics/bp-targets";
 import {
   buildBandsFromTrafficRange,
   buildTrafficLightBands,
@@ -53,9 +54,12 @@ export interface DashboardTargetBands {
   pulseDisplayRange: TrafficRange;
   /** Resting-pulse chart bands (always present). */
   pulseBands: ValueBand[];
-  /** Body-fat target range: own target, else gender-aware. Always present. */
+  /**
+   * Body-fat target range: own target, else gender-aware. Always present by
+   * contract; under 18 without an own target no surface draws it.
+   */
   bodyFatRange: { min: number; max: number };
-  /** Body-fat chart bands (always present). */
+  /** Body-fat chart bands; empty under 18 without an own target. */
   bodyFatBands: ValueBand[];
   /**
    * Weight traffic range — the user's own target band when they set one,
@@ -94,6 +98,7 @@ export function buildDashboardBands(
     dateOfBirth: profile.dateOfBirth,
     gender: profile.gender,
     timezone: profile.timezone,
+    takesBpMedication: profile.takesBpMedication,
   };
   const ownTarget = (metric: ThresholdMetric) =>
     resolveThresholdOverride(profile.thresholdsJson, metric);
@@ -108,12 +113,11 @@ export function buildDashboardBands(
     rangeProfile,
     profile.thresholdsJson,
   );
-  const pulseAge = ageInYears(profile.dateOfBirth, profile.timezone);
+  const age = ageInYears(profile.dateOfBirth, profile.timezone);
   // The body-fat table carries two sexes and no third row; the helper
   // answers a null with a neutral midpoint rather than a side.
   const referenceSex = binaryReferenceSex(profile.gender);
-  const { source: _source, ...defaultPulse } =
-    defaultRestingPulseTarget(pulseAge);
+  const { source: _source, ...defaultPulse } = defaultRestingPulseTarget(age);
   const pulseRange: TrafficRange = ownRange("PULSE") ?? defaultPulse;
   const ownBodyFat = ownRange("BODY_FAT");
   const bodyFatRange = ownBodyFat
@@ -138,22 +142,41 @@ export function buildDashboardBands(
     : null;
   // The tile colours a reading against the same band the chart shades: the
   // person's own range with its effective wings, else the age default's.
+  const defaultBpRange = (
+    component: "sys" | "dia",
+    low: number,
+    high: number,
+  ): TrafficRange | null => {
+    const range = buildTrafficRange(low, high);
+    return (
+      range && {
+        ...range,
+        ...bpUnremarkable(component, profile.takesBpMedication),
+      }
+    );
+  };
   const bpSysRange =
     ownRange("BLOOD_PRESSURE_SYS") ??
-    (bpTargets ? buildTrafficRange(bpTargets.sysLow, bpTargets.sysHigh) : null);
+    (bpTargets
+      ? defaultBpRange("sys", bpTargets.sysLow, bpTargets.sysHigh)
+      : null);
   const bpDiaRange =
     ownRange("BLOOD_PRESSURE_DIA") ??
-    (bpTargets ? buildTrafficRange(bpTargets.diaLow, bpTargets.diaHigh) : null);
+    (bpTargets
+      ? defaultBpRange("dia", bpTargets.diaLow, bpTargets.diaHigh)
+      : null);
   const pulseBands = buildBandsFromTrafficRange(pulseRange, {
     lowerBound: 30,
     upperBound: 220,
   });
   const bodyFatBands = ownBodyFat
     ? buildBandsFromTrafficRange(ownBodyFat, { lowerBound: 2, upperBound: 55 })
-    : buildTrafficLightBands(bodyFatRange.min, bodyFatRange.max, {
-        lowerBound: 2,
-        upperBound: 55,
-      });
+    : adultReferencesApply(age)
+      ? buildTrafficLightBands(bodyFatRange.min, bodyFatRange.max, {
+          lowerBound: 2,
+          upperBound: 55,
+        })
+      : [];
   return {
     bpTargets,
     bpSysRange,
@@ -179,6 +202,11 @@ export interface BandProfile {
   thresholdsJson: unknown;
   /** The owner's zone: the day their birthday turns over in. */
   timezone: string;
+  /**
+   * `takesBpMedication`. Absent where the caller does not know, as the client
+   * fallback: the stretch below the blood-pressure band keeps its tone then.
+   */
+  takesBpMedication?: boolean;
   /**
    * How the record's weight may be graded (`weightTargetFor`): whether the
    * adult WHO cut-offs apply (`whoWeightBandsApply`) and whether a pregnancy

@@ -501,7 +501,7 @@ async function restoreIntakeEvents(
     .map((e) => {
       const medId = medicationFor(e);
       if (!medId) return null;
-      if (e.ref && !e.id) {
+      if (e.ref) {
         links.intakeSlotBySourceId.set(e.ref, {
           medicationId: medId,
           scheduledFor: new Date(e.scheduledFor),

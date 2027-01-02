@@ -66,6 +66,7 @@ import { annotateSnapshotFreshness } from "./snapshot-freshness";
 import {
   buildReferenceGroundingBlock,
   type GroundingValues,
+  groundingProfile,
 } from "./reference-grounding";
 import { buildCoarseTimelineTail } from "./snapshot-series";
 import { buildCoreMetricsBlocks } from "./snapshot-blocks/core-metrics-block";
@@ -269,7 +270,7 @@ export async function buildCoachSourceSnapshot(
       metric,
       value,
     })),
-    hasDiabetes: prefsRow?.hasDiabetes ?? false,
+    ...groundingProfile(prefsRow, userTz, now),
     units,
   });
   annotate({

@@ -14,7 +14,7 @@
  *
  * Documented column schema (header row required, order-independent):
  *
- *   type,value,unit,measuredAt[,glucoseContext][,notes][,externalId]
+ *   type,value,unit,measuredAt[,glucoseContext][,notes][,externalId][,source]
  *
  *   - `type`        — a `measurementTypeEnum` value (e.g. WEIGHT). Unknown → skipped.
  *   - `value`       — a number in the row's `unit`.
@@ -35,7 +35,10 @@
  *   - `notes`       — free text, ≤ 200 chars.
  *   - `externalId`  — optional source-stable id. When present, the write loop
  *                     upserts on `(userId, type, source=IMPORT, externalId)` so a
- *                     re-upload is idempotent. Absent → re-upload duplicates.
+ *                     re-upload is idempotent.
+ *   - `source`      — written by HealthLog's own export. Never stored: it only
+ *                     lets the writer recognise a reading the account holds
+ *                     already (`csv-write.ts`).
  */
 import {
   measurementTypeEnum,
@@ -61,6 +64,8 @@ export interface NormalisedMeasurementRow {
   glucoseContext?: string;
   notes?: string;
   externalId?: string;
+  /** The `source` column of HealthLog's own export; compared, never stored. */
+  exportedSource?: string;
 }
 
 /** Stable machine-readable skip reasons, mirroring the batch route's vocabulary. */
@@ -341,6 +346,7 @@ export function parseCsvMeasurements(
   const idxContext = colIndex.get("glucosecontext");
   const idxNotes = colIndex.get("notes");
   const idxExternalId = colIndex.get("externalid");
+  const idxSource = colIndex.get("source");
 
   const rows: CsvRowResult[] = [];
 
@@ -356,6 +362,7 @@ export function parseCsvMeasurements(
     const rawContext = cellAt(idxContext);
     const rawNotes = idxNotes === undefined ? "" : (cells[idxNotes] ?? "");
     const rawExternalId = cellAt(idxExternalId);
+    const rawSource = cellAt(idxSource);
 
     const skip = (reason: CsvRowReason): void => {
       rows.push({ line, status: "skipped", reason });
@@ -449,6 +456,7 @@ export function parseCsvMeasurements(
         ...(glucoseContext ? { glucoseContext } : {}),
         ...(notes ? { notes } : {}),
         ...(rawExternalId ? { externalId: rawExternalId } : {}),
+        ...(rawSource ? { exportedSource: rawSource } : {}),
       },
     });
   }

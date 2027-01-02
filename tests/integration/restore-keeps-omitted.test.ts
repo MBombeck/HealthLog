@@ -242,9 +242,14 @@ describe("a file from before a part existed", () => {
     "treatmentSeriesConditionLinks",
   ]);
 
-  it(
-    "leaves each part as it is, one at a time",
-    async () => {
+  // Two restores a part: in shares, so that none comes near the time limit.
+  const shares = [1, 2, 3, 4];
+
+  it.each(shares)(
+    "leaves each part as it is, one at a time (share %i)",
+    async (share) => {
+      let turn = 0;
+      let checked = 0;
       await fullAccount();
       const full = await fileOf("disaster-recovery");
       const wrong: string[] = [];
@@ -256,6 +261,8 @@ describe("a file from before a part existed", () => {
         file: File,
         models: readonly SectionModel[],
       ) => {
+        if (turn++ % shares.length !== share - 1) return;
+        checked += 1;
         const before = await everyRow();
         const unchanged = await restoreFile(file).then(
           (result) => result.unchanged,
@@ -293,6 +300,7 @@ describe("a file from before a part existed", () => {
         ]);
       }
       expect(wrong).toEqual([]);
+      expect(checked).toBeGreaterThan(5);
     },
     SLOW,
   );

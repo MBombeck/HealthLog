@@ -28,6 +28,7 @@ import { callRoute, type HttpMethod } from "../kit/call-route";
 import { makeSession, makeToken, makeUser } from "../kit/factories";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
+const { namedDoseOf } = await import("@/lib/telegram-dose-button");
 const { markMedicationSkipped, markMedicationTaken } =
   await import("@/lib/telegram-dose-writes");
 
@@ -257,8 +258,11 @@ const SKIPS: Record<string, (w: World) => Promise<unknown>> = {
       userId,
       userTz: TZ,
       medicationId: id,
-      chatId: "1",
-      messageId: 1,
+      tap: {
+        chatId: "1",
+        messageId: 1,
+        dose: namedDoseOf(at("09:00"), TZ),
+      },
     }),
 };
 

@@ -162,7 +162,7 @@ const WAYS: Ways = {
       `telegram:${+new Date()}`,
       "en",
       "Europe/Berlin",
-      { chatId: "1", messageId: 7 },
+      { chatId: "1", messageId: 7, dose: null },
     );
     return /already/i.test(message) ? "once more" : "stored";
   },

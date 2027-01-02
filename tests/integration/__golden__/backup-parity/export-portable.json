@@ -259,6 +259,10 @@
     "medications": [
       {
         "ref": "<id:7>",
+        "syncIds": {
+          "externalSource": "WEB",
+          "externalId": "rt-Medication-externalId"
+        },
         "treatmentClass": "GLP1",
         "dosesPerUnit": 3,
         "unitsPerDose": "2.5",
@@ -546,6 +550,10 @@
       {
         "ref": "<id:10>",
         "medicationRef": "<id:7>",
+        "syncIds": {
+          "externalId": "rt-MedicationIntakeEvent-externalId",
+          "idempotencyKey": "rt-MedicationIntakeEvent-idempotencyKey"
+        },
         "medication": "Round-trip tablet",
         "scheduledFor": "2026-07-01T08:00:00.000Z",
         "takenAt": "2026-07-01T08:04:00.000Z",
@@ -2650,6 +2658,10 @@
         "leafletUrl": "https://medicinesdatabase.be/human-use/medicines/12345/leaflet",
         "reorderLeadDays": 3,
         "minimumStockDoses": 6,
+        "syncIds": {
+          "externalSource": "WEB",
+          "externalId": "rt-Medication-externalId"
+        },
         "createdAt": "2026-05-01T11:55:00.000Z",
         "schedules": [
           {
@@ -2929,6 +2941,10 @@
         "takenVia": "WEB",
         "injectionSite": "ABDOMEN_LEFT",
         "doseTaken": "rt-MedicationIntakeEvent-doseTaken",
+        "syncIds": {
+          "externalId": "rt-MedicationIntakeEvent-externalId",
+          "idempotencyKey": "rt-MedicationIntakeEvent-idempotencyKey"
+        },
         "planLineId": "rt-MedicationIntakeEvent-planLineId",
         "plannedAt": "2026-06-30T12:34:56.789Z",
         "plannedZone": "rt-MedicationIntakeEvent-plannedZone",

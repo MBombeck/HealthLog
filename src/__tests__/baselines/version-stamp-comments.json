@@ -1806,7 +1806,7 @@
     "lib/dashboard/score-narrative.ts": 1,
     "lib/dashboard/score-rings.ts": 2,
     "lib/dashboard/snapshot-read.ts": 1,
-    "lib/dashboard/snapshot.ts": 44,
+    "lib/dashboard/snapshot.ts": 43,
     "lib/dashboard/summary-reads.ts": 3,
     "lib/dashboard/widget-modules.ts": 1,
     "lib/data-wipe/wipe-plan.ts": 11,

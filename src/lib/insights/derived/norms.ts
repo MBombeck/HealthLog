@@ -48,6 +48,7 @@
  *
  * Client-safe — pure data + a pure lookup, no server imports.
  */
+import { adultReferencesApply } from "@/lib/analytics/classifications";
 import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import type { MetricNormalRange } from "@/lib/insights/normal-range";
 import type { MetricStatusMetricId } from "@/lib/insights/metric-status-registry";
@@ -289,10 +290,17 @@ export function lookupNormalRange(
   }
 
   // No age-stratified rows (a cut-off-only table) — return the cut-off band.
-  if (ageRows.length === 0) return floorBand ? { ...floorBand } : null;
+  // Both it and the nearest row below the table's first age are adult values,
+  // so a record under 18 gets a band only from a row that covers its age.
+  const adult = adultReferencesApply(ageYears);
+  if (ageRows.length === 0) {
+    return floorBand && adult ? { ...floorBand } : null;
+  }
 
-  const row = ageRows.findLast((r) => r.minAge <= ageYears) ?? ageRows[0];
-  return { ...row.range };
+  const row =
+    ageRows.findLast((r) => r.minAge <= ageYears) ??
+    (adult ? ageRows[0] : null);
+  return row && { ...row.range };
 }
 
 /**

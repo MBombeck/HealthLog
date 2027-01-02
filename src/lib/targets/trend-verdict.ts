@@ -37,6 +37,7 @@
  * Pure and client-safe: no DB read, no clock beyond the age the profile
  * helpers compute.
  */
+import { adultReferencesApply } from "@/lib/analytics/classifications";
 import {
   getEffectiveRange,
   resolveThresholdOverride,
@@ -201,6 +202,24 @@ export function resolvePersonalBand(
     : null;
 }
 
+const NO_VERDICT: TrendVerdict = {
+  direction: "neutral",
+  targetPosition: null,
+  basis: "metric_default",
+};
+
+/** Whether the metric's default describes the record's age. */
+function gradesAtAge(
+  metric: ThresholdMetric,
+  profile: UserProfileForRange,
+): boolean {
+  return (
+    adultReferencesApply(
+      ageInYears(profile.dateOfBirth, profileTimezone(profile)),
+    ) || getEffectiveRange(metric, profile, null).range !== null
+  );
+}
+
 function metricDefault(key: string): TrendVerdict {
   return {
     direction: METRIC_DEFAULT_DIRECTION[key] ?? "neutral",
@@ -298,10 +317,14 @@ export function resolveTrendVerdict(
   }
 
   const metric = THRESHOLD_FOR_KEY[key];
-  if (!metric || reference === null) return metricDefault(key);
+  if (!metric) return metricDefault(key);
 
   const personal = resolvePersonalBand(metric, ctx.profile, ctx.thresholdsJson);
-  if (!personal) return metricDefault(key);
+  // Under 18 an adult measure judges no direction without an own target.
+  const fallback = gradesAtAge(metric, ctx.profile)
+    ? metricDefault(key)
+    : NO_VERDICT;
+  if (!personal || reference === null) return fallback;
 
   const toUnit = TO_THRESHOLD_UNIT[key];
   const position = placeAgainstBand(

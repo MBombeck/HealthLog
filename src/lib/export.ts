@@ -33,6 +33,20 @@ function formatTimestamp(date: Date, userTz?: string): string {
   return date.toISOString();
 }
 
+/**
+ * A reading's instant, with its milliseconds where it has any: two readings
+ * of one second stay two, and a file read back finds the one it came from.
+ */
+function formatReadingInstant(date: Date, userTz?: string): string {
+  const text = formatTimestamp(date, userTz);
+  const ms = date.getUTCMilliseconds();
+  if (!userTz || ms === 0) return text;
+  return text.replace(
+    /(?=[+-]\d{2}:\d{2}$)/,
+    `.${String(ms).padStart(3, "0")}`,
+  );
+}
+
 export interface ExportMeasurement {
   type: string;
   value: number;
@@ -102,7 +116,7 @@ export function formatMeasurementsForExport(
       type: m.type,
       value: isGlucose ? glucoseForFile(m.value, glucoseUnit) : m.value,
       unit: isGlucose ? glucoseUnit : m.unit,
-      measuredAt: formatTimestamp(m.measuredAt, userTz),
+      measuredAt: formatReadingInstant(m.measuredAt, userTz),
       source: m.source,
       notes: m.notes ?? "",
       glucoseContext: m.glucoseContext ?? "",

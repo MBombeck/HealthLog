@@ -17,7 +17,13 @@
 
 import { VALUE_RANGES } from "@/lib/measurements/value-ranges";
 import { binaryReferenceSex } from "@/lib/profile/sex";
-import { bpOrangeWings, getBpTargets, type BpTargets } from "./bp-targets";
+import { adultReferencesApply } from "./classifications";
+import {
+  bpOrangeWings,
+  bpUnremarkable,
+  getBpTargets,
+  type BpTargets,
+} from "./bp-targets";
 import { ageInYears } from "@/lib/tz/date-only";
 import { DEFAULT_TIMEZONE } from "@/lib/tz/format";
 import {
@@ -62,6 +68,12 @@ export interface UserProfileForRange {
    * the tree passes it; absent reads the birthday on the default zone.
    */
   timezone?: string | null;
+  /**
+   * Whether the record takes blood-pressure medication
+   * (`takesBpMedication`). Only a known `false` marks the stretch below the
+   * default blood-pressure band unremarkable; absent keeps its warning tone.
+   */
+  takesBpMedication?: boolean;
 }
 
 /**
@@ -141,11 +153,24 @@ function toDate(value: Date | string | null): Date | null {
   return value instanceof Date ? value : new Date(value);
 }
 
+/** Defaults that hold for a child too: the age table, glucose, saturation. */
+const DEFAULTS_FOR_EVERY_AGE: ReadonlySet<ThresholdMetric> = new Set([
+  "PULSE",
+  "BLOOD_GLUCOSE_FASTING",
+  "BLOOD_GLUCOSE_POSTPRANDIAL",
+  "BLOOD_GLUCOSE_RANDOM",
+  "BLOOD_GLUCOSE_BEDTIME",
+  "OXYGEN_SATURATION",
+]);
+
 function defaultRange(
   metric: ThresholdMetric,
   profile: UserProfileForRange,
 ): TrafficRange | null {
   const age = ageInYears(profile.dateOfBirth, profileTimezone(profile));
+  if (!adultReferencesApply(age) && !DEFAULTS_FOR_EVERY_AGE.has(metric)) {
+    return null;
+  }
   const gender = binaryReferenceSex(profile.gender);
   const dateOfBirth = toDate(profile.dateOfBirth);
 
@@ -162,6 +187,7 @@ function defaultRange(
         greenMin: t.sysLow,
         greenMax: t.sysHigh,
         ...bpOrangeWings("sys", { min: t.sysLow, max: t.sysHigh }),
+        ...bpUnremarkable("sys", profile.takesBpMedication),
       };
     }
     case "BLOOD_PRESSURE_DIA": {
@@ -172,6 +198,7 @@ function defaultRange(
         greenMin: t.diaLow,
         greenMax: t.diaHigh,
         ...bpOrangeWings("dia", { min: t.diaLow, max: t.diaHigh }),
+        ...bpUnremarkable("dia", profile.takesBpMedication),
       };
     }
     case "PULSE": {

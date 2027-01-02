@@ -20,8 +20,27 @@ const NOT_FROM_A_MODEL = ["refusal", "reuse", "decision", "cancelled"];
 /** A sentence in every language a thread may hold it in. */
 const inEveryLanguage = (key: string) =>
   locales.map((locale) => getServerTranslator(locale).t(key));
-const OFFER_LINES = inEveryLanguage("coach.crisis.offer");
-const CRISIS_OPENINGS = inEveryLanguage("coach.crisis.heard");
+
+/**
+ * Earlier wordings that stored threads still hold. When a sentence changes,
+ * the old one goes here: otherwise a model reads the numbers in old answers,
+ * and the thread gets the paragraph again within the day.
+ */
+const EARLIER_OFFER_LINES = [
+  "Şu anda zor bir dönemden geçiyorsanız buradan birine ulaşabilirsiniz:",
+];
+const EARLIER_CRISIS_OPENINGS = [
+  "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor.",
+];
+
+const OFFER_LINES = [
+  ...inEveryLanguage("coach.crisis.offer"),
+  ...EARLIER_OFFER_LINES,
+];
+const CRISIS_OPENINGS = [
+  ...inEveryLanguage("coach.crisis.heard"),
+  ...EARLIER_CRISIS_OPENINGS,
+];
 
 /** The paragraph under an answer, and whether the thread holds it too. */
 export interface Offer {

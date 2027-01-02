@@ -18,11 +18,12 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+const grant = vi.hoisted(() => ({ manage: true }));
 vi.mock("@/hooks/use-record-capabilities", () => ({
   useRecordCapabilities: () => ({
-    canManage: true,
-    canWriteDomain: () => true,
-    canManageDomain: () => true,
+    canManage: grant.manage,
+    canWriteDomain: () => grant.manage,
+    canManageDomain: () => grant.manage,
   }),
 }));
 
@@ -143,5 +144,34 @@ describe("<CycleView> — the log sheet describes the date it opened on", () => 
     expect(props?.dayOfCycle).toBe(20);
     expect(props?.phase).toBe("LUTEAL");
     expect(props?.periodEndable).toBe(false);
+  });
+});
+
+describe("<CycleView> — a day is a control only for somebody who may change it", () => {
+  function todayCell(manage: boolean): { cell: string; html: string } {
+    grant.manage = manage;
+    try {
+      const html = renderToStaticMarkup(
+        <I18nProvider initialLocale="en">
+          <CycleView />
+        </I18nProvider>,
+      );
+      const cell = html.match(
+        new RegExp(`<\\w+[^>]*data-date="${TODAY}"[^>]*>`),
+      )?.[0];
+      return { cell: cell ?? "", html };
+    } finally {
+      grant.manage = true;
+    }
+  }
+
+  it("opens a day for the owner", () => {
+    expect(todayCell(true).cell).toMatch(/^<button/);
+  });
+
+  it("offers a read-only reader neither the day nor the log button", () => {
+    const { cell, html } = todayCell(false);
+    expect(cell).toMatch(/^<div/);
+    expect(html).not.toContain("Log today");
   });
 });

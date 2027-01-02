@@ -46,7 +46,7 @@ import {
   pregnancyPatchProblem,
 } from "@/lib/validations/cycle";
 import { deletedInHealthLogRefusal } from "@/lib/sync/tombstone-repost-response";
-import { predictionsPausedOn } from "@/lib/cycle/pregnancy";
+import { forecastActive, toProfileInput } from "@/lib/cycle/engine-adapter";
 import {
   pregnancyFieldsOf,
   pregnancyWriteData,
@@ -191,7 +191,7 @@ export const PATCH = apiHandler(async (req: Request) => {
           pregnancyWriteData({ ...pregnancy, ownerDecided: true })),
       },
     });
-    return { updated, pregnancy };
+    return { updated };
   });
   if (written === null) return deletedInHealthLogRefusal("cyclePrefs", null);
   if ("problem" in written) {
@@ -199,12 +199,13 @@ export const PATCH = apiHandler(async (req: Request) => {
       errorCode: written.problem,
     });
   }
-  const { updated, pregnancy } = written;
+  const { updated } = written;
 
-  // A state that pauses the forecast takes the cached forecast with it at
-  // once, so the reminder cron has nothing left to push from; the refresh job
-  // writes a new one once the state no longer holds.
-  if (pregnancy && predictionsPausedOn(pregnancy, today)) {
+  // A profile that admits no forecast (prediction off, the raw view, a
+  // pregnancy) takes the cached one with it at once, so the reminder cron has
+  // nothing left to push from; the refresh job writes a new one once the
+  // profile admits it again.
+  if (!forecastActive(toProfileInput(updated), today)) {
     await prisma.cyclePrediction.deleteMany({ where: { userId: user.id } });
   }
 

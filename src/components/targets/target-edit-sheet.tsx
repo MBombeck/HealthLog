@@ -176,7 +176,7 @@ function TargetEditSheetBody({
     },
   });
 
-  // Seed input strings from override → initialRange → default bound.
+  // Seed input strings from override → initialRange, else empty.
   // We use strings so the user can type a partial number (e.g. "12") without
   // the input snapping back to a parsed value.
   const seedRange = (
@@ -191,9 +191,9 @@ function TargetEditSheetBody({
       const override = thresholdsData.overrides[m]!;
       return { min: toDisplay(override.min), max: toDisplay(override.max) };
     }
-    if (fallback) return fallback;
-    if (m) return toDisplayBounds(METRIC_BOUNDS[m]);
-    return { min: 0, max: 100 };
+    // No default either (the other blood-pressure side of a child's own
+    // goal): the field starts empty, the outer bounds are no suggestion.
+    return fallback ?? { min: "", max: "" };
   };
 
   const primary = seedRange(isBp ? "BLOOD_PRESSURE_SYS" : metric, initialRange);

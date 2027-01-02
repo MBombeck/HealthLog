@@ -17,6 +17,8 @@ import { appendMessage, createConversation } from "@/lib/ai/coach/persistence";
 import { upsertContentIndex } from "@/lib/documents/content-index";
 import { encrypt } from "@/lib/crypto";
 import { encryptDocumentContent } from "@/lib/documents/store";
+import { locales } from "@/lib/i18n/config";
+import { getServerTranslator } from "@/lib/i18n/server-translator";
 import { createManagedProfile } from "@/lib/managed-profiles/create";
 
 vi.mock("next/headers", async () => {
@@ -358,6 +360,28 @@ describe("takesOffer", () => {
       message: "I want to kill myself",
     });
     expect(await take(await answerIn(conversationId))).toBe(false);
+  });
+
+  // A thread keeps the sentence it was stored with. The earlier Turkish one is
+  // written out, as the message files no longer hold it.
+  it.each([
+    ...locales.map((locale) => [
+      `${locale}, as it reads now`,
+      getServerTranslator(locale).t("coach.crisis.heard"),
+    ]),
+    [
+      "tr, as it read before",
+      "Yazdıklarınız, kendinize zarar verebileceğinizi ya da artık yaşamak istemediğinizi düşündürüyor. Ben bir programım; bir insan gibi yanınızda olamam.",
+    ],
+  ])("does not follow a stored crisis reply: %s", async (_, heard) => {
+    const id = await thread();
+    await appendMessage({
+      conversationId: id,
+      role: "assistant",
+      content: `${heard}\n\n112`,
+      providerType: "refusal",
+    });
+    expect(await take(await answerIn(id))).toBe(false);
   });
 
   it("is not for an answer no model gave, or somebody else's", async () => {

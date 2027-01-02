@@ -116,7 +116,11 @@ const BUDGET = {
   // 87 → 89: the slice's means of the completed days (`readCompletedDayMeans`).
   // 89 → 90: the pauses in the day's projection (see the summary).
   // 90 → 91: the newest day totals (see the summary).
-  dashboardSnapshot: 91,
+  // 91 → 92, digest 138 → 139, targets 29 → 30 (1.51.0): whether the record
+  // takes blood-pressure medication (`takesBpMedication`), which decides the
+  // tone of the stretch below the target band in the legend and the bar. One
+  // statement, whatever the number of medications.
+  dashboardSnapshot: 92,
   // The digest composes the snapshot (its own cell, rebuilt here) and adds
   // its rail's reads; 143 before the slice change above.
   // 133 → 134, targets 21 → 22 (1.49.0): the 90-day window aggregate folds
@@ -150,7 +154,8 @@ const BUDGET = {
   // 134 → 136: the snapshot's completed-day means.
   // 136 → 137: the pauses in the day's projection (see the summary).
   // 137 → 138: the newest day totals (see the summary).
-  dailyDigest: 138,
+  // 138 → 139: the blood-pressure medication check (see the snapshot).
+  dailyDigest: 139,
   // The morning read (1.50.0): the snapshot (its own cell, rebuilt here, 88
   // of them), the coincident engine, readiness and the sleep score in one day
   // cell, the floor ledger, the quiet-source stamps and the day's first
@@ -188,7 +193,8 @@ const BUDGET = {
   // so the module map is read on every request (four reads by key).
   // 27 → 29: the newest day totals (see the summary), and the step card's
   // strip and trend read thirty day totals in place of the step rows.
-  insightsTargets: 29,
+  // 29 → 30: the blood-pressure medication check (see the snapshot).
+  insightsTargets: 30,
   // 6/5/5 → 5/4/4 (1.50.0): the source ladder comes with the record's
   // profile read instead of a read of its own.
   series30: 5,

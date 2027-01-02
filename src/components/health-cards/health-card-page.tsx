@@ -252,6 +252,10 @@ function CardCard({
       className={issued || loading ? undefined : "pt-0 md:pt-0"}
     >
       <CardContent className="space-y-4">
+        {/* Always there: a region that arrives with its text is not read. */}
+        <p role="status" className="sr-only" data-slot="health-card-status">
+          {issued ? t("healthCard.qrAlt") : ""}
+        </p>
         {loading ? (
           <div className="flex h-16 items-center justify-center">
             <Loader2 className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none" />

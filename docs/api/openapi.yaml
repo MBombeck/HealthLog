@@ -20906,17 +20906,20 @@ paths:
         - Import
       summary: Import measurements from CSV
       description: "Bulk-import measurements from a CSV file (web cold-start escape hatch). Body is raw `text/csv` (≤ 16 MB, ≤
-        10 000 valid rows). Header (order-independent): `type,value,unit,measuredAt[,glucoseContext,notes,externalId]`.
-        `measuredAt` must carry an explicit ISO-8601 offset and is bounded (no future beyond a 5-min skew, no instant
-        before 1900). Glucose accepts `mmol/L` (converted to canonical `mg/dL`); weight accepts `lb` (converted to
-        `kg`). `glucoseContext` is optional on a `BLOOD_GLUCOSE` row — a blank cell stores no context, which is the
-        normal shape of a continuous-sensor export; a non-empty value is still checked against the enum, and the column
-        is refused on any other type. Re-uploading a file is idempotent. With an `externalId` column a row upserts on
-        `(userId, type, source=IMPORT, externalId)`: a changed row is `updated`, an unchanged one is `skipped` with
-        reason `duplicate` and not written. Without it a row is deduplicated on `(type, measuredAt)` and a repeat is
-        `skipped` / `duplicate`. Writes commit in chunks rather than as one transaction; a failure part-way leaves
-        earlier chunks written, and re-uploading the same file completes the rest. `?dryRun=1` validates + previews
-        without writing. Shares the `import:` rate bucket, 5 an hour by default, set by the operator through
+        10 000 valid rows). Header (order-independent):
+        `type,value,unit,measuredAt[,glucoseContext,notes,externalId,source]`. `measuredAt` must carry an explicit
+        ISO-8601 offset and is bounded (no future beyond a 5-min skew, no instant before 1900). Glucose accepts `mmol/L`
+        (converted to canonical `mg/dL`); weight accepts `lb` (converted to `kg`). `glucoseContext` is optional on a
+        `BLOOD_GLUCOSE` row — a blank cell stores no context, which is the normal shape of a continuous-sensor export; a
+        non-empty value is still checked against the enum, and the column is refused on any other type. Re-uploading a
+        file is idempotent. With an `externalId` column a row upserts on `(userId, type, source=IMPORT, externalId)`: a
+        changed row is `updated`, an unchanged one is `skipped` with reason `duplicate` and not written. Without it a
+        row is deduplicated on `(type, measuredAt)` among imported readings and a repeat is `skipped` / `duplicate`.
+        `source` is the column HealthLog's own export writes: a row without an `externalId` whose type, instant, value,
+        unit and source all equal a reading of the account is that reading and a `duplicate`; the column is not stored,
+        every imported row has source `IMPORT`. Writes commit in chunks rather than as one transaction; a failure
+        part-way leaves earlier chunks written, and re-uploading the same file completes the rest. `?dryRun=1` validates
+        + previews without writing. Shares the `import:` rate bucket, 5 an hour by default, set by the operator through
         `IMPORT_RATE_LIMIT_PER_HOUR` (a whole number from 1 to 1000; anything else falls back to 5); the 429 message
         names the value in force. An unknown query parameter is refused with 422, so a misspelt `dryRun` never writes."
       parameters:
@@ -33277,10 +33280,11 @@ paths:
         Values are stored like those of `POST /api/import/openscale-csv` (same metrics, units and `externalId`), with
         source `EXTERNAL`. `insert` and `update` are the same upsert, so sending again changes nothing. A weigh-in the
         CSV import or Health Connect brought already, or a value another source holds within a minute, is not stored
-        twice (`duplicates`). A value the person corrected or deleted in HealthLog stays (`kept`). `delete`, and an
-        `update` that lists a weigh-in without a value it had, remove only what this webhook wrote. `clear` removes
-        nothing. A `delete` is followed only while the weigh-in is less than 24 hours old, by its own time; an older one
-        stays (`kept`).
+        twice. A value the person corrected or deleted in HealthLog stays. `delete`, and an `update` that lists a
+        weigh-in without a value it had, remove only what this webhook wrote. `clear` removes nothing. A `delete` is
+        followed only while the weigh-in is less than 24 hours old, by its own time; an older one stays. The answer
+        counts the values taken in (`received`) and does not say which of these happened, so the token learns nothing
+        about the record.
 
 
         The app keeps a refused change and sends it again, whatever the status, so a value that can never be stored is
@@ -60551,6 +60555,24 @@ components:
                 type:
                   - string
                   - "null"
+              syncIds:
+                type: object
+                properties:
+                  externalSource:
+                    type: string
+                    enum:
+                      - WEB
+                      - API
+                      - REMINDER
+                      - IMPORT
+                      - APPLE_HEALTH
+                  externalId:
+                    type: string
+                    minLength: 1
+                required:
+                  - externalSource
+                  - externalId
+                additionalProperties: false
               createdAt:
                 type: string
                 minLength: 1
@@ -61339,6 +61361,16 @@ components:
                 type:
                   - string
                   - "null"
+              syncIds:
+                type: object
+                properties:
+                  externalId:
+                    type: string
+                    minLength: 1
+                  idempotencyKey:
+                    type: string
+                    minLength: 1
+                additionalProperties: false
               updatedAt:
                 type: string
                 minLength: 1
@@ -91556,7 +91588,7 @@ components:
                   additionalProperties: false
                 - type: "null"
               description: "Blood-pressure target numbers: the user's own target (`/api/user/thresholds`) where set, else the
-                age-banded default. Null when there is neither a target nor a date of birth."
+                age-banded default. Null without a target when there is no date of birth or the record is under 18."
             bpSysRange:
               anyOf:
                 - type: object
@@ -91569,6 +91601,10 @@ components:
                       type: number
                     orangeMax:
                       type: number
+                    unremarkableMin:
+                      description: "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the
+                        age default of a record without blood-pressure medication."
+                      type: number
                   required:
                     - greenMin
                     - greenMax
@@ -91576,8 +91612,8 @@ components:
                     - orangeMax
                   additionalProperties: false
                 - type: "null"
-              description: Systolic traffic-light range, the user's own target winning over the age default. Null when there is
-                neither a target nor a date of birth.
+              description: Systolic traffic-light range, the user's own target winning over the age default. Null without a target
+                when there is no date of birth or the record is under 18.
             bpDiaRange:
               anyOf:
                 - type: object
@@ -91590,6 +91626,10 @@ components:
                       type: number
                     orangeMax:
                       type: number
+                    unremarkableMin:
+                      description: "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the
+                        age default of a record without blood-pressure medication."
+                      type: number
                   required:
                     - greenMin
                     - greenMax
@@ -91597,8 +91637,8 @@ components:
                     - orangeMax
                   additionalProperties: false
                 - type: "null"
-              description: Diastolic traffic-light range, the user's own target winning over the age default. Null when there is
-                neither a target nor a date of birth.
+              description: Diastolic traffic-light range, the user's own target winning over the age default. Null without a target
+                when there is no date of birth or the record is under 18.
             pulseDisplayRange:
               type: object
               properties:
@@ -92870,7 +92910,7 @@ components:
                 - diaHigh
               additionalProperties: false
             - type: "null"
-          description: Age-banded targets; null without a date of birth.
+          description: Age-banded targets; null without a date of birth and, without an own target, under 18.
         weightBpCorrelation:
           anyOf:
             - $ref: "#/components/schemas/CorrelationStat"
@@ -96114,8 +96154,9 @@ components:
           description: The band the tile grades against, resolved from the account's own profile facts and any personal override.
             Null when no band can be resolved.
         unremarkableMin:
-          description: "v1.51 — on the resting-pulse tile without an own target: from here up to `range.min` a value is
-            unremarkable. Draw it without a warning tone and do not call it low."
+          description: "v1.51 — on the resting-pulse and blood-pressure tiles without an own target (blood pressure: the systolic
+            side, and only without blood-pressure medication): from here up to `range.min` a value is unremarkable. Draw
+            it without a warning tone and do not call it low."
           type: number
         classification:
           anyOf:
@@ -124409,36 +124450,12 @@ components:
               minimum: 0
               maximum: 9007199254740991
               description: Weigh-ins, deletions and clears of other openScale users, left out.
-            inserted:
+            received:
               type: integer
               minimum: 0
               maximum: 9007199254740991
-              description: Values stored for the first time or again.
-            updated:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Stored values that changed.
-            unchanged:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values that were stored already as sent.
-            duplicates:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values the record holds from a CSV import, Health Connect or another source, left as they are.
-            kept:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values the person corrected or deleted in HealthLog, and a deleted weigh-in that is older than 24 hours.
-            deleted:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-              description: Values removed because openScale removed them.
+              description: Values taken in. Whether one was new, was there already, was corrected by the person or is of a metric this
+                source does not sync is not said.
             skipped:
               type: integer
               minimum: 0
@@ -124456,12 +124473,7 @@ components:
             - event
             - weighIns
             - otherUsers
-            - inserted
-            - updated
-            - unchanged
-            - duplicates
-            - kept
-            - deleted
+            - received
             - skipped
             - skippedByReason
           additionalProperties: false

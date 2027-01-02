@@ -11,7 +11,16 @@ import {
 } from "@/lib/ai/prompts/blood-pressure";
 import { computeSteadyRun } from "@/lib/insights/assessment-context";
 import type { BpTargets } from "@/lib/analytics/bp-targets";
-import { resolveEffectiveBpTargets } from "@/lib/analytics/effective-range";
+import { adultReferencesApply } from "@/lib/analytics/classifications";
+import {
+  getEffectiveRange,
+  resolveEffectiveBpTargets,
+  resolveThresholdOverride,
+  type UserProfileForRange,
+} from "@/lib/analytics/effective-range";
+import type { NormRange } from "@/lib/insights/derived/norms";
+import { takesBpMedication } from "@/lib/medications/bp-medication";
+import { ageInYears } from "@/lib/tz/date-only";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
 import {
   significantPearsonCorrelation,
@@ -123,6 +132,30 @@ export function prepareBloodPressureStatusForUser(
 }
 
 /**
+ * The band one channel's signal is placed in: the person's own target, else
+ * the age default. Without blood-pressure medication a pressure below the
+ * default is placed as unremarkable, never as too low.
+ */
+function signalBand(
+  metric: "BLOOD_PRESSURE_SYS" | "BLOOD_PRESSURE_DIA",
+  profile: (UserProfileForRange & { thresholdsJson: unknown }) | null,
+  takesBpMedication: boolean,
+): NormRange | null {
+  if (!profile) return null;
+  const own = resolveThresholdOverride(profile.thresholdsJson, metric);
+  const { range } = getEffectiveRange(
+    metric,
+    { ...profile, takesBpMedication },
+    own && { [metric]: own },
+  );
+  if (!range) return null;
+  const { greenMin: low, greenMax: high, unremarkableMin } = range;
+  return unremarkableMin === undefined
+    ? { low, high }
+    : { low, high, unremarkableLow: unremarkableMin };
+}
+
+/**
  * The blood-pressure snapshot: both channels against the person's targets,
  * weight against systolic, BP-medication adherence against systolic, and
  * mood context.
@@ -197,15 +230,14 @@ async function buildBloodPressureSnapshot(
   // comparison + normal-swing verdict per channel instead of asking it to
   // derive them. BP needs two signals; the user's own targets are the coarse
   // band anchor when present.
+  const treated = await takesBpMedication(userId, userTz, now);
   const sysSignal = buildMetricSignal({
     metric:
       instructionLocale(locale) === "en" ? "your systolic" : "deine Systole",
     unit: "mmHg",
     direction: "lower-better",
     graded: sysGraded,
-    normalRange: bpTargets
-      ? { low: bpTargets.sysLow, high: bpTargets.sysHigh }
-      : null,
+    normalRange: signalBand("BLOOD_PRESSURE_SYS", user, treated),
     newestDaysAgo: newestMeasurementDaysAgo,
   });
   const diaSignal = buildMetricSignal({
@@ -214,9 +246,7 @@ async function buildBloodPressureSnapshot(
     unit: "mmHg",
     direction: "lower-better",
     graded: diaGraded,
-    normalRange: bpTargets
-      ? { low: bpTargets.diaLow, high: bpTargets.diaHigh }
-      : null,
+    normalRange: signalBand("BLOOD_PRESSURE_DIA", user, treated),
     newestDaysAgo: newestMeasurementDaysAgo,
   });
 
@@ -312,7 +342,10 @@ async function buildBloodPressureSnapshot(
       },
       fallbackText: getNoKeyBloodPressureStatusText(locale, sysSignal),
       prompts: (snapshotJson, context) => ({
-        systemPrompt: getBloodPressureSystemPrompt(locale),
+        systemPrompt: getBloodPressureSystemPrompt(
+          locale,
+          adultReferencesApply(ageInYears(user?.dateOfBirth, userTz, now)),
+        ),
         userPrompt: getBloodPressureUserPrompt(
           snapshotJson,
           todayKey,

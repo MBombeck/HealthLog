@@ -3,6 +3,7 @@
  * record it is read from: the resting-pulse band of the person's age, and the
  * series BMI is computed from.
  */
+import { publishedRangeApplies } from "@/lib/analytics/classifications";
 import type { MeasurementType } from "@/generated/prisma/client";
 import { ADULT_RESTING_PULSE } from "@/lib/analytics/resting-pulse-range";
 import { prisma } from "@/lib/db";
@@ -41,12 +42,16 @@ export function metricValueOrNull(
   return value === null ? null : metricValue(metric, value);
 }
 
-/** The resting-pulse band of the record's age: a child's is its own row. */
-export async function withPulseAge(
+/**
+ * The band that describes the record's age: a child's resting pulse has its
+ * own row, and every other adult range is left out under 18
+ * (`publishedRangeApplies`).
+ */
+export async function withAgeBand(
   userId: string,
   metric: RichMetric,
 ): Promise<RichMetric> {
-  if (metric.band !== ADULT_RESTING_PULSE) return metric;
+  if (metric.band === null) return metric;
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { timezone: true, dateOfBirth: true },
@@ -55,7 +60,12 @@ export async function withPulseAge(
     user?.dateOfBirth ?? null,
     user?.timezone ?? DEFAULT_TIMEZONE,
   );
-  return { ...metric, band: restingPulseRange(age) };
+  if (metric.band === ADULT_RESTING_PULSE) {
+    return { ...metric, band: restingPulseRange(age) };
+  }
+  return publishedRangeApplies(metric.measurementType, age)
+    ? metric
+    : { ...metric, band: null };
 }
 
 /** BMI computed from weight wherever the profile has a height. */

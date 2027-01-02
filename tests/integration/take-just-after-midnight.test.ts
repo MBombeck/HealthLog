@@ -183,7 +183,7 @@ describe.each([
 
   it.each([
     ["the message names its dose", true],
-    ["the message is no longer known", false],
+    ["the button names it itself", false],
   ])("from the reminder's Telegram button, when %s", async (_n, known) => {
     const s = await setup(reminderRow);
     const schedule = await prisma.medicationSchedule.findFirstOrThrow({
@@ -209,7 +209,11 @@ describe.each([
       "telegram:cb:1:7",
       "en",
       ZONE,
-      { chatId: "1", messageId: 7 },
+      {
+        chatId: "1",
+        messageId: 7,
+        dose: known ? null : { date: "2026-12-09", timeOfDay: "23:30" },
+      },
     );
     expect(answer.ok).toBe(true);
     expect(await takenSlots(s)).toEqual([LAST_EVENING]);

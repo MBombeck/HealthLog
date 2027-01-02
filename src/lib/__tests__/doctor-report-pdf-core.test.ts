@@ -1262,6 +1262,22 @@ describe("extracted doctor-report section boundaries", () => {
     expect(footerCount).toBe(doc.getNumberOfPages());
   });
 
+  it("prints no adult blood-pressure class for a record under 18", async () => {
+    const { t } = getServerTranslator("en");
+    const text = await extractText(
+      renderDoctorReportPdfBytes(makeData({ adultReferences: false }), {
+        t,
+        locale: "en",
+        now: FIXED_NOW,
+        timeFormat: "AUTO",
+        dateFormat: "AUTO",
+      }),
+    );
+    expect(text).not.toContain(t("doctorReport.bpClassificationTitle"));
+    // The readings themselves stay.
+    expect(text).toContain("122");
+  });
+
   it("preserves the baseline section order and exact page count", async () => {
     const { t } = getServerTranslator("en");
     const data = makeData();
