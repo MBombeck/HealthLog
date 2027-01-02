@@ -1,0 +1,275 @@
+{
+  "known": [
+    100118, 100126, 100124, 100016, 100418, 100064, 100070, 100154, 100073
+  ],
+  "tables": {
+    "E19c.txt": {
+      "2 DOSES": 4
+    },
+    "E19b.txt": {
+      "2 DOSES": 2,
+      "NOT STORED": 4
+    },
+    "E19a.txt": {
+      "2 DOSES": 6
+    },
+    "E32.txt": {
+      "DIFFERS": 46,
+      "CARD SAYS TAKEN (07-08 12:45 list 07-09 08:00 card 07-09 08:00:taken today 08:00:taken taken 8 missed - ext) DIFFERS": 2
+    },
+    "M20.txt": {
+      "08-25 08:00 AGAIN at 2026-08-25 08:35": 2
+    },
+    "H30.txt": {
+      "daily 08+21": 7,
+      "daily 08+21 from every 7 at 20:40": 7,
+      "every 1 08+21": 7,
+      "every 1 08+21 from every 7 at 20:40": 7,
+      "every 1 08": 7,
+      "every 1 08 from every 7 at 20:40": 7,
+      "daily 08 + every 2 21": 7,
+      "daily 08 + every 2 21 from every 7 at 20:40": 7
+    },
+    "U24.txt": {
+      "OTHER SLOT+TODAY DOES NOT SAY TAKEN": 3
+    },
+    "F33.txt": {
+      "WRONG": 4
+    },
+    "G35.txt": {
+      "ENTERED BY HAND, HISTORY SAYS none": 24,
+      "HISTORY SAYS none 09 00:10+HISTORY SAYS none 09 06:30+HISTORY SAYS none 09 09:10+HISTORY SAYS none 09 16:30+ENTERED BY HAND, HISTORY SAYS none+COUNTS 7/2/0 TO 7/2/0+EXTRA 07-08 21:45": 4,
+      "HISTORY SAYS none 09 00:10+HISTORY SAYS none 09 06:30+HISTORY SAYS none 09 09:10+HISTORY SAYS none 09 16:30+ENTERED BY HAND, HISTORY SAYS none": 6,
+      "HISTORY SAYS none 09 00:10+HISTORY SAYS none 09 06:30+HISTORY SAYS none 09 09:10+HISTORY SAYS none 09 16:30+ENTERED BY HAND, HISTORY SAYS none+COUNTS 7/1/0 TO 7/1/0+EXTRA 07-08 21:45": 6,
+      "HISTORY SAYS none 09 00:10+HISTORY SAYS none 09 06:30+HISTORY SAYS none 09 09:10+HISTORY SAYS none 09 16:30+ENTERED BY HAND, HISTORY SAYS none+COUNTS 15/2/0 TO 15/2/0": 2,
+      "HISTORY SAYS none 09 00:10+HISTORY SAYS none 09 06:30+HISTORY SAYS none 09 09:10+HISTORY SAYS none 09 16:30+ENTERED BY HAND, HISTORY SAYS none+COUNTS 15/1/0 TO 15/1/0": 2,
+      "HISTORY SAYS none 09 00:10+HISTORY SAYS none 09 06:30+HISTORY SAYS none 09 09:10+HISTORY SAYS none 09 16:30+ENTERED BY HAND, HISTORY SAYS none+COUNTS 15/1/0 TO 15/1/0+EXTRA 07-08 18:00": 1
+    },
+    "C34.txt": {
+      "daily 08 unchanged": 1,
+      "daily 18 unchanged": 1,
+      "daily 20 unchanged": 1,
+      "WE 08 unchanged": 1,
+      "every 2 08 unchanged": 1,
+      "every 2 08 to daily 08 at 11:40": 1,
+      "every 2 08 to daily 18 at 11:40": 1,
+      "every 2 08 to daily 20 at 11:40": 1,
+      "every 7 08 to daily 08 at 11:40": 1,
+      "every 7 08 to daily 18 at 11:40": 1,
+      "every 7 08 to daily 20 at 11:40": 1,
+      "WE 08 to daily 08 at 11:40": 1,
+      "WE 08 to daily 18 at 11:40": 1,
+      "WE 08 to daily 20 at 11:40": 1,
+      "daily 08 to daily 18 at 11:40": 1,
+      "daily 08 to daily 20 at 11:40": 1,
+      "every 2 08 to daily 08 at 19:30": 1,
+      "every 2 08 to daily 18 at 19:30": 1,
+      "every 2 08 to daily 20 at 19:30": 1,
+      "every 7 08 to daily 08 at 19:30": 1,
+      "every 7 08 to daily 18 at 19:30": 1,
+      "every 7 08 to daily 20 at 19:30": 1,
+      "WE 08 to daily 08 at 19:30": 1,
+      "WE 08 to daily 18 at 19:30": 1,
+      "WE 08 to daily 20 at 19:30": 1,
+      "daily 08 to daily 18 at 19:30": 1,
+      "daily 08 to daily 20 at 19:30": 1,
+      "every 2 08 to daily 08 at 22:00": 1,
+      "every 2 08 to daily 18 at 22:00": 1,
+      "every 2 08 to daily 20 at 22:00": 1,
+      "every 7 08 to daily 08 at 22:00": 1,
+      "every 7 08 to daily 18 at 22:00": 1,
+      "every 7 08 to daily 20 at 22:00": 1,
+      "WE 08 to daily 08 at 22:00": 1,
+      "WE 08 to daily 18 at 22:00": 1,
+      "WE 08 to daily 20 at 22:00": 1,
+      "daily 08 to daily 18 at 22:00": 1,
+      "daily 08 to daily 20 at 22:00": 1
+    },
+    "C3.txt": {
+      "NOT REMINDED (time past)": 10
+    },
+    "W3.txt": {
+      "TOLD TOO EARLY": 37
+    },
+    "W2.txt": {
+      "TOLD TOO EARLY+LIST": 37,
+      "LIST": 8
+    },
+    "C5.txt": {
+      "NOT REMINDED (time past)": 10
+    },
+    "C4.txt": {
+      "NOT REMINDED (time past)": 10
+    },
+    "S33.txt": {
+      "2 OF 1": 60
+    },
+    "A2.txt": {
+      "TWICE": 9
+    },
+    "L7d.txt": {
+      "ASKED AGAIN+NOT TOLD": 8
+    },
+    "D3a.txt": {
+      "every 3": 540
+    },
+    "D3b.txt": {
+      "every 3": 540
+    },
+    "QUIET-sent.txt": {
+      "every 1": 1,
+      "every 2": 1,
+      "every 3": 1,
+      "every 7": 1,
+      "every 14": 1,
+      "14 to 7, dose open": 1,
+      "14 to 7, two days after the last dose": 1,
+      "14 to 1, dose open": 1,
+      "14 to 1, two days after the last dose": 1,
+      "7 to 3, dose open": 1,
+      "7 to 3, two days after the last dose": 1,
+      "7 to 2, dose open": 1,
+      "7 to 2, two days after the last dose": 1,
+      "7 to 1, dose open": 1,
+      "7 to 1, two days after the last dose": 1,
+      "3 to 1, dose open": 1,
+      "3 to 1, two days after the last dose": 1,
+      "2 to 1, dose open": 1,
+      "1 to 2, dose open": 1,
+      "1 to 7, dose open": 1,
+      "2 to 7, dose open": 1,
+      "3 to 7, dose open": 1,
+      "3 to 7, two days after the last dose": 1,
+      "7 to 14, dose open": 1,
+      "7 to 14, two days after the last dose": 1
+    },
+    "QUIET-tap.txt": {
+      "every 1": 7,
+      "every 2": 7,
+      "every 3": 7,
+      "every 7": 7,
+      "every 14": 7,
+      "14 to 7, dose open": 7,
+      "14 to 7, two days after the last dose": 7,
+      "14 to 1, dose open": 7,
+      "14 to 1, two days after the last dose": 7,
+      "7 to 3, dose open": 7,
+      "7 to 3, two days after the last dose": 7,
+      "7 to 2, dose open": 7,
+      "7 to 2, two days after the last dose": 7,
+      "7 to 1, dose open": 7,
+      "7 to 1, two days after the last dose": 7,
+      "3 to 1, dose open": 7,
+      "3 to 1, two days after the last dose": 7,
+      "2 to 1, dose open": 7,
+      "1 to 2, dose open": 7,
+      "1 to 7, dose open": 7,
+      "2 to 7, dose open": 7,
+      "3 to 7, dose open": 7,
+      "3 to 7, two days after the last dose": 7,
+      "7 to 14, dose open": 7,
+      "7 to 14, two days after the last dose": 7
+    },
+    "OFS-daily-weekly.txt": {
+      "REFUSED": 2
+    },
+    "CN.txt": {
+      "GONE": 66
+    },
+    "OFS-twice-a-day.txt": {
+      "REFUSED": 2
+    },
+    "OFS-weekly.txt": {
+      "REFUSED": 6
+    },
+    "AN.txt": {
+      "DROPPED": 15
+    },
+    "D7b.txt": {
+      "every 7": 540
+    },
+    "D7a.txt": {
+      "every 7": 540
+    },
+    "V25.txt": {
+      "AFTER NEXT COUNTS 4 OF 5": 32,
+      "AFTER NEXT COUNTS 3 OF 4": 32,
+      "AFTER NEXT COUNTS 2 OF 3": 32,
+      "AFTER TAKE COUNTS 7 OF 8 + AFTER TAKE MISSED 07-08 20:00 + AFTER TAKE EXTRA 07-09 01:30 + AFTER CHANGE COUNTS 7 OF 8 + AFTER CHANGE MISSED 07-08 20:00 + AFTER CHANGE EXTRA 07-09 01:30 + AFTER NEXT COUNTS 8 OF 9 + AFTER NEXT MISSED 07-08 20:00 + AFTER NEXT EXTRA 07-09 01:30 + NEXT NIGHT COUNTS 8 OF 9 + NEXT NIGHT EXTRA 07-09 01:30": 9,
+      "AFTER TAKE COUNTS 15 OF 16 + AFTER TAKE MISSED 07-08 20:00 + AFTER TAKE EXTRA 07-09 01:30 + AFTER CHANGE COUNTS 15 OF 16 + AFTER CHANGE MISSED 07-08 20:00 + AFTER CHANGE EXTRA 07-09 01:30 + AFTER NEXT COUNTS 16 OF 17 + AFTER NEXT MISSED 07-08 20:00 + AFTER NEXT EXTRA 07-09 01:30 + NEXT NIGHT COUNTS 16 OF 17 + NEXT NIGHT EXTRA 07-09 01:30": 9
+    },
+    "OFS-Wednesdays.txt": {
+      "REFUSED": 2
+    },
+    "OFS-weekly-daily.txt": {
+      "REFUSED": 6,
+      "ASKS AGAIN": 2
+    },
+    "PS.txt": {
+      "ASKS AGAIN weekly+daily": 3,
+      "ASKS AGAIN two weekly": 3
+    },
+    "OFS-two-weekly.txt": {
+      "REFUSED": 6,
+      "ASKS AGAIN": 2
+    },
+    "SN.txt": {
+      "as needed": 36,
+      "only an as-needed plan": 36,
+      "daily and as needed": 36,
+      "weekly and as needed": 36
+    },
+    "OFS-daily.txt": {
+      "REFUSED": 2
+    },
+    "B28.txt": {
+      "SENT DIFFERS": 10
+    },
+    "Y26.txt": {
+      "TODAY HAS 2 OPEN": 2
+    },
+    "T36.txt": {
+      "COUNTS 3/0/0 TO 3/0/0+NEXT DAY 3/0/0+EXTRA 07-08 08:00": 4,
+      "COUNTS 1/0/0 TO 1/0/0+NEXT DAY 1/0/0+EXTRA 07-08 08:00": 4,
+      "COUNTS 10/0/0 TO 10/0/0+NEXT DAY 10/1/0+EXTRA 07-08 08:00": 4,
+      "COUNTS 10/0/0 TO 10/0/0+NEXT DAY 10/1/0+EXTRA 07-08 12:05+LIST ASKS+TODAY DOES NOT SAY IT": 1,
+      "COUNTS 8/0/0 TO 8/0/0+NEXT DAY 8/1/0+EXTRA 07-08 08:00": 4
+    },
+    "C1.txt": {
+      "NOT REMINDED (time past)": 10
+    },
+    "C2.txt": {
+      "NOT REMINDED (time past)": 10
+    },
+    "W1.txt": {
+      "TOLD TOO EARLY+LIST": 37,
+      "LIST": 8
+    },
+    "R3.txt": {
+      "every 3": 273
+    },
+    "R2.txt": {
+      "every 2": 273
+    },
+    "I7b.txt": {
+      "every 7": 504
+    },
+    "R7.txt": {
+      "every 7": 273
+    },
+    "I3a.txt": {
+      "every 3": 504
+    },
+    "L2d.txt": {
+      "ASKED AGAIN+NOT TOLD": 5,
+      "NOT TOLD": 3
+    },
+    "L14d.txt": {
+      "ASKED AGAIN+NOT TOLD": 8
+    },
+    "L3d.txt": {
+      "ASKED AGAIN+NOT TOLD": 7,
+      "NOT TOLD": 1
+    }
+  }
+}
