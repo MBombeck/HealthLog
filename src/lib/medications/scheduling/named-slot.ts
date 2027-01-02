@@ -61,6 +61,7 @@ import {
   openRollingDosesOf,
 } from "@/lib/medications/scheduling/open-counted-doses";
 import {
+  isOfAnotherPlan,
   repeatsHeldTake,
   rollingIntervalMs,
 } from "@/lib/medications/scheduling/repeats-held-take";
@@ -296,11 +297,20 @@ async function bindByClock(
   input: NamedTake,
   byBand: NamedTakeBinding,
 ): Promise<NamedTakeBinding> {
+  const { namedSlot } = input;
   const among = input.external ? null : await takeAmongPlans(input);
   switch (among?.kind) {
     case undefined:
       return bindToOpenDose(input, byBand);
     case "repeat":
+      // A date its plan does not count any more still names that plan's dose.
+      if (
+        namedSlot &&
+        +namedSlot !== +input.takenAt &&
+        (await isOfAnotherPlan({ ...input, named: namedSlot }, among.row))
+      ) {
+        return EXTRA_DOSE;
+      }
       // On the slot of that take the write answers "already taken".
       return {
         canonicalSlot: among.row.scheduledFor,

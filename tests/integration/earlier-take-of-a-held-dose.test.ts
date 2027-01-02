@@ -240,6 +240,92 @@ describe.each(DOORS)("sent by %s", (door) => {
     }
   });
 
+  /**
+   * The first weekly dose, of the 1st, stays open, the daily tablets are
+   * ticked, and a phone without a connection keeps the weekly ones of the 8th
+   * and the 15th. By its entry such a date is refused, never answered.
+   */
+  const offlineBesideDaily = async () => {
+    await truncateAllTables(prisma);
+    const j = await start([fromLast(7, NINE), daily("08:00")], []);
+    for (let day = 1; day <= 18; day++) {
+      await send(j, "page", `${day} 08:03`, `${day} 08:03`, `${day} 08:00`);
+    }
+    return j;
+  };
+  const weekly = async (j: Journey) =>
+    (await takes(j)).filter((clock) => !clock.endsWith("08:03"));
+  const ORDERS = [
+    ["8", "15"],
+    ["15", "8"],
+  ];
+
+  it.skipIf(door === "entry")(
+    "one on a date the count has left is no repeat of another plan's dose",
+    async () => {
+      for (const time of ["09:05", "12:00"]) {
+        for (const days of ORDERS) {
+          const j = await offlineBesideDaily();
+          // Ticked on another device: the plan counts from the 19th now.
+          await send(j, "page", "19 13:51", "19 13:51", "1 09:00");
+          for (const round of ["sent", "sent again"]) {
+            for (const day of days) {
+              await send(j, door, "19 16:51", `${day} ${time}`, `${day} 09:00`);
+            }
+            expect([time, days, round, ...(await weekly(j))]).toEqual([
+              time,
+              days,
+              round,
+              `8 ${time}`,
+              `15 ${time}`,
+              "19 13:51",
+            ]);
+          }
+        }
+      }
+    },
+  );
+
+  it.skipIf(door === "entry")(
+    "nor is one of a phone that missed a change of plan",
+    async () => {
+      for (const every of [3, 5]) {
+        for (const days of ORDERS) {
+          const j = await offlineBesideDaily();
+          await j.change("15 13:42", [fromLast(every, NINE), daily("08:00")]);
+          for (const day of days) {
+            await send(j, door, "19 16:51", `${day} 09:05`, `${day} 09:00`);
+          }
+          expect([every, days, ...(await weekly(j))]).toEqual([
+            every,
+            days,
+            "8 09:05",
+            "15 09:05",
+          ]);
+        }
+      }
+    },
+  );
+
+  it.skipIf(door === "entry")(
+    "but a second tap on its own plan's dose is one",
+    async () => {
+      const j = await offlineBesideDaily();
+      await send(j, "page", "19 13:51", "19 13:51", "1 09:00");
+      // From a list that still shows the 15th, and the tablet of that morning.
+      for (const [taken, dose] of [
+        ["19 13:55", "15 09:00"],
+        ["15 08:20", "15 08:00"],
+      ] as const) {
+        expect([dose, await send(j, door, "19 16:51", taken, dose)]).toEqual([
+          dose,
+          true,
+        ]);
+      }
+      expect(await weekly(j)).toEqual(["19 13:51"]);
+    },
+  );
+
   it("every dose of a phone that was offline is stored in any order", async () => {
     const days = ["2", "3", "4"];
     const orders = [
