@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import type { SlotWriteClient } from "./auto-take-correction";
 
 import { daysBetween, isBetweenDates } from "./counted-dates";
+import { loadNameUnderTimeNow } from "./name-under-time-now";
 import {
   namesPassedDate,
   openCountedDosesOf,
@@ -107,14 +108,15 @@ export async function resolveNamedSlotForWrite(input: {
   now?: Date;
   client?: SlotWriteClient;
 }): Promise<Date | null> {
-  const { instant, skip, ...rest } = input;
+  const { skip, ...rest } = input;
+  const client = input.client ?? prisma;
+  const instant = await loadNameUnderTimeNow(client, input, input.instant);
   const named = await resolveForcedSlotForWrite({
     ...rest,
     slotInstant: instant,
     asOf: instant,
   });
   if (named) return named;
-  const client = input.client ?? prisma;
   // The skip of a dose recorded at that very time, taken as needed, is for that
   // one: it answered the open weekly dose, or the daily one whose window held it.
   if (skip && (await isAnswered(client, input, instant))) return instant;
@@ -122,7 +124,7 @@ export async function resolveNamedSlotForWrite(input: {
   // the missed one the skip left the date it named open, and that was asked for.
   // Nor is a date the plan went past another one's: entered in one evening, the
   // second of two skipped weeks was taken for the first once more.
-  const at = { ...input, takenAt: input.now ?? new Date() };
+  const at = { ...rest, takenAt: input.now ?? new Date() };
   const since = skip ? await openDoseOfLaterDate(at, instant) : null;
   // No date of the plan: an old picture's, for the dose open since a change.
   if (since && isBetweenDates(since, instant, input.userTz)) return since.at;

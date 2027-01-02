@@ -56,6 +56,7 @@ import {
   holdsAnswer,
   holdsTake,
 } from "@/lib/medications/scheduling/holds-take";
+import { underTimeNow } from "@/lib/medications/scheduling/name-under-time-now";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
 import { isExtra } from "@/lib/medications/scheduling/rows-before-change";
@@ -118,8 +119,9 @@ export interface NamedTakeBinding {
  * band's slot (or none).
  */
 export async function bindNamedTake(
-  input: NamedTake,
+  sent: NamedTake,
 ): Promise<NamedTakeBinding> {
+  const input = await underTimeNow(sent);
   const same = await sameTakeOnItsSlot(input);
   if (same) return { canonicalSlot: same, attributionSource: "AUTO" };
   const bound = await bindToSlot(input);
@@ -475,14 +477,14 @@ async function takeOfNamedDay(
   // The tablet of a plan on fixed days at the same time is another dose.
   if (plans.some((p) => !p.rollingIntervalDays && p.timesOfDay.includes(clock)))
     return null;
-  const isOfDay = (since: Date) =>
-    userDayKey(since, userTz) === userDayKey(namedSlot, userTz);
+  const day = userDayKey(namedSlot, userTz);
   const lines = await openCountedDosesOf(input);
   const line = lines.find(
     ({ at, since }) =>
       since !== null &&
       clockAt(at, userTz) === clock &&
-      (isOfDay(since) || (lines.length === 1 && namedSlot <= since)),
+      (userDayKey(since, userTz) === day ||
+        (lines.length === 1 && namedSlot <= since)),
   );
   if (!line?.since) return null;
   const rows = await prisma.medicationIntakeEvent.findMany({
@@ -501,7 +503,9 @@ async function takeOfNamedDay(
     namedSlot,
     userTz,
   );
-  return isSameDose || isOfDay(line.since) ? { row, isSameDose } : null;
+  return isSameDose || userDayKey(line.since, userTz) === day
+    ? { row, isSameDose }
+    : null;
 }
 
 /**

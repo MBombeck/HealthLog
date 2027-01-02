@@ -5,6 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
+import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
 import { reminderPhaseAt } from "@/lib/jobs/reminder-phases";
 import { DEFAULT_PHASE_CONFIG } from "@/lib/medications/reminder-phase-config";
 import {
@@ -12,6 +14,7 @@ import {
   reminderSlotKey,
 } from "@/lib/medications/scheduling/reminder-slots";
 
+import { callRoute } from "../kit/call-route";
 import {
   at,
   clockOf,
@@ -211,4 +214,241 @@ describe("a tap under each date is one dose", () => {
       });
     },
   );
+});
+
+describe("the old time names the dose whose time was changed", () => {
+  const MOVES: Array<[string, string, string, string]> = [
+    // was, is, changed, first tap
+    ["20:00", "19:00", "22:00", "22:05"],
+    ["09:00", "12:00", "22:00", "22:05"],
+    ["09:00", "18:00", "22:00", "22:05"],
+    ["09:00", "18:00", "09:30", "15:00"],
+    ["20:00", "08:00", "20:30", "20:35"],
+  ];
+  const RHYTHMS = [1, 2, 3, 7];
+
+  it.each(MOVES)("%s to %s at %s", async (was, is, changed, first) => {
+    for (const every of RHYTHMS) {
+      const day = 1 + every;
+      for (const names of [
+        [was, is],
+        [is, was],
+        [was, was],
+      ]) {
+        for (const [minutes, way] of [
+          [1, "page"],
+          [30, "batch"],
+          [119, "page"],
+        ] as const) {
+          await truncateAllTables(prisma);
+          const j = await start([fromLast(every, was)], [`1 ${was}`]);
+          await j.change(`${day} ${changed}`, [fromLast(every, is)]);
+          const second = clockOf(later(`${day} ${first}`, minutes));
+          const taken = [
+            await j.take(way, `${day} ${first}`, `${day} ${names[0]}`),
+            await j.take(way, second, `${day} ${names[1]}`),
+          ];
+          expect([every, names, minutes, ...taken]).toEqual([
+            every,
+            names,
+            minutes,
+            { stored: `${day} ${is}`, alreadyTaken: false },
+            { stored: null, alreadyTaken: true },
+          ]);
+        }
+      }
+    }
+  });
+
+  it("skipped under either", async () => {
+    for (const names of [
+      ["20:00", "19:00"],
+      ["19:00", "20:00"],
+    ]) {
+      await truncateAllTables(prisma);
+      const j = await start([fromLast(2, "20:00")], ["1 20:00"]);
+      await j.change("3 22:00", [fromLast(2, "19:00")]);
+      await j.skip("3 22:05", `3 ${names[0]}`);
+      await j.skip("3 22:30", `3 ${names[1]}`);
+      const rows = await prisma.medicationIntakeEvent.findMany({
+        where: { medicationId: j.medicationId, deletedAt: null, skipped: true },
+      });
+      expect(rows.map((row) => clockOf(row.scheduledFor))).toEqual(["3 19:00"]);
+      expect((await j.asked("3 22:40")).list).toBe("5 19:00");
+    }
+  });
+});
+
+describe("the old time reaches only the dose open at the change", () => {
+  const stored = (j: Journey) =>
+    prisma.medicationIntakeEvent
+      .findMany({
+        where: { medicationId: j.medicationId, deletedAt: null },
+        orderBy: [{ scheduledFor: "asc" }, { id: "asc" }],
+      })
+      .then((rows) =>
+        rows
+          .filter((row) => row.takenAt || row.skipped)
+          .map((row) => clockOf(row.scheduledFor)),
+      );
+  /** A take of `taken` under the name `named`, entered at `when`. */
+  const enter = async (
+    j: Journey,
+    when: string,
+    taken: string,
+    named: string,
+    way: "page" | "batch",
+  ) => {
+    vi.setSystemTime(at(when));
+    const body = {
+      takenAt: at(taken).toISOString(),
+      scheduledFor: at(named).toISOString(),
+      skipped: false,
+    };
+    const res =
+      way === "page"
+        ? await callRoute(intakePOST, {
+            method: "POST",
+            route: "/api/medications/{id}/intake",
+            params: { id: j.medicationId },
+            auth: j.auth,
+            body,
+          })
+        : await callRoute(bulkPOST, {
+            method: "POST",
+            route: "/api/medications/intake/bulk",
+            auth: j.auth,
+            body: {
+              entries: [
+                {
+                  ...body,
+                  medicationId: j.medicationId,
+                  idempotencyKey: `late-${taken}-${named}`,
+                },
+              ],
+            },
+          });
+    expect(res.status).toBeLessThan(300);
+  };
+  const WAYS = ["page", "batch"] as const;
+
+  it.each(WAYS)(
+    "an earlier one entered late keeps its own, %s",
+    async (way) => {
+      for (const is of ["19:00", "12:00", "21:00"]) {
+        for (const taken of ["3 20:00", "3 20:10", "3 21:30"]) {
+          await truncateAllTables(prisma);
+          const j = await start(
+            [fromLast(1, "20:00")],
+            ["1 20:00", "2 20:00", "4 20:00"],
+          );
+          await j.change("5 22:00", [fromLast(1, is)]);
+          await enter(j, "5 22:10", taken, "3 20:00", way);
+          // Off its minute a take of a date the plan went past stands alone.
+          expect([is, ...(await stored(j))]).toEqual([
+            is,
+            "1 20:00",
+            "2 20:00",
+            taken,
+            "4 20:00",
+          ]);
+          expect((await j.asked("5 22:20")).list).toBe(`5 ${is}`);
+        }
+      }
+    },
+  );
+
+  it("an earlier one skipped late keeps its own", async () => {
+    const j = await start(
+      [fromLast(1, "20:00")],
+      ["1 20:00", "2 20:00", "4 20:00"],
+    );
+    await j.change("5 22:00", [fromLast(1, "19:00")]);
+    await j.skip("5 22:10", "3 20:00");
+    expect(await stored(j)).toEqual([
+      "1 20:00",
+      "2 20:00",
+      "3 20:00",
+      "4 20:00",
+    ]);
+    expect((await j.asked("5 22:20")).list).toBe("5 19:00");
+  });
+
+  it.each(WAYS)("a dose of before sent again is the same, %s", async (way) => {
+    const j = await start([fromLast(1, "20:00")], ["1 20:00", "2 20:00"]);
+    await j.change("3 22:00", [fromLast(1, "19:00")]);
+    await enter(j, "3 22:10", "2 20:30", "2 20:00", way);
+    expect(await stored(j)).toEqual(["1 20:00", "2 20:00"]);
+  });
+
+  it.each(WAYS)("two dates stay two, %s", async (way) => {
+    const j = await start([fromLast(1, "20:00")], ["1 20:00"]);
+    await j.change("2 22:00", [fromLast(1, "19:00")]);
+    await j.take(way, "2 22:05", "2 20:00");
+    await j.take(way, "3 19:10", "3 20:00");
+    await j.take(way, "4 19:10", "4 19:00");
+    expect(await stored(j)).toEqual([
+      "1 20:00",
+      "2 19:00",
+      "3 19:00",
+      "4 19:00",
+    ]);
+  });
+
+  // 20:00 is there before and after, so the other time is the one that moved.
+  const PAIRS: Array<[string, Plan[], Plan[], string[]]> = [
+    [
+      "both counted",
+      [fromLast(1, "08:00"), fromLast(1, "20:00")],
+      [fromLast(1, "20:00"), fromLast(1, "22:00")],
+      ["2 20:00", "2 22:00"],
+    ],
+    [
+      "both fixed",
+      [daily("08:00", "20:00")],
+      [daily("20:00", "22:00")],
+      ["2 08:00", "2 20:00"],
+    ],
+  ];
+  it.each(PAIRS)(
+    "two times, one at the other's now, %s",
+    async (_, before, after, both) => {
+      for (const way of WAYS) {
+        for (const names of [
+          ["08:00", "20:00"],
+          ["20:00", "08:00"],
+        ]) {
+          await truncateAllTables(prisma);
+          const j = await start(before, ["1 08:00", "1 20:00"]);
+          await j.change("2 22:30", after);
+          await j.take(way, "2 22:35", `2 ${names[0]}`);
+          await j.take(way, "2 22:40", `2 ${names[1]}`);
+          await j.take(way, "2 22:45", `2 ${names[0]}`);
+          expect([way, names, ...(await stored(j))]).toEqual([
+            way,
+            names,
+            "1 08:00",
+            "1 20:00",
+            ...both,
+          ]);
+        }
+      }
+    },
+  );
+
+  it.each(WAYS)("there and back, %s", async (way) => {
+    for (const names of [
+      ["20:00", "19:00"],
+      ["19:00", "20:00"],
+    ]) {
+      await truncateAllTables(prisma);
+      const j = await start([fromLast(1, "20:00")], ["1 20:00"]);
+      await j.change("2 21:00", [fromLast(1, "19:00")]);
+      await j.change("2 22:00", [fromLast(1, "20:00")]);
+      await j.take(way, "2 22:05", `2 ${names[0]}`);
+      const again = await j.take(way, "2 22:06", `2 ${names[1]}`);
+      expect([names, again.alreadyTaken]).toEqual([names, true]);
+      expect(await stored(j)).toEqual(["1 20:00", "2 20:00"]);
+    }
+  });
 });
