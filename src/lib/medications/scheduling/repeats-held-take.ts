@@ -104,3 +104,30 @@ export async function repeatsHeldTake(
   const shown = await shortestRhythmShown(take, clock, intervalMs);
   return isWithinRhythm(heldAt, takenAt, shown);
 }
+
+/**
+ * Whether a recorded take is the dose of another plan than the one a take
+ * names. The injection of 09:05 is not the 09:00 tablet once more, however
+ * near. A name no plan has any more, from before a change, says nothing.
+ */
+export async function isOfAnotherPlan(
+  take: { medicationId: string; userId: string; userTz: string; named: Date },
+  recorded: { takenAt: Date | null; scheduledFor: Date },
+): Promise<boolean> {
+  const { medicationId, userId, userTz } = take;
+  // On no slot: it is no plan's.
+  if (+recorded.scheduledFor === +(recorded.takenAt ?? NaN)) return false;
+  const plans = await prisma.medicationSchedule.findMany({
+    where: { medicationId, medication: { userId } },
+    select: { timesOfDay: true },
+  });
+  const [named, held] = [take.named, recorded.scheduledFor].map((at) => {
+    const clock = clockAt(at, userTz);
+    return plans.filter(({ timesOfDay }) => timesOfDay.includes(clock));
+  });
+  return (
+    named!.length > 0 &&
+    held!.length > 0 &&
+    !held!.some((plan) => named!.includes(plan))
+  );
+}

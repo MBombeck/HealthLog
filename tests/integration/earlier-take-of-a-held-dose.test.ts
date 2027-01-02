@@ -74,6 +74,7 @@ async function send(
   taken: Date | string,
   dose: string,
   key = `take-${++sent}`,
+  mayRefuse = false,
 ): Promise<boolean> {
   const entry = door === "entry" ? await entryOf(j, dose) : null;
   vi.setSystemTime(at(now));
@@ -91,6 +92,8 @@ async function send(
       auth: j.auth,
       body: { intakeId: entry.id, status: "taken", takenAt },
     });
+    // An open entry left on the old time: its dose is taken on the new one.
+    if (mayRefuse && [404, 422].includes(res.status)) return true;
     expect(res.status).toBe(200);
     return (res.data as { alreadyTaken: boolean }).alreadyTaken;
   }
@@ -203,6 +206,34 @@ describe.each(DOORS)("sent by %s", (door) => {
     }
   });
 
+  it("is no repeat of another plan's dose", async () => {
+    for (const fixed of ["09:05", "08:30"]) {
+      for (const minutes of [2, 45, 110]) {
+        await truncateAllTables(prisma);
+        const j = await start(
+          [fromLast(1, NINE), daily(fixed)],
+          ["1 09:00", `1 ${fixed}`],
+        );
+        await entryOf(j, "2 09:00");
+        const injection = clockOf(later(`2 ${fixed}`, 1));
+        const tablet = clockOf(later(`2 ${fixed}`, 1 + minutes));
+        await send(j, "page", injection, injection, `2 ${fixed}`);
+        await send(j, "page", "3 10:00", "3 10:00", "2 09:00");
+        const label = [fixed, minutes];
+        for (const again of [false, true]) {
+          const answer = await send(j, door, "3 10:05", tablet, "2 09:00");
+          expect([...label, answer]).toEqual([...label, again]);
+          expect([...label, ...(await takes(j))]).toEqual([
+            ...label,
+            injection,
+            tablet,
+            "3 10:00",
+          ]);
+        }
+      }
+    }
+  });
+
   it("every dose of a phone that was offline is stored in any order", async () => {
     const days = ["2", "3", "4"];
     const orders = [
@@ -256,6 +287,48 @@ describe.each(DOORS)("sent by %s", (door) => {
     }
   });
 });
+
+it.each(DOORS)(
+  "one dose of two plans tapped twice is one, first by %s",
+  async (first) => {
+    for (const fixed of ["09:05", "08:30"]) {
+      for (const second of DOORS) {
+        for (const [dose, moved] of [
+          ["2 09:00", false],
+          ["3 09:00", true],
+        ] as const) {
+          for (const minutes of [0, 50]) {
+            await truncateAllTables(prisma);
+            const j = await start(
+              [fromLast(1, NINE), daily(fixed)],
+              ["1 09:00", `1 ${fixed}`],
+            );
+            if (moved) {
+              await send(j, "page", "2 09:02", "2 09:02", "2 09:00");
+              await j.change("2 12:00", [fromLast(1, "10:00"), daily(fixed)]);
+            }
+            const day = dose.slice(0, 1);
+            await entryOf(j, dose);
+            const injection = `${day} 09:12`;
+            await send(j, "page", injection, injection, `${day} ${fixed}`);
+            const tablet = `${day} 10:03`;
+            const before = (await takes(j)).length;
+            // The page that was loaded after the change names the new time.
+            const now = moved && first !== "entry" ? `${day} 10:00` : dose;
+            await send(j, first, tablet, tablet, now);
+            const again = clockOf(later(tablet, minutes));
+            await send(j, second, again, again, dose, undefined, moved);
+            const label = [fixed, first, second, moved, minutes];
+            expect([...label, (await takes(j)).length - before]).toEqual([
+              ...label,
+              1,
+            ]);
+          }
+        }
+      }
+    }
+  },
+);
 
 it("a plan that was daily weeks ago has the limit of its own rhythm", async () => {
   // Two people tick one weekly dose, two days apart.

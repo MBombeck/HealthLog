@@ -25,6 +25,7 @@ import { recordedEventOf } from "@/lib/notifications/medication-intake-recorded"
 import { notifyDelegatedIntake } from "@/lib/notifications/delegated-intake";
 import { refreshDoseSlot } from "@/lib/medications/dose-day-refresh";
 import { plannedDoseOfSameTap } from "@/lib/medications/scheduling/as-needed-take";
+import { isOfAnotherPlan } from "@/lib/medications/scheduling/repeats-held-take";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import {
   findKeyedIntake,
@@ -268,6 +269,20 @@ async function bindUnnamedTake(
     takenVia: takenViaOf(ctx.intakeSource),
   });
   if (resolution.kind === "alreadyTaken") {
+    if (
+      data.scheduledFor &&
+      (await isOfAnotherPlan(
+        {
+          userId: ctx.user.id,
+          medicationId: ctx.medicationId,
+          userTz: ctx.user.timezone,
+          named: data.scheduledFor,
+        },
+        resolution.row,
+      ))
+    ) {
+      return { ...kept, canonicalSlot: null, attributionSource: "USER_PIN" };
+    }
     return {
       ...kept,
       canonicalSlot: resolution.row.scheduledFor,
