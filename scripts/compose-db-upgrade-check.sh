@@ -189,7 +189,7 @@ step "using 16 again after a move, then updating, is refused instead of serving 
 back down >/dev/null 2>&1
 CODE=$(run_upgrade)
 [ "$CODE" = 0 ] || fail "the move after going back exited $CODE"
-back up -d db >/dev/null 2>&1
+back up -d --wait db >/dev/null 2>&1
 back exec -T db psql -U healthlog -d healthlog -v ON_ERROR_STOP=1 -qc \
   "INSERT INTO check_probe.rows VALUES (50001, 'written on 16 after the move')"
 back down >/dev/null 2>&1
