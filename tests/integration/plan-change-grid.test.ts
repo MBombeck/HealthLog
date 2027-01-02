@@ -59,6 +59,9 @@ const DETOUR = process.env.GRID_DETOUR === "yes";
 /** Another time of the same day first: what was taken stays taken. */
 const TODAY_FIRST = process.env.GRID_DETOUR === "today";
 
+/** The dose before was missed: the one taken is open since then. */
+const MISSED_BEFORE = process.env.GRID_START === "missed";
+
 /** 8 July 2026 is a Wednesday; the last dose of every old plan is due then. */
 const DUE = 8;
 const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -278,11 +281,12 @@ async function journey(world: World): Promise<string[]> {
   const hasDaily = beside === "a daily one";
   const second = !beside ? [] : [hasDaily ? daily(OTHER) : asNeeded];
   const previous = DUE - old.rhythm;
-  const earlier = old.rhythm > 0 ? [pad(previous, "08:00")] : [];
-  if (before === "twice a day") earlier.push("7 20:00");
+  const earlier =
+    old.rhythm > 0 && !MISSED_BEFORE ? [pad(previous, "08:00")] : [];
+  if (before === "twice a day" && !MISSED_BEFORE) earlier.push("7 20:00");
   const j = await start(
     [old.of("08:00"), ...second],
-    [...earlier, ...(hasDaily ? run(1, 7) : [])],
+    [...earlier, ...(hasDaily && !MISSED_BEFORE ? run(1, 7) : [])],
     // Added with the dose before the last one.
     previous < 1 ? pad(previous, "00:00") : undefined,
   );
@@ -354,7 +358,9 @@ function worldsOf(before: string): World[] {
   const states = STATES.filter(
     (state) =>
       (before !== "as needed" || state === "on time") &&
-      (!TODAY_FIRST || /^(on time|early|late)$/.test(state)),
+      (!TODAY_FIRST || /^(on time|early|late)$/.test(state)) &&
+      // Skipped or open, the one missed before is the next asked for.
+      (!MISSED_BEFORE || !/^(skipped|open)$/.test(state)),
   );
   return Object.keys(PLANS).flatMap((after) =>
     [
