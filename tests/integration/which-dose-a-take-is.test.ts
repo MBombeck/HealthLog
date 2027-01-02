@@ -386,3 +386,16 @@ it.each([
     [],
   );
 });
+
+it("tomorrow's dose taken, then today's entered, then counted from the last", async () => {
+  const j = await start(
+    [COUNTED, daily("00:30")],
+    ["1 12:00", ...run("00:30", 1, 3)],
+  );
+  await j.take("batch", "4 21:15", "5 00:30");
+  await j.take("page", "4 21:20", "4 00:30");
+  await j.change("4 23:45", [COUNTED, fromLast(1, "00:30")]);
+  for (const when of ["5 00:15", "5 00:45", "5 09:00"]) {
+    expect(naming(await j.asked(when), "5 00:30"), when).toEqual([]);
+  }
+});

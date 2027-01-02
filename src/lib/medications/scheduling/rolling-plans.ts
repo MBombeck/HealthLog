@@ -349,11 +349,21 @@ function openingOf(
   rows: readonly PlanRow[],
   ctx: RecurrenceContext,
 ): Pick<Line, "takes" | "lastTake" | "skips" | "start"> {
-  const last = rows.findLastIndex((row) => row.takenAt && !row.skipped);
+  // Tomorrow's dose, taken this evening, before today's was entered: the plan
+  // goes on from tomorrow's all the same.
+  const reach = (row: PlanRow) =>
+    row.takenAt && !row.skipped
+      ? Math.max(+row.takenAt, +row.scheduledFor)
+      : -Infinity;
+  const furthest = Math.max(...rows.map(reach));
+  const last = rows.findLastIndex(
+    (row) => row.takenAt && !row.skipped && reach(row) === furthest,
+  );
   const lastTake = rows[last];
   const takes = lastTake ? [lastTake.takenAt!] : [];
   const skips = rows
     .slice(last + 1)
+    .filter((row) => row.skipped)
     .map(({ scheduledFor, updatedAt = scheduledFor }) =>
       ofItsDay({ scheduledFor, updatedAt }),
     );
