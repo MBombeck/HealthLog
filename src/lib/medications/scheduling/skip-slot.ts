@@ -2,6 +2,7 @@ import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
 import { prisma } from "@/lib/db";
 import type { SlotWriteClient } from "./auto-take-correction";
 
+import { namesPassedDate, openDoseOfLaterDate } from "./named-slot";
 import { openRollingSlotsForSkip } from "./rolling-anchor";
 import {
   loadAttributeMedication,
@@ -21,6 +22,24 @@ async function isAnswered(
       deletedAt: null,
       scheduledFor: slot,
       OR: [{ takenAt: { not: null } }, { skipped: true }],
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
+async function isMinuteOfTake(
+  client: SlotWriteClient,
+  { userId, medicationId }: { userId: string; medicationId: string },
+  takenAt: Date,
+): Promise<boolean> {
+  const row = await client.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      takenAt,
+      scheduledFor: { not: takenAt },
     },
     select: { id: true },
   });
@@ -52,18 +71,42 @@ export async function resolveNamedSlotForWrite(input: {
   const named = await resolveForcedSlotForWrite({
     ...rest,
     slotInstant: instant,
+    asOf: instant,
   });
   if (named) return named;
   const client = input.client ?? prisma;
   // The skip of a dose recorded at that very time, taken as needed, is for that
   // one: it answered the open weekly dose, or the daily one whose window held it.
   if (skip && (await isAnswered(client, input, instant))) return instant;
-  const { slotInstant: near } = await resolveSlotForWriteByBand({
+  // The later date of a plan that waits for a missed one: both are closed. On
+  // the missed one the skip left the date it named open, and that was asked for.
+  // Nor is a date the plan went past another one's: entered in one evening, the
+  // second of two skipped weeks was taken for the first once more.
+  const at = { ...input, takenAt: input.now ?? new Date() };
+  if (
+    skip &&
+    ((await openDoseOfLaterDate(at, instant)) ||
+      (await namesPassedDate(at, instant)))
+  ) {
+    return instant;
+  }
+  const { slotInstant: found } = await resolveSlotForWriteByBand({
     ...rest,
     takenAt: instant,
+    skip,
   });
+  // A plan counted from the last dose has a slot at each take, and that dose is
+  // taken: on its minute the skip read as the answer of another one.
+  const near =
+    skip && found && (await isMinuteOfTake(client, input, found))
+      ? null
+      : found;
   if (!skip) return near;
-  const loaded = await loadAttributeMedication({ ...rest, client });
+  const loaded = await loadAttributeMedication({
+    ...rest,
+    client,
+    asOf: instant,
+  });
   if (!loaded) return near;
   const open = await openRollingSlotsForSkip(client, {
     ...rest,

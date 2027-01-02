@@ -42,6 +42,8 @@ export interface RollingSkip {
   scheduledFor: Date;
   /** The row's last write: when the person decided. */
   updatedAt: Date;
+  /** Decided under another rhythm: no dose of a later day was meant. */
+  isOfItsDay?: true;
 }
 
 /** A context that knows the dose its last take was recorded for. */
@@ -73,6 +75,12 @@ export interface RollingAnchorMedication extends WorkerMedicationRow {
   schedules: readonly WorkerScheduleRow[];
   scheduleRevisions?: ArchivedPlans | null;
 }
+
+/** A skip of one rhythm, read by a plan of another. */
+export const ofItsDay = (skip: RollingSkip): RollingSkip => ({
+  ...skip,
+  isOfItsDay: true,
+});
 
 /** The one plan counted from the last dose, or null. Two do not share a skip. */
 function soleRolling<T extends { rollingIntervalDays: number | null }>(
@@ -163,7 +171,7 @@ export function anchorAtChange(
   if (before?.rollingIntervalDays === after.rollingIntervalDays) {
     return standing(after, ctx.lastIntakeAt, skips).lastIntakeAt;
   }
-  const next = standing(after, origin.take, origin.skips);
+  const next = standing(after, origin.take, origin.skips.map(ofItsDay));
   const open = before && standing(before, ctx.lastIntakeAt, skips).due;
   if (open && open.at < at) {
     return rollingIntakeAnchorFor(after, open, ctx) ?? next.lastIntakeAt;
@@ -252,7 +260,8 @@ export function anchorPastSkips(
     (a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime(),
   );
   for (const skip of inOrder) {
-    if (!open || day(skip.scheduledFor) < day(open.at) - earlyMs) continue;
+    const early = skip.isOfItsDay ? 0 : earlyMs;
+    if (!open || day(skip.scheduledFor) < day(open.at) - early) continue;
     const decidedOn = Math.max(day(skip.scheduledFor), day(skip.updatedAt));
     // The same decision once more, from a second phone or a retry, on no slot
     // of its own: it must not answer the dose after the one skipped, unless
@@ -378,7 +387,7 @@ export function openDoseOfEachPlan(
   medication: RollingAnchorMedication,
   userTz: string,
   anchorOf: (scheduleId: string) => Date | null,
-): { at: Date; days: number; since: Date | null }[] {
+): { id: string; at: Date; days: number; since: Date | null }[] {
   return medication.schedules.flatMap((row) => {
     if (!row.rollingIntervalDays) return [];
     const lastIntakeAt = anchorOf(row.id);
@@ -392,7 +401,14 @@ export function openDoseOfEachPlan(
       }),
     );
     return open
-      ? [{ at: open.at, days: row.rollingIntervalDays, since: lastIntakeAt }]
+      ? [
+          {
+            id: row.id,
+            at: open.at,
+            days: row.rollingIntervalDays,
+            since: lastIntakeAt,
+          },
+        ]
       : [];
   });
 }

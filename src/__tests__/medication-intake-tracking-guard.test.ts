@@ -105,6 +105,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the instants one medication's rows hold, for the ad-hoc insert",
   "lib/medications/ad-hoc-take.ts":
     "the repeat check of one take against one medication's recorded doses",
+  "lib/medications/scheduling/named-slot.ts":
+    "whether the dose a take names is taken already, no rate",
   "lib/medications/scheduling/take-before-change.ts":
     "whether the slot a plan change moved a dose to holds a take, no rate",
   "lib/medications/scheduling/as-needed-take.ts":

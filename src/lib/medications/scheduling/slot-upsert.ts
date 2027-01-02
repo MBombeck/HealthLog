@@ -28,6 +28,7 @@ import {
   resolveForcedSlotBand,
   type AttributeIntakeMedication,
 } from "@/lib/medications/scheduling/attribute-intake";
+import { isSkippedLongAgo } from "@/lib/medications/scheduling/skipped-dose";
 import { slotSinceMoved } from "@/lib/medications/scheduling/moved-slots";
 import { anchorPastSkipsOf } from "@/lib/medications/scheduling/rolling-anchor";
 import { withPlans } from "@/lib/medications/scheduling/rolling-plans-load";
@@ -574,6 +575,8 @@ export async function loadAttributeMedication(input: {
   client: PrismaLike;
   /** The grid as it stood then: later takes place no slot in it. */
   until?: Date;
+  /** The open doses as they stood on that day (`rolling-plans.ts`). */
+  asOf?: Date;
 }): Promise<{
   medication: AttributeIntakeMedication;
   lastIntakeAt: Date | null;
@@ -613,11 +616,7 @@ export async function loadAttributeMedication(input: {
     oneShot: medication.oneShot,
     createdAt: medication.createdAt,
     schedules: medication.schedules as WorkerScheduleRow[],
-    // v1.16.13 — thread the archived eras into the attributor projection.
-    // `MEDICATION_SELECT` fetches them, but dropping them here made the
-    // write/edit path attribute a historical intake against the LIVE
-    // schedule, not the era valid at the dose's `takenAt` — the read side
-    // (dose-history, compliance) already era-resolves. Now both match.
+    // A historical take is attributed by the plan of its day, as it is read.
     scheduleRevisions: medication.scheduleRevisions,
   };
   return { medication: await withPlans(input, loaded), lastIntakeAt };
@@ -629,6 +628,8 @@ export interface ResolveSlotByBandInput {
   userTz: string;
   /** The real intake instant the slot is resolved from. */
   takenAt: Date;
+  /** The instant is that of a skip. */
+  skip?: boolean;
   /** Reference "now"; defaults to the current time. */
   now?: Date;
   /** Inject a Prisma client/tx in tests; defaults to the app client. */
@@ -644,14 +645,7 @@ export interface ResolveSlotByBandResult {
   hasExpectedSlots: boolean;
 }
 
-/**
- * v1.15.18 — band-model slot resolution for the intake WRITE/EDIT paths,
- * replacing the wide ±6h `snapToleranceMs` nearest-snap. The take is bound to
- * a slot by band membership against the SAME minter the read ledger + the
- * compliance % consume, so the three surfaces can never disagree. `null`
- * means ad-hoc / PRN → the caller inserts a standalone row with
- * `scheduledFor = takenAt`.
- */
+/** The slot a take is bound to. Null: the caller inserts a row at `takenAt`. */
 export async function resolveSlotForWriteByBand(
   input: ResolveSlotByBandInput,
 ): Promise<ResolveSlotByBandResult> {
@@ -683,6 +677,9 @@ export async function resolveSlotForWriteByBand(
     intakeInstants,
     now: input.now,
   });
+  if (await isSkippedLongAgo(client, input, attributed.slotInstant)) {
+    return { ...attributed, slotInstant: null, status: null };
+  }
   await notePlanOfTake(client, {
     ...input,
     medication: loaded.medication,
@@ -698,6 +695,8 @@ export interface ResolveForcedSlotInput {
   userTz: string;
   /** The slot instant the client asks to pin an off-window take onto. */
   slotInstant: Date;
+  /** When the dose was taken: skips entered since leave it open. */
+  asOf?: Date;
   now?: Date;
   client?: PrismaLike;
   includeOpenRollingOccurrence?: boolean;
@@ -735,6 +734,7 @@ async function bandNamed(input: ResolveForcedSlotInput) {
     userTz: input.userTz,
     client,
     until: input.slotInstant,
+    asOf: input.asOf,
   });
   if (!loaded) return { band: null, revisions: undefined };
 

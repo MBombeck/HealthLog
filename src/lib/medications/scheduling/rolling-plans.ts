@@ -29,15 +29,21 @@ import {
   clockAt,
   minutesOf,
   plannedDosesOf,
-  type PlannedDose,
 } from "@/lib/medications/scheduling/planned-doses";
 import { type RollingPlans } from "@/lib/medications/scheduling/rolling-plan-takes";
 import {
   anchorAtChange,
   anchorPastSkips,
+  ofItsDay,
   startOf,
   type RollingSkip,
 } from "@/lib/medications/scheduling/rolling-anchor";
+import {
+  isExtra,
+  isOnOwnTime,
+  rowsBefore,
+  type History,
+} from "@/lib/medications/scheduling/rows-before-change";
 import {
   segmentRangeIntoEras,
   type ScheduleEra,
@@ -83,6 +89,8 @@ interface Line {
   start: Date | null;
   /** Where a change of its rhythm put the plan, and its skips by then. */
   moved?: { anchor: Date | null; skips: number };
+  /** The day it is asked about; undefined: now ({@link asDecidedBy}). */
+  asOf?: Date;
   /** The open dose, until the next answer; undefined: not worked out yet. */
   due?: number | null;
 }
@@ -115,7 +123,8 @@ export function mixesRollingPlans(medication: {
  * position the next dose is counted from; undefined for a medication that
  * never had one beside another plan.
  *
- * `until` leaves out later takes from the grid, not from the position.
+ * `until` leaves out later takes from the grid, not from the position. `asOf`
+ * gives the position on that day: see {@link asDecidedBy}.
  */
 export function rollingPlansOf(input: {
   schedules: readonly CanonicalSchedule[];
@@ -123,8 +132,9 @@ export function rollingPlansOf(input: {
   ctx: RecurrenceContext;
   rows: readonly PlanRow[];
   until?: Date;
+  asOf?: Date;
 }): RollingPlans | undefined {
-  const { schedules, revisions = [], ctx, until } = input;
+  const { schedules, revisions = [], ctx, until, asOf } = input;
   if (
     ctx.medication.oneShot ||
     !mixesRollingPlans({ schedules, scheduleRevisions: revisions })
@@ -180,6 +190,7 @@ export function rollingPlansOf(input: {
               answers.slice(0, next),
               all,
               { eras, doses, clockOf: rowCtx.clockOf },
+              index,
             ),
             ctx,
           );
@@ -195,13 +206,16 @@ export function rollingPlansOf(input: {
     }
     for (const row of rows) {
       const slot = row.scheduledFor.getTime();
+      for (const line of lines) asDecidedBy(line, row.takenAt ?? undefined);
       const wasOf = era.live
         ? undefined
         : originOfSlot(row, index, { eras, doses, clockOf: rowCtx.clockOf });
       if (
         !era.live &&
         !wasOf &&
-        (slot > era.to.getTime() || isMovedTo(eras[index + 1], slot)) &&
+        (slot > era.to.getTime() ||
+          isMovedTo(eras[index + 1], slot) ||
+          isSkippedSince(row, era)) &&
         !fixed.has(slot) &&
         !isDueToAny(lines, slot, ctx)
       ) {
@@ -241,7 +255,7 @@ export function rollingPlansOf(input: {
   for (const line of all) {
     const plan = {
       takes: until ? line.takes.filter((t) => t <= until) : line.takes,
-      anchor: anchorOf(line, ctx),
+      anchor: anchorOf(asDecidedBy(line, asOf), ctx),
       skipped: line.skipped,
     };
     for (const id of line.ids) out.set(id, plan);
@@ -263,6 +277,20 @@ function decidedAt(
   return (takenAt ?? (isBeforeChange ? updatedAt : scheduledFor)).getTime();
 }
 
+/**
+ * The plan as it stood on the day of `at`: a skip entered later counts as
+ * decided by then. The 10th, skipped on the 30th along with the takes since,
+ * moved the plan on to the 30th, and the take of the 12th answered a dose of
+ * another plan. Without `at`, as it stands now.
+ */
+function asDecidedBy(line: Line, at?: Date): Line {
+  const asOf =
+    at && line.skips.some((skip) => skip.updatedAt > at) ? at : undefined;
+  if (+(line.asOf ?? 0) !== +(asOf ?? 0)) line.due = undefined;
+  line.asOf = asOf;
+  return line;
+}
+
 /** The take a plan stands at, until the next one, and the skips since. */
 function standingOf({ moved, takes, start, skips }: Line) {
   return moved
@@ -273,11 +301,15 @@ function standingOf({ moved, takes, start, skips }: Line) {
 /** The take the next dose of a plan is counted from, past the doses skipped. */
 function anchorOf(line: Line, ctx: RecurrenceContext): Date | null {
   const { lastIntakeAt, skips } = standingOf(line);
-  const { lastTake } = line;
+  const { lastTake, asOf } = line;
   return anchorPastSkips(
     [line.plan],
     { ...ctx, lastIntakeAt, lastTake },
-    skips,
+    asOf
+      ? skips.map((skip) =>
+          skip.updatedAt > asOf ? { ...skip, updatedAt: asOf } : skip,
+        )
+      : skips,
   );
 }
 
@@ -305,48 +337,6 @@ const isDueToAny = (
   ctx: RecurrenceContext,
 ) => lines.some((line) => isDueAt(line, at, ctx));
 
-const isExtra = (row: PlanRow) =>
-  row.attributionSource === "USER_PIN" &&
-  row.takenAt?.getTime() === row.scheduledFor.getTime();
-
-interface History {
-  eras: readonly ScheduleEra[];
-  doses: readonly PlannedDose[][];
-}
-
-/**
- * The answers of the fixed dose a plan went over from, oldest first, after
- * those of the plan counted from the last dose it was before that: changed to
- * fixed days by mistake and back at once, it asked for the dose just taken.
- */
-function rowsBefore(
-  dose: PlannedDose | undefined,
-  answers: readonly { row: PlanRow; at: number }[],
-  lines: readonly Line[],
-  { eras, doses, clockOf }: History & { clockOf: (at: number) => string },
-): PlanRow[] {
-  const clocks = new Map<ScheduleEra, string>();
-  let d = dose?.previous;
-  for (; d && !d.rolling; d = d.previous) {
-    const { clock } = d;
-    const era = eras[doses.findIndex((of) => of.includes(d!))];
-    if (era) clocks.set(era, clock);
-  }
-  if (clocks.size === 0) return [];
-  const origin = d && lines.find((line) => line.ids.includes(d.scheduleId));
-  const since = answers.flatMap(({ row, at }) => {
-    const era = eras.find((e) => at <= e.to.getTime());
-    // A change moves the dose of its day to the next plan's time.
-    const isOfDose =
-      era !== undefined &&
-      !isExtra(row) &&
-      clocks.has(era) &&
-      [...clocks.values()].includes(clockOf(row.scheduledFor.getTime()));
-    return isOfDose ? [row] : [];
-  });
-  return [...(origin?.rows ?? []), ...since];
-}
-
 /**
  * Where a plan stands that begins with a change. It goes on from the last dose
  * of the fixed plan it was; one it would ask for from before the change is due
@@ -359,15 +349,24 @@ function openingOf(
   rows: readonly PlanRow[],
   ctx: RecurrenceContext,
 ): Pick<Line, "takes" | "lastTake" | "skips" | "start"> {
-  const last = rows.findLastIndex((row) => row.takenAt && !row.skipped);
+  // Tomorrow's dose, taken this evening, before today's was entered: the plan
+  // goes on from tomorrow's all the same.
+  const reach = (row: PlanRow) =>
+    row.takenAt && !row.skipped
+      ? Math.max(+row.takenAt, +row.scheduledFor)
+      : -Infinity;
+  const furthest = Math.max(...rows.map(reach));
+  const last = rows.findLastIndex(
+    (row) => row.takenAt && !row.skipped && reach(row) === furthest,
+  );
   const lastTake = rows[last];
   const takes = lastTake ? [lastTake.takenAt!] : [];
   const skips = rows
     .slice(last + 1)
-    .map(({ scheduledFor, updatedAt = scheduledFor }) => ({
-      scheduledFor,
-      updatedAt,
-    }));
+    .filter((row) => row.skipped)
+    .map(({ scheduledFor, updatedAt = scheduledFor }) =>
+      ofItsDay({ scheduledFor, updatedAt }),
+    );
   const opened = { takes, lastTake, skips, start: null };
   const due =
     lastTake && dueOf({ ...opened, plan, ids: [], skipped: [], rows: [] }, ctx);
@@ -382,7 +381,8 @@ function openingOf(
 
 /**
  * The dose now in the plan that a slot of fixed days from before a change went
- * over to. Recorded after the change, such a slot is that dose's, whatever
+ * over to, or the open dose of a plan counted from the last one that stood on
+ * fixed days in between. Recorded after the change, such a slot is that dose's, whatever
  * other plan stands there alone now; `undefined` for any other row.
  */
 function heirOfSlot(
@@ -402,8 +402,12 @@ function heirOfSlot(
   if (slot >= eras[index]!.from.getTime() || isExtra(row)) return undefined;
   const at = eras.findIndex((era) => slot <= era.to.getTime());
   const clock = rowCtx.clockOf(slot);
-  let dose = doses[at]?.find((d) => !d.rolling && d.clock === clock);
-  if (!dose || !fixedOf[at]!.has(slot)) return undefined;
+  let dose = doses[at]?.find(
+    (d) =>
+      d.clock === clock &&
+      (d.rolling ? d.next?.rolling === false : fixedOf[at]!.has(slot)),
+  );
+  if (!dose) return undefined;
   for (let i = at; i < index; i++) dose = dose?.next;
   return { scheduleId: dose?.rolling ? dose.scheduleId : null };
 }
@@ -425,11 +429,14 @@ function originOfSlot(
   const isMoved = isMovedTo(eras[index + 1], slot);
   if (at <= index && !isMoved) return undefined;
   const clock = clockOf(slot);
-  let dose = doses[isMoved ? index + 1 : at]?.find(
-    (d) => !d.rolling && d.clock === clock,
-  );
-  for (let i = isMoved ? index + 1 : at; i > index; i--) dose = dose?.previous;
-  return dose?.rolling ? dose.scheduleId : undefined;
+  // By the plan in force at the slot, or one before it that put the dose there
+  // and was changed again before the time came.
+  for (let to = isMoved ? index + 1 : at; to > index; to--) {
+    let dose = doses[to]?.find((d) => d.clock === clock);
+    for (let i = to; i > index; i--) dose = dose?.previous;
+    if (dose?.rolling) return dose.scheduleId;
+  }
+  return undefined;
 }
 
 /**
@@ -499,6 +506,17 @@ function linesOf(
 /** Whether the change before an era put a dose on the slot, already past. */
 const isMovedTo = (era: ScheduleEra | undefined, slot: number) =>
   era?.movedIn.some((at) => at.getTime() === slot) ?? false;
+
+/**
+ * Whether a dose was skipped after the plans of `era` were changed. Missed on
+ * the 13th at 20:00 and moved to 19:00 two weeks later, it is skipped as the
+ * 19:00 of the 13th: a time only the plan since the change has.
+ */
+const isSkippedSince = (row: PlanRow, era: ScheduleEra) =>
+  !row.takenAt &&
+  !isOnOwnTime(row) &&
+  row.updatedAt !== undefined &&
+  row.updatedAt > era.to;
 
 interface FixedSlots {
   /** The slots within a day of an instant, ascending. */
@@ -630,15 +648,6 @@ function timesOfDayOf(answers: readonly { row: PlanRow }[], timeZone: string) {
     );
   };
   return { clockOf, isOneOfMany, elsewhere, movedPlan };
-}
-
-/** Recorded at a moment, not for a slot. */
-export function isOnOwnTime(row: PlanRow): boolean {
-  const recordedAt = row.takenAt ?? row.updatedAt;
-  return (
-    recordedAt !== undefined &&
-    Math.abs(recordedAt.getTime() - row.scheduledFor.getTime()) <= MINUTE_MS
-  );
 }
 
 /** The plans counted from the last dose whose dose `row` answers. */

@@ -43,7 +43,9 @@ export function clockOf(instant: Date | string | null | undefined): string {
   const [date, time] = new Date(instant)
     .toLocaleString("sv-SE", { timeZone: TZ })
     .split(" ");
-  return `${Number(date!.slice(8))} ${time!.slice(0, 5)}`;
+  // Counted on past the end of the month, as `at` reads it.
+  const day = (Date.parse(date!) - Date.UTC(2026, 5, 30)) / 86_400_000;
+  return `${day} ${time!.slice(0, 5)}`;
 }
 
 export type Way = "page" | "batch";
@@ -90,7 +92,10 @@ export async function start(
       name: "Tablet",
       dose: "1",
       createdAt: at(addedAt),
-      startsOn: new Date("2026-07-01T00:00:00Z"),
+      startsOn:
+        at(addedAt) < at("1 00:00")
+          ? at(addedAt)
+          : new Date("2026-07-01T00:00:00Z"),
       schedules: {
         create: plans.map(scheduleOf),
       },

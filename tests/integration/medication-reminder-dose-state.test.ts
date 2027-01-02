@@ -431,6 +431,7 @@ describe("the take on a missed reminder counts for the dose it names", () => {
     const take = await markMedicationTaken(USER_ID, id, "tap-1", "en", TZ, {
       chatId: "1",
       messageId: 7,
+      dose: null,
     });
     expect(take.ok).toBe(true);
 

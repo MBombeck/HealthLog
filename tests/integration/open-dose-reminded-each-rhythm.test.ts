@@ -96,6 +96,16 @@ describe("a dose nobody recorded", () => {
     ]);
   });
 
+  it("from before the medication was entered, from that day on", async () => {
+    await start([fromLast(3, "12:00")], ["1 12:00", "4 12:00"], "10 10:10");
+    await prisma.medication.updateMany({ data: { startsOn: null } });
+    expect(await sent("10 10:15", "13 18:00")).toEqual([
+      "10 10:15 ORANGE for 7 12:00",
+      "10 12:00 ORANGE for 7 12:00",
+      "13 12:00 ORANGE for 7 12:00",
+    ]);
+  });
+
   it("stays quiet once it is skipped, taken or the plan is paused", async () => {
     const ends: Record<string, (j: Journey) => Promise<unknown>> = {
       taken: (j) => j.take("page", "14 10:00", "8 09:00"),

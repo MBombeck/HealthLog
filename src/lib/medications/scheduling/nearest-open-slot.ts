@@ -320,7 +320,8 @@ async function resolveOnOpenDoses(take: NewTake): Promise<TakeResolution> {
 /**
  * The slots of the take's day and the band's own, in time order. The band's
  * can lie on another day or further ahead than the reach. A skip on it does
- * not close it: a take inside a dose's own window replaces the skip.
+ * not close it, a take inside a dose's own window replaces the skip, unless a
+ * later dose is open by now or within two hours: the take is that one.
  */
 async function slotsWithBand(
   input: NewTake,
@@ -336,7 +337,13 @@ async function slotsWithBand(
         deletedAt: null,
       },
     });
-    const band = { slot: bandSlot, answered: rows.find(holdsTake) ?? null };
+    const until = input.takenAt.getTime() + REPEAT_WINDOW_MS;
+    const isLaterOpen = slots.some(
+      ({ slot, answered }) =>
+        answered === null && slot > bandSlot && slot.getTime() <= until,
+    );
+    const closes = isLaterOpen ? holdsAnswer : holdsTake;
+    const band = { slot: bandSlot, answered: rows.find(closes) ?? null };
     const at = slots.findIndex((s) => s.slot.getTime() === bandSlot.getTime());
     if (at === -1) slots.push(band);
     else slots[at] = band;
