@@ -99,9 +99,8 @@ export interface CanonicalSchedule {
   rollingIntervalDays: number | null;
   timesOfDay: string[];
   /**
-   * Legacy fallback fields. Read-only — the engine consults these
-   * only when `rrule` and `rollingIntervalDays` are both NULL and
-   * `oneShot` is false. Pre-v1.5 rows always populate these.
+   * Legacy fallback fields, read only when `rrule` and `rollingIntervalDays`
+   * are both NULL and `oneShot` is false.
    */
   daysOfWeek: string | null;
   windowStart: string;
@@ -130,7 +129,6 @@ export interface CanonicalSchedule {
   /** Of an archived plan, past the doses skipped (`schedule-eras.ts`). */
   countsFrom?: Date;
 }
-
 /**
  * v1.15.18 — one explicit per-dose on-time window. `timeOfDay` keys the dose
  * the window applies to (matching a `timesOfDay` entry); `start`/`end` are the
