@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe("DELETE /api/google-health/credentials", () => {
   it("ends the connection at the provider before the credentials go", async () => {
-    connectionDelete.mockResolvedValue({} as never);
+    connectionDelete.mockRejectedValue({ code: "P2025" });
     await DELETE();
     const ended = vi.mocked(disconnectBeforeCredentialDelete);
     expect(ended).toHaveBeenCalledWith("google-health", "u1");

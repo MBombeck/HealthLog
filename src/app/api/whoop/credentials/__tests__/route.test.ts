@@ -107,7 +107,9 @@ describe("/api/whoop/credentials", () => {
   });
 
   it("ends the connection at the provider before the credentials go", async () => {
-    vi.mocked(prisma.whoopConnection.delete).mockResolvedValue({} as never);
+    vi.mocked(prisma.whoopConnection.delete).mockRejectedValue({
+      code: "P2025",
+    });
     await (DELETE as unknown as () => Promise<unknown>)();
     const ended = vi.mocked(disconnectBeforeCredentialDelete);
     expect(ended).toHaveBeenCalledWith("whoop", "u1");

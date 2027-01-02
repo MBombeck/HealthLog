@@ -69,7 +69,7 @@ beforeEach(() => {
 
 describe("DELETE /api/withings/credentials", () => {
   it("ends the connection at the provider before the credentials go", async () => {
-    vi.mocked(prisma.withingsConnection.delete).mockResolvedValue({} as never);
+    vi.mocked(prisma.withingsConnection.delete).mockRejectedValue(p2025());
     await DELETE();
     const ended = vi.mocked(disconnectBeforeCredentialDelete);
     expect(ended).toHaveBeenCalledWith("withings", "user-1");

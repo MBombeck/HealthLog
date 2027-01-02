@@ -270,7 +270,6 @@ Three figures can look different after the update, and that is intended: readine
 - The report goes out for the period it shows. A report somebody else makes no longer replaces your saved selection; if that happened, save your selection once.
 - Glucose is judged by your diabetes goal when you switched it on, as on the targets page.
 - The FHIR file behind a share link carries the allergies and the family history the page shows.
-- A FHIR file names the selected sheets it does not carry, such as visits, procedures or workouts.
 
 #### Apple Health, Health Connect and other sources
 
