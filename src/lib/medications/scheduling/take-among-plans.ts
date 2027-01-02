@@ -141,6 +141,7 @@ async function dosesAround(
     medicationId,
     userTz,
     client: prisma,
+    asOf: takenAt,
   });
   if (!loaded) return NO_DOSES;
   const { medication } = loaded;

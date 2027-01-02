@@ -70,6 +70,7 @@ export async function resolveNamedSlotForWrite(input: {
   const named = await resolveForcedSlotForWrite({
     ...rest,
     slotInstant: instant,
+    asOf: instant,
   });
   if (named) return named;
   const client = input.client ?? prisma;
@@ -88,7 +89,11 @@ export async function resolveNamedSlotForWrite(input: {
       ? null
       : found;
   if (!skip) return near;
-  const loaded = await loadAttributeMedication({ ...rest, client });
+  const loaded = await loadAttributeMedication({
+    ...rest,
+    client,
+    asOf: instant,
+  });
   if (!loaded) return near;
   const open = await openRollingSlotsForSkip(client, {
     ...rest,

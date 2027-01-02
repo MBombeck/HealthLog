@@ -69,7 +69,7 @@ export function plansOfRows(
   },
   userTz: string,
   rows: readonly PlanRow[] | undefined,
-  until?: Date,
+  { until, asOf }: { until?: Date; asOf?: Date } = {},
 ): RollingPlans | undefined {
   if (!rows) return undefined;
   const ctx: RecurrenceContext = buildRecurrenceContext({
@@ -83,6 +83,7 @@ export function plansOfRows(
     ctx,
     rows,
     until,
+    asOf,
   });
 }
 
@@ -109,7 +110,13 @@ export async function withPlans<
     scheduleRevisions?: readonly ScheduleRevisionLike[];
   },
 >(
-  input: { client: RowClient; userId: string; userTz: string; until?: Date },
+  input: {
+    client: RowClient;
+    userId: string;
+    userTz: string;
+    until?: Date;
+    asOf?: Date;
+  },
   medication: M,
 ): Promise<
   M & { rollingPlans: RollingPlans | undefined; planRows?: readonly PlanRow[] }
@@ -118,7 +125,7 @@ export async function withPlans<
   const own = rows.get(medication.id);
   return {
     ...medication,
-    rollingPlans: plansOfRows(medication, input.userTz, own, input.until),
+    rollingPlans: plansOfRows(medication, input.userTz, own, input),
     planRows: own,
   };
 }

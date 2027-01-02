@@ -575,6 +575,8 @@ export async function loadAttributeMedication(input: {
   client: PrismaLike;
   /** The grid as it stood then: later takes place no slot in it. */
   until?: Date;
+  /** The open doses as they stood on that day (`rolling-plans.ts`). */
+  asOf?: Date;
 }): Promise<{
   medication: AttributeIntakeMedication;
   lastIntakeAt: Date | null;
@@ -697,6 +699,8 @@ export interface ResolveForcedSlotInput {
   userTz: string;
   /** The slot instant the client asks to pin an off-window take onto. */
   slotInstant: Date;
+  /** When the dose was taken: skips entered since leave it open. */
+  asOf?: Date;
   now?: Date;
   client?: PrismaLike;
   includeOpenRollingOccurrence?: boolean;
@@ -734,6 +738,7 @@ async function bandNamed(input: ResolveForcedSlotInput) {
     userTz: input.userTz,
     client,
     until: input.slotInstant,
+    asOf: input.asOf,
   });
   if (!loaded) return { band: null, revisions: undefined };
 

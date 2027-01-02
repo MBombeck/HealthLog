@@ -226,6 +226,7 @@ async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
     medicationId: input.medicationId,
     userTz: input.userTz,
     slotInstant: input.namedSlot,
+    asOf: input.takenAt,
   });
   // Asked first: a dose taken at the very minute it was due is a slot of the
   // plan and holds a take at once. Its row can stand on the named instant,
@@ -380,6 +381,7 @@ async function bindOpenRollingDose(
           medicationId,
           userTz,
           slotInstant: named,
+          asOf: takenAt,
           includeOpenRollingOccurrence: true,
         });
   if (!open && input.pinned) {
@@ -628,6 +630,7 @@ export async function pinnedOpenRollingDose(input: {
   const band = await resolveForcedSlotBandForWrite({
     ...medication,
     slotInstant: pin,
+    asOf: takenAt,
     includeOpenRollingOccurrence: true,
   });
   const doses = await openRollingDosesOf(input);
@@ -710,6 +713,7 @@ async function openRollingDosesOf(input: {
     ...input,
     client: prisma,
     until: input.takenAt,
+    asOf: input.takenAt,
   });
   const plans = loaded?.medication.rollingPlans;
   if (!loaded || !plans) return [];

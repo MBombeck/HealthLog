@@ -27,8 +27,9 @@
  *   Skipped, not taken (`rolling-plans.ts`)
  *   S1  on the time a change of plan gave it    that dose, open since before
  *
- * A skipped dose is never an open one in U1. "Taken already" is said of the
- * dose that is meant, never of another one.
+ * The plans are read as they stood on the day of the take, also for one entered
+ * weeks later. A skipped dose is never an open one in U1. "Taken already" is
+ * said of the dose that is meant, never of another one.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,8 +37,11 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: () => {},
 }));
 
+import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
+import { callRoute } from "../kit/call-route";
 import {
   at,
+  clockOf,
   daily,
   fromLast,
   naming,
@@ -345,3 +349,40 @@ it.each([
     expect(naming(await j.asked("20 14:15"), "15 19:00")).toEqual([]);
   },
 );
+
+it.each([
+  ["without a name", false],
+  ["by their names", true],
+])("doses of two counted plans entered weeks later, %s", async (_, isNamed) => {
+  const j = await start([fromLast(2, "12:00"), fromLast(7, "20:00")], []);
+  const enter = async (day: number, clock: string, skipped = false) => {
+    const takenAt = new Date(+at(`${day} ${clock}`) + 3 * 60_000);
+    const slot = at(`${day} ${clock}`).toISOString();
+    vi.setSystemTime(at("28 13:10"));
+    const res = await callRoute(intakePOST, {
+      method: "POST",
+      route: "/api/medications/{id}/intake",
+      params: { id: j.medicationId },
+      auth: j.auth,
+      body: {
+        skipped,
+        ...((skipped || isNamed) && { scheduledFor: slot }),
+        ...(!skipped && { takenAt: takenAt.toISOString() }),
+      },
+    });
+    expect(res.status).toBeLessThan(300);
+  };
+  for (let day = 1; day < 28; day++) {
+    if (day % 2 === 1) await enter(day, "12:00", day === 1 || day === 7);
+    if (day % 7 === 1) await enter(day, "20:00");
+  }
+  const rows = await getPrismaClient().medicationIntakeEvent.findMany({
+    where: { medicationId: j.medicationId, takenAt: { not: null } },
+  });
+  const off = rows.filter(
+    (r) => Math.abs(+r.takenAt! - +r.scheduledFor) > 5 * 60_000,
+  );
+  expect(off.map((r) => [clockOf(r.takenAt), clockOf(r.scheduledFor)])).toEqual(
+    [],
+  );
+});

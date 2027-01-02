@@ -89,6 +89,8 @@ interface Line {
   start: Date | null;
   /** Where a change of its rhythm put the plan, and its skips by then. */
   moved?: { anchor: Date | null; skips: number };
+  /** The day it is asked about; undefined: now ({@link asDecidedBy}). */
+  asOf?: Date;
   /** The open dose, until the next answer; undefined: not worked out yet. */
   due?: number | null;
 }
@@ -121,7 +123,8 @@ export function mixesRollingPlans(medication: {
  * position the next dose is counted from; undefined for a medication that
  * never had one beside another plan.
  *
- * `until` leaves out later takes from the grid, not from the position.
+ * `until` leaves out later takes from the grid, not from the position. `asOf`
+ * gives the position on that day: see {@link asDecidedBy}.
  */
 export function rollingPlansOf(input: {
   schedules: readonly CanonicalSchedule[];
@@ -129,8 +132,9 @@ export function rollingPlansOf(input: {
   ctx: RecurrenceContext;
   rows: readonly PlanRow[];
   until?: Date;
+  asOf?: Date;
 }): RollingPlans | undefined {
-  const { schedules, revisions = [], ctx, until } = input;
+  const { schedules, revisions = [], ctx, until, asOf } = input;
   if (
     ctx.medication.oneShot ||
     !mixesRollingPlans({ schedules, scheduleRevisions: revisions })
@@ -202,6 +206,7 @@ export function rollingPlansOf(input: {
     }
     for (const row of rows) {
       const slot = row.scheduledFor.getTime();
+      for (const line of lines) asDecidedBy(line, row.takenAt ?? undefined);
       const wasOf = era.live
         ? undefined
         : originOfSlot(row, index, { eras, doses, clockOf: rowCtx.clockOf });
@@ -250,7 +255,7 @@ export function rollingPlansOf(input: {
   for (const line of all) {
     const plan = {
       takes: until ? line.takes.filter((t) => t <= until) : line.takes,
-      anchor: anchorOf(line, ctx),
+      anchor: anchorOf(asDecidedBy(line, asOf), ctx),
       skipped: line.skipped,
     };
     for (const id of line.ids) out.set(id, plan);
@@ -272,6 +277,20 @@ function decidedAt(
   return (takenAt ?? (isBeforeChange ? updatedAt : scheduledFor)).getTime();
 }
 
+/**
+ * The plan as it stood on the day of `at`: a skip entered later counts as
+ * decided by then. The 10th, skipped on the 30th along with the takes since,
+ * moved the plan on to the 30th, and the take of the 12th answered a dose of
+ * another plan. Without `at`, as it stands now.
+ */
+function asDecidedBy(line: Line, at?: Date): Line {
+  if (line.skips.length > 0 && +(line.asOf ?? 0) !== +(at ?? 0)) {
+    line.due = undefined;
+  }
+  line.asOf = at;
+  return line;
+}
+
 /** The take a plan stands at, until the next one, and the skips since. */
 function standingOf({ moved, takes, start, skips }: Line) {
   return moved
@@ -282,11 +301,15 @@ function standingOf({ moved, takes, start, skips }: Line) {
 /** The take the next dose of a plan is counted from, past the doses skipped. */
 function anchorOf(line: Line, ctx: RecurrenceContext): Date | null {
   const { lastIntakeAt, skips } = standingOf(line);
-  const { lastTake } = line;
+  const { lastTake, asOf } = line;
   return anchorPastSkips(
     [line.plan],
     { ...ctx, lastIntakeAt, lastTake },
-    skips,
+    asOf
+      ? skips.map((skip) =>
+          skip.updatedAt > asOf ? { ...skip, updatedAt: asOf } : skip,
+        )
+      : skips,
   );
 }
 

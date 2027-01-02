@@ -375,7 +375,7 @@ function openRowsServedByTakes(input: {
             medication,
             userTz,
             rows.filter((r) => r.id !== adhoc.id),
-            takenAt,
+            { until: takenAt },
           ),
         },
         userTz,
