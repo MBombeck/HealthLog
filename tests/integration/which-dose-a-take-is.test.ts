@@ -10,7 +10,9 @@
  *                                               or the take inside its window
  *   N4  a later date of a plan counted from     the open dose of that plan; the
  *       the last dose                           date at most 6 h ahead
- *   N5  anything else                           as without a name
+ *   N5  a dose its counted plan went past       that dose, or an extra one;
+ *                                               never one of another plan
+ *   N6  anything else                           as without a name
  *
  *   Without one (`take-among-plans.ts`)
  *   U1  a take recorded a moment ago            taken already: within a minute
@@ -74,6 +76,8 @@ interface Row {
   name?: string;
   /** The slot it is stored on, or `repeat`. */
   then: string;
+  /** Still asked for afterwards. */
+  open?: string;
 }
 
 const COUNTED = fromLast(3, "12:00");
@@ -192,6 +196,17 @@ const TABLE: Row[] = [
     then: "4 20:00",
   },
   {
+    rule: "N5",
+    is: "missed on the 4th, the 7th skipped: not the tablet of that evening",
+    plans: [COUNTED, TWICE],
+    taken: ["1 12:00", ...beside(7), "8 08:00"],
+    before: [{ skip: "7 12:00", when: "7 12:03" }],
+    when: "8 19:35",
+    name: "4 12:00",
+    then: "4 12:00",
+    open: "8 20:00",
+  },
+  {
     rule: "U1",
     is: "a second tablet two minutes later, its dose just due",
     plans: [daily("08:00"), daily("08:30")],
@@ -258,7 +273,7 @@ const TABLE: Row[] = [
 
 describe("which dose a take is", () => {
   it.each(TABLE)("$rule $is", async (row) => {
-    const { plans, taken = [], before = [], when, name, then } = row;
+    const { plans, taken = [], before = [], when, name, then, open } = row;
     for (const way of ["page", "batch"] as const) {
       await truncateAllTables(getPrismaClient());
       const j = await start(plans, taken);
@@ -279,6 +294,7 @@ describe("which dose a take is", () => {
       for (const dose of [name, then].filter((d) => d?.includes(" "))) {
         expect(naming(asked, dose!), `${way} ${dose}`).toEqual([]);
       }
+      if (open) expect(naming(asked, open), `${way} ${open}`).not.toEqual([]);
     }
   });
 });

@@ -400,6 +400,9 @@ async function bindOpenRollingDose(
   }
   if (!open) {
     const bound = await bindByClock(input, byBand);
+    if (await isOfAnotherPlan(input, named, bound.canonicalSlot)) {
+      return EXTRA_DOSE;
+    }
     if (!(await isRemovedDose(input, named))) return bound;
     return (await isAnotherDose(input, named, bound.canonicalSlot))
       ? EXTRA_DOSE
@@ -491,6 +494,27 @@ async function isAnotherDose(
     includeOpenRollingOccurrence: true,
   });
   return !band || named < band.earlyStart || named > band.overdueEnd;
+}
+
+/**
+ * Whether the name is a dose of a plan counted from the last one and the slot
+ * is not. A later date was skipped, and the list still names the one missed
+ * before it: taken by that name, it answered the daily tablet of the evening.
+ * As an extra dose the name still finds its own slot (`doseMovedAhead`).
+ */
+async function isOfAnotherPlan(
+  input: NamedTake,
+  named: Date,
+  slot: Date | null,
+): Promise<boolean> {
+  const { userTz } = input;
+  if (input.external || !slot || +named === +input.takenAt) return false;
+  const clock = clockAt(named, userTz);
+  if (clockAt(slot, userTz) === clock) return false;
+  const loaded = await loadAttributeMedication({ ...input, client: prisma });
+  return (loaded?.medication.schedules ?? []).some(
+    (plan) => plan.rollingIntervalDays && plan.timesOfDay.includes(clock),
+  );
 }
 
 /** A dose taken off the medication was none of those recorded already. */
