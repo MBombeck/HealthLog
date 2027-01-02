@@ -270,6 +270,7 @@ Three figures can look different after the update, and that is intended: readine
 - The report goes out for the period it shows. A report somebody else makes no longer replaces your saved selection; if that happened, save your selection once.
 - Glucose is judged by your diabetes goal when you switched it on, as on the targets page.
 - The FHIR file behind a share link carries the allergies and the family history the page shows.
+- A FHIR file names the selected sheets it does not carry, such as visits, procedures or workouts.
 
 #### Apple Health, Health Connect and other sources
 
@@ -313,6 +314,7 @@ Three figures can look different after the update, and that is intended: readine
 - Somebody with "View and add" can no longer change or bring back one of your entries on the side.
 - A shared record links only to pages you can open in it. Imaging opens for whoever was given the lab results.
 - The server's log and its error reports keep health values, search terms and share links out.
+- The privacy page says that a deleted account is locked at once and erased after the waiting period, 14 days unless the operator set another. It said the erasure was immediate.
 - "Views" on a doctor's link counts visits, not every picture on the page.
 
 #### Backups and running a server
@@ -387,6 +389,7 @@ Three figures can look different after the update, and that is intended: readine
 - node-forge moves to 1.5.0 for CVE-2026-161164 and CVE-2026-159117. It arrives with the Apple push client; HealthLog signs push requests with a token key and does not use the certificate and host name checks concerned.
 - The JSON import opens nothing encrypted that a file brings along. A mood tag's sealed name was stored when this server's keys opened it, so anybody with an account and a copy of the database could read an encrypted value back as the name of a tag. A tag without a readable name is left out and named in the result. A disaster-recovery file belongs in the restore, which is unchanged.
 - The admin's audit log shows no health values of other accounts. A changed lab result, an allergy, a diagnosis, a mood or a medication stood in the details with its name and old value, for the person's own activity list, and could be read, exported and searched there. A row about a record now shows ids, dates, counts and field names, and `[withheld]` for the rest; the search finds such a row by a whole id only. Rows about the server, its accounts and their access read as before. An account's name is looked up when the log is opened, so it is gone once the account is.
+- Deleting the credentials of Strava or Withings now also ends the connection there. HealthLog stayed authorised in your Strava account, and Withings kept calling your server. The iPhone app uses this way when you remove credentials.
 - Access can be revoked at any time. Revoking a doctor's link counted against the limit for creating one, and tokens and MCP connections could not be revoked while the operator had the API switched off, although a token kept working.
 - Somebody who opens your shared record no longer causes a request to your AI provider. Their first look at the start page asked for the day's briefing, and a reading they logged asked for a comment on it.
 - A photo shared by link ends where the picture ends. A phone's motion photo carries a short video with sound behind the image, and the link handed it on.
