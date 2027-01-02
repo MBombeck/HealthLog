@@ -427,7 +427,7 @@ describe("dispatchNotification: an outage of the push service", () => {
     ).mockResolvedValue({ consecutiveFailures: 5 });
 
     await dispatchNotification({
-      eventType: "SYSTEM_ALERT",
+      eventType: "MEDICATION_REMINDER",
       userId: "u-1",
       title: "t",
       message: "m",
