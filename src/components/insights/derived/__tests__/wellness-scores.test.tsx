@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -80,6 +80,18 @@ function report(
 const none = { healthScore: null, healthPending: false } as const;
 
 describe("<WellnessScores> (the Insights head)", () => {
+  // A day of another year is written with its year, so the running year is part
+  // of what these tests read.
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-11-26T12:00:00Z"),
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("un-mounts when no score has data", () => {
     const html = render(
       <WellnessScores read={readFrom({})} isLoading={false} {...none} />,
