@@ -68,6 +68,7 @@ import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
 import {
   REPEAT_WINDOW_MS,
   doseSource,
+  isEarlierTake,
   isTakenAsNeeded,
   takeAmongPlans,
 } from "@/lib/medications/scheduling/take-among-plans";
@@ -498,11 +499,13 @@ async function takeOfNamedDay(
       : rows.find((r) => clockAt(r.scheduledFor, userTz) === clock);
   if (!row || !holdsTake(row) || isExtra(row) || row.scheduledFor >= namedSlot)
     return null;
-  const isSameDose = isBetweenDates(
-    { at: row.scheduledFor, days: line.days },
-    namedSlot,
-    userTz,
-  );
+  const isSameDose =
+    !isEarlierTake(input.takenAt, line.since) &&
+    isBetweenDates(
+      { at: row.scheduledFor, days: line.days },
+      namedSlot,
+      userTz,
+    );
   return isSameDose || userDayKey(line.since, userTz) === day
     ? { row, isSameDose }
     : null;

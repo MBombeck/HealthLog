@@ -452,3 +452,163 @@ describe("the old time reaches only the dose open at the change", () => {
     }
   });
 });
+
+describe("an earlier take sent late is a take of its own", () => {
+  const BESIDE = daily("13:00");
+  // Plan before, when it was changed, plan after, the name the list gives, the
+  // take on record, and the earlier one under its name of the old plan.
+  const CASES: Array<[string, Plan, string, Plan, string, string, string]> = [
+    ["1 to 2", fromLast(1, NINE), "2 12:00", fromLast(2, NINE), "2", "4", "3"],
+    ["1 to 3", fromLast(1, NINE), "2 12:00", fromLast(3, NINE), "2", "4", "3"],
+    ["1 to 7", fromLast(1, NINE), "2 12:00", fromLast(7, NINE), "2", "6", "4"],
+    [
+      "every 2, 20:00 to 19:00",
+      fromLast(2, "20:00"),
+      "3 22:00",
+      fromLast(2, "19:00"),
+      "3",
+      "6",
+      "4",
+    ],
+    [
+      "every 2, 20:00 to 19:00, the same date",
+      fromLast(2, "20:00"),
+      "3 22:00",
+      fromLast(2, "19:00"),
+      "3",
+      "5",
+      "3",
+    ],
+  ];
+  const takes = (j: Journey) =>
+    prisma.medicationIntakeEvent
+      .findMany({
+        where: {
+          medicationId: j.medicationId,
+          deletedAt: null,
+          takenAt: { gt: at("2 00:00") },
+        },
+        orderBy: { takenAt: "asc" },
+      })
+      .then((rows) => rows.map((row) => clockOf(row.takenAt)));
+  /** One entry of a phone's queue, sent at `when`. */
+  const send = async (
+    j: Journey,
+    when: string,
+    taken: string,
+    named: string,
+    key: string,
+    pin = false,
+  ) => {
+    vi.setSystemTime(at(when));
+    const res = await callRoute(bulkPOST, {
+      method: "POST",
+      route: "/api/medications/intake/bulk",
+      auth: j.auth,
+      body: {
+        entries: [
+          {
+            medicationId: j.medicationId,
+            skipped: false,
+            takenAt: at(taken).toISOString(),
+            scheduledFor: at(named).toISOString(),
+            ...(pin && { forceSlotInstant: at(named).toISOString() }),
+            idempotencyKey: key,
+          },
+        ],
+      },
+    });
+    expect(res.status).toBeLessThan(300);
+    return (res.data as { entries: Array<{ status: string }> }).entries[0]!
+      .status;
+  };
+
+  it.each(CASES)("%s", async (_, before, when, after, open, late, early) => {
+    const was = before.times[0]!;
+    const is = after.times[0]!;
+    for (const beside of [[], [BESIDE]]) {
+      for (const pin of [false, true]) {
+        await truncateAllTables(prisma);
+        const j = await start([before, ...beside], [`1 ${was}`]);
+        await j.change(when, [after, ...beside]);
+        const first = clockOf(later(`${late} ${is}`, 60));
+        const offline = clockOf(later(`${early} ${was}`, 5));
+        await j.take("page", first, `${open} ${is}`);
+        const now = clockOf(later(first, 5));
+        if (pin) await send(j, now, offline, `${early} ${was}`, "pin", true);
+        await send(j, now, offline, `${early} ${was}`, "name");
+        expect([pin, ...(await takes(j))]).toEqual([pin, offline, first]);
+        // Sent again it is the same one.
+        expect(await send(j, now, offline, `${early} ${was}`, "again")).toBe(
+          "alreadyTaken",
+        );
+        expect(await takes(j)).toHaveLength(2);
+      }
+    }
+  });
+
+  it.each(CASES)(
+    "two taps of one dose stay one, %s",
+    async (_, before, when, after, open, late, early) => {
+      const was = before.times[0]!;
+      const is = after.times[0]!;
+      const first = clockOf(later(`${late} ${is}`, 60));
+      // Later than the take on record, or within two hours before it.
+      for (const minutes of [-90, 1, 125, 300]) {
+        await truncateAllTables(prisma);
+        const j = await start([before], [`1 ${was}`]);
+        await j.change(when, [after]);
+        await j.take("page", first, `${open} ${is}`);
+        const second = clockOf(later(first, minutes));
+        const now = clockOf(later(first, Math.max(minutes, 5)));
+        expect([
+          minutes,
+          await send(j, now, second, `${early} ${was}`, "tap"),
+        ]).toEqual([minutes, "alreadyTaken"]);
+        expect(await takes(j)).toEqual([first]);
+      }
+    },
+  );
+
+  it.each([2, 3, 7])(
+    "a phone on the old plan for days, now every %i",
+    async (every) => {
+      const MOVED: Array<[string, Plan]> = [
+        ["2 12:00", fromLast(every, NINE)],
+        ["2 12:00", fromLast(1, "12:00")],
+      ];
+      for (const [when, after] of MOVED) {
+        for (const beside of [[], [BESIDE]]) {
+          for (const order of ["oldest first", "newest first"]) {
+            // The 3rd is a date of every two days, and the take of the 4th
+            // stands on it: a name that is answered is that dose.
+            if (every === 2 && order === "newest first") continue;
+            await truncateAllTables(prisma);
+            const j = await start([fromLast(1, NINE), ...beside], ["1 09:00"]);
+            await j.change(when, [after, ...beside]);
+            const queue = ["3", "4", "5"];
+            if (order === "newest first") queue.reverse();
+            for (const day of queue) {
+              await send(j, "5 20:00", `${day} 09:05`, `${day} 09:00`, day);
+            }
+            expect([after, order, ...(await takes(j))]).toEqual([
+              after,
+              order,
+              "3 09:05",
+              "4 09:05",
+              "5 09:05",
+            ]);
+          }
+        }
+      }
+    },
+  );
+
+  it("is stored beside a skip", async () => {
+    const j = await start([fromLast(1, NINE)], ["1 09:00"]);
+    await j.change("2 12:00", [fromLast(3, NINE)]);
+    await j.skip("4 10:00", "2 09:00");
+    await send(j, "4 10:05", "3 09:05", "3 09:00", "late");
+    expect(await takes(j)).toEqual(["3 09:05"]);
+  });
+});

@@ -23,6 +23,7 @@ import {
   findSlotRows,
   loadAttributeMedication,
 } from "@/lib/medications/scheduling/slot-upsert";
+import { isEarlierTake } from "@/lib/medications/scheduling/take-among-plans";
 import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
@@ -69,7 +70,13 @@ export function nameUnderTimeNow(
  */
 export async function loadNameUnderTimeNow(
   client: Parameters<typeof findSlotRows>[0],
-  input: { userId: string; medicationId: string; userTz: string },
+  input: {
+    userId: string;
+    medicationId: string;
+    userTz: string;
+    /** When the dose was taken; a skip has no time of its own. */
+    takenAt?: Date;
+  },
   named: Date,
 ): Promise<Date> {
   const { userId, medicationId, userTz } = input;
@@ -91,13 +98,23 @@ export async function loadNameUnderTimeNow(
     named,
   );
   if (+now === +named) return named;
-  const isAnswered = async (slot: Date) =>
-    (await findSlotRows(client, userId, medicationId, slot)).some(holdsAnswer);
-  if (await isAnswered(named)) return named;
+  const answersOn = async (slot: Date) =>
+    (await findSlotRows(client, userId, medicationId, slot)).filter(
+      holdsAnswer,
+    );
+  if ((await answersOn(named)).length > 0) return named;
+  const answers = await answersOn(now);
+  const { takenAt } = input;
+  if (
+    takenAt &&
+    answers.some((row) => row.takenAt && isEarlierTake(takenAt, row.takenAt))
+  ) {
+    return named;
+  }
   // Only the dose open at the change went along, and those after it. One of
   // before, entered late, is found under the time it had.
   const changes = (scheduleRevisions ?? []).map((r) => +r.validUntil);
-  if (+named > Math.max(...changes) || (await isAnswered(now))) return now;
+  if (+named > Math.max(...changes) || answers.length > 0) return now;
   const open = await openCountedDosesOf({ ...input, takenAt: new Date() });
   return open.some((dose) => +dose.at === +now) ? now : named;
 }
@@ -109,15 +126,23 @@ export async function underTimeNow<
     medicationId: string;
     userTz: string;
     takenAt: Date;
-    bandSlot: Date | null;
     namedSlot: Date | undefined;
     external?: boolean;
   },
 >(take: T): Promise<T> {
-  const { namedSlot: name, bandSlot, takenAt, external } = take;
-  // By its own time, or on the slot the clock gives it, it names none to look up.
-  if (!name || external || +name === +takenAt || +name === +(bandSlot ?? 0)) {
-    return take;
-  }
-  return { ...take, namedSlot: await loadNameUnderTimeNow(prisma, take, name) };
+  const { namedSlot: name, takenAt, external, userId, medicationId } = take;
+  // Under its own moment it names none to look up.
+  if (!name || external || +name === +takenAt) return take;
+  const changed = await prisma.medication.findFirst({
+    where: {
+      id: medicationId,
+      userId,
+      schedules: { some: { rollingIntervalDays: { not: null } } },
+      scheduleRevisions: { some: {} },
+    },
+    select: { id: true },
+  });
+  return changed
+    ? { ...take, namedSlot: await loadNameUnderTimeNow(prisma, take, name) }
+    : take;
 }
