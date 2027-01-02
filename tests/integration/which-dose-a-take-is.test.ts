@@ -10,7 +10,7 @@
  *                                               or the take inside its window
  *   N4  a later date of a plan counted from     the open dose of that plan; the
  *       the last dose                           date at most 6 h ahead
- *   N5  a dose its counted plan went past       that dose, or an extra one;
+ *   N5  a date its counted plan went past       that dose, taken or skipped;
  *                                               never one of another plan
  *   N6  anything else                           as without a name
  *

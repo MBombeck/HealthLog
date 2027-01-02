@@ -2,6 +2,7 @@ import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
 import { prisma } from "@/lib/db";
 import type { SlotWriteClient } from "./auto-take-correction";
 
+import { namesPassedDate, openDoseOfLaterDate } from "./named-slot";
 import { openRollingSlotsForSkip } from "./rolling-anchor";
 import {
   loadAttributeMedication,
@@ -77,6 +78,18 @@ export async function resolveNamedSlotForWrite(input: {
   // The skip of a dose recorded at that very time, taken as needed, is for that
   // one: it answered the open weekly dose, or the daily one whose window held it.
   if (skip && (await isAnswered(client, input, instant))) return instant;
+  // The later date of a plan that waits for a missed one: both are closed. On
+  // the missed one the skip left the date it named open, and that was asked for.
+  // Nor is a date the plan went past another one's: entered in one evening, the
+  // second of two skipped weeks was taken for the first once more.
+  const at = { ...input, takenAt: input.now ?? new Date() };
+  if (
+    skip &&
+    ((await openDoseOfLaterDate(at, instant)) ||
+      (await namesPassedDate(at, instant)))
+  ) {
+    return instant;
+  }
   const { slotInstant: found } = await resolveSlotForWriteByBand({
     ...rest,
     takenAt: instant,

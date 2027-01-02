@@ -8,6 +8,8 @@
  * dose open the same day nothing said which one was meant, so it was stored as
  * an extra dose, and the plan asked for the 1st for good.
  */
+import { dayKeyAsUtcMidnight } from "@/lib/tz/date-only";
+import { userDayKey } from "@/lib/tz/format";
 import { wallClockInTz, zonedWallClockToUtc } from "@/lib/tz/wall-clock";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,4 +44,10 @@ export function isLaterDateOf(
 ): boolean {
   const date = dateNearest(dose, name, timeZone);
   return date > dose.at && Math.abs(+date - +name) < MINUTE_MS;
+}
+
+/** The calendar days from one instant to another, in the person's zone. */
+export function daysBetween(from: Date, to: Date, timeZone: string): number {
+  const day = (at: Date) => +dayKeyAsUtcMidnight(userDayKey(at, timeZone));
+  return Math.round((day(to) - day(from)) / DAY_MS);
 }

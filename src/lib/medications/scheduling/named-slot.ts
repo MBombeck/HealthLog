@@ -39,6 +39,7 @@ import { prisma } from "@/lib/db";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
   dateNearest,
+  daysBetween,
   isLaterDateOf,
 } from "@/lib/medications/scheduling/counted-dates";
 import { clockAt } from "@/lib/medications/scheduling/planned-doses";
@@ -384,8 +385,8 @@ async function bindOpenRollingDose(
           asOf: takenAt,
           includeOpenRollingOccurrence: true,
         });
-  if (!open && input.pinned) {
-    // Found open by {@link pinnedOpenRollingDose}, due before the plan changed.
+  if (!open && (input.pinned || (await namesPassedDate(input, named)))) {
+    // Pinned, {@link pinnedOpenRollingDose} found it, due before the plan changed.
     return {
       canonicalSlot: named,
       attributionSource: pinSource(named, takenAt),
@@ -400,9 +401,6 @@ async function bindOpenRollingDose(
   }
   if (!open) {
     const bound = await bindByClock(input, byBand);
-    if (await isOfAnotherPlan(input, named, bound.canonicalSlot)) {
-      return EXTRA_DOSE;
-    }
     if (!(await isRemovedDose(input, named))) return bound;
     return (await isAnotherDose(input, named, bound.canonicalSlot))
       ? EXTRA_DOSE
@@ -422,8 +420,8 @@ async function bindOpenRollingDose(
  * a later date of it: the phone shows today's, and the dose open since days ago
  * is the one taken.
  */
-async function openDoseOfLaterDate(
-  input: NamedTake,
+export async function openDoseOfLaterDate(
+  input: Omit<NamedTake, "bandSlot" | "namedSlot">,
   named: Date,
 ): Promise<Date | null> {
   const { takenAt, userTz } = input;
@@ -497,23 +495,39 @@ async function isAnotherDose(
 }
 
 /**
- * Whether the name is a dose of a plan counted from the last one and the slot
- * is not. A later date was skipped, and the list still names the one missed
- * before it: taken by that name, it answered the daily tablet of the evening.
- * As an extra dose the name still finds its own slot (`doseMovedAhead`).
+ * Whether the name is a date a plan counted from the last dose went past: missed,
+ * and a later one answered since. The answer is that date's, a take as well as a
+ * skip. By the clock it went to a dose of another plan. Every way in asks here.
  */
-async function isOfAnotherPlan(
-  input: NamedTake,
+export async function namesPassedDate(
+  input: Omit<NamedTake, "bandSlot" | "namedSlot">,
   named: Date,
-  slot: Date | null,
 ): Promise<boolean> {
-  const { userTz } = input;
-  if (input.external || !slot || +named === +input.takenAt) return false;
+  const { userTz, takenAt } = input;
+  if (input.external || named >= takenAt) return false;
   const clock = clockAt(named, userTz);
-  if (clockAt(slot, userTz) === clock) return false;
-  const loaded = await loadAttributeMedication({ ...input, client: prisma });
-  return (loaded?.medication.schedules ?? []).some(
-    (plan) => plan.rollingIntervalDays && plan.timesOfDay.includes(clock),
+  const loaded = await loadAttributeMedication({
+    ...input,
+    client: prisma,
+    asOf: takenAt,
+  });
+  const { schedules = [], rollingPlans } = loaded?.medication ?? {};
+  // The tablet of a plan on fixed days at the same time is another dose.
+  if (
+    schedules.some(
+      (p) => !p.rollingIntervalDays && p.timesOfDay.includes(clock),
+    )
+  ) {
+    return false;
+  }
+  return (await openCountedDosesOf(input)).some(
+    ({ id, at, days, since }) =>
+      named < at &&
+      !isAt(named)({ at }) &&
+      clockAt(at, userTz) === clock &&
+      [at, ...(since ? [since] : []), ...(rollingPlans?.get(id)?.takes ?? [])]
+        .map((date) => daysBetween(named, date, userTz))
+        .some((apart) => apart % days === 0),
   );
 }
 
@@ -663,7 +677,7 @@ export async function pinnedOpenRollingDose(input: {
     const due = await openCountedDosesOf(input);
     return (
       due.filter(isAt(pin)).find(({ since }) => !since || takenAt > since)
-        ?.at ?? null
+        ?.at ?? ((await namesPassedDate(input, pin)) ? pin : null)
     );
   }
   if (doses.length === 0 && !isWithinReach(pin, takenAt)) return null;

@@ -260,6 +260,35 @@ function openWhenRemoved(
   };
 }
 
+/**
+ * Ends a date missed by a plan counted from the last dose where a later one was
+ * skipped. The plan counts on from there, as it does from a take, and the date
+ * is a missed one: with its window still running it was asked for again.
+ */
+function closerOfMissedDates(
+  { answers, intakes, intakeInstants, rollingAnchor, now }: ExpectedLedgerInput,
+  rollingPlans: RollingPlans | undefined,
+) {
+  const skippedOfAll = (answers ?? intakes)
+    .filter((row) => row.skipped && !row.autoMissed)
+    .map((row) => row.scheduledFor);
+  return (band: SlotBand): SlotBand => {
+    const own = rollingPlans?.get(band.scheduleId ?? "");
+    const anchor = own ? own.anchor : rollingAnchor;
+    const last = (own?.takes ?? intakeInstants).at(-1);
+    if (!anchor || band.at > anchor || (last && band.at <= last)) return band;
+    const skipped = own ? (own.skipped ?? []) : skippedOfAll;
+    const isSkipped = skipped.some((at) => +at === +band.at);
+    const later = skipped.filter((at) => at > band.at).map(Number);
+    return isSkipped || later.length === 0
+      ? band
+      : {
+          ...band,
+          overdueEnd: new Date(Math.min(+band.overdueEnd, ...later, +now - 1)),
+        };
+  };
+}
+
 /** The slots of each plan, and those that are a take, with its instant. */
 function slotsOfPlans(
   groups: readonly ScheduleBandGroup[],
@@ -457,6 +486,7 @@ export function buildExpectedLedger(
       (band) => !start || userDayKey(band.at, plan.timeZone) >= start,
     );
 
+  const closedByLaterSkip = closerOfMissedDates(input, rollingPlans);
   let open: SlotBand[] | undefined;
   const removed = openWhenRemoved(
     input,
@@ -468,7 +498,10 @@ export function buildExpectedLedger(
     groups,
     input,
     rollingPlans,
-    (g) => expectedBands([g]).filter((band) => !removed.has(band)),
+    (g) =>
+      expectedBands([g])
+        .filter((band) => !removed.has(band))
+        .map((band) => (g.rolling ? closedByLaterSkip(band) : band)),
   );
   const bands = onceAcrossPlans(
     perPlan,
