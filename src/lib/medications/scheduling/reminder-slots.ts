@@ -420,10 +420,13 @@ export async function loadReminderSlots(
         const overdueEnd = onLedger.missedAfter.get(key) ?? band.overdueEnd;
         return overdueEnd > band.overdueEnd ? { ...band, overdueEnd } : band;
       });
-    for (const band of [
-      ...ofLivePlan,
-      ...before.map(({ band, time }) => ({ ...band, timeOfDay: time })),
-    ]) {
+    // One of fixed days is missed like any other. Only the dose of the plan it
+    // went over to is asked for again at every time of that plan.
+    const ofPlanBefore = before.map(({ band, time }) => ({
+      ...band,
+      timeOfDay: time,
+    }));
+    for (const band of [...ofLivePlan, ...ofPlanBefore]) {
       if (
         !rolling &&
         pauseTookSlot(band.at, medication, { rolling, timeZone: userTz, now })
@@ -438,7 +441,10 @@ export async function loadReminderSlots(
         ),
         oneShot: family === "one_shot",
         owed: !predatesMedication(band.at, medication, rolling),
-        repeatAt: rolling ? lastRepeatOf(band, canonical, ctx, now) : null,
+        repeatAt:
+          rolling && !ofPlanBefore.includes(band)
+            ? lastRepeatOf(band, canonical, ctx, now)
+            : null,
       });
       slots.push(slot);
       // A dose of an earlier day is still today's business when it was not

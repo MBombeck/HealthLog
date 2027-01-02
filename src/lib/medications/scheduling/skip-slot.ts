@@ -2,7 +2,13 @@ import { forgetSharedMinutes } from "@/lib/medications/scheduling/plan-line";
 import { prisma } from "@/lib/db";
 import type { SlotWriteClient } from "./auto-take-correction";
 
-import { namesPassedDate, openDoseOfLaterDate } from "./named-slot";
+import { daysBetween, isBetweenDates } from "./counted-dates";
+import {
+  namesPassedDate,
+  openCountedDosesOf,
+  openDoseOfLaterDate,
+} from "./named-slot";
+import { clockAt } from "./planned-doses";
 import { openRollingSlotsForSkip } from "./rolling-anchor";
 import {
   loadAttributeMedication,
@@ -47,6 +53,40 @@ async function isMinuteOfTake(
 }
 
 /**
+ * The dose answered last, when the name is no date of the one plan there is: an
+ * old picture's for that very dose, which had been open since a change.
+ */
+async function answeredUnderOldName(
+  client: SlotWriteClient,
+  input: Parameters<typeof openCountedDosesOf>[0],
+  named: Date,
+): Promise<Date | null> {
+  const { userId, medicationId, userTz } = input;
+  const [open, ...others] = await openCountedDosesOf(input);
+  if (
+    !open ||
+    others.length > 0 ||
+    named >= open.at ||
+    clockAt(named, userTz) !== clockAt(open.at, userTz) ||
+    daysBetween(named, open.at, userTz) % open.days === 0
+  ) {
+    return null;
+  }
+  const row = await client.medicationIntakeEvent.findFirst({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      scheduledFor: { lt: named },
+      OR: [{ takenAt: { gte: named } }, { skipped: true, autoMissed: false }],
+    },
+    orderBy: [{ scheduledFor: "desc" }, { id: "asc" }],
+    select: { scheduledFor: true },
+  });
+  return row?.scheduledFor ?? null;
+}
+
+/**
  * The slot a skip, or a row without an outcome, belongs to when the client
  * names an instant: the slot at that instant, else the one whose band holds
  * it. Read against the plan that was live then, as a take is, so skipping
@@ -83,13 +123,12 @@ export async function resolveNamedSlotForWrite(input: {
   // Nor is a date the plan went past another one's: entered in one evening, the
   // second of two skipped weeks was taken for the first once more.
   const at = { ...input, takenAt: input.now ?? new Date() };
-  if (
-    skip &&
-    ((await openDoseOfLaterDate(at, instant)) ||
-      (await namesPassedDate(at, instant)))
-  ) {
-    return instant;
-  }
+  const since = skip ? await openDoseOfLaterDate(at, instant) : null;
+  // No date of the plan: an old picture's, for the dose open since a change.
+  if (since && isBetweenDates(since, instant, input.userTz)) return since.at;
+  if (since || (skip && (await namesPassedDate(at, instant)))) return instant;
+  const before = skip ? await answeredUnderOldName(client, at, instant) : null;
+  if (before) return before;
   const { slotInstant: found } = await resolveSlotForWriteByBand({
     ...rest,
     takenAt: instant,

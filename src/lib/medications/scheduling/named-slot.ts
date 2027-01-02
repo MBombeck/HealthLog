@@ -43,6 +43,7 @@ import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
   dateNearest,
   daysBetween,
+  isBetweenDates,
   isLaterDateOf,
 } from "@/lib/medications/scheduling/counted-dates";
 import { clockAt } from "@/lib/medications/scheduling/planned-doses";
@@ -247,9 +248,11 @@ async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
     // Hours apart they are two times of taking: yesterday's dose at night, and
     // today's in the morning, which was answered "already taken" and lost.
     // On its own date, a second phone that sends it finds it there.
+    const { row, isSameDose } = ofItsDay;
     const isRepeat =
-      Math.abs(+ofItsDay.takenAt! - +input.takenAt) <= REPEAT_WINDOW_MS;
-    const slot = isRepeat ? ofItsDay.scheduledFor : input.namedSlot;
+      isSameDose ||
+      Math.abs(+row.takenAt! - +input.takenAt) <= REPEAT_WINDOW_MS;
+    const slot = isRepeat ? row.scheduledFor : input.namedSlot;
     return {
       canonicalSlot: slot,
       attributionSource: isRepeat ? "AUTO" : pinSource(slot, input.takenAt),
@@ -409,8 +412,8 @@ async function bindOpenRollingDose(
   const since = open ? null : await openDoseOfLaterDate(input, named);
   if (since) {
     return {
-      canonicalSlot: since,
-      attributionSource: pinSource(since, takenAt),
+      canonicalSlot: since.at,
+      attributionSource: pinSource(since.at, takenAt),
     };
   }
   if (!open) {
@@ -437,17 +440,22 @@ async function bindOpenRollingDose(
 export async function openDoseOfLaterDate(
   input: Omit<NamedTake, "bandSlot" | "namedSlot">,
   named: Date,
-): Promise<Date | null> {
+): Promise<{ at: Date; days: number } | null> {
   const { takenAt, userTz } = input;
   if (input.external) return null;
-  const doses = (await openCountedDosesOf(input)).filter(
+  const all = await openCountedDosesOf(input);
+  const doses = all.filter(
     (dose) =>
       (!dose.since || takenAt > dose.since) &&
-      isLaterDateOf(dose, named, userTz) &&
-      (isWithinReach(named, takenAt) ||
-        +dateNearest(dose, takenAt, userTz) === +named),
+      ((isLaterDateOf(dose, named, userTz) &&
+        (isWithinReach(named, takenAt) ||
+          +dateNearest(dose, takenAt, userTz) === +named)) ||
+        (all.length === 1 &&
+          named <= takenAt &&
+          clockAt(named, userTz) === clockAt(dose.at, userTz) &&
+          isBetweenDates(dose, named, userTz))),
   );
-  return doses.length === 1 ? doses[0]!.at : null;
+  return doses.length === 1 ? doses[0]! : null;
 }
 
 /**
@@ -458,7 +466,7 @@ export async function openDoseOfLaterDate(
  */
 async function takeOfNamedDay(
   input: NamedTake,
-): Promise<MedicationIntakeEvent | null> {
+): Promise<{ row: MedicationIntakeEvent; isSameDose: boolean } | null> {
   const { userId, medicationId, userTz, namedSlot } = input;
   if (input.external || !namedSlot) return null;
   const loaded = await loadAttributeMedication({ ...input, client: prisma });
@@ -467,11 +475,14 @@ async function takeOfNamedDay(
   // The tablet of a plan on fixed days at the same time is another dose.
   if (plans.some((p) => !p.rollingIntervalDays && p.timesOfDay.includes(clock)))
     return null;
-  const line = (await openCountedDosesOf(input)).find(
+  const isOfDay = (since: Date) =>
+    userDayKey(since, userTz) === userDayKey(namedSlot, userTz);
+  const lines = await openCountedDosesOf(input);
+  const line = lines.find(
     ({ at, since }) =>
       since !== null &&
       clockAt(at, userTz) === clock &&
-      userDayKey(since, userTz) === userDayKey(namedSlot, userTz),
+      (isOfDay(since) || (lines.length === 1 && namedSlot <= since)),
   );
   if (!line?.since) return null;
   const rows = await prisma.medicationIntakeEvent.findMany({
@@ -483,9 +494,14 @@ async function takeOfNamedDay(
     rows.length === 1
       ? rows[0]!
       : rows.find((r) => clockAt(r.scheduledFor, userTz) === clock);
-  return row && holdsTake(row) && !isExtra(row) && row.scheduledFor < namedSlot
-    ? row
-    : null;
+  if (!row || !holdsTake(row) || isExtra(row) || row.scheduledFor >= namedSlot)
+    return null;
+  const isSameDose = isBetweenDates(
+    { at: row.scheduledFor, days: line.days },
+    namedSlot,
+    userTz,
+  );
+  return isSameDose || isOfDay(line.since) ? { row, isSameDose } : null;
 }
 
 /**
@@ -729,7 +745,7 @@ export async function namesOpenRollingDose(input: {
  * the last take of the medication, the noon dose was answered as taken by the
  * morning tablet of a plan removed since.
  */
-async function openCountedDosesOf(input: {
+export async function openCountedDosesOf(input: {
   userId: string;
   medicationId: string;
   userTz: string;

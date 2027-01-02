@@ -759,13 +759,14 @@ async function bandNamed(input: ResolveForcedSlotInput) {
         input.includeOpenRollingOccurrence ||
         medication.rollingPlans !== undefined,
     });
-  let band = bandFrom(lastIntakeAt);
-  if (!band && input.includeOpenRollingOccurrence && !medication.rollingPlans) {
-    // After a skip the open dose of the one plan is the one after it. Counted
-    // from the last take alone it was the skipped one, and today's dose, named
-    // on its row or its card, went there and was asked for again.
-    band = bandFrom(await anchorPastSkipsOf(loaded, input, client));
-  }
+  // The dose open since a change keeps its date; after a skip the open one is
+  // the next. Counted from the last take alone both were on another.
+  const standing =
+    input.includeOpenRollingOccurrence && !medication.rollingPlans
+      ? await anchorPastSkipsOf(loaded, input, client)
+      : lastIntakeAt;
+  const first = standing && lastIntakeAt && standing < lastIntakeAt;
+  const band = bandFrom(first ? standing : lastIntakeAt) ?? bandFrom(standing);
   return { band, revisions: medication.scheduleRevisions };
 }
 
