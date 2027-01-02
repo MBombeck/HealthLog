@@ -8,6 +8,7 @@
  */
 import { prisma } from "@/lib/db";
 import { holdsAnswer } from "@/lib/medications/scheduling/holds-take";
+import { TRACKED_INTAKE_WHERE } from "@/lib/medications/intake-tracking";
 import { openCountedDosesOf } from "@/lib/medications/scheduling/open-counted-doses";
 import {
   clockAt,
@@ -137,6 +138,7 @@ export async function underTimeNow<
     where: {
       id: medicationId,
       userId,
+      ...TRACKED_INTAKE_WHERE,
       schedules: { some: { rollingIntervalDays: { not: null } } },
       scheduleRevisions: { some: {} },
     },
