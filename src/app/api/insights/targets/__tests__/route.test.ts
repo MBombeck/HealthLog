@@ -633,6 +633,7 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             trend: "stable",
             unit: "mmHg",
             range: { min: 120, max: 129 },
+            unremarkableMin: 90,
             classification: {
               category: "Normal",
               color: "var(--info)",

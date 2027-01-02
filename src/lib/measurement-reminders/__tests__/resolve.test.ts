@@ -29,6 +29,12 @@ function makePrisma(opts: {
   };
 }
 
+const find = (
+  prisma: ReturnType<typeof makePrisma>,
+  userId: string,
+  reminder: Parameters<typeof findSatisfyingEvent>[2],
+) => findSatisfyingEvent(prisma as never, userId, reminder);
+
 const base = {
   measurementType: null,
   anchorDate: null,
@@ -93,7 +99,7 @@ describe("findSatisfyingEvent after a skip", () => {
     const skipped = new Date("2026-06-20T00:00:00Z");
     const prisma = makePrisma({ measurement: null });
 
-    await findSatisfyingEvent(prisma as never, "u1", {
+    await find(prisma, "u1", {
       ...base,
       measurementType: "WEIGHT",
       lastSkippedAt: skipped,
@@ -114,7 +120,7 @@ describe("findSatisfyingEvent", () => {
       lab: { takenAt: new Date() },
     });
 
-    const at = await findSatisfyingEvent(prisma as never, "u1", {
+    const at = await find(prisma, "u1", {
       ...base,
       measurementType: "WEIGHT",
     });
@@ -135,7 +141,7 @@ describe("findSatisfyingEvent", () => {
 
   it("returns null for a typed reminder with no matching reading", async () => {
     const prisma = makePrisma({ measurement: null });
-    const at = await findSatisfyingEvent(prisma as never, "u1", {
+    const at = await find(prisma, "u1", {
       ...base,
       measurementType: "BLOOD_PRESSURE_SYS",
     });
@@ -146,7 +152,7 @@ describe("findSatisfyingEvent", () => {
     const takenAt = new Date("2026-06-15T09:00:00Z");
     const prisma = makePrisma({ lab: { takenAt } });
 
-    const at = await findSatisfyingEvent(prisma as never, "u1", {
+    const at = await find(prisma, "u1", {
       ...base,
       measurementType: null,
     });
@@ -164,7 +170,7 @@ describe("findSatisfyingEvent", () => {
 
   it("returns null for a free-text reminder with no lab landed", async () => {
     const prisma = makePrisma({ lab: null });
-    const at = await findSatisfyingEvent(prisma as never, "u1", {
+    const at = await find(prisma, "u1", {
       ...base,
       measurementType: null,
     });
@@ -183,7 +189,7 @@ describe("findSatisfyingEvent", () => {
     const takenAt = new Date("2026-07-04T09:00:00Z");
     const prisma = makePrisma({ lab: { takenAt } });
 
-    const at = await findSatisfyingEvent(prisma as never, "u1", {
+    const at = await find(prisma, "u1", {
       ...base,
       measurementType: null,
       origin: "ENCOUNTER",
@@ -204,7 +210,7 @@ describe("findSatisfyingEvent", () => {
     const prisma = makePrisma({
       lab: { takenAt: new Date("2026-06-15T08:00:00Z") },
     });
-    const at = await findSatisfyingEvent(prisma as never, "user-1", {
+    const at = await find(prisma, "user-1", {
       ...base,
       ...named,
     });
@@ -214,7 +220,7 @@ describe("findSatisfyingEvent", () => {
   it("still takes a measurement for a recommended check-up that names one", async () => {
     const measuredAt = new Date("2026-06-15T08:00:00Z");
     const prisma = makePrisma({ measurement: { measuredAt } });
-    const at = await findSatisfyingEvent(prisma as never, "user-1", {
+    const at = await find(prisma, "user-1", {
       ...base,
       measurementType: "BLOOD_PRESSURE_SYS",
       recommendationId: "blood_pressure",
@@ -227,7 +233,7 @@ describe("findSatisfyingEvent", () => {
     const takenAt = new Date("2026-07-04T09:00:00Z");
     const prisma = makePrisma({ lab: { takenAt } });
 
-    const at = await findSatisfyingEvent(prisma as never, "u1", {
+    const at = await find(prisma, "u1", {
       ...base,
       measurementType: null,
       origin: "VORSORGE",
