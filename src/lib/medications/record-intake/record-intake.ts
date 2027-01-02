@@ -277,6 +277,7 @@ async function bindUnnamedTake(
           medicationId: ctx.medicationId,
           userTz: ctx.user.timezone,
           named: data.scheduledFor,
+          takenAt: data.takenAt ?? new Date(),
         },
         resolution.row,
       ))

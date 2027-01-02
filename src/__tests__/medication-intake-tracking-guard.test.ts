@@ -107,6 +107,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the repeat check of one take against one medication's recorded doses",
   "lib/medications/scheduling/named-slot.ts":
     "whether the dose a take names is taken already, no rate",
+  "lib/medications/scheduling/repeats-held-take.ts":
+    "whether a late take is stored beside another plan's dose, no rate",
   "lib/medications/scheduling/take-before-change.ts":
     "whether the slot a plan change moved a dose to holds a take, no rate",
   "lib/medications/scheduling/as-needed-take.ts":

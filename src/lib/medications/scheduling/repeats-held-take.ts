@@ -7,7 +7,9 @@
  * a connection sends late. Asked by every way a take names a dose: its planned
  * time, a pin, and the id of its entry.
  */
+import type { MedicationIntakeEvent } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { sameTapAs } from "@/lib/medications/scheduling/as-needed-take";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { clockAt } from "@/lib/medications/scheduling/planned-doses";
 
@@ -105,18 +107,37 @@ export async function repeatsHeldTake(
   return isWithinRhythm(heldAt, takenAt, shown);
 }
 
+type RecordedTake = Pick<
+  MedicationIntakeEvent,
+  "takenAt" | "scheduledFor" | "attributionSource"
+>;
+
+/**
+ * Whether a take stands on no slot. A dose ticked at its very planned time
+ * looks alike, but an extra one is marked as a pin or moved off that instant
+ * (`ad-hoc-intake.ts`).
+ */
+const isOnNoSlot = (row: RecordedTake) =>
+  +row.scheduledFor === +(row.takenAt ?? NaN) &&
+  (row.attributionSource === "USER_PIN" || +row.scheduledFor % 60_000 !== 0);
+
 /**
  * Whether a recorded take is the dose of another plan than the one a take
  * names. The injection of 09:05 is not the 09:00 tablet once more, however
  * near. A name no plan has any more, from before a change, says nothing.
  */
 export async function isOfAnotherPlan(
-  take: { medicationId: string; userId: string; userTz: string; named: Date },
-  recorded: { takenAt: Date | null; scheduledFor: Date },
+  take: {
+    medicationId: string;
+    userId: string;
+    userTz: string;
+    named: Date;
+    takenAt: Date;
+  },
+  recorded: RecordedTake,
 ): Promise<boolean> {
   const { medicationId, userId, userTz } = take;
-  // On no slot: it is no plan's.
-  if (+recorded.scheduledFor === +(recorded.takenAt ?? NaN)) return false;
+  if (isOnNoSlot(recorded)) return false;
   const plans = await prisma.medicationSchedule.findMany({
     where: { medicationId, medication: { userId } },
     select: { timesOfDay: true },
@@ -125,9 +146,20 @@ export async function isOfAnotherPlan(
     const clock = clockAt(at, userTz);
     return plans.filter(({ timesOfDay }) => timesOfDay.includes(clock));
   });
-  return (
+  const isOther =
     named!.length > 0 &&
     held!.length > 0 &&
-    !held!.some((plan) => named!.includes(plan))
-  );
+    !held!.some((plan) => named!.includes(plan));
+  if (!isOther) return false;
+  // Sent once more, it is stored already, beside that dose.
+  const near = await prisma.medicationIntakeEvent.findMany({
+    where: {
+      userId,
+      medicationId,
+      deletedAt: null,
+      takenAt: sameTapAs(take.takenAt),
+    },
+    select: { takenAt: true, scheduledFor: true, attributionSource: true },
+  });
+  return !near.some(isOnNoSlot);
 }

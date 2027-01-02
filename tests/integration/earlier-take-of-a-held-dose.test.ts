@@ -207,28 +207,34 @@ describe.each(DOORS)("sent by %s", (door) => {
   });
 
   it("is no repeat of another plan's dose", async () => {
-    for (const fixed of ["09:05", "08:30"]) {
-      for (const minutes of [2, 45, 110]) {
-        await truncateAllTables(prisma);
-        const j = await start(
-          [fromLast(1, NINE), daily(fixed)],
-          ["1 09:00", `1 ${fixed}`],
-        );
-        await entryOf(j, "2 09:00");
-        const injection = clockOf(later(`2 ${fixed}`, 1));
-        const tablet = clockOf(later(`2 ${fixed}`, 1 + minutes));
-        await send(j, "page", injection, injection, `2 ${fixed}`);
-        await send(j, "page", "3 10:00", "3 10:00", "2 09:00");
-        const label = [fixed, minutes];
-        for (const again of [false, true]) {
-          const answer = await send(j, door, "3 10:05", tablet, "2 09:00");
-          expect([...label, answer]).toEqual([...label, again]);
-          expect([...label, ...(await takes(j))]).toEqual([
-            ...label,
-            injection,
-            tablet,
-            "3 10:00",
-          ]);
+    // The batch takes two within a minute for one where the other dose was
+    // ticked at its very planned time.
+    const near = door === "page" || door === "entry" ? [0, 20] : [];
+    for (const fixed of ["09:05", "08:40"]) {
+      // Ticked at its very time, as an older app sends it, and after it.
+      for (const offset of [0, 7, 451]) {
+        for (const seconds of [...near, 90, 45 * 60, 110 * 60]) {
+          await truncateAllTables(prisma);
+          const j = await start(
+            [fromLast(1, NINE), daily(fixed)],
+            ["1 09:00", `1 ${fixed}`],
+          );
+          await entryOf(j, "2 09:00");
+          const injection = new Date(+at(`2 ${fixed}`) + offset * 1000);
+          const tablet = new Date(+injection + seconds * 1000);
+          await send(j, "page", clockOf(injection), injection, `2 ${fixed}`);
+          await send(j, "page", "3 10:00", "3 10:00", "2 09:00");
+          const label = [fixed, offset, seconds];
+          for (const again of [false, true]) {
+            const answer = await send(j, door, "3 10:05", tablet, "2 09:00");
+            expect([...label, answer]).toEqual([...label, again]);
+            expect([...label, ...(await takes(j))]).toEqual([
+              ...label,
+              clockOf(injection),
+              clockOf(tablet),
+              "3 10:00",
+            ]);
+          }
         }
       }
     }
