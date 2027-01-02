@@ -42,6 +42,7 @@ import type { loadAttributeMedication } from "@/lib/medications/scheduling/slot-
 import { buildRecurrenceContext } from "@/lib/medications/scheduling/worker-helpers";
 import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { earlierOpen, earlierTake } from "./earlier-plans";
+import { takeMovedBefore } from "./moved-take";
 import { rollingDosesAt } from "./open-rolling-dose";
 import type { MovedDose } from "./plan-handover";
 
@@ -288,7 +289,13 @@ export async function shiftedDoses(
   const out: ShiftedDose[] = [];
   for (const dose of changed) {
     const found =
-      wayBack(dose) ?? beforeToday(dose) ?? sameDay(dose) ?? otherDay(dose);
+      takeMovedBefore(earlier, dose, after, (next, from, to) =>
+        slotsOf(after, next, from, to),
+      ) ??
+      wayBack(dose) ??
+      beforeToday(dose) ??
+      sameDay(dose) ??
+      otherDay(dose);
     if (!found) continue;
     const { row: last, ...move } = { row: undefined, ...found };
     if (+move.from === +move.to) continue;

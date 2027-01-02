@@ -204,6 +204,16 @@ function expectedDoses(world: World): string[] {
     before === "twice a day" && plan.times.length === 1 && !DETOUR;
   const ahead = slots.filter((slot) => !isPast(slot));
   let rest = ahead;
+  // The time of today picked first was a dose of its own, and has passed now.
+  const isOpenSince =
+    TODAY_FIRST &&
+    before !== "as needed" &&
+    plan.times.length === 1 &&
+    slots[0]!.day === changedOn &&
+    isPast(slots[0]!) &&
+    changedOn > DUE &&
+    changedOn - takenOn >= rhythmThatCounts(before, "WE") / 2;
+  if (isOpenSince) out.push("now");
   if (before === "as needed") {
     // On chosen weekdays, what was taken the same day is the dose of that day.
     if (plan.days) rest = ahead.filter(({ day }) => day !== DUE);

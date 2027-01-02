@@ -69,6 +69,21 @@ export function latestSlotBefore(
   return latest;
 }
 
+/** The time a moved dose had at first, before every change that moved it. */
+export function firstSlotOf(
+  changes: readonly ArchivedPlans[],
+  slot: Date,
+): Date {
+  let at = slot;
+  for (const { payload } of [...changes].reverse()) {
+    const moved = movedSlotsOf(payload)
+      .flat()
+      .find(({ to }) => +to === +at);
+    if (moved) at = moved.from;
+  }
+  return at;
+}
+
 const MINUTE_MS = 60_000;
 
 /**

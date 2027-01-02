@@ -37,7 +37,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAttributeMedication>>>;
 
 /** The dose in every stretch of the plan, the one in force first. */
-function lineOf({ medication }: Loaded, dose: PlannedDose) {
+export function lineOf({ medication }: Loaded, dose: PlannedDose) {
   const eras = erasOfPlan(
     medication.scheduleRevisions ?? [],
     medication.schedules.map(buildCanonicalSchedule),
@@ -53,7 +53,7 @@ function lineOf({ medication }: Loaded, dose: PlannedDose) {
   return { eras, doses, line };
 }
 
-const rhythmIn = (
+export const rhythmIn = (
   { era, dose }: { era: ScheduleEra; dose: PlannedDose },
   since: Date,
   ctx: RecurrenceContext,
@@ -145,7 +145,7 @@ function openDoseOfLine(
 }
 
 /** What is known of the medication at the change. */
-interface Lookup {
+export interface Lookup {
   loaded: Loaded;
   rows: readonly MedicationIntakeEvent[];
   ctx: RecurrenceContext;

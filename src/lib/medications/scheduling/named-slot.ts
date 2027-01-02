@@ -53,6 +53,7 @@ import {
 } from "@/lib/medications/scheduling/holds-take";
 import { resolveNewTake } from "@/lib/medications/scheduling/nearest-open-slot";
 import { pinSource } from "@/lib/medications/scheduling/pin-conflict";
+import { isExtra } from "@/lib/medications/scheduling/rows-before-change";
 import { namesRemovedDose } from "@/lib/medications/scheduling/removed-doses";
 import {
   loadRollingAnchors,
@@ -422,10 +423,7 @@ async function openDoseOfLaterDate(
 ): Promise<Date | null> {
   const { takenAt, userTz } = input;
   if (input.external) return null;
-  const doses = [
-    ...(await openRollingDosesOf(input)),
-    ...(await openDoseOfOnlyPlan(input)),
-  ].filter(
+  const doses = (await openCountedDosesOf(input)).filter(
     (dose) =>
       (!dose.since || takenAt > dose.since) &&
       isLaterDateOf(dose, named, userTz) &&
@@ -450,11 +448,7 @@ async function takeOfNamedDay(input: NamedTake): Promise<Date | null> {
   // The tablet of a plan on fixed days at the same time is another dose.
   if (plans.some((p) => !p.rollingIntervalDays && p.timesOfDay.includes(clock)))
     return null;
-  const doses = [
-    ...(await openRollingDosesOf(input)),
-    ...(await openDoseOfOnlyPlan(input)),
-  ];
-  const line = doses.find(
+  const line = (await openCountedDosesOf(input)).find(
     ({ at, days, since }) =>
       since !== null &&
       clockAt(at, userTz) === clock &&
@@ -462,11 +456,16 @@ async function takeOfNamedDay(input: NamedTake): Promise<Date | null> {
       repeatsHeldRollingDose(since, takenAt, days * DAY_MS),
   );
   if (!line?.since) return null;
-  const row = await prisma.medicationIntakeEvent.findFirst({
+  const rows = await prisma.medicationIntakeEvent.findMany({
     where: { userId, medicationId, deletedAt: null, takenAt: line.since },
     orderBy: { id: "asc" },
   });
-  return row && holdsTake(row) && row.scheduledFor < namedSlot
+  // Two plans taken in one moment: the row of this one is at its time of day.
+  const row =
+    rows.length === 1
+      ? rows[0]!
+      : rows.find((r) => clockAt(r.scheduledFor, userTz) === clock);
+  return row && holdsTake(row) && !isExtra(row) && row.scheduledFor < namedSlot
     ? row.scheduledFor
     : null;
 }
@@ -634,7 +633,7 @@ export async function pinnedOpenRollingDose(input: {
   const doses = await openRollingDosesOf(input);
   // Due before the plan's time was changed, it is no slot of the plan now.
   if (!band) {
-    const due = [...doses, ...(await openDoseOfOnlyPlan(input))];
+    const due = await openCountedDosesOf(input);
     return (
       due.filter(isAt(pin)).find(({ since }) => !since || takenAt > since)
         ?.at ?? null
@@ -668,22 +667,26 @@ export async function namesOpenRollingDose(input: {
     .some(({ since }) => !since || takenAt > since);
 }
 
-/** The open dose of a medication's one plan, counted from its last dose. */
-async function openDoseOfOnlyPlan({
-  userId,
-  medicationId,
-  userTz,
-}: {
+/**
+ * The open dose of every plan counted from its last one. Each plan that stood
+ * beside another counts from its own takes, also once it is alone: read from
+ * the last take of the medication, the noon dose was answered as taken by the
+ * morning tablet of a plan removed since.
+ */
+async function openCountedDosesOf(input: {
   userId: string;
   medicationId: string;
   userTz: string;
+  takenAt: Date;
 }) {
+  const { userId, medicationId, userTz } = input;
   const loaded = await loadAttributeMedication({
     userId,
     medicationId,
     userTz,
     client: prisma,
   });
+  if (loaded?.medication.rollingPlans) return openRollingDosesOf(input);
   if (!loaded || loaded.medication.schedules.length !== 1) return [];
   const anchorOf = await loadRollingAnchors(prisma, {
     userId,

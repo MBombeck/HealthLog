@@ -298,7 +298,7 @@ export async function takeAmongPlans(
   const reach =
     isOneDue && take.takenVia !== "INTEGRATION"
       ? DOUBLE_TAP_MS
-      : near.length > 0
+      : near.some(({ at }) => !doses.isSkipped(at))
         ? UNSCHEDULED_SAME_DOSE_MS
         : REPEAT_WINDOW_MS;
   const [repeated] = takes

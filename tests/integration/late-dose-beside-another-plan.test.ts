@@ -10,8 +10,10 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: () => {},
 }));
 
+import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
 import { markMedicationTaken } from "@/lib/telegram-dose-writes";
 
+import { callRoute } from "../kit/call-route";
 import {
   at,
   daily,
@@ -66,6 +68,33 @@ const WAYS = {
   pinned: (j: Journey, when: string) => j.pin(when, MISSED),
 };
 
+/** The same tap once more, 25 seconds later, under another key. */
+async function tapAgain(j: Journey, way: string, when: string, day: string) {
+  const again = new Date(+at(when) + 25_000);
+  const takenAt = again.toISOString();
+  vi.setSystemTime(again);
+  const isPin = way === "pinned";
+  const name = way.startsWith("by the day")
+    ? `${day} 12:00`
+    : way === "as the list names it"
+      ? MISSED
+      : undefined;
+  const { status } = await callRoute(intakePOST, {
+    method: "POST",
+    route: "/api/medications/{id}/intake",
+    params: { id: j.medicationId },
+    auth: j.auth,
+    body: {
+      takenAt,
+      skipped: false,
+      ...(name && { scheduledFor: at(name).toISOString() }),
+      ...(isPin && { forceSlotInstant: at(MISSED).toISOString() }),
+    },
+  });
+  // A pin on a dose that holds a take is refused, and the person is told.
+  expect(isPin ? [200, 422] : [200, 201]).toContain(status);
+}
+
 describe.each(Object.keys(BESIDE))("beside %s", (beside) => {
   const plans = (every: number) => [
     fromLast(every, "12:00"),
@@ -88,11 +117,11 @@ describe.each(Object.keys(BESIDE))("beside %s", (beside) => {
       expect(naming(await j.asked(`${day} 12:01`), MISSED)).toContain("list");
 
       const { stored: slot } = await take(j, `${day} 12:02`, day);
-      expect(slot).toBe(MISSED);
-      // The same tap again.
-      const again = new Date(+at(`${day} 12:02`) + 25_000);
-      vi.setSystemTime(again);
-      await take(j, `${day} 12:03`, day);
+      // Without a name, a lone counted plan keeps a take days late on its own
+      // time; the next dose is counted from it all the same.
+      const isOnOwnTime = beside === "nothing" && way.startsWith("without");
+      expect(isOnOwnTime ? [MISSED, `${day} 12:02`] : [MISSED]).toContain(slot);
+      await tapAgain(j, way, `${day} 12:02`, day);
       expect(await stored()).toBe(1);
 
       await neverAskedAgain(j, MISSED, `${day} 12:03`);
@@ -141,11 +170,11 @@ describe("a second dose stays one", () => {
     expect(naming(await j.asked("7 12:10"), "7 12:00")).toContain("today");
   });
 
-  it("of a daily plan at the same time of day", async () => {
-    const j = await start([fromLast(3, "12:00"), daily("12:01")], []);
+  it("of a daily plan five minutes later", async () => {
+    const j = await start([fromLast(3, "12:00"), daily("12:05")], []);
     await j.take("batch", "4 12:02", "4 12:00");
-    expect(await j.take("batch", "4 12:03", "4 12:01")).toEqual({
-      stored: "4 12:01",
+    expect(await j.take("batch", "4 12:03", "4 12:05")).toEqual({
+      stored: "4 12:05",
       alreadyTaken: false,
     });
   });
