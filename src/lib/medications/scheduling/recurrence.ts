@@ -127,6 +127,8 @@ export interface CanonicalSchedule {
   doseWindows?: DoseWindowEntry[] | null;
   /** The line this plan is (`plan-line.ts`); absent when it is not known. */
   lineId?: string;
+  /** Of an archived plan, past the doses skipped (`schedule-eras.ts`). */
+  countsFrom?: Date;
 }
 
 /**

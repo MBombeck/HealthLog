@@ -30,6 +30,7 @@ import {
   canonicalSchedulesFromRevision,
   type ScheduleRevisionEntry,
 } from "@/lib/medications/scheduling/schedule-eras";
+import { anchorPastSkipsOf } from "@/lib/medications/scheduling/rolling-anchor";
 import {
   firstDateOf,
   isSameDose,
@@ -62,6 +63,8 @@ interface Handover {
   leftBehind: readonly Omit<ShiftedDose, "intakeId">[];
   /** The doses of fixed days, answered or open, that have another slot now. */
   shifted: readonly ShiftedDose[];
+  /** What the one plan counted from, past the doses skipped. */
+  countsFrom: Date | null;
 }
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadAttributeMedication>>>;
@@ -92,10 +95,17 @@ export async function planHandover(
   const removedClocks = new Set(
     doses.filter((d) => d.removedAt && !left.has(d.clock)).map((d) => d.clock),
   );
+  const nothing = {
+    removedClocks,
+    moved: [],
+    leftBehind: [],
+    shifted: [],
+    countsFrom: null,
+  };
   const gone = doses.filter((d) => d.rolling && d.next && !d.next.rolling);
   const fixed = doses.filter((d) => !d.rolling && d.next && !d.next.rolling);
   if (gone.length + fixed.length === 0) {
-    return { removedClocks, moved: [], leftBehind: [], shifted: [] };
+    return nothing;
   }
   const loaded = await loadAttributeMedication({
     userId,
@@ -103,7 +113,7 @@ export async function planHandover(
     userTz,
     client: tx,
   });
-  if (!loaded) return { removedClocks, moved: [], leftBehind: [], shifted: [] };
+  if (!loaded) return nothing;
   const leftBehind: Omit<ShiftedDose, "intakeId">[] = [];
   const moved: MovedDose[] = [];
   for (const dose of gone) {
@@ -123,7 +133,11 @@ export async function planHandover(
     after,
     doses: fixed,
   });
-  return { removedClocks, moved, leftBehind, shifted };
+  const position =
+    gone.length > 0 ? await anchorPastSkipsOf(loaded, input, tx) : null;
+  const isMovedOn = position && +position !== +(loaded.lastIntakeAt ?? 0);
+  const countsFrom = isMovedOn ? position : null;
+  return { removedClocks, moved, leftBehind, shifted, countsFrom };
 
   /** The first slot of the new plan that is the dose this take was for. */
   function slotAfterChange(

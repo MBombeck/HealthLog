@@ -325,7 +325,12 @@ async function replaceSchedules(
           from: from.toISOString(),
           to: to.toISOString(),
         }));
-      return movedSlots.length > 0 ? { ...entry, movedSlots } : entry;
+      const countsFrom = entry.rollingIntervalDays && handover?.countsFrom;
+      return {
+        ...entry,
+        ...(movedSlots.length > 0 && { movedSlots }),
+        ...(countsFrom && { countsFrom: countsFrom.toISOString() }),
+      };
     });
     await archiveEra(tx, edit, payload, {
       schedule_revision_rows: archivedEntries.length,

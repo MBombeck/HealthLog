@@ -97,6 +97,13 @@ export interface ScheduleRevisionEntry {
   lineId?: string;
   /** The doses the change put on another time; absent when it moved none. */
   movedSlots?: StoredMovedSlot[];
+  /**
+   * What a plan counted from the last dose counted from at the change, where
+   * doses skipped since its last take had moved it on. Left out, the dose open
+   * then was the one after that take, skipped already, and nobody was asked for
+   * the one still owed.
+   */
+  countsFrom?: string;
 }
 
 /** One minting era: an inclusive `[from, to]` sub-range + its schedules. */
@@ -178,6 +185,9 @@ export function canonicalSchedulesFromRevision(
         typeof e.cyclicOffWeeks === "number" ? e.cyclicOffWeeks : null,
       doseWindows: normaliseDoseWindows(e.doseWindows),
       ...(typeof e.lineId === "string" && { lineId: e.lineId }),
+      ...(typeof e.countsFrom === "string" && {
+        countsFrom: new Date(e.countsFrom),
+      }),
     };
     return withStartAsTimeOfDay(base, options?.oneShot === true);
   });
@@ -352,13 +362,20 @@ function asOfPlanEnd(
   ctx: RecurrenceContext,
   { planEnd }: ScheduleEra,
   takes: readonly Date[] | undefined,
+  { countsFrom }: CanonicalSchedule,
 ) {
-  if (!planEnd || !takes?.length || +(ctx.lastIntakeAt ?? 0) <= +planEnd) {
-    return ctx;
-  }
-  const before = takes.filter((at) => at <= planEnd);
-  const last = before.length > 0 ? Math.max(...before.map(Number)) : null;
-  return { ...ctx, lastIntakeAt: last === null ? null : new Date(last) };
+  const last = ctx.lastIntakeAt;
+  const isLater = planEnd && takes?.length && last && last > planEnd;
+  const before = [
+    ...(isLater ? takes.filter((at) => at <= planEnd) : last ? [last] : []),
+    ...(countsFrom ? [countsFrom] : []),
+  ];
+  if (!isLater && !countsFrom) return ctx;
+  return {
+    ...ctx,
+    lastIntakeAt:
+      before.length > 0 ? new Date(Math.max(...before.map(Number))) : null,
+  };
 }
 
 /** {@link slotsOfEra} over the group a plan's bands come in. */
@@ -463,7 +480,7 @@ export function buildBandsForSchedulesWithEras(input: {
         buildBandsForSchedules({
           medication: input.medication,
           schedules: [schedule],
-          ctx: asOfPlanEnd(input.ctx, era, input.intakeInstants),
+          ctx: asOfPlanEnd(input.ctx, era, input.intakeInstants, schedule),
           userTz: input.userTz,
           range,
           now: input.now,
