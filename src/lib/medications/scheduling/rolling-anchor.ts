@@ -434,6 +434,20 @@ export async function openRollingSlotsForSkip(
   const { userId, userTz, medication, instant } = input;
   const { rollingPlans } = medication;
   if (!rollingPlans && !rollingScheduleOf(medication)) return [];
+  const anchorOf = rollingPlans
+    ? (id: string) => rollingPlans.get(id)?.anchor ?? null
+    : await loadRollingAnchors(client, {
+        userId,
+        userTz,
+        medications: [medication],
+        lastIntakeAt: () => input.lastIntakeAt,
+      }).then((of) => () => of(medication.id));
+  const open = openDoseOfEachPlan(medication, userTz, anchorOf)
+    .map((dose) => dose.at)
+    .filter((at) => at <= instant);
+  // Two dates skipped one right after the other are two skips, not one sent
+  // twice: the second names the dose that is open now.
+  if (open.some((at) => +at === +instant)) return [instant];
   const now = input.now ?? new Date();
   const justNow = await client.medicationIntakeEvent.findFirst({
     where: {
@@ -448,17 +462,7 @@ export async function openRollingSlotsForSkip(
     select: { scheduledFor: true },
   });
   if (justNow) return [justNow.scheduledFor];
-  const anchorOf = rollingPlans
-    ? (id: string) => rollingPlans.get(id)?.anchor ?? null
-    : await loadRollingAnchors(client, {
-        userId,
-        userTz,
-        medications: [medication],
-        lastIntakeAt: () => input.lastIntakeAt,
-      }).then((of) => () => of(medication.id));
-  return openDoseOfEachPlan(medication, userTz, anchorOf)
-    .map((dose) => dose.at)
-    .filter((at) => at <= instant);
+  return open;
 }
 
 /**

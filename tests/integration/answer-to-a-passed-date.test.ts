@@ -23,6 +23,7 @@ import {
   clockOf,
   daily,
   fromLast,
+  later,
   naming,
   run,
   start,
@@ -319,3 +320,61 @@ describe("the next dose counts from the time a passed date was taken at", () => 
     },
   );
 });
+
+describe.each([
+  ["weekly, the only plan", [fromLast(7, "08:00")], 7],
+  ["every three days, the only plan", [fromLast(3, "08:00")], 3],
+  ["beside a daily plan", [fromLast(7, "08:00"), daily("09:00")], 7],
+] as Array<[string, Plan[], number]>)(
+  "the last of the dates is today's, %s",
+  (_, plans, days) => {
+    const dates = [0, 1, 2, 3].map((n) => `${1 + n * days} 08:00`);
+    const evening = `${1 + 3 * days} 20:10`;
+    const both = [`${dates[2]} skipped`, `${dates[3]} skipped`];
+    const begin = async () => {
+      const j = await start(plans, dates.slice(0, 2));
+      vi.setSystemTime(at(evening));
+      return j;
+    };
+    const closed = async (j: Journey) => {
+      const rows = (await recorded(j)).filter((row) => row.endsWith("skipped"));
+      expect(rows).toEqual(both);
+      const asked = await j.asked(later(evening, 5));
+      for (const date of dates) expect(naming(asked, date), date).toEqual([]);
+    };
+
+    it("two skips within a minute, one after the other", async () => {
+      const j = await begin();
+      await j.skip(evening, dates[2]!);
+      await j.skip(evening, dates[3]!);
+      await closed(j);
+    });
+
+    it("two skips in one request", async () => {
+      const j = await begin();
+      const res = await callRoute(bulkPOST, {
+        method: "POST",
+        route: "/api/medications/intake/bulk",
+        auth: j.auth,
+        body: {
+          entries: dates.slice(2).map((date) => ({
+            medicationId: j.medicationId,
+            idempotencyKey: `skip-${date}`,
+            skipped: true,
+            scheduledFor: iso(date),
+          })),
+        },
+      });
+      expect(res.status).toBe(200);
+      await closed(j);
+    });
+
+    it("the same skip sent twice stays one", async () => {
+      const j = await begin();
+      await j.skip(evening, dates[2]!);
+      await j.skip(evening, dates[2]!);
+      expect(await recorded(j)).toContain(both[0]);
+      expect(await recorded(j)).not.toContain(both[1]);
+    });
+  },
+);
