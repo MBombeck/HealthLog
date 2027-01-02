@@ -110,7 +110,7 @@ Three figures can look different after the update, and that is intended: readine
 - Blood pressure, pulse and exercise minutes are judged by the same rule on every page. A workout no longer turns a pulse day red. Badges you have stay.
 - Adherence is judged on one scale: very good from 90 %, good from 80 %, low below that.
 - From age 80, the default blood pressure target is 130 to 150 systolic.
-- Without blood pressure medication, a blood pressure below the default target range is no longer called too low, down to 90/60. With such medication, and for readings below 90/60, nothing changes.
+- A blood pressure below the default target range is no longer called too low, down to 90/60. The start page and the blood pressure page now judge such a reading the same way. Below 90/60 nothing changes.
 - Under 18, blood pressure, body fat, steps and sleep show the reading without an adult target range, category or colour, also in the doctor report and for the Coach. A goal you set for the record still shows. The alerts for dangerous values still use the adult limits. A record without a date of birth stays as it was. (#2068)
 - The recovery ring from WHOOP has WHOOP's own colours.
 - A warm night counts only when it was warm for the place where you are. (#2138)

@@ -49,7 +49,6 @@ import { buildGlucoseTargets } from "./glucose-builder";
 import { readGlucoseTargetSummaries } from "./glucose-read";
 import { buildMedicationTarget } from "./medication-builder";
 import { buildMoodTargets } from "./mood-builder";
-import { takesBpMedication } from "@/lib/medications/bp-medication";
 import { buildSleepTarget } from "./sleep-builder";
 import { buildTargetPageSummary } from "./summary-builder";
 import { buildVitalTargets } from "./vitals-builder";
@@ -126,7 +125,6 @@ export async function buildTargetsResponse(user: AuthedUser) {
     restingPulseProxy,
     windowMeans,
     stepDays,
-    bpMedication,
   ] = await Promise.all([
     limit(() =>
       prisma.user.findUnique({
@@ -215,7 +213,6 @@ export async function buildTargetsResponse(user: AuthedUser) {
     // The cards' thirty-day average is the tile's `avg30` from the same read.
     limit(() => readWindowMeans(userId)),
     limit(() => readStepDays(userId, timezone, queryNow)),
-    limit(() => takesBpMedication(userId, timezone, queryNow)),
   ]);
 
   const moodDays =
@@ -260,7 +257,6 @@ export async function buildTargetsResponse(user: AuthedUser) {
     // The blood-pressure and resting-pulse cards likewise name the user's own
     // band; the BP chart zones come from the same range, so they agree.
     ...ownVitalTargets(dbUser, heightCm, timezone),
-    takesBpMedication: bpMedication,
   });
   const sleepTarget = buildSleepTarget({
     sleepStageRows,

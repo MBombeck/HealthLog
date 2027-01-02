@@ -21,12 +21,12 @@ const ADULT_ANCHORS = {
   * ${LADDER_DE[0]}
   * ${LADDER_DE[1]}
   * Vorgabe-Zielband nach Alter: ${bpTargetBandsText("de")}.
-  * Ohne Blutdruck-Medikament ist ein Wert unter dem Vorgabe-Band ab ${BP_UNREMARKABLE_TEXT} unauffällig: nenne ihn nicht zu niedrig.`,
+  * Ein Wert unter dem Vorgabe-Band ist ab ${BP_UNREMARKABLE_TEXT} unauffällig: nenne ihn nicht zu niedrig.`,
   en: `- Guideline anchors (${BP_SCHEME}), for placement, not diagnosis; a category belongs to a mean, never to a single reading:
   * ${LADDER_EN[0]}
   * ${LADDER_EN[1]}
   * Default target band by age: ${bpTargetBandsText("en")}.
-  * Without blood-pressure medication a value below the default band is unremarkable from ${BP_UNREMARKABLE_TEXT} on: do not call it low.`,
+  * A value below the default band is unremarkable from ${BP_UNREMARKABLE_TEXT} on: do not call it low.`,
 };
 const CHILD_ANCHORS = {
   de: "- Diese Person ist unter 18: keine Leitlinien-Einstufung und kein Vorgabe-Zielband gelten. Nenne keine Kategorie und bewerte die Höhe nicht, vergleiche nur mit der eigenen Baseline und, falls vorhanden, dem eigenen Zielband.",

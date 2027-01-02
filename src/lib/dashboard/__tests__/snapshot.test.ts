@@ -25,9 +25,6 @@ const hasAnyConfiguredProvider = vi.fn();
 const buildMedsTodayBlock = vi.fn();
 const computeUserHealthScoreMock = vi.fn();
 
-vi.mock("@/lib/medications/bp-medication", () => ({
-  takesBpMedication: vi.fn().mockResolvedValue(false),
-}));
 vi.mock("@/lib/analytics/summaries-slice", () => ({
   readSummariesSlice: (...a: unknown[]) => readSummariesSlice(...a),
 }));

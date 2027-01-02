@@ -132,7 +132,6 @@ import {
 import { buildNutrientTileBlocks } from "@/lib/dashboard/nutrient-tiles";
 import { servedTiles } from "./served-tiles";
 import type { HrvMeasure } from "@/lib/measurements/hrv-measure";
-import { takesBpMedication } from "@/lib/medications/bp-medication";
 import { type TileComparisonMap, withTileOrder } from "./tile-attention";
 import type { TileAttentionMap } from "@/lib/dashboard/tile-priority";
 
@@ -1336,7 +1335,6 @@ export async function buildDashboardSnapshot(
       thresholdsJson: user.thresholdsJson,
       timezone: userTz,
       weightFraming: framing,
-      takesBpMedication: await takesBpMedication(user.id, userTz, now),
     }),
     tiles: {
       summaries: slim.summaries,
