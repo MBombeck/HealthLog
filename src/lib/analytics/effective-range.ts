@@ -68,12 +68,6 @@ export interface UserProfileForRange {
    * the tree passes it; absent reads the birthday on the default zone.
    */
   timezone?: string | null;
-  /**
-   * Whether the record takes blood-pressure medication
-   * (`takesBpMedication`). Only a known `false` marks the stretch below the
-   * default blood-pressure band unremarkable; absent keeps its warning tone.
-   */
-  takesBpMedication?: boolean;
 }
 
 /**
@@ -187,7 +181,7 @@ function defaultRange(
         greenMin: t.sysLow,
         greenMax: t.sysHigh,
         ...bpOrangeWings("sys", { min: t.sysLow, max: t.sysHigh }),
-        ...bpUnremarkable("sys", profile.takesBpMedication),
+        ...bpUnremarkable("sys"),
       };
     }
     case "BLOOD_PRESSURE_DIA": {
@@ -198,7 +192,7 @@ function defaultRange(
         greenMin: t.diaLow,
         greenMax: t.diaHigh,
         ...bpOrangeWings("dia", { min: t.diaLow, max: t.diaHigh }),
-        ...bpUnremarkable("dia", profile.takesBpMedication),
+        ...bpUnremarkable("dia"),
       };
     }
     case "PULSE": {

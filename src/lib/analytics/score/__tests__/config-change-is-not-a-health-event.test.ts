@@ -194,9 +194,6 @@ const fakeDb = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/lib/medications/bp-medication", () => ({
-  takesBpMedication: vi.fn().mockResolvedValue(false),
-}));
 vi.mock("@/lib/db", () => ({ prisma: fakeDb }));
 
 // ── Everything around the score, faked at its own seam ──────────────

@@ -19,7 +19,6 @@ import {
   type UserProfileForRange,
 } from "@/lib/analytics/effective-range";
 import type { NormRange } from "@/lib/insights/derived/norms";
-import { takesBpMedication } from "@/lib/medications/bp-medication";
 import { ageInYears } from "@/lib/tz/date-only";
 import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
 import {
@@ -133,19 +132,18 @@ export function prepareBloodPressureStatusForUser(
 
 /**
  * The band one channel's signal is placed in: the person's own target, else
- * the age default. Without blood-pressure medication a pressure below the
+ * the age default. A pressure below the
  * default is placed as unremarkable, never as too low.
  */
 function signalBand(
   metric: "BLOOD_PRESSURE_SYS" | "BLOOD_PRESSURE_DIA",
   profile: (UserProfileForRange & { thresholdsJson: unknown }) | null,
-  takesBpMedication: boolean,
 ): NormRange | null {
   if (!profile) return null;
   const own = resolveThresholdOverride(profile.thresholdsJson, metric);
   const { range } = getEffectiveRange(
     metric,
-    { ...profile, takesBpMedication },
+    profile,
     own && { [metric]: own },
   );
   if (!range) return null;
@@ -230,14 +228,13 @@ async function buildBloodPressureSnapshot(
   // comparison + normal-swing verdict per channel instead of asking it to
   // derive them. BP needs two signals; the user's own targets are the coarse
   // band anchor when present.
-  const treated = await takesBpMedication(userId, userTz, now);
   const sysSignal = buildMetricSignal({
     metric:
       instructionLocale(locale) === "en" ? "your systolic" : "deine Systole",
     unit: "mmHg",
     direction: "lower-better",
     graded: sysGraded,
-    normalRange: signalBand("BLOOD_PRESSURE_SYS", user, treated),
+    normalRange: signalBand("BLOOD_PRESSURE_SYS", user),
     newestDaysAgo: newestMeasurementDaysAgo,
   });
   const diaSignal = buildMetricSignal({
@@ -246,7 +243,7 @@ async function buildBloodPressureSnapshot(
     unit: "mmHg",
     direction: "lower-better",
     graded: diaGraded,
-    normalRange: signalBand("BLOOD_PRESSURE_DIA", user, treated),
+    normalRange: signalBand("BLOOD_PRESSURE_DIA", user),
     newestDaysAgo: newestMeasurementDaysAgo,
   });
 

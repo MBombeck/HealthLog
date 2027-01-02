@@ -298,7 +298,7 @@ export function MedicationIntakeQuickAdd({
           </Button>
         )}
         <Button asChild>
-          <Link href="/medications">
+          <Link href="/medications" onClick={onCancel}>
             {noneActionable
               ? t("dashboard.medicationIntakeQuickAdd.noneActionableCta")
               : t("dashboard.medicationIntakeQuickAdd.emptyCta")}

@@ -505,14 +505,16 @@
         "bpSysRange": {
           "greenMin": 120,
           "greenMax": 129,
-          "orangeMin": 117.3,
-          "orangeMax": 131.7
+          "orangeMin": 90,
+          "orangeMax": 131.7,
+          "unremarkableMin": 90
         },
         "bpDiaRange": {
           "greenMin": 70,
           "greenMax": 79,
-          "orangeMin": 67.3,
-          "orangeMax": 81.7
+          "orangeMin": 60,
+          "orangeMax": 81.7,
+          "unremarkableMin": 60
         },
         "pulseDisplayRange": {
           "greenMin": 60,

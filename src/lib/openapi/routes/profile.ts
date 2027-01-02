@@ -963,7 +963,7 @@ const trafficRange = z
       .number()
       .optional()
       .describe(
-        "v1.51 — on the default resting-pulse range: from here up to `greenMin` a value is unremarkable and carries no warning tone.",
+        "v1.51 — on the default resting-pulse and blood-pressure ranges: from here up to `greenMin` a value is unremarkable and carries no warning tone.",
       ),
   })
   .meta({

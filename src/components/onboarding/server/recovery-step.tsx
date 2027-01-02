@@ -90,8 +90,14 @@ export function RecoveryStep() {
             />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{keyLabel(t, k)}</p>
-              <p className="text-muted-foreground font-mono text-xs break-all">
-                {k.fingerprint ?? t("admin.recoveryKit.noFingerprint")}
+              <p className="text-foreground text-xs">
+                {t("admin.recoveryKit.source", { variable: k.source })}
+              </p>
+              <p className="text-muted-foreground text-xs break-all">
+                {t("admin.recoveryKit.fingerprint")}{" "}
+                <span className="font-mono">
+                  {k.fingerprint ?? t("admin.recoveryKit.noFingerprint")}
+                </span>
               </p>
             </div>
             <span className="text-muted-foreground shrink-0 text-xs">

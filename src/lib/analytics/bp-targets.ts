@@ -110,27 +110,24 @@ export function bpOrangeWings(
 
 /**
  * Where low blood pressure starts for an adult (<90/60, AHA and NIH, see
- * `bpOrangeWings`). Without blood-pressure medication nothing pushes a
- * pressure down, so from here up to the target band a reading is not too low:
- * it classifies as optimal or normal and carries no warning tone. Under
- * treatment the stretch keeps its tone, the J-curve caution above.
+ * `bpOrangeWings`). From here up to the target band a reading is not too low:
+ * it classifies as optimal or normal, counts as in target
+ * (`isBpReadingInTarget`) and carries no warning tone, with or without
+ * blood-pressure medication.
  */
 export const BP_UNREMARKABLE_FROM = { sys: 90, dia: 60 } as const;
 
 /**
  * The unremarkable stretch below a default band, as the piece of a
  * `TrafficRange` that carries it, laid over `bpOrangeWings`: no amber below
- * the band, red from the hypotension line down. `takesBpMedication` undefined means the
- * caller does not know, and the stretch keeps its warning tone.
+ * the band, red from the hypotension line down.
  */
-export function bpUnremarkable(
-  component: "sys" | "dia",
-  takesBpMedication: boolean | undefined,
-): { orangeMin?: number; unremarkableMin?: number } {
+export function bpUnremarkable(component: "sys" | "dia"): {
+  orangeMin: number;
+  unremarkableMin: number;
+} {
   const from = BP_UNREMARKABLE_FROM[component];
-  return takesBpMedication === false
-    ? { orangeMin: from, unremarkableMin: from }
-    : {};
+  return { orangeMin: from, unremarkableMin: from };
 }
 
 /**

@@ -98,7 +98,6 @@ export function buildDashboardBands(
     dateOfBirth: profile.dateOfBirth,
     gender: profile.gender,
     timezone: profile.timezone,
-    takesBpMedication: profile.takesBpMedication,
   };
   const ownTarget = (metric: ThresholdMetric) =>
     resolveThresholdOverride(profile.thresholdsJson, metric);
@@ -151,7 +150,7 @@ export function buildDashboardBands(
     return (
       range && {
         ...range,
-        ...bpUnremarkable(component, profile.takesBpMedication),
+        ...bpUnremarkable(component),
       }
     );
   };
@@ -202,11 +201,6 @@ export interface BandProfile {
   thresholdsJson: unknown;
   /** The owner's zone: the day their birthday turns over in. */
   timezone: string;
-  /**
-   * `takesBpMedication`. Absent where the caller does not know, as the client
-   * fallback: the stretch below the blood-pressure band keeps its tone then.
-   */
-  takesBpMedication?: boolean;
   /**
    * How the record's weight may be graded (`weightTargetFor`): whether the
    * adult WHO cut-offs apply (`whoWeightBandsApply`) and whether a pregnancy

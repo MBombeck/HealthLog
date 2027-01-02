@@ -224,12 +224,9 @@ server then deletes its instance at the relay, with every binding, and asks
 again each minute while the relay is out of reach. A relay that refuses the
 deletion, because it suspended this server or wants a newer HealthLog, is
 asked until seven days after you turned it off. Then the server deletes its
-own key and registration, and the bindings stay at the relay until its
-retention removes them:
-
-- If the relay suspended the server, 365 days after the suspension. That the
-  relay no longer hears from the server does not shorten this.
-- Otherwise 13 weeks after the week of the last contact.
+own key and registration. The relay removes each binding 13 weeks after the
+week it was last used. If it suspended the server, it keeps the server's own
+record for 365 days after the suspension.
 
 If the card says the relay does not accept this server's signature, turn the
 relay off and on again. The server registers anew with a fresh key, and the

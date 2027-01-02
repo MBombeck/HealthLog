@@ -61,6 +61,7 @@ import {
   openRollingDosesOf,
 } from "@/lib/medications/scheduling/open-counted-doses";
 import {
+  isOfAnotherPlan,
   repeatsHeldTake,
   rollingIntervalMs,
 } from "@/lib/medications/scheduling/repeats-held-take";
@@ -264,6 +265,11 @@ async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
       attributionSource: isRepeat ? "AUTO" : pinSource(slot, input.takenAt),
     };
   }
+  const ofLaterDate = rhythm === null ? null : await takeOfLaterDate(input);
+  if (ofLaterDate) {
+    // On the slot of that take the write answers "already taken".
+    return { canonicalSlot: ofLaterDate, attributionSource: "AUTO" };
+  }
   if (band === null) return bindOpenRollingDose(input, input.namedSlot, byBand);
   // The open dose of a plan counted from the last take is answered however
   // early: the next one is counted from this take.
@@ -296,11 +302,20 @@ async function bindByClock(
   input: NamedTake,
   byBand: NamedTakeBinding,
 ): Promise<NamedTakeBinding> {
+  const { namedSlot } = input;
   const among = input.external ? null : await takeAmongPlans(input);
   switch (among?.kind) {
     case undefined:
       return bindToOpenDose(input, byBand);
     case "repeat":
+      // A date its plan does not count any more still names that plan's dose.
+      if (
+        namedSlot &&
+        +namedSlot !== +input.takenAt &&
+        (await isOfAnotherPlan({ ...input, named: namedSlot }, among.row))
+      ) {
+        return EXTRA_DOSE;
+      }
       // On the slot of that take the write answers "already taken".
       return {
         canonicalSlot: among.row.scheduledFor,
@@ -511,6 +526,39 @@ async function takeOfNamedDay(
     );
   return isSameDose || userDayKey(line.since, userTz) === day
     ? { row, isSameDose }
+    : null;
+}
+
+/**
+ * The slot of the take the only plan is counted from, when the name is a later
+ * date of that dose and the take a repeat of it: a reminder armed before the
+ * dose of the 1st was missed still names the 8th. {@link openDoseOfLaterDate}
+ * finds the dose by that date while it is open; once taken, the plan counts on
+ * from the take and has no such date. By the day: the time may have moved.
+ */
+async function takeOfLaterDate(input: NamedTake): Promise<Date | null> {
+  const { userId, medicationId, userTz, takenAt, namedSlot } = input;
+  if (input.external || !namedSlot) return null;
+  const loaded = await loadAttributeMedication({ ...input, client: prisma });
+  const plans = loaded?.medication.schedules ?? [];
+  if (plans.length !== 1 || plans[0]!.timesOfDay.length !== 1) return null;
+  const line = (await openCountedDosesOf(input))[0];
+  // The dose due next is one of its own.
+  if (!line?.since || namedSlot >= line.at) return null;
+  if (Math.abs(+line.since - +takenAt) > REPEAT_WINDOW_MS) return null;
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: { userId, medicationId, deletedAt: null, takenAt: line.since },
+    orderBy: { id: "asc" },
+  });
+  if (!row || !holdsTake(row) || isExtra(row)) return null;
+  const dose = { at: row.scheduledFor, days: line.days };
+  const isNamed = (date: Date) =>
+    date > dose.at &&
+    userDayKey(date, userTz) === userDayKey(namedSlot, userTz);
+  return isNamed(dateNearest(dose, namedSlot, userTz)) &&
+    (isWithinReach(namedSlot, takenAt) ||
+      isNamed(dateNearest(dose, takenAt, userTz)))
+    ? row.scheduledFor
     : null;
 }
 

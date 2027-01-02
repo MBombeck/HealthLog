@@ -53,6 +53,7 @@
             "min": 120,
             "max": 129
           },
+          "unremarkableMin": 90,
           "classification": {
             "category": "High-normal",
             "color": "var(--dracula-yellow)"

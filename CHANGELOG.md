@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.51.0] - 2027-01-02
+
 Nutrition is now read over weeks and months instead of single days, your sleep apnea device and your own rating of the night sit next to your sleep, and the timeline compares the weeks before and after a change. Lab results and vaccinations can go into Apple Health. SparkyFitness, Daylio, openScale and Google Drive join the sources, and Turkish joins the languages. Settings and Modules are sorted anew, with far less text.
 
 Three figures can look different after the update, and that is intended: readiness moves more from day to day, the activity score counts exercise as well as steps, and a normal resting pulse is 60 to 100 bpm everywhere. Please read "Updating" before you pull the image.
@@ -110,7 +112,7 @@ Three figures can look different after the update, and that is intended: readine
 - Blood pressure, pulse and exercise minutes are judged by the same rule on every page. A workout no longer turns a pulse day red. Badges you have stay.
 - Adherence is judged on one scale: very good from 90 %, good from 80 %, low below that.
 - From age 80, the default blood pressure target is 130 to 150 systolic.
-- Without blood pressure medication, a blood pressure below the default target range is no longer called too low, down to 90/60. With such medication, and for readings below 90/60, nothing changes.
+- A blood pressure below the default target range is no longer called too low, down to 90/60. The start page and the blood pressure page now judge such a reading the same way. Below 90/60 nothing changes.
 - Under 18, blood pressure, body fat, steps and sleep show the reading without an adult target range, category or colour, also in the doctor report and for the Coach. A goal you set for the record still shows. The alerts for dangerous values still use the adult limits. A record without a date of birth stays as it was. (#2068)
 - The recovery ring from WHOOP has WHOOP's own colours.
 - A warm night counts only when it was warm for the place where you are. (#2138)
@@ -154,6 +156,9 @@ Three figures can look different after the update, and that is intended: readine
 
 - Which dose a tap counts for, and what you are asked for:
   - With a medication due every two to five days, counted from the last dose, 1.50 could take the next dose for the one before, answer "already taken" and store nothing. This could happen on the web and in the apps; with five days between doses, only when the dose was ticked before its time. Ticked on two devices, such a dose could also be stored twice. Medications taken daily or every seven days did not lose a dose this way. If you have such a medication, it is worth looking through its history once, because HealthLog cannot tell which doses are missing.
+  - After a change of time, a daily medication counted from the last dose could be asked for twice, at the old time and at the new one. Ticked hours apart, both were stored. With a dose every three days, a tap on the Telegram reminder could answer "already recorded" and store nothing.
+  - After a change of rhythm, the list, the card and the server's reminders could name two dates for one open dose. They now agree on one.
+  - A dose taken on a phone without a connection is kept when the phone sends it late, even if a later dose was recorded in the meantime.
   - The same dose ticked on two devices or in Telegram counts once, whatever time each of them sends.
   - Ticked up to six hours early, a dose counts for the coming dose, also after one you skipped. Further ahead it is an extra dose. A dose counted from the last one has no such limit: ticked on its own line, it counts however early. Until now, the 20:00 dose ticked at 17:00 was stored as an extra one and asked for again at 20:00.
   - A button on a Telegram reminder answers the dose of its own message, however old the message is, and the reply names that dose. Before, tapping a second message of a dose you had already taken could record the next one, which was then not asked for. If HealthLog can no longer tell which dose a message means, it stores nothing and asks you to record the dose in the app. "Remind me later" on a dose that is recorded or over no longer puts off another one.
@@ -300,6 +305,9 @@ Three figures can look different after the update, and that is intended: readine
 - A check-up or mood prompt put off by "Later" in Telegram comes back after the time you chose.
 - A reminder for a visit or a check-up that could not be delivered is tried again within the hour.
 - A check-up is done the moment you save the value that answers it.
+- A lab value no longer marks a vaccination reminder as done.
+- The setup names the variable each key of the recovery kit is set in, and says that the short string beside it is only its fingerprint.
+- With no medication yet, "Add medication" in the entry sheet closes the sheet on its way.
 - The Coach's nudge comes at seven and the supply warning at nine, by your own clock.
 - Cycle reminders arrive on every channel you switched on, also while your iPhone keeps its own. If you had both on, they are new there.
 - Signing out everywhere ends browser push too. A lost phone went on showing reminders.

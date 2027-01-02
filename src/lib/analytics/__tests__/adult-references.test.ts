@@ -6,6 +6,8 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { isBpReadingInTarget } from "@/lib/analytics/bp-in-target";
+import { getBpTargets } from "@/lib/analytics/bp-targets";
 import { bpTargetZones } from "@/components/charts/bp-target-zones";
 import { getRangeHint } from "@/components/dashboard/range-display";
 import { lookupNormalRange } from "@/lib/insights/derived/norms";
@@ -242,30 +244,28 @@ describe("from 18 on, and without a date of birth", () => {
   });
 });
 
-describe("blood pressure below the band without blood-pressure medication", () => {
-  const adult = (takesBpMedication?: boolean) => ({
-    ...profile(40),
-    takesBpMedication,
-  });
+describe("blood pressure below the band", () => {
+  const adult = profile(40);
 
   it("is unremarkable down to the hypotension line", () => {
     expect(
-      getEffectiveRange("BLOOD_PRESSURE_SYS", adult(false), null).range,
+      getEffectiveRange("BLOOD_PRESSURE_SYS", adult, null).range,
     ).toMatchObject({ greenMin: 120, unremarkableMin: 90 });
     expect(
-      getEffectiveRange("BLOOD_PRESSURE_DIA", adult(false), null).range,
+      getEffectiveRange("BLOOD_PRESSURE_DIA", adult, null).range,
     ).toMatchObject({ greenMin: 70, unremarkableMin: 60 });
   });
 
-  it.each([true, undefined])("keeps its tone with medication %s", (takes) => {
-    expect(
-      getEffectiveRange("BLOOD_PRESSURE_SYS", adult(takes), null).range,
-    ).not.toHaveProperty("unremarkableMin");
+  it("is judged by the colour as the in-target count judges it", () => {
+    const targets = getBpTargets(adult.dateOfBirth as Date, "Europe/Berlin")!;
+    expect(isBpReadingInTarget(119, 69, targets)).toBe(true);
+    const { range } = getEffectiveRange("BLOOD_PRESSURE_SYS", adult, null);
+    expect(range!.unremarkableMin).toBeLessThanOrEqual(119);
   });
 
   it("keeps the lower edge a person set", () => {
     expect(
-      getEffectiveRange("BLOOD_PRESSURE_SYS", adult(false), {
+      getEffectiveRange("BLOOD_PRESSURE_SYS", adult, {
         BLOOD_PRESSURE_SYS: { min: 110, max: 125 },
       }).range,
     ).not.toHaveProperty("unremarkableMin");

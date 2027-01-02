@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: HealthLog API
-  version: 1.50.3
+  version: 1.51.0
   description: >-
     Self-hosted personal-health-tracking PWA — public API surface for the iOS native client and external ingest.
 
@@ -86086,8 +86086,8 @@ components:
         orangeMax:
           type: number
         unremarkableMin:
-          description: "v1.51 — on the default resting-pulse range: from here up to `greenMin` a value is unremarkable and carries
-            no warning tone."
+          description: "v1.51 — on the default resting-pulse and blood-pressure ranges: from here up to `greenMin` a value is
+            unremarkable and carries no warning tone."
           type: number
       required:
         - greenMin
@@ -91603,7 +91603,7 @@ components:
                       type: number
                     unremarkableMin:
                       description: "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the
-                        age default of a record without blood-pressure medication."
+                        age default."
                       type: number
                   required:
                     - greenMin
@@ -91628,7 +91628,7 @@ components:
                       type: number
                     unremarkableMin:
                       description: "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the
-                        age default of a record without blood-pressure medication."
+                        age default."
                       type: number
                   required:
                     - greenMin
@@ -96155,8 +96155,8 @@ components:
             Null when no band can be resolved.
         unremarkableMin:
           description: "v1.51 — on the resting-pulse and blood-pressure tiles without an own target (blood pressure: the systolic
-            side, and only without blood-pressure medication): from here up to `range.min` a value is unremarkable. Draw
-            it without a warning tone and do not call it low."
+            side): from here up to `range.min` a value is unremarkable. Draw it without a warning tone and do not call
+            it low."
           type: number
         classification:
           anyOf:
@@ -122992,8 +122992,8 @@ components:
                       orangeMax:
                         type: number
                       unremarkableMin:
-                        description: "v1.51 — on the default resting-pulse range: from here up to `greenMin` a value is unremarkable and carries
-                          no warning tone."
+                        description: "v1.51 — on the default resting-pulse and blood-pressure ranges: from here up to `greenMin` a value is
+                          unremarkable and carries no warning tone."
                         type: number
                     required:
                       - greenMin
@@ -123018,8 +123018,8 @@ components:
                       orangeMax:
                         type: number
                       unremarkableMin:
-                        description: "v1.51 — on the default resting-pulse range: from here up to `greenMin` a value is unremarkable and carries
-                          no warning tone."
+                        description: "v1.51 — on the default resting-pulse and blood-pressure ranges: from here up to `greenMin` a value is
+                          unremarkable and carries no warning tone."
                         type: number
                     required:
                       - greenMin
