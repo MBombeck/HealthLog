@@ -24,6 +24,9 @@
  *   U4  the only dose overdue                   that dose
  *   U5  two of them, or none                    an extra dose
  *
+ *   Skipped, not taken (`rolling-plans.ts`)
+ *   S1  on the time a change of plan gave it    that dose, open since before
+ *
  * A skipped dose is never an open one in U1. "Taken already" is said of the
  * dose that is meant, never of another one.
  */
@@ -34,9 +37,11 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
 }));
 
 import {
+  at,
   daily,
   fromLast,
   naming,
+  onDays,
   run,
   start,
   type Plan,
@@ -150,19 +155,6 @@ const TABLE: Row[] = [
     then: "1 12:00",
   },
   {
-    rule: "N2",
-    is: "two plans taken in one moment, the counted one named again",
-    plans: [COUNTED, daily("12:30")],
-    taken: run("12:30", 1, 3),
-    before: [
-      { take: "4 12:30", when: "4 12:10" },
-      { take: "4 12:00", when: "4 12:10" },
-    ],
-    when: "4 12:40",
-    name: "4 12:00",
-    then: "repeat",
-  },
-  {
     rule: "N3",
     is: "skipped, and taken after all",
     plans: [COUNTED, TWICE],
@@ -171,6 +163,20 @@ const TABLE: Row[] = [
     when: "4 09:00",
     name: "4 08:00",
     then: "4 08:00",
+  },
+  {
+    rule: "N3",
+    is: "open before a change to fixed days, the one before it skipped",
+    plans: [COUNTED],
+    taken: ["1 12:00"],
+    before: [
+      { skip: "4 12:00", when: "4 12:05" },
+      { change: "11 22:10", to: [onDays("SU,TU,TH", "12:00")] },
+      { take: "12 12:00", when: "11 22:55" },
+    ],
+    when: "12 07:12",
+    name: "7 12:00",
+    then: "7 12:00",
   },
   {
     rule: "N3",
@@ -183,7 +189,7 @@ const TABLE: Row[] = [
   },
   {
     rule: "U1",
-    is: "40 seconds are a minute: a second tablet beside an open dose",
+    is: "a second tablet two minutes later, its dose just due",
     plans: [daily("08:00"), daily("08:30")],
     before: [{ take: "1 08:00", when: "1 08:29" }],
     when: "1 08:31",
@@ -232,7 +238,7 @@ const TABLE: Row[] = [
     rule: "U4",
     is: "the only one overdue, off its time of day",
     plans: [COUNTED, TWICE],
-    taken: ["1 12:00", ...beside(4)],
+    taken: ["1 12:00", "5 08:00", ...beside(4)],
     when: "5 15:00",
     then: "4 12:00",
   },
@@ -272,3 +278,70 @@ describe("which dose a take is", () => {
     }
   });
 });
+
+it("two plans taken in one moment, the counted one named again", async () => {
+  const j = await start([COUNTED, daily("12:30")], run("12:30", 1, 3));
+  const takenAt = at("4 12:10");
+  await getPrismaClient().medicationIntakeEvent.createMany({
+    data: ["4 12:30", "1 12:00"].map((slot) => ({
+      userId: j.user.id,
+      medicationId: j.medicationId,
+      scheduledFor: at(slot),
+      takenAt,
+      attributionSource: "USER_PIN" as const,
+      source: "WEB" as const,
+    })),
+  });
+  expect(await j.take("page", "4 12:40", "4 12:00")).toEqual({
+    stored: null,
+    alreadyTaken: true,
+  });
+});
+
+it.each(["page", "batch"] as const)(
+  "a further take by the name of the dose taken is refused, %s",
+  async (way) => {
+    const j = await start([COUNTED, TWICE], ["1 12:00", ...beside(3)]);
+    await j.take("page", "4 12:02", "4 12:00");
+    const rows = () =>
+      getPrismaClient().medicationIntakeEvent.count({
+        where: { medicationId: j.medicationId, takenAt: { not: null } },
+      });
+    const before = await rows();
+    for (const when of ["4 12:30", "4 15:00", "4 18:00"]) {
+      expect(await j.take(way, when, "4 12:00"), when).toEqual({
+        stored: null,
+        alreadyTaken: true,
+      });
+    }
+    // Under no other date either.
+    expect(await rows()).toBe(before);
+  },
+);
+
+it("a dose entered as an extra one is always stored, as itself", async () => {
+  const j = await start([COUNTED, TWICE], ["1 12:00", ...beside(3)]);
+  await j.take("page", "4 12:02", "4 12:00");
+  for (const when of ["4 12:03", "4 12:30", "4 15:00", "4 19:50"]) {
+    expect(await j.extra(when), when).toEqual({
+      stored: when,
+      alreadyTaken: false,
+    });
+  }
+  expect(naming(await j.asked("4 19:55"), "4 20:00")).not.toEqual([]);
+});
+
+it.each([
+  ["beside a weekly plan", [fromLast(14, "20:00"), fromLast(7, "08:00")]],
+  ["beside a daily plan", [fromLast(14, "20:00"), daily("08:00")]],
+])(
+  "S1 a missed dose skipped after its time was changed, %s",
+  async (_, plans) => {
+    const j = await start(plans, ["1 20:00", "1 08:00"]);
+    const moved = [fromLast(14, "19:00"), plans[1]!];
+    await j.change("20 14:10", moved);
+    expect(naming(await j.asked("20 14:11"), "15 19:00")).toContain("list");
+    await j.skip("20 14:12", "15 19:00");
+    expect(naming(await j.asked("20 14:15"), "15 19:00")).toEqual([]);
+  },
+);

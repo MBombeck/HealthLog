@@ -208,7 +208,9 @@ export function rollingPlansOf(input: {
       if (
         !era.live &&
         !wasOf &&
-        (slot > era.to.getTime() || isMovedTo(eras[index + 1], slot)) &&
+        (slot > era.to.getTime() ||
+          isMovedTo(eras[index + 1], slot) ||
+          isSkippedSince(row, era)) &&
         !fixed.has(slot) &&
         !isDueToAny(lines, slot, ctx)
       ) {
@@ -471,6 +473,17 @@ function linesOf(
 /** Whether the change before an era put a dose on the slot, already past. */
 const isMovedTo = (era: ScheduleEra | undefined, slot: number) =>
   era?.movedIn.some((at) => at.getTime() === slot) ?? false;
+
+/**
+ * Whether a dose was skipped after the plans of `era` were changed. Missed on
+ * the 13th at 20:00 and moved to 19:00 two weeks later, it is skipped as the
+ * 19:00 of the 13th: a time only the plan since the change has.
+ */
+const isSkippedSince = (row: PlanRow, era: ScheduleEra) =>
+  !row.takenAt &&
+  !isOnOwnTime(row) &&
+  row.updatedAt !== undefined &&
+  row.updatedAt > era.to;
 
 interface FixedSlots {
   /** The slots within a day of an instant, ascending. */
