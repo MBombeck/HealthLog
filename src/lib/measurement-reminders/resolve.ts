@@ -17,7 +17,8 @@
  *      panel" / lab Vorsorge has no Measurement to match. v1.18.1 closes
  *      the clinical loop (gap D2): a non-deleted `LabResult` taken after
  *      the floor satisfies it. Without this a lab reminder could only ever
- *      resolve on a manual "Erledigt".
+ *      resolve on a manual "Erledigt". A reminder made from an official
+ *      recommendation or for a vaccine is left out: no lab value answers it.
  */
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -40,6 +41,10 @@ export interface ResolvableReminder {
    * Only `ENCOUNTER` changes the answer.
    */
   origin?: import("@/generated/prisma/client").ReminderOrigin;
+  /** The official recommendation it was made from, a dental check-up say. */
+  recommendationId?: string | null;
+  /** The vaccine it stands for. */
+  vaccinationAntigen?: string | null;
 }
 
 /**
@@ -70,7 +75,8 @@ export function satisfactionFloor(reminder: ResolvableReminder): Date {
  * when none has landed since the floor.
  *
  * A typed reminder resolves from a matching `Measurement`; a free-text
- * reminder resolves from any `LabResult` (the Lab↔Vorsorge link, D2).
+ * reminder resolves from any `LabResult` (the Lab↔Vorsorge link, D2), unless it
+ * stands for a recommended check-up or a vaccine.
  */
 export async function findSatisfyingEvent(
   prisma: PrismaClient,
@@ -103,6 +109,11 @@ export async function findSatisfyingEvent(
     });
     return match?.measuredAt ?? null;
   }
+
+  // A recommended check-up or a vaccination names what it waits for, and no lab
+  // value is that: a thyroid value must not mark a cancer screening as done.
+  // These are ticked by hand or answered by the vaccination log.
+  if (reminder.recommendationId || reminder.vaccinationAntigen) return null;
 
   // Free-text / checklist reminder → a lab panel fulfils it. Match on
   // `takenAt` (the sample instant), mirroring the measurement path's

@@ -300,6 +300,7 @@ Three figures can look different after the update, and that is intended: readine
 - A check-up or mood prompt put off by "Later" in Telegram comes back after the time you chose.
 - A reminder for a visit or a check-up that could not be delivered is tried again within the hour.
 - A check-up is done the moment you save the value that answers it.
+- A lab value no longer marks a vaccination reminder as done.
 - The Coach's nudge comes at seven and the supply warning at nine, by your own clock.
 - Cycle reminders arrive on every channel you switched on, also while your iPhone keeps its own. If you had both on, they are new there.
 - Signing out everywhere ends browser push too. A lost phone went on showing reminders.

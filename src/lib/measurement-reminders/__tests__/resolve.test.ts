@@ -196,6 +196,32 @@ describe("findSatisfyingEvent", () => {
     expect(prisma.measurement.findFirst).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { recommendationId: "dental" },
+    { recommendationId: "skin_cancer" },
+    { vaccinationAntigen: "TETANUS" },
+  ])("does not take a lab value for %o", async (named) => {
+    const prisma = makePrisma({
+      lab: { takenAt: new Date("2026-06-15T08:00:00Z") },
+    });
+    const at = await findSatisfyingEvent(prisma as never, "user-1", {
+      ...base,
+      ...named,
+    });
+    expect(at).toBeNull();
+  });
+
+  it("still takes a measurement for a recommended check-up that names one", async () => {
+    const measuredAt = new Date("2026-06-15T08:00:00Z");
+    const prisma = makePrisma({ measurement: { measuredAt } });
+    const at = await findSatisfyingEvent(prisma as never, "user-1", {
+      ...base,
+      measurementType: "BLOOD_PRESSURE_SYS",
+      recommendationId: "blood_pressure",
+    });
+    expect(at).toEqual(measuredAt);
+  });
+
   it("still auto-satisfies an ordinary free-text checkup", async () => {
     // The counterpart, so the refusal above cannot be "never resolve anything".
     const takenAt = new Date("2026-07-04T09:00:00Z");
