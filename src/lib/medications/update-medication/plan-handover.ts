@@ -103,7 +103,7 @@ export async function planHandover(
     countsFrom: null,
   };
   const gone = doses.filter((d) => d.rolling && d.next && !d.next.rolling);
-  const fixed = doses.filter((d) => !d.rolling && d.next && !d.next.rolling);
+  const fixed = doses.filter((d) => !d.rolling && d.next);
   if (gone.length + fixed.length === 0) {
     return nothing;
   }

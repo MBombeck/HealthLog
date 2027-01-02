@@ -25,9 +25,10 @@ import { getUserTodayBounds } from "@/lib/tz/local-day";
 import { lineOf, rhythmIn, type Lookup } from "./earlier-plans";
 
 export function takeMovedBefore(
-  { loaded, rows, ctx, now }: Lookup,
+  { loaded, rows, ctx, now, recordOf }: Lookup,
   dose: PlannedDose,
   after: readonly CanonicalSchedule[],
+  slotsBefore: (dose: PlannedDose, from: Date, to: Date) => Date[],
   slotsOf: (dose: PlannedDose, from: Date, to: Date) => Date[],
 ): { from: Date; to: Date; row: MedicationIntakeEvent } | undefined {
   const userTz = ctx.timeZone;
@@ -36,6 +37,12 @@ export function takeMovedBefore(
   if (dose.rolling || revisions.length === 0) return undefined;
   const { line } = lineOf(loaded, dose);
   const since = line[0]?.era.from;
+  const isTakenAsNeeded = (at: Date) => !line.some(({ era }) => era.from <= at);
+  const [due] = slotsBefore(dose, start, end);
+  const byTheClock = due && recordOf(due);
+  // Taken as needed and read as today's dose, on no slot of its own.
+  const isReadAsDue =
+    byTheClock?.takenAt && +byTheClock.scheduledFor === +byTheClock.takenAt;
   const row = rows.find(
     (r) =>
       r.takenAt !== null &&
@@ -43,8 +50,9 @@ export function takeMovedBefore(
       since !== undefined &&
       r.takenAt < since &&
       r.scheduledFor >= start &&
-      clockAt(r.scheduledFor, userTz) === dose.clock &&
-      +firstSlotOf(revisions, r.scheduledFor) !== +r.scheduledFor,
+      ((isReadAsDue && r === byTheClock && isTakenAsNeeded(r.takenAt)) ||
+        (clockAt(r.scheduledFor, userTz) === dose.clock &&
+          +firstSlotOf(revisions, r.scheduledFor) !== +r.scheduledFor)),
   );
   if (!row) return undefined;
   const takenAt = row.takenAt!;
@@ -68,7 +76,9 @@ export function takeMovedBefore(
     ({ scheduleId, clock }) =>
       scheduleId === then.dose.scheduleId && clock === then.dose.clock,
   )?.next;
-  if (!heir || heir.rolling) return undefined;
+  if (!heir) return undefined;
+  // Counted from the last dose, it counts from the take and not from the slip.
+  if (heir.rolling) return { from, to: origin, row };
   // Of fixed days it is also the dose of its slot's day, taken the day before.
   const days = [takenAt, ...(then.dose.rolling ? [] : [origin])];
   const isItsDay = (slot: Date) =>

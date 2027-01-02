@@ -9,7 +9,7 @@ vi.mock("@/lib/notifications/medication-intake-sync", () => ({
   queueMedicationIntakeSync: () => {},
 }));
 
-import { daily, fromLast, run, start } from "../kit/dose-journey";
+import { daily, fromLast, onDays, run, start } from "../kit/dose-journey";
 import { getPrismaClient, truncateAllTables } from "./setup";
 
 beforeEach(async () => {
@@ -95,5 +95,49 @@ it.each(["15 10:30", "16 10:30"])(
       }
       expect((await j.asked("22 20:05")).reminders).toContain("22 20:00");
     }
+  },
+);
+
+/** Wednesday 8 July 2026 is the last dose; the slip is put right at once. */
+it.each([
+  [
+    "weekly, then daily",
+    onDays("WE", "08:00"),
+    fromLast(1, "18:00"),
+    "9 18:00",
+  ],
+  [
+    "rarely, then daily",
+    fromLast(14, "08:00"),
+    fromLast(1, "18:00"),
+    "9 18:00",
+  ],
+  ["every other day", fromLast(7, "08:00"), fromLast(2, "18:00"), "10 18:00"],
+] as const)(
+  "another weekday by mistake moves no take of a counted plan: %s",
+  async (_, old, plan, due) => {
+    const j = await start([old], []);
+    await j.take("page", "8 08:10", "8 08:00");
+    await j.change("9 11:30", [onDays("TH", "20:00")]);
+    await j.change("9 11:40", [plan]);
+    expect(await j.asked("9 11:45")).toMatchObject({ list: due, card: due });
+    const [day] = due.split(" ");
+    expect((await j.asked(`${day} 18:10`)).reminders).toEqual([due]);
+  },
+);
+
+it.each([
+  [daily("18:00"), "8 18:00"],
+  [onDays("TH", "18:00"), "9 18:00"],
+] as const)(
+  "taken as needed, a weekday picked by mistake takes no dose away: %o",
+  async (plan, due) => {
+    const j = await start([{ times: ["08:00"], asNeeded: true }], []);
+    await j.take("page", "8 08:10");
+    await j.change("8 11:30", [onDays("WE", "20:00")]);
+    await j.change("8 11:40", [plan]);
+    expect(await j.asked("8 11:45")).toMatchObject({ list: due, card: due });
+    const [day] = due.split(" ");
+    expect((await j.asked(`${day} 18:10`)).reminders).toEqual([due]);
   },
 );

@@ -288,14 +288,17 @@ export async function shiftedDoses(
     unchanged.some((dose) => slotsOf(after, dose.next!, slot, slot).length > 0);
   const out: ShiftedDose[] = [];
   for (const dose of changed) {
-    const found =
-      takeMovedBefore(earlier, dose, after, (next, from, to) =>
-        slotsOf(after, next, from, to),
-      ) ??
-      wayBack(dose) ??
-      beforeToday(dose) ??
-      sameDay(dose) ??
-      otherDay(dose);
+    const undone = takeMovedBefore(
+      earlier,
+      dose,
+      after,
+      (old, from, to) => slotsOf(before, old, from, to),
+      (next, from, to) => slotsOf(after, next, from, to),
+    );
+    // Counted from the last dose from now on, no dose has a slot to go to.
+    const moved = () =>
+      wayBack(dose) ?? beforeToday(dose) ?? sameDay(dose) ?? otherDay(dose);
+    const found = undone ?? (dose.next!.rolling ? undefined : moved());
     if (!found) continue;
     const { row: last, ...move } = { row: undefined, ...found };
     if (+move.from === +move.to) continue;

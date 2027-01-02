@@ -56,8 +56,13 @@ const FULL = process.env.DOSE_GRID === "full";
  * at its old time until it is taken, and one skipped is asked for once more.
  */
 const DETOUR = process.env.GRID_DETOUR === "yes";
-/** Another time of the same day first: what was taken stays taken. */
-const TODAY_FIRST = process.env.GRID_DETOUR === "today";
+/**
+ * Another time of the same day first: what was taken stays taken. Put right
+ * within minutes it ends as the one change would have, whether or not
+ * ("today, opened") the list was opened in between.
+ */
+const TODAY_FIRST = /^today/.test(process.env.GRID_DETOUR ?? "");
+const IS_OPENED = process.env.GRID_DETOUR === "today, opened";
 
 /** The dose before was missed: the one taken is open since then. */
 const MISSED_BEFORE = process.env.GRID_START === "missed";
@@ -319,6 +324,7 @@ async function journey(world: World): Promise<string[]> {
   if (TODAY_FIRST) {
     const wrong = onDays(weekdayOf(changedOn), "20:00");
     await j.change(pad(changedOn, "11:30"), [wrong, ...second]);
+    if (IS_OPENED) await j.asked(pad(changedOn, "11:35"));
   }
   await j.change(pad(changedOn, "11:40"), [plan, ...second]);
   if (isEntered) {
