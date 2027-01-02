@@ -8067,11 +8067,9 @@ model CoachConversationDocument {
 // ciphertext so rotation works without a backfill.
 //
 // `metricSourceJson` is the provenance envelope ("based on 14d HRV +
-// 6 BP readings") attached to assistant messages — labels only, NEVER
-// raw values. The frontend renders source-chip rows from this field.
-// It is intentionally NOT encrypted: the labels are window+metric
-// names ("last30days", "bloodPressure", "n=12") and carry no PII; the
-// stable shape lets future analytics queries slice without a key.
+// 6 BP readings") attached to assistant messages. The frontend renders the
+// source rows from it. It is NOT encrypted, although it has come to hold more
+// than labels: the figures the answer used and the text of a suggested note.
 //
 // `providerType` and `promptVersion` mirror the recommendation-
 // feedback attribution columns so the cross-feature aggregator can
