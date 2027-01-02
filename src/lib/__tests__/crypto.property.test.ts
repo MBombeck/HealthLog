@@ -10,7 +10,7 @@
  */
 import { Buffer } from "node:buffer";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -57,8 +57,8 @@ const bytesArb = fc.uint8Array({ maxLength: 2_000 }).map((a) => Buffer.from(a));
 const aadArb = fc.option(fc.string({ maxLength: 40 }), { nil: undefined });
 
 describe("string codec", () => {
-  it("opens what it sealed, under the active key it names", () => {
-    assertProperty(
+  it("opens what it sealed, under the active key it names", async () => {
+    await assertProperty(
       fc.property(keyIdArb, textArb, (active, text) => {
         useKeys(active);
         const sealed = encrypt(text);
@@ -68,16 +68,16 @@ describe("string codec", () => {
     );
   });
 
-  it("never seals the same text the same way twice", () => {
-    assertProperty(
+  it("never seals the same text the same way twice", async () => {
+    await assertProperty(
       fc.property(textArb, (text) => {
         expect(encrypt(text)).not.toBe(encrypt(text));
       }),
     );
   });
 
-  it("opens a value sealed under any configured key, whichever key is active", () => {
-    assertProperty(
+  it("opens a value sealed under any configured key, whichever key is active", async () => {
+    await assertProperty(
       fc.property(keyIdArb, keyIdArb, textArb, (sealer, active, text) => {
         useKeys(active);
         const sealed = encryptUnderKeyId(text, sealer);
@@ -89,8 +89,8 @@ describe("string codec", () => {
     );
   });
 
-  it("refuses a sealed value with any one character of its payload changed", () => {
-    assertProperty(
+  it("refuses a sealed value with any one character of its payload changed", async () => {
+    await assertProperty(
       fc.property(textArb, fc.nat(), fc.nat(), (text, at, pick) => {
         const sealed = encrypt(text);
         const dot = sealed.indexOf(".");
@@ -117,8 +117,8 @@ describe("string codec", () => {
 });
 
 describe("binary codec", () => {
-  it("opens what it sealed, with the same purpose label, under the key it names", () => {
-    assertProperty(
+  it("opens what it sealed, with the same purpose label, under the key it names", async () => {
+    await assertProperty(
       fc.property(keyIdArb, bytesArb, aadArb, (active, bytes, aad) => {
         useKeys(active);
         const sealed = encryptBytes(bytes, aad);
@@ -128,8 +128,8 @@ describe("binary codec", () => {
     );
   });
 
-  it("refuses a different purpose label", () => {
-    assertProperty(
+  it("refuses a different purpose label", async () => {
+    await assertProperty(
       fc.property(
         bytesArb,
         fc.string({ maxLength: 20 }),
@@ -143,8 +143,8 @@ describe("binary codec", () => {
     );
   });
 
-  it("never opens a payload with a flipped bit to anything but the original bytes", () => {
-    assertProperty(
+  it("never opens a payload with a flipped bit to anything but the original bytes", async () => {
+    await assertProperty(
       fc.property(
         bytesArb,
         aadArb,
@@ -173,8 +173,8 @@ describe("binary codec", () => {
     );
   });
 
-  it("rotates to the active key without touching the bytes", () => {
-    assertProperty(
+  it("rotates to the active key without touching the bytes", async () => {
+    await assertProperty(
       fc.property(
         keyIdArb,
         keyIdArb,
@@ -194,8 +194,8 @@ describe("binary codec", () => {
 });
 
 describe("streamed codec", () => {
-  it("does not care how the plaintext was cut into chunks", () => {
-    assertProperty(
+  it("does not care how the plaintext was cut into chunks", async () => {
+    await assertProperty(
       fc.property(
         keyIdArb,
         fc.array(fc.uint8Array({ maxLength: 400 }), { maxLength: 12 }),
@@ -214,8 +214,8 @@ describe("streamed codec", () => {
     );
   });
 
-  it("refuses a streamed value cut short", () => {
-    assertProperty(
+  it("refuses a streamed value cut short", async () => {
+    await assertProperty(
       fc.property(
         fc.uint8Array({ minLength: 1, maxLength: 400 }),
         fc.integer({ min: 4, max: 40 }),

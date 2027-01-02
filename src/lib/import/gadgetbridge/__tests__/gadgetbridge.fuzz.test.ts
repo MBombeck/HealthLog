@@ -13,7 +13,7 @@ import { readFileSync, rmSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/import/file-import/write-measurements", () => ({
@@ -27,7 +27,7 @@ import { importGadgetbridgeExport } from "../import";
 import { buildGadgetbridgeFixture } from "./fixture";
 
 import {
-  assertAsyncProperty,
+  assertProperty,
   propertyTimeout,
 } from "../../../../../tests/property/fast-check";
 
@@ -67,8 +67,8 @@ describe("importGadgetbridgeExport on damaged files", () => {
   it(
     "completes or refuses the file, for any damage past the header",
     async () => {
-      await assertAsyncProperty(
-        fc.asyncProperty(
+      await assertProperty(
+        fc.property(
           fc.array(
             fc.tuple(
               fc.integer({ min: 100, max: BYTES.length - 1 }),
@@ -94,8 +94,8 @@ describe("importGadgetbridgeExport on damaged files", () => {
   it(
     "refuses arbitrary bytes and a truncated file",
     async () => {
-      await assertAsyncProperty(
-        fc.asyncProperty(
+      await assertProperty(
+        fc.property(
           fc.oneof(
             fc.uint8Array({ maxLength: 4096 }).map((b) => Buffer.from(b)),
             fc

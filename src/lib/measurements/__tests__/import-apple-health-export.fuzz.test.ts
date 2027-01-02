@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/arrivals/measurement-emit", () => ({
@@ -48,7 +48,7 @@ import { APPLE_HEALTH_TYPE_MAP } from "../apple-health-mapping";
 import { streamParseExportXml } from "../import-apple-health-export";
 
 import {
-  assertAsyncProperty,
+  assertProperty,
   propertyTimeout,
 } from "../../../../tests/property/fast-check";
 
@@ -386,8 +386,8 @@ describe("streamParseExportXml on generated documents", () => {
   it(
     "finishes with a consistent result or stops at an XML syntax error",
     async () => {
-      await assertAsyncProperty(
-        fc.asyncProperty(fc.oneof(document, mutated), async (xml) => {
+      await assertProperty(
+        fc.property(fc.oneof(document, mutated), async (xml) => {
           const started = performance.now();
           let result;
           try {
@@ -454,8 +454,8 @@ describe("extractExportXml on damaged archives", () => {
   );
 
   it("extracts or refuses with its own error, never a bounds or type error", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(
+    await assertProperty(
+      fc.property(
         fc.array(fc.tuple(fc.nat(), fc.integer({ min: 0, max: 255 })), {
           minLength: 1,
           maxLength: 10,

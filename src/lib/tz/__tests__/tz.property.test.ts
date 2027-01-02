@@ -8,7 +8,7 @@
  * reminder an hour off on a transition day, a day that does not contain its
  * own instants.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 
 import {
@@ -64,8 +64,8 @@ const dayKeyArb = fc
   .map((d) => d.toISOString().slice(0, 10));
 
 describe("wall clock in a zone", () => {
-  it("reads the same wall clock as Intl for any instant and zone", () => {
-    assertProperty(
+  it("reads the same wall clock as Intl for any instant and zone", async () => {
+    await assertProperty(
       fc.property(instantArb, zoneArb, (date, tz) => {
         expect(wallClockInTz(date, tz)).toEqual(intlWallClock(date, tz));
       }),
@@ -73,8 +73,8 @@ describe("wall clock in a zone", () => {
     );
   });
 
-  it("maps a wall clock that exists back to an instant showing that wall clock", () => {
-    assertProperty(
+  it("maps a wall clock that exists back to an instant showing that wall clock", async () => {
+    await assertProperty(
       fc.property(instantArb, zoneArb, (date, tz) => {
         const wall = wallClockInTz(date, tz);
         const back = zonedWallClockToUtc(wall, tz);
@@ -91,8 +91,8 @@ describe("wall clock in a zone", () => {
     );
   });
 
-  it("resolves a wall clock inside a skipped hour forward, on the same day", () => {
-    assertProperty(
+  it("resolves a wall clock inside a skipped hour forward, on the same day", async () => {
+    await assertProperty(
       fc.property(
         instantArb,
         zoneArb,
@@ -117,8 +117,8 @@ describe("wall clock in a zone", () => {
     );
   });
 
-  it("agrees with the offset helper on the zone offset", () => {
-    assertProperty(
+  it("agrees with the offset helper on the zone offset", async () => {
+    await assertProperty(
       fc.property(instantArb, zoneArb, (date, tz) => {
         const wall = intlWallClock(date, tz);
         const asIfUtc = Date.UTC(
@@ -138,8 +138,8 @@ describe("wall clock in a zone", () => {
 });
 
 describe("local days", () => {
-  it("files an instant under a day whose window contains it", () => {
-    assertProperty(
+  it("files an instant under a day whose window contains it", async () => {
+    await assertProperty(
       fc.property(instantArb, zoneArb, (date, tz) => {
         const key = userDayKey(date, tz);
         const { dayStart, dayEnd } = localDayWindow(key, tz);
@@ -153,8 +153,8 @@ describe("local days", () => {
     );
   });
 
-  it("never files a later instant under an earlier day", () => {
-    assertProperty(
+  it("never files a later instant under an earlier day", async () => {
+    await assertProperty(
       fc.property(instantArb, instantArb, zoneArb, (a, b, tz) => {
         const [early, late] = a <= b ? [a, b] : [b, a];
         expect(userDayKey(early, tz) <= userDayKey(late, tz)).toBe(true);
@@ -163,8 +163,8 @@ describe("local days", () => {
     );
   });
 
-  it("makes every local day between 22 and 26 hours long and contiguous with the next", () => {
-    assertProperty(
+  it("makes every local day between 22 and 26 hours long and contiguous with the next", async () => {
+    await assertProperty(
       fc.property(dayKeyArb, zoneArb, (key, tz) => {
         const today = localDayWindow(key, tz);
         const tomorrow = localDayWindow(shiftDateKey(key, 1), tz);
@@ -181,8 +181,8 @@ describe("local days", () => {
 });
 
 describe("day keys", () => {
-  it("shifts and counts days as inverses of each other", () => {
-    assertProperty(
+  it("shifts and counts days as inverses of each other", async () => {
+    await assertProperty(
       fc.property(
         dayKeyArb,
         fc.integer({ min: -2000, max: 2000 }),
@@ -195,8 +195,8 @@ describe("day keys", () => {
     );
   });
 
-  it("keeps the weekday across whole weeks and advances it by one per day", () => {
-    assertProperty(
+  it("keeps the weekday across whole weeks and advances it by one per day", async () => {
+    await assertProperty(
       fc.property(
         dayKeyArb,
         fc.integer({ min: -300, max: 300 }),
@@ -211,16 +211,16 @@ describe("day keys", () => {
     );
   });
 
-  it("stores a date-only value at noon UTC and reads the same date back", () => {
-    assertProperty(
+  it("stores a date-only value at noon UTC and reads the same date back", async () => {
+    await assertProperty(
       fc.property(dayKeyArb, (key) => {
         expect(dateOnlyKey(dateOnlyAtNoonUtc(key))).toBe(key);
       }),
     );
   });
 
-  it("floors an instant to its UTC day, idempotently", () => {
-    assertProperty(
+  it("floors an instant to its UTC day, idempotently", async () => {
+    await assertProperty(
       fc.property(instantArb, (date) => {
         const floor = startOfUtcDay(date);
         expect(floor.getTime()).toBeLessThanOrEqual(date.getTime());

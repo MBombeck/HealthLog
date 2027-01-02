@@ -6,7 +6,7 @@
  * spread is never negative), plus agreement between the several medians the
  * tree carries, which are separate code that has to say the same number.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { fitFromSums, linearFit, sumsOf } from "@/lib/stats/linear-fit";
@@ -43,8 +43,8 @@ function magnitude(values: readonly number[]): number {
 }
 
 describe("medians and quantiles", () => {
-  it("every median in the tree says the same number", () => {
-    assertProperty(
+  it("every median in the tree says the same number", async () => {
+    await assertProperty(
       fc.property(sampleArb, (values) => {
         const expected = median(values)!;
         expect(cycleMedian(values)).toBe(expected);
@@ -57,8 +57,8 @@ describe("medians and quantiles", () => {
     );
   });
 
-  it("a median ignores order, sits between the extremes, and moves with a shift", () => {
-    assertProperty(
+  it("a median ignores order, sits between the extremes, and moves with a shift", async () => {
+    await assertProperty(
       fc.property(
         sampleArb,
         fc.double({ min: -500, max: 500, noNaN: true }),
@@ -78,8 +78,8 @@ describe("medians and quantiles", () => {
     );
   });
 
-  it("a quantile never decreases as the level rises", () => {
-    assertProperty(
+  it("a quantile never decreases as the level rises", async () => {
+    await assertProperty(
       fc.property(
         sampleArb,
         fc.double({ min: 0, max: 1, noNaN: true }),
@@ -96,8 +96,8 @@ describe("medians and quantiles", () => {
     );
   });
 
-  it("a mean sits between the extremes", () => {
-    assertProperty(
+  it("a mean sits between the extremes", async () => {
+    await assertProperty(
       fc.property(sampleArb, (values) => {
         const m = mean(values)!;
         const eps = 1e-9 * magnitude(values);
@@ -109,8 +109,8 @@ describe("medians and quantiles", () => {
 });
 
 describe("spread", () => {
-  it("is never negative, ignores a shift, and scales with the data", () => {
-    assertProperty(
+  it("is never negative, ignores a shift, and scales with the data", async () => {
+    await assertProperty(
       fc.property(
         fc.array(valueArb, { minLength: 2, maxLength: 60 }),
         fc.double({ min: -500, max: 500, noNaN: true }),
@@ -141,8 +141,8 @@ describe("spread", () => {
     );
   });
 
-  it("puts the sample variance above the population variance by n/(n-1)", () => {
-    assertProperty(
+  it("puts the sample variance above the population variance by n/(n-1)", async () => {
+    await assertProperty(
       fc.property(
         fc.array(valueArb, { minLength: 2, maxLength: 60 }),
         (values) => {
@@ -174,8 +174,8 @@ const pointsArb = fc
   .filter((ps) => new Set(ps.map((p) => p.x)).size >= 2);
 
 describe("least-squares line", () => {
-  it("does not depend on the order of the points", () => {
-    assertProperty(
+  it("does not depend on the order of the points", async () => {
+    await assertProperty(
       fc.property(pointsArb, (points) => {
         const fit = linearFit(
           points.map((p) => p.x),
@@ -196,8 +196,8 @@ describe("least-squares line", () => {
     );
   });
 
-  it("recovers an exact line, and an affine change of y changes the fit the same way", () => {
-    assertProperty(
+  it("recovers an exact line, and an affine change of y changes the fit the same way", async () => {
+    await assertProperty(
       fc.property(
         fc.uniqueArray(fc.integer({ min: -400, max: 400 }), {
           minLength: 2,
@@ -218,8 +218,8 @@ describe("least-squares line", () => {
     );
   });
 
-  it("composes from stored sums exactly as from the points", () => {
-    assertProperty(
+  it("composes from stored sums exactly as from the points", async () => {
+    await assertProperty(
       fc.property(pointsArb, (points) => {
         const xs = points.map((p) => p.x);
         const ys = points.map((p) => p.y);
@@ -228,8 +228,8 @@ describe("least-squares line", () => {
     );
   });
 
-  it("keeps r² within [0, 1] when y varies", () => {
-    assertProperty(
+  it("keeps r² within [0, 1] when y varies", async () => {
+    await assertProperty(
       fc.property(pointsArb, (points) => {
         const fit = linearFit(
           points.map((p) => p.x),
@@ -264,8 +264,8 @@ describe("least-squares line", () => {
     expect(fit.r2!).toBeGreaterThan(0.999);
   });
 
-  it("refuses a vertical line instead of inventing a slope", () => {
-    assertProperty(
+  it("refuses a vertical line instead of inventing a slope", async () => {
+    await assertProperty(
       fc.property(
         fc.integer({ min: -400, max: 400 }),
         fc.array(valueArb, { minLength: 2, maxLength: 20 }),
@@ -283,8 +283,8 @@ describe("least-squares line", () => {
 });
 
 describe("segmented regression and its Newey-West lag", () => {
-  it("never lets the lag rule go down as the series grows, and applies at least a week", () => {
-    assertProperty(
+  it("never lets the lag rule go down as the series grows, and applies at least a week", async () => {
+    await assertProperty(
       fc.property(
         fc.integer({ min: 5, max: 5000 }),
         fc.integer({ min: 0, max: 5000 }),
@@ -299,8 +299,8 @@ describe("segmented regression and its Newey-West lag", () => {
     );
   });
 
-  it("recovers a noiseless interrupted line with intervals that contain the estimates", () => {
-    assertProperty(
+  it("recovers a noiseless interrupted line with intervals that contain the estimates", async () => {
+    await assertProperty(
       fc.property(
         fc.integer({ min: 12, max: 60 }),
         fc.integer({ min: 12, max: 60 }),
@@ -344,8 +344,8 @@ describe("segmented regression and its Newey-West lag", () => {
     );
   });
 
-  it("refuses a design with no points after the change", () => {
-    assertProperty(
+  it("refuses a design with no points after the change", async () => {
+    await assertProperty(
       fc.property(fc.array(valueArb, { minLength: 6, maxLength: 30 }), (ys) => {
         const points = ys.map((y, i) => ({ t: -(i + 1), y }));
         expect(fitSegmentedRegression(points)).toBeNull();

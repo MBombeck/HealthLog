@@ -19,7 +19,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 
 import {
@@ -28,7 +28,7 @@ import {
   streamMultipartToDisk,
 } from "../stream-to-disk";
 
-import { assertAsyncProperty } from "../../../../tests/property/fast-check";
+import { assertProperty } from "../../../../tests/property/fast-check";
 
 const TMP = mkdtempSync(join(tmpdir(), "multipart-fuzz-"));
 afterAll(() => rmSync(TMP, { recursive: true, force: true }));
@@ -112,8 +112,8 @@ function leftovers(): string[] {
 
 describe("streamMultipartToDisk under generated bodies", () => {
   it("returns the file or refuses with its own errors, and cleans up", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(
+    await assertProperty(
+      fc.property(
         fc.oneof(
           hostileBody,
           fc.uint8Array({ maxLength: 300 }),
@@ -163,8 +163,8 @@ describe("streamMultipartToDisk under generated bodies", () => {
   });
 
   it("reads a well-formed body back exactly, however it is chunked", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(
+    await assertProperty(
+      fc.property(
         fc.uint8Array({ minLength: 1, maxLength: 2048 }),
         fc.array(fc.tuple(fc.constantFrom("kind", "note", "tz"), textValue), {
           maxLength: 3,

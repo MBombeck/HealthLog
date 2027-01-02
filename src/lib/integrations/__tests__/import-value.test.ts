@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { assertProperty } from "../../../../tests/property/fast-check";
@@ -53,8 +53,8 @@ describe("importValue", () => {
     expect(importValue(Number.NaN, 3)).toBeNaN();
   });
 
-  it("answers every finite double with a finite one of the same sign, within half a step", () => {
-    assertProperty(
+  it("answers every finite double with a finite one of the same sign, within half a step", async () => {
+    await assertProperty(
       fc.property(
         fc.double({ noNaN: true, noDefaultInfinity: true }),
         fc.integer({ min: 0, max: 6 }),

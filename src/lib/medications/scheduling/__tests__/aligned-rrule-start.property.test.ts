@@ -3,7 +3,7 @@
  * single occurrence inside it. The reference is the rule iterated from its
  * real anchor, exactly as the engine did before the start was aligned.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { RRule } from "rrule";
 import { describe, expect, it } from "vitest";
 
@@ -63,8 +63,8 @@ function occurrences(rule: string, start: Date, after: Date, before: Date) {
 }
 
 describe("alignedRruleStart", () => {
-  it("leaves every occurrence in the window where it was", () => {
-    assertProperty(
+  it("leaves every occurrence in the window where it was", async () => {
+    await assertProperty(
       fc.property(
         ruleArb,
         dayArb,

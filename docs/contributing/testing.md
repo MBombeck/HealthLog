@@ -223,7 +223,8 @@ see, put a `// vitest-isolate` comment in it.
 ## Property tests
 
 `fast-check` properties live in `*.property.test.ts` files and take their
-parameters from `tests/property/fast-check.ts`. Pull requests run every
+parameters from `tests/property/fast-check.ts`. Always await
+`assertProperty`: a run is asynchronous even when its predicate is not. Pull requests run every
 property with a fixed seed, so a run is reproducible on any machine. The
 nightly run uses a fresh `FC_SEED` and multiplies every property's own case
 count by `FC_RUNS_FACTOR`; a failure prints the seed and the shrunk

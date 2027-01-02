@@ -14,14 +14,14 @@
  * Seeded like every property test (tests/property/fast-check.ts); a failure
  * prints the seed and the smallest account that still fails.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { legacyStreamedBlobFrom } from "@/__tests__/helpers/legacy-backup-blob";
 import type { Prisma } from "@/generated/prisma/client";
 import { streamFullBackupJson } from "@/lib/export/full-backup-stream";
 
-import { assertAsyncProperty, propertyTimeout } from "../property/fast-check";
+import { assertProperty, propertyTimeout } from "../property/fast-check";
 import { callRoute } from "../kit/call-route";
 import { makeAdmin, makeSession, makeUser } from "../kit/factories";
 import { POST as restoreBackup } from "./restore-job-driver";
@@ -267,8 +267,8 @@ describe("a generated account", () => {
   it(
     "comes back from a disaster-recovery backup exactly as it left",
     async () => {
-      await assertAsyncProperty(
-        fc.asyncProperty(accountArb, async (account) => {
+      await assertProperty(
+        fc.property(accountArb, async (account) => {
           await truncateAllTables(prisma);
           await seed(account);
           const before = await dump();

@@ -6,10 +6,10 @@
  * Prisma readers pass, so the property covers the reader's reach-back loop and
  * the range filter, not a copy of them.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { assertAsyncProperty } from "../../../../tests/property/fast-check";
+import { assertProperty } from "../../../../tests/property/fast-check";
 import { pickCanonicalWorkoutRows } from "@/lib/measurements/pick-canonical-workout-rows";
 
 import {
@@ -134,8 +134,8 @@ function toRange(spec: {
 
 describe("readWorkoutsAroundRange", () => {
   it("resolves the range's canonical workouts as a whole-history read does", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(rowsArb, rangeArb, async (rows, rangeSpec) => {
+    await assertProperty(
+      fc.property(rowsArb, rangeArb, async (rows, rangeSpec) => {
         const range = toRange(rangeSpec);
         const store = memoryStore(rows);
         const windowed = await readWorkoutsAroundRange(range, store.read);
@@ -149,8 +149,8 @@ describe("readWorkoutsAroundRange", () => {
   });
 
   it("gives one workout the same cluster whichever range found it", async () => {
-    await assertAsyncProperty(
-      fc.asyncProperty(rowsArb, fc.nat(), async (rows, pick) => {
+    await assertProperty(
+      fc.property(rowsArb, fc.nat(), async (rows, pick) => {
         const target = rows[pick % rows.length]!;
         const store = memoryStore(rows);
         const point = await readWorkoutsAroundRange(

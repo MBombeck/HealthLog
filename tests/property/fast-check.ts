@@ -16,7 +16,7 @@
  * twelve. `propertyTimeout` grows a test's own timeout by the same factor.
  * The defaults keep every property file well under a second or two.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 const DEFAULT_SEED = 20_261_022;
 
@@ -61,17 +61,13 @@ export function propertyTimeout(baseMs: number): number {
   return Math.ceil(baseMs * Math.max(1, RUNS_FACTOR));
 }
 
-/** Run a property with the shared parameters. */
-export function assertProperty<T>(
-  property: fc.IProperty<T>,
-  numRuns?: number,
-): void {
-  fc.assert(property, propertyParameters<T>(numRuns));
-}
-
-/** The async counterpart of {@link assertProperty}. */
-export async function assertAsyncProperty<T>(
-  property: fc.IAsyncProperty<T>,
+/**
+ * Run a property with the shared parameters. Always await it: the predicate
+ * may be synchronous, the run never is, and a call nobody awaits lets its
+ * test pass before a case has failed (`property-assertions-awaited.test.ts`).
+ */
+export async function assertProperty<T>(
+  property: fc.Property<T>,
   numRuns?: number,
 ): Promise<void> {
   await fc.assert(property, propertyParameters<T>(numRuns));

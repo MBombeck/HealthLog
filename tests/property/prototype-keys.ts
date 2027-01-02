@@ -10,7 +10,7 @@
  * and units, and must neither throw nor leave a trace on the shared
  * prototypes.
  */
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vitest";
 
 export const PROTOTYPE_KEYS = [
