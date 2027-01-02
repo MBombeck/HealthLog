@@ -19,6 +19,8 @@ vi.mock("@/lib/medications/scheduling/slot-upsert", () => ({
 vi.mock("@/lib/db", () => ({
   // One plan; several run against Postgres in `take-among-plans.test.ts`.
   prisma: {
+    // No plan counted from the last dose, so none whose time was changed.
+    medication: { findFirst: async () => null },
     medicationScheduleRevision: { findMany: async () => [] },
     medicationSchedule: {
       findFirst: async () => null,

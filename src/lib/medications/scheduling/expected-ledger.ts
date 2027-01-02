@@ -42,6 +42,7 @@ import {
   pauseTookSlot,
 } from "@/lib/medications/scheduling/pause-eras";
 import type { CanonicalSchedule } from "@/lib/medications/scheduling/recurrence";
+import { daysBetween } from "@/lib/medications/scheduling/counted-dates";
 import { replacedByRollingDose } from "@/lib/medications/scheduling/replaced-dose";
 import {
   removalOfSlots,
@@ -289,6 +290,41 @@ function closerOfMissedDates(
   };
 }
 
+/**
+ * Puts the dose a plan counted from the last one still waits for on the date it
+ * has everywhere else. The minter counts it from the last take. A dose open
+ * when the rhythm was changed keeps its date, so one dose was asked for under
+ * two: the list named the 2nd, the card and the reminder the 3rd.
+ */
+function onOpenDate(
+  { plan, intakes, intakeInstants, from }: ExpectedLedgerInput,
+  schedules: readonly CanonicalSchedule[],
+  rollingPlans: RollingPlans | undefined,
+  openDoses: () => readonly SlotBand[],
+) {
+  const answered = new Set(
+    intakes
+      .filter((i) => i.takenAt || i.skipped || i.autoMissed)
+      .map((i) => +i.scheduledFor),
+  );
+  return (band: SlotBand): SlotBand[] => {
+    const last = (
+      rollingPlans?.get(band.scheduleId ?? "")?.takes ?? intakeInstants
+    ).at(-1);
+    if ((last && band.at <= last) || answered.has(+band.at)) return [band];
+    const open = openDoses().find((b) => b.scheduleId === band.scheduleId);
+    if (!open) return [band];
+    if (open.at < band.at) return open.at < from ? [] : [open];
+    // Skipped since, the dose was followed by the plan's next date. A date
+    // between the two was never one.
+    const days = schedules.find(
+      (s) => s.id === band.scheduleId,
+    )?.rollingIntervalDays;
+    const apart = daysBetween(band.at, open.at, plan.timeZone);
+    return days && apart % days !== 0 ? [] : [band];
+  };
+}
+
 /** The slots of each plan, and those that are a take, with its instant. */
 function slotsOfPlans(
   groups: readonly ScheduleBandGroup[],
@@ -494,6 +530,12 @@ export function buildExpectedLedger(
     rollingPlans,
     () => (open ??= openSinceStart()),
   );
+  const toOpenDate = onOpenDate(
+    input,
+    schedules,
+    rollingPlans,
+    () => (open ??= openSinceStart()),
+  );
   const { perPlan, slotsOfTakes } = slotsOfPlans(
     groups,
     input,
@@ -501,7 +543,9 @@ export function buildExpectedLedger(
     (g) =>
       expectedBands([g])
         .filter((band) => !removed.has(band))
-        .map((band) => (g.rolling ? closedByLaterSkip(band) : band)),
+        .flatMap((band) =>
+          g.rolling ? toOpenDate(closedByLaterSkip(band)) : [band],
+        ),
   );
   const bands = onceAcrossPlans(
     perPlan,

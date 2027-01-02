@@ -3,11 +3,12 @@ import { expect, it } from "vitest";
 import { screenModelOutput } from "../outbound-screen";
 
 /**
- * A model that loops on spaces must not hold the server. Compared with words
- * of the same length in the same process, so a slow machine slows both.
+ * A model that loops on spaces must not hold the server. Four times the spaces
+ * may take about four times as long; a stall grows with the square, sixteen
+ * times. Both lengths run in the same process, so a slow machine slows both.
  */
-it("reads a long run of spaces about as fast as words", () => {
-  const LENGTH = 8_000;
+it("takes time in step with the length of a run of spaces", () => {
+  const SHORT = 2_000;
   const fastest = (text: string) => {
     let best = Infinity;
     for (let run = 0; run < 4; run++) {
@@ -17,10 +18,10 @@ it("reads a long run of spaces about as fast as words", () => {
     }
     return best;
   };
-  const words = fastest("7 word ".repeat(LENGTH / 7));
+  const run = (space: string, length: number) =>
+    fastest(`Your weight is 7${space.repeat(length)}kg`);
   for (const space of [" ", "\t", "\u00a0"]) {
-    const spaces = fastest(`Your weight is 7${space.repeat(LENGTH)}kg`);
-    expect(spaces / words).toBeLessThan(8);
+    expect(run(space, 4 * SHORT) / run(space, SHORT)).toBeLessThan(8);
   }
 }, 60_000);
 

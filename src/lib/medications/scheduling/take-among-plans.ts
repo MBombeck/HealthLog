@@ -67,6 +67,15 @@ import { userDayKey } from "@/lib/tz/format";
 /** How close to a recorded take a second one is the same dose: two hours. */
 export const REPEAT_WINDOW_MS = 2 * 60 * 60 * 1000;
 
+/**
+ * Whether a take was clearly made before the one on record. An old picture is
+ * tapped after the dose was taken; an earlier take, sent late by a phone that
+ * was offline, is a tablet of its own.
+ */
+export function isEarlierTake(takenAt: Date, recorded: Date): boolean {
+  return +takenAt < +recorded - REPEAT_WINDOW_MS;
+}
+
 /** Two taps less than a minute apart are one. */
 const DOUBLE_TAP_MS = 59_999;
 

@@ -192,7 +192,12 @@ async function insertStandalone(
     ? await createAdHocTake(
         prisma,
         { ...dose, takenAt },
-        { namesDose: namesDose(entry.scheduledFor, takenAt) },
+        {
+          // The name of a dose another take holds is none.
+          namesDose:
+            !write.attribution.heldByAnotherDose &&
+            namesDose(entry.scheduledFor, takenAt),
+        },
       )
     : {
         row: await createAdHocIntake(prisma, {

@@ -107,6 +107,8 @@ const INTAKE_MAY_SEE_EVERY_ROW: Record<string, string> = {
     "the repeat check of one take against one medication's recorded doses",
   "lib/medications/scheduling/named-slot.ts":
     "whether the dose a take names is taken already, no rate",
+  "lib/medications/scheduling/repeats-held-take.ts":
+    "whether a late take is stored beside another plan's dose, no rate",
   "lib/medications/scheduling/take-before-change.ts":
     "whether the slot a plan change moved a dose to holds a take, no rate",
   "lib/medications/scheduling/as-needed-take.ts":
@@ -157,7 +159,7 @@ const MAY_READ_EVERY_ROW: Record<string, string> = {
   "app/api/export/medications/route.ts": "medication CSV export of the record",
   // Intake WRITE helpers: they run only when a dose is being recorded, bind
   // it to the slot it belongs to and consume stock. They derive nothing due.
-  "lib/medications/scheduling/named-slot.ts":
+  "lib/medications/scheduling/repeats-held-take.ts":
     "the interval of the plan whose dose a take names",
   "lib/medications/scheduling/attribute-intake.ts":
     "the columns slot-upsert binds a recorded dose to its slot with",
