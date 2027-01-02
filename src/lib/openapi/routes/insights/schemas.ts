@@ -1796,7 +1796,7 @@ export const dashboardSnapshotResponse = z
               .number()
               .optional()
               .describe(
-                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the age default of a record without blood-pressure medication.",
+                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the age default.",
               ),
           })
           .nullable()
@@ -1813,7 +1813,7 @@ export const dashboardSnapshotResponse = z
               .number()
               .optional()
               .describe(
-                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the age default of a record without blood-pressure medication.",
+                "v1.51 — from here up to `greenMin` a value is unremarkable: draw it without a warning tone. Present on the age default.",
               ),
           })
           .nullable()
@@ -3550,7 +3550,7 @@ const targetItem = z
       .number()
       .optional()
       .describe(
-        "v1.51 — on the resting-pulse and blood-pressure tiles without an own target (blood pressure: the systolic side, and only without blood-pressure medication): from here up to `range.min` a value is unremarkable. Draw it without a warning tone and do not call it low.",
+        "v1.51 — on the resting-pulse and blood-pressure tiles without an own target (blood pressure: the systolic side): from here up to `range.min` a value is unremarkable. Draw it without a warning tone and do not call it low.",
       ),
     classification: z
       .object({ category: z.string(), color: z.string() })

@@ -166,7 +166,6 @@ const ALLOWED: Record<string, [number, string]> = {
   "src/components/medications/sections/settings-section.tsx": [1, KEPT],
   "src/components/mental-health/check-in-wizard.tsx": [1, STATE],
   "src/components/mood/mood-list-rows.tsx": [1, DATA],
-  "src/components/onboarding/server/recovery-step.tsx": [1, STATE],
   "src/components/onboarding/sources-screen.tsx": [2, DATA],
   "src/components/provenance/source-provenance-view.tsx": [1, DATA],
   "src/components/records/family-history-manager.tsx": [1, DATA],

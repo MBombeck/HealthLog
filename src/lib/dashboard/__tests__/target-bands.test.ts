@@ -56,10 +56,18 @@ function clientBands(profile: {
   return {
     bpTargets,
     bpSysRange: bpTargets
-      ? buildTrafficRange(bpTargets.sysLow, bpTargets.sysHigh)
+      ? {
+          ...buildTrafficRange(bpTargets.sysLow, bpTargets.sysHigh),
+          orangeMin: 90,
+          unremarkableMin: 90,
+        }
       : null,
     bpDiaRange: bpTargets
-      ? buildTrafficRange(bpTargets.diaLow, bpTargets.diaHigh)
+      ? {
+          ...buildTrafficRange(bpTargets.diaLow, bpTargets.diaHigh),
+          orangeMin: 60,
+          unremarkableMin: 60,
+        }
       : null,
     pulseDisplayRange: {
       greenMin: pulseTarget.greenMin,

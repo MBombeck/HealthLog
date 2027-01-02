@@ -104,8 +104,6 @@ interface VitalTargetsInput {
    * fills in the diastolic one).
    */
   thresholdsJson?: unknown;
-  /** `takesBpMedication`; absent where the caller does not know. */
-  takesBpMedication?: boolean;
   /**
    * The user's own resting-pulse band from `User.thresholdsJson`, resolved
    * through `getEffectiveRange` (wings included). When present it replaces the
@@ -261,7 +259,6 @@ function buildBloodPressureCards({
   now,
   bpTargetOverride,
   thresholdsJson,
-  takesBpMedication,
 }: Pick<
   VitalTargetsInput,
   | "recentMeasurements"
@@ -272,7 +269,6 @@ function buildBloodPressureCards({
   | "now"
   | "bpTargetOverride"
   | "thresholdsJson"
-  | "takesBpMedication"
 >): VitalTargetsResult {
   const targets: TargetItem[] = [];
   const consistencyClock = { timezone, now };
@@ -306,9 +302,7 @@ function buildBloodPressureCards({
     unit: "mmHg",
     range: bpRange ? { min: bpRange.sysLow, max: bpRange.sysHigh } : ownSys,
     unremarkableMin:
-      bpRange && !ownBp
-        ? bpUnremarkable("sys", takesBpMedication).unremarkableMin
-        : undefined,
+      bpRange && !ownBp ? bpUnremarkable("sys").unremarkableMin : undefined,
     classification: bpClassification,
     source: ownBp ? "Custom" : BP_SCHEME,
     ...rollupFromDayMap({
@@ -388,7 +382,6 @@ export function buildVitalTargets({
   weightTargetOverride,
   bpTargetOverride = null,
   thresholdsJson = null,
-  takesBpMedication,
   pulseTargetOverride = null,
   whoWeightBands = true,
 }: VitalTargetsInput): VitalTargetsResult {
@@ -443,7 +436,6 @@ export function buildVitalTargets({
     now,
     bpTargetOverride,
     thresholdsJson,
-    takesBpMedication,
   });
   targets.push(...bloodPressure.targets);
 

@@ -59,9 +59,6 @@ vi.mock("@/lib/db", () => ({
 }));
 
 const modules = vi.hoisted(() => ({ map: {} as Record<string, boolean> }));
-vi.mock("@/lib/medications/bp-medication", () => ({
-  takesBpMedication: vi.fn().mockResolvedValue(false),
-}));
 vi.mock("@/lib/modules/gate", () => ({
   resolveModuleMap: async () => modules.map,
 }));
@@ -636,6 +633,7 @@ describe("GET /api/insights/targets — mood-rollup tier swap", () => {
             trend: "stable",
             unit: "mmHg",
             range: { min: 120, max: 129 },
+            unremarkableMin: 90,
             classification: {
               category: "Normal",
               color: "var(--info)",

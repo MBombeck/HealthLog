@@ -242,14 +242,9 @@ function barWings(
   band: TargetRange,
 ): { orangeMin?: number; orangeMax?: number; unremarkableMin?: number } {
   if (target.type === "BLOOD_PRESSURE" && target.source !== "Custom") {
-    // The card carries the systolic start of the unremarkable stretch; its
-    // presence says the record takes no blood-pressure medication.
     return {
       ...bpOrangeWings(component, band),
-      ...bpUnremarkable(
-        component,
-        target.unremarkableMin === undefined ? undefined : false,
-      ),
+      ...bpUnremarkable(component),
     };
   }
   if (target.unremarkableMin !== undefined) {

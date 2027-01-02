@@ -110,7 +110,7 @@ Three figures can look different after the update, and that is intended: readine
 - Blood pressure, pulse and exercise minutes are judged by the same rule on every page. A workout no longer turns a pulse day red. Badges you have stay.
 - Adherence is judged on one scale: very good from 90 %, good from 80 %, low below that.
 - From age 80, the default blood pressure target is 130 to 150 systolic.
-- Without blood pressure medication, a blood pressure below the default target range is no longer called too low, down to 90/60. With such medication, and for readings below 90/60, nothing changes.
+- A blood pressure below the default target range is no longer called too low, down to 90/60. The start page and the blood pressure page now judge such a reading the same way. Below 90/60 nothing changes.
 - Under 18, blood pressure, body fat, steps and sleep show the reading without an adult target range, category or colour, also in the doctor report and for the Coach. A goal you set for the record still shows. The alerts for dangerous values still use the adult limits. A record without a date of birth stays as it was. (#2068)
 - The recovery ring from WHOOP has WHOOP's own colours.
 - A warm night counts only when it was warm for the place where you are. (#2138)
@@ -300,6 +300,9 @@ Three figures can look different after the update, and that is intended: readine
 - A check-up or mood prompt put off by "Later" in Telegram comes back after the time you chose.
 - A reminder for a visit or a check-up that could not be delivered is tried again within the hour.
 - A check-up is done the moment you save the value that answers it.
+- A lab value no longer marks a vaccination reminder as done.
+- The setup names the variable each key of the recovery kit is set in, and says that the short string beside it is only its fingerprint.
+- With no medication yet, "Add medication" in the entry sheet closes the sheet on its way.
 - The Coach's nudge comes at seven and the supply warning at nine, by your own clock.
 - Cycle reminders arrive on every channel you switched on, also while your iPhone keeps its own. If you had both on, they are new there.
 - Signing out everywhere ends browser push too. A lost phone went on showing reminders.

@@ -229,8 +229,8 @@ describe("<MetricTargetSummary>", () => {
     });
     expect(html).toContain("30-day average 122\u00a0mmHg");
     expect(html).toContain("30-day average 76\u00a0mmHg");
-    expect(html).not.toContain("168");
-    expect(html).not.toContain("99 mmHg");
+    expect(html).not.toMatch(/168\s*mmHg/);
+    expect(html).not.toMatch(/99\s*mmHg/);
   });
 
   it("turns the blood pressure bar red where the dashboard does", () => {

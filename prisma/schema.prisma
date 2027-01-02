@@ -3702,8 +3702,7 @@ model Medication {
 model MedicationCategoryAssignment {
   medicationId String   @id @map("medication_id")
   /// A built-in value from `MEDICATION_CATEGORY_VALUES` or `custom:<id>`.
-  /// Only `src/lib/medication-category.ts` reads or writes it; the
-  /// blood-pressure check (`bp-medication.ts`) joins it for one built-in value.
+  /// Only `src/lib/medication-category.ts` reads or writes it.
   category     String   @default("OTHER")
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
 
