@@ -51,3 +51,16 @@ export function daysBetween(from: Date, to: Date, timeZone: string): number {
   const day = (at: Date) => +dayKeyAsUtcMidnight(userDayKey(at, timeZone));
   return Math.round((day(to) - day(from)) / DAY_MS);
 }
+
+/**
+ * Whether `name` lies between two dates of the plan, counted from the dose `at`.
+ * No dose was ever due there: a picture from before, or a phone that counts from
+ * the last take, gives the dose open since a change of the rhythm another date.
+ */
+export function isBetweenDates(
+  { at, days }: OpenDose,
+  name: Date,
+  timeZone: string,
+): boolean {
+  return name > at && daysBetween(at, name, timeZone) % days !== 0;
+}

@@ -155,6 +155,16 @@ export function buildMedicationDayBands(input: {
     to: new Date(input.around.getTime() + dayScaleReachDays * ONE_DAY_MS),
   };
 
+  // A plan that stands before its last take has a dose open since its rhythm was
+  // changed. The minter would count another one from that take, once `now` is
+  // far enough past it, and a take went to a date the plan never had.
+  const lastTake = input.intakeInstants?.at(-1);
+  const isOpenSinceChange =
+    !input.medication.rollingPlans &&
+    lastTake !== undefined &&
+    Boolean(input.lastIntakeAt && input.lastIntakeAt < lastTake);
+  const now = isOpenSinceChange ? lastTake : (input.now ?? input.around);
+
   // v1.16.3 — bands mint era-aware: a historical `around` inside an archived
   // era gets THAT era's schedules. With no revisions the wrapper passes
   // straight through to the live-only minter.
@@ -166,7 +176,7 @@ export function buildMedicationDayBands(input: {
       ctx,
       userTz: input.userTz,
       range,
-      now: input.now ?? input.around,
+      now,
       intakeInstants: input.intakeInstants,
       includeOpenRollingOccurrence: input.includeOpenRollingOccurrence,
     });

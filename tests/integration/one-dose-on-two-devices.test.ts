@@ -3,7 +3,8 @@
  * its pin, its row or the reminder it answers, and it is that dose whatever time
  * it gives: now, the planned time itself, or one from before. Asked of the plan
  * alone, a dose counted from the last one was stored twice, since the plan had
- * moved on with the first take.
+ * moved on with the first take. Only a take of its own time a dose apart from
+ * the first, on such a plan, is another tablet (`repeats-held-take.ts`).
  *
  * `DEVICE_GRID=full` plays every plan, distance and way, `DEVICE_PLAN` one of
  * the plans; the run without them a part.
@@ -261,6 +262,8 @@ const ONE = process.env.DEVICE_PLAN;
 describe.each(ONE ? [ONE] : FULL ? Object.keys(PLANS) : PART)("%s", (name) => {
   const [plans, earlier, previous] = PLANS[name]!;
   const isCounted = plans.find((plan) => plan.times.includes("14:00"))!.every;
+  const rhythm = Math.min(...plans.flatMap(({ every }) => every ?? []));
+  const apartFrom = (rhythm - Math.min(1, rhythm / 2)) * 24 * 60 * MINUTE;
   const cases = EARLIER.flatMap((state) =>
     firsts.flatMap((first) =>
       ticks.flatMap((early) =>
@@ -314,8 +317,22 @@ describe.each(ONE ? [ONE] : FULL ? Object.keys(PLANS) : PART)("%s", (name) => {
         for (const [way, send] of Object.entries(WAYS)) {
           const answer = await send(j, takenAt);
           const rows = await taken(j, doses);
-          if (answer !== "once more" || rows.length !== 1) {
+          // A tablet of the 4th, sent after the dose was ticked on the 7th.
+          const isOwn =
+            isCounted !== undefined &&
+            way.endsWith("by name") &&
+            +takenAt !== +due &&
+            +tick - +takenAt >= apartFrom;
+          const isRight = isOwn
+            ? answer !== "once more" && rows.length === 2
+            : answer === "once more" && rows.length === 1;
+          if (isOwn) {
+            expect(rows[1]?.takenAt).toEqual(takenAt);
+          }
+          if (!isRight) {
             wrong.push(`${way}, taken ${when}: ${answer}, ${rows.length} rows`);
+          }
+          if (rows.length > 1) {
             await prisma.medicationIntakeEvent.deleteMany({
               where: { id: { in: rows.slice(1).map((row) => row.id) } },
             });
