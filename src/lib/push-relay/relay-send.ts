@@ -671,12 +671,11 @@ async function sendBatch(
     ? (result.body.results as Array<Record<string, unknown>>)
     : [];
   // A device Apple reported gone takes its other pushes of the batch with it:
-  // it counts once, and its rows went with it.
-  const gone = new Set<string>();
+  // it counts once, its rows went with it, and they end with the same answer.
+  const gone = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
-    const answer = gone.has(row.device.id)
-      ? { status: 410, error: "unregistered" }
-      : results.find((r) => r.ref === row.ref);
+    const answer =
+      gone.get(row.device.id) ?? results.find((r) => r.ref === row.ref);
     await applyItemResult(
       registration,
       row,
@@ -694,7 +693,8 @@ async function applyItemResult(
   answer: Record<string, unknown> | null,
   now: Date,
   summary: RelaySendSummary,
-  gone: Set<string>,
+  /** The devices this batch already released, with the answer that said so. */
+  gone: Map<string, Record<string, unknown>>,
 ) {
   const status = typeof answer?.status === "number" ? answer.status : 0;
   const code = String(answer?.result ?? answer?.error ?? "missing");
@@ -720,7 +720,10 @@ async function applyItemResult(
   }
   if (kind === "rebind") await markBindingUnknown(row.device.id);
   if (kind === "unregistered") {
-    await releaseUnregistered(registration, row.device.id, now, gone);
+    if (answer && !gone.has(row.device.id)) {
+      gone.set(row.device.id, answer);
+      await releaseUnregistered(registration, row.device.id, now);
+    }
     // The row went with the device, or a held deletion keeps both: then it
     // ends here too and does not wait for a second end.
     await finish(row, "failed", code);
@@ -748,11 +751,7 @@ async function releaseUnregistered(
   registration: RegistrationRow,
   deviceId: string,
   now: Date,
-  /** The devices this batch already released: each counts once. */
-  gone: Set<string>,
 ) {
-  if (gone.has(deviceId)) return;
-  gone.add(deviceId);
   const fresh = await prisma.pushRelayRegistration.findUnique({
     where: { id: registration.id },
     select: {
