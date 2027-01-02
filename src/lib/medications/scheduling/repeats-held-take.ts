@@ -12,6 +12,7 @@ import { prisma } from "@/lib/db";
 import { sameTapAs } from "@/lib/medications/scheduling/as-needed-take";
 import { DOSE_WINDOW_DEFAULTS } from "@/lib/medications/scheduling/dose-window-defaults";
 import { clockAt } from "@/lib/medications/scheduling/planned-doses";
+import { REPEAT_WINDOW_MS } from "@/lib/medications/scheduling/take-among-plans";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -151,15 +152,26 @@ export async function isOfAnotherPlan(
     held!.length > 0 &&
     !held!.some((plan) => named!.includes(plan));
   if (!isOther) return false;
-  // Sent once more, it is stored already, beside that dose.
+  const { takenAt } = take;
   const near = await prisma.medicationIntakeEvent.findMany({
     where: {
       userId,
       medicationId,
       deletedAt: null,
-      takenAt: sameTapAs(take.takenAt),
+      takenAt: {
+        gte: new Date(+takenAt - REPEAT_WINDOW_MS),
+        lte: new Date(+takenAt + REPEAT_WINDOW_MS),
+      },
     },
     select: { takenAt: true, scheduledFor: true, attributionSource: true },
   });
-  return !near.some(isOnNoSlot);
+  const tap = sameTapAs(takenAt);
+  const clock = clockAt(take.named, userTz);
+  // Its own dose is on record near by, only further off than the other plan's;
+  // or it was sent before, and is stored beside that dose already.
+  return !near.some((row) =>
+    isOnNoSlot(row)
+      ? row.takenAt! > tap.gt && row.takenAt! < tap.lt
+      : clockAt(row.scheduledFor, userTz) === clock,
+  );
 }

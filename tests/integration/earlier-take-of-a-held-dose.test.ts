@@ -326,6 +326,39 @@ describe.each(DOORS)("sent by %s", (door) => {
     },
   );
 
+  it.skipIf(door === "entry")(
+    "also where another plan's tablet is nearer to it",
+    async () => {
+      for (const other of [daily("13:00"), fromLast(3, "13:00")]) {
+        for (const first of ["1 09:00", "15 09:00"]) {
+          for (const [tap, second] of [
+            ["19 13:51", "19 13:20"],
+            ["19 14:40", "19 13:30"],
+            ["19 13:20", "19 13:51"],
+          ] as const) {
+            await truncateAllTables(prisma);
+            const j = await start([fromLast(7, NINE), other], []);
+            for (let day = 1; day <= 19; day += other.every ?? 1) {
+              const tablet = `${day} 13:03`;
+              await send(j, "page", tablet, tablet, `${day} 13:00`);
+            }
+            await send(j, "page", tap, tap, first);
+            const before = await takes(j);
+            for (const name of ["8 09:00", "15 09:00"]) {
+              await send(j, door, "19 16:51", second, name);
+              expect([first, tap, name, ...(await takes(j))]).toEqual([
+                first,
+                tap,
+                name,
+                ...before,
+              ]);
+            }
+          }
+        }
+      }
+    },
+  );
+
   it("every dose of a phone that was offline is stored in any order", async () => {
     const days = ["2", "3", "4"];
     const orders = [
