@@ -284,10 +284,10 @@ function decidedAt(
  * another plan. Without `at`, as it stands now.
  */
 function asDecidedBy(line: Line, at?: Date): Line {
-  if (line.skips.length > 0 && +(line.asOf ?? 0) !== +(at ?? 0)) {
-    line.due = undefined;
-  }
-  line.asOf = at;
+  const asOf =
+    at && line.skips.some((skip) => skip.updatedAt > at) ? at : undefined;
+  if (+(line.asOf ?? 0) !== +(asOf ?? 0)) line.due = undefined;
+  line.asOf = asOf;
   return line;
 }
 

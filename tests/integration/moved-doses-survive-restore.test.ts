@@ -186,6 +186,39 @@ describe.each(WAYS)("a %s file into %s", (purpose, into) => {
   });
 });
 
+describe("the dose open at the change, the one before it skipped", () => {
+  const world = async () => {
+    const j = await start([fromLast(3, "12:00")], ["1 12:00"]);
+    await j.skip("4 12:05", "4 12:00");
+    await j.change("8 09:10", [onDays("TH,SA", "12:00")]);
+    return j;
+  };
+
+  it.each(WAYS)("a %s file into %s", async (purpose, into) => {
+    const j = await world();
+    const before = await seen(j);
+    expect(naming(await j.asked("8 09:30"), "7 12:00")).toContain("list");
+    const restored = await throughFile(j, purpose, into);
+    expect(await seen(restored)).toEqual(before);
+  });
+
+  it.each(WAYS)("a %s file from before it into %s", async (purpose, into) => {
+    const j = await world();
+    const [revision] = await prisma.medicationScheduleRevision.findMany();
+    const payload = revision!.payload as Array<Record<string, unknown>>;
+    expect(payload[0]).toHaveProperty("countsFrom");
+    await prisma.medicationScheduleRevision.update({
+      where: { id: revision!.id },
+      data: {
+        payload: toJson(payload.map(({ countsFrom: _, ...plan }) => plan)),
+      },
+    });
+    const before = await seen(j);
+    const restored = await throughFile(j, purpose, into);
+    expect(await seen(restored)).toEqual(before);
+  });
+});
+
 it("still knows a dose by the time it had before the change", async () => {
   const j = await WORLDS["open, put on a later time"]();
   const restored = await throughFile(j, "portable-export", "another one");
