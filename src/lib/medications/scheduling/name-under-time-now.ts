@@ -8,7 +8,7 @@
  */
 import { prisma } from "@/lib/db";
 import { holdsAnswer } from "@/lib/medications/scheduling/holds-take";
-import { openCountedDosesOf } from "@/lib/medications/scheduling/named-slot";
+import { openCountedDosesOf } from "@/lib/medications/scheduling/open-counted-doses";
 import {
   clockAt,
   minutesOf,

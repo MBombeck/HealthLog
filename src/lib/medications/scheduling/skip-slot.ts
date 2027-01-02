@@ -4,11 +4,8 @@ import type { SlotWriteClient } from "./auto-take-correction";
 
 import { daysBetween, isBetweenDates } from "./counted-dates";
 import { loadNameUnderTimeNow } from "./name-under-time-now";
-import {
-  namesPassedDate,
-  openCountedDosesOf,
-  openDoseOfLaterDate,
-} from "./named-slot";
+import { namesPassedDate, openDoseOfLaterDate } from "./named-slot";
+import { openCountedDosesOf } from "./open-counted-doses";
 import { clockAt } from "./planned-doses";
 import { openRollingSlotsForSkip } from "./rolling-anchor";
 import {
