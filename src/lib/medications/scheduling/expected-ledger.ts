@@ -589,17 +589,18 @@ export function openRollingDoses(
   const answeredAt = intakes
     .filter((i) => i.skipped || i.autoMissed)
     .map((i) => i.scheduledFor);
-  const held = ledger.rollingPlans
-    ? ledger.bands.filter((band) =>
-        ledger.rows.some(
-          (row) =>
-            row.kind === "slot" &&
-            row.status !== "missed" &&
-            row.at.getTime() === band.at.getTime() &&
-            !isForAnotherDose(row),
-        ),
+  const onRow = new Set(
+    ledger.rows
+      .filter(
+        (row) =>
+          row.kind === "slot" &&
+          (!ledger.rollingPlans ||
+            (row.status !== "missed" && !isForAnotherDose(row))),
       )
-    : ledger.bands;
+      .map(({ at }) => at.getTime()),
+  );
+  // One from before the medication was entered is on no row, and stays open.
+  const held = ledger.bands.filter(({ at }) => onRow.has(at.getTime()));
   const open = ledger.openRollingBands(aheadMs);
   return onceAcrossPlans(open, new Set(open.map((b) => b.scheduleId))).filter(
     (b) =>
