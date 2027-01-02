@@ -159,7 +159,7 @@ Three figures can look different after the update, and that is intended: readine
   - After a change of time, a daily medication counted from the last dose could be asked for twice, at the old time and at the new one. Ticked hours apart, both were stored. With a dose every three days, a tap on the Telegram reminder could answer "already recorded" and store nothing.
   - After a change of rhythm, the list, the card and the server's reminders could name two dates for one open dose. They now agree on one.
   - A dose taken on a phone without a connection is kept when the phone sends it late, even if a later dose was recorded in the meantime.
-  - The same dose ticked on two devices or in Telegram counts once, whatever time each of them sends.
+  - The same dose ticked on two devices or in Telegram counts once. "Known limits" names the exceptions.
   - Ticked up to six hours early, a dose counts for the coming dose, also after one you skipped. Further ahead it is an extra dose. A dose counted from the last one has no such limit: ticked on its own line, it counts however early. Until now, the 20:00 dose ticked at 17:00 was stored as an extra one and asked for again at 20:00.
   - A button on a Telegram reminder answers the dose of its own message, however old the message is, and the reply names that dose. Before, tapping a second message of a dose you had already taken could record the next one, which was then not asked for. If HealthLog can no longer tell which dose a message means, it stores nothing and asks you to record the dose in the app. "Remind me later" on a dose that is recorded or over no longer puts off another one.
   - A dose you have taken is not asked for again after you change its plan, and correcting its time afterwards does not move it to another dose. That holds too when you took it before the change and enter it after. A dose you skipped is not asked for again either, with one exception: if it is taken once a week or less often and you move it to another weekday, you are asked for the first new date.
@@ -389,6 +389,8 @@ Three figures can look different after the update, and that is intended: readine
 - If you skip a dose ahead of time and then change the time of its plan, the dose can come back. Skip it once more.
 - If you record an extra dose in HealthLog and the same tablet in Apple Health, the entry from Apple Health counts for the planned dose.
 - With several plans in one medication, a second dose within two hours is taken for the same one unless another dose is due around then. Record it as an extra dose if you really took it.
+- A dose can still be stored twice when you change the time or the rhythm of its plan while it is open and then answer it twice, for example in the app and from an older reminder, or on two devices. Delete the extra entry in the history.
+- When two devices answer the same open dose at different times, one entry can remain, also when you took two. Record the other one as an extra dose.
 - A backup copy over 512 MB cannot be uploaded to another server. Move such a server with a database dump (`docs/ops/backup-restore.md`).
 - A record you changed between two FHIR exports comes in as a second record when you import both.
 
