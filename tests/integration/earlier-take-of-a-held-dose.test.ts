@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as intakePOST } from "@/app/api/medications/[id]/intake/route";
+import { POST as statusPOST } from "@/app/api/medications/intake/route";
 import { POST as bulkPOST } from "@/app/api/medications/intake/bulk/route";
 
 import { callRoute } from "../kit/call-route";
@@ -24,7 +25,7 @@ import { getPrismaClient, truncateAllTables } from "./setup";
 const prisma = getPrismaClient();
 const NINE = "09:00";
 const DAY = 24 * 60;
-const DOORS = ["page", "batch", "refused pin"] as const;
+const DOORS = ["page", "batch", "refused pin", "entry"] as const;
 type Door = (typeof DOORS)[number];
 
 beforeEach(async () => {
@@ -74,6 +75,7 @@ async function send(
   dose: string,
   key = `take-${++sent}`,
 ): Promise<boolean> {
+  const entry = door === "entry" ? await entryOf(j, dose) : null;
   vi.setSystemTime(at(now));
   const takenAt = (typeof taken === "string" ? at(taken) : taken).toISOString();
   const body = {
@@ -82,6 +84,16 @@ async function send(
     scheduledFor: at(dose).toISOString(),
     idempotencyKey: key,
   };
+  if (entry) {
+    const res = await callRoute(statusPOST, {
+      method: "POST",
+      route: "/api/medications/intake",
+      auth: j.auth,
+      body: { intakeId: entry.id, status: "taken", takenAt },
+    });
+    expect(res.status).toBe(200);
+    return (res.data as { alreadyTaken: boolean }).alreadyTaken;
+  }
   if (door === "page") {
     const res = await callRoute(intakePOST, {
       method: "POST",
@@ -282,4 +294,18 @@ it("a plan that was daily weeks ago has the limit of its own rhythm", async () =
       doubled ? 2 : 1,
     ]);
   }
+});
+
+it("a repeat of an entry without a time of its own stays with it", async () => {
+  const j = await start([fromLast(1, NINE)], ["1 09:00"]);
+  const entry = await entryOf(j, "2 09:00");
+  await send(j, "page", "4 09:10", "4 09:05", "2 09:00");
+  const res = await callRoute(statusPOST, {
+    method: "POST",
+    route: "/api/medications/intake",
+    auth: j.auth,
+    body: { intakeId: entry.id, status: "taken" },
+  });
+  expect((res.data as { alreadyTaken: boolean }).alreadyTaken).toBe(true);
+  expect(await takes(j)).toEqual(["4 09:05"]);
 });

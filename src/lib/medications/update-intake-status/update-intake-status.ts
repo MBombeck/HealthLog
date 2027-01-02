@@ -17,6 +17,12 @@ import {
   KEY_REUSED,
   undoesTakeOverSkip,
 } from "@/lib/medications/scheduling/replaced-outcome";
+import { holdsTake } from "@/lib/medications/scheduling/holds-take";
+import {
+  repeatsHeldTake,
+  rollingIntervalMs,
+} from "@/lib/medications/scheduling/repeats-held-take";
+import { recordIntake } from "@/lib/medications/record-intake/record-intake";
 import { snoozeData } from "@/lib/medications/snooze-scope";
 import { prisma } from "@/lib/db";
 import { annotate } from "@/lib/logging/context";
@@ -276,6 +282,72 @@ export async function findRepeatedStatusUpdate(
     : { kind: "refused", ...KEY_REUSED };
 }
 
+/**
+ * A take of another time than the one its entry holds, as an entry of its own:
+ * a phone without a connection took the dose of the 2nd, and that entry was
+ * answered on the 4th before the phone could send it. Null for any other take.
+ * Somebody else's, a pin and one that saw the entry as it is stay with it.
+ */
+async function recordOwnTake(
+  ctx: StatusContext,
+  data: IntakeStatusUpdate,
+): Promise<IntakeStatusOutcome | null> {
+  const { user, existing } = ctx;
+  const { takenAt } = data;
+  if (
+    !takenAt ||
+    !existing.takenAt ||
+    !holdsTake(existing) ||
+    ctx.actorId !== user.id ||
+    data.forceSlotInstant !== undefined ||
+    data.expectedSyncVersion !== undefined
+  ) {
+    return null;
+  }
+  const { medicationId, scheduledFor: named } = existing;
+  const intervalMs = await rollingIntervalMs(user.id, medicationId);
+  const userTz = user.timezone ?? DEFAULT_TIMEZONE;
+  if (
+    intervalMs === null ||
+    (await repeatsHeldTake(
+      { userId: user.id, medicationId, userTz, takenAt },
+      { named, heldAt: existing.takenAt, intervalMs },
+    ))
+  ) {
+    return null;
+  }
+  const outcome = await recordIntake(
+    {
+      user,
+      actorId: ctx.actorId,
+      medicationId,
+      intakeSource: ctx.takenVia === "APP" ? "API" : "WEB",
+      isDelegated: false,
+      ipAddress: ctx.ipAddress,
+      originDeviceToken: ctx.originDeviceToken,
+    },
+    {
+      medicationId,
+      skipped: false,
+      takenAt,
+      scheduledFor: named,
+      injectionSite: data.injectionSite,
+      idempotencyKey: ctx.idempotencyKey ?? undefined,
+    },
+  );
+  switch (outcome.kind) {
+    case "refused":
+      return { status: 422, ...outcome };
+    case "recorded":
+      return { kind: "updated", row: outcome.event };
+    // A key that a skip holds: only the same answer may come again under it.
+    case "outcome_change_refused":
+      return null;
+    default:
+      return { kind: outcome.kind, row: outcome.row };
+  }
+}
+
 /** Apply the status update to the event the route found. */
 export async function updateIntakeStatus(
   ctx: StatusContext,
@@ -314,6 +386,8 @@ export async function updateIntakeStatus(
   if (status === "snoozed") {
     updated = await applySnooze(ctx, data);
   } else {
+    const own = status === "taken" ? await recordOwnTake(ctx, data) : null;
+    if (own) return own;
     const written =
       status === "skipped"
         ? await applySkip(ctx, data)
