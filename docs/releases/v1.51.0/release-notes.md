@@ -20,7 +20,7 @@ A sleep apnea device gets four figures per night: usage, AHI, leak and pressure.
 
 ## Medications
 
-With a medication due every two to five days, counted from the last dose, 1.50 could take the next dose for the one before, answer "already taken" and store nothing. Ticked on two devices, such a dose could also be stored twice. Both are fixed. Medications taken daily or every seven days did not lose a dose this way. If you have such a medication, it's worth looking through its history once, because HealthLog can't tell which doses are missing.
+With a medication due every two to five days, counted from the last dose, 1.50 could take the next dose for the one before, answer "already taken" and store nothing. Ticked on two devices, such a dose could also be stored twice. Both are fixed, apart from rare cases the changelog names under "Known limits". Medications taken daily or every seven days did not lose a dose this way. If you have such a medication, it's worth looking through its history once, because HealthLog can't tell which doses are missing.
 
 After you change the day or time of a dose taken once a week or less often, the next one is no longer shown as due too early. A forgotten dose counted from the last one stays on your list until you take or skip it. Changing a plan no longer asks again for a dose you already took, and a weekly injection and a daily tablet in one medication no longer get in each other's way. If you answer in Telegram, an older button now only ever answers the dose it was sent for.
 
