@@ -1,0 +1,97 @@
+name: Dose journeys
+
+# Written-out journeys through the medication plans, in fifteen groups, each
+# against its own database. The last job is green only when every group ran
+# without a skipped test and left no find.
+on:
+  push:
+    branches: ["probe/dose-steps*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dose-journeys-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        group:
+          - known-chains
+          - steps-1
+          - steps-2
+          - steps-3
+          - steps-4
+          - steps-5
+          - steps-6
+          - steps-7
+          - steps-8
+          - steps-9
+          - steps-10
+          - steps-11
+          - steps-12
+          - steps-13
+          - steps-14
+          - steps-15
+          - steps-16
+          - steps-17
+          - steps-18
+          - steps-19
+          - steps-20
+          - steps-21
+          - steps-22
+          - steps-23
+          - steps-24
+          - steps-25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Play the journeys
+        env:
+          GROUP: ${{ matrix.group }}
+          HEALTHLOG_INTEGRATION_WORKERS: "3"
+          VITEST_MAX_WORKERS: "3"
+        run: |
+          mkdir -p journeys-out
+          names=$(node -p 'JSON.parse(require("fs").readFileSync("tests/integration/dose-journeys/groups.json","utf8")).groups[process.env.GROUP]')
+          files=()
+          for name in $names; do files+=("tests/integration/dose-journeys/$name.test.ts"); done
+          pnpm exec vitest run --silent=true --config vitest.integration.config.mts --reporter=default --reporter=json --outputFile.json=journeys-report.json "${files[@]}"
+      - name: Count and judge
+        if: always()
+        env:
+          GROUP: ${{ matrix.group }}
+        run: node tests/integration/dose-journeys/judge.mjs "$GROUP"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: journeys-${{ matrix.group }}
+          path: journeys-out
+          retention-days: 7
+
+  summary:
+    runs-on: ubuntu-24.04
+    needs: journeys
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Every group was played and found nothing
+        env:
+          RESULT: ${{ needs.journeys.result }}
+        run: |
+          echo "journeys: $RESULT"
+          [ "$RESULT" = "success" ]
