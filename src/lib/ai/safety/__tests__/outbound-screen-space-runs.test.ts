@@ -18,7 +18,7 @@ function patterns(value: unknown, found: RegExp[] = []): RegExp[] {
  * Read off the patterns, because a time on a busy runner says too little.
  */
 it("asks for an amount before it reads the sentence back", () => {
-  const readsBack = /(.?)\(\?<!\(\?<!\[[^\]]*\]\)\(\?:sodyum/gs;
+  const readsBack = /([\s\S]?)\(\?<!\(\?<!\[[^\]]*\]\)\(\?:sodyum/g;
   const before = patterns(bank).flatMap((rule) =>
     [...rule.source.matchAll(readsBack)].map((match) => match[1]),
   );
