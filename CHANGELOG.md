@@ -346,7 +346,6 @@ Three figures can look different after the update, and that is intended: readine
 
 #### On the screen
 
-- Going Back, or following a link, right after two quick changes to a filter or to the open day no longer carries the second change over to the page you arrive on.
 - Phones: values in a chart close with a tap anywhere and stay inside the screen. Menus, calendars and dialogs scroll and stay clear of the keyboard, the notch and the bottom bar.
 - Narrow screens and tablets: titles, scores, filters, tables and buttons no longer run into each other or past the edge.
 - "New conversation" in the Coach is at the top, and its text field stays above the bottom bar.
