@@ -672,7 +672,7 @@ async function sendBatch(
     : [];
   // A device Apple reported gone takes its other pushes of the batch with it:
   // it counts once, its rows went with it, and they end with the same answer.
-  const gone = new Map<string, Record<string, unknown>>();
+  const gone: GoneDevices = new Map();
   for (const row of rows) {
     const answer =
       gone.get(row.device.id) ?? results.find((r) => r.ref === row.ref);
@@ -687,14 +687,16 @@ async function sendBatch(
   }
 }
 
+/** The devices a batch already released, with the answer that said so. */
+type GoneDevices = Map<string, Record<string, unknown> | null>;
+
 async function applyItemResult(
   registration: RegistrationRow,
   row: PendingRow,
   answer: Record<string, unknown> | null,
   now: Date,
   summary: RelaySendSummary,
-  /** The devices this batch already released, with the answer that said so. */
-  gone: Map<string, Record<string, unknown>>,
+  gone: GoneDevices,
 ) {
   const status = typeof answer?.status === "number" ? answer.status : 0;
   const code = String(answer?.result ?? answer?.error ?? "missing");
@@ -720,10 +722,7 @@ async function applyItemResult(
   }
   if (kind === "rebind") await markBindingUnknown(row.device.id);
   if (kind === "unregistered") {
-    if (answer && !gone.has(row.device.id)) {
-      gone.set(row.device.id, answer);
-      await releaseUnregistered(registration, row.device.id, now);
-    }
+    await releaseUnregistered(registration, row.device.id, now, gone, answer);
     // The row went with the device, or a held deletion keeps both: then it
     // ends here too and does not wait for a second end.
     await finish(row, "failed", code);
@@ -751,7 +750,11 @@ async function releaseUnregistered(
   registration: RegistrationRow,
   deviceId: string,
   now: Date,
+  gone: GoneDevices,
+  answer: Record<string, unknown> | null,
 ) {
+  if (gone.has(deviceId)) return;
+  gone.set(deviceId, answer);
   const fresh = await prisma.pushRelayRegistration.findUnique({
     where: { id: registration.id },
     select: {
