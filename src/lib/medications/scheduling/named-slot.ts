@@ -38,6 +38,11 @@ import type { IntakeTakenVia } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type { SlotBand } from "@/lib/medications/scheduling/attribution";
 import {
+  dateNearest,
+  isLaterDateOf,
+} from "@/lib/medications/scheduling/counted-dates";
+import { clockAt } from "@/lib/medications/scheduling/planned-doses";
+import {
   NEAR_SLOT_CEILING_MINUTES,
   ON_TIME_MINUTES,
 } from "@/lib/medications/dose-state/take-rule";
@@ -71,6 +76,7 @@ import {
   resolveForcedSlotForWrite,
 } from "@/lib/medications/scheduling/slot-upsert";
 import { buildCanonicalSchedule } from "@/lib/medications/scheduling/worker-helpers";
+import { userDayKey } from "@/lib/tz/format";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -230,6 +236,8 @@ async function bindToSlot(input: NamedTake): Promise<NamedTakeBinding> {
       : ((band && (await bindTakenDose(input, band.at, rhythm))) ??
         (await bindTakenDose(input, input.namedSlot, rhythm)));
   if (taken) return taken;
+  const ofItsDay = rhythm === null ? null : await takeOfNamedDay(input);
+  if (ofItsDay) return { canonicalSlot: ofItsDay, attributionSource: "AUTO" };
   if (band === null) return bindOpenRollingDose(input, input.namedSlot, byBand);
   // The open dose of a plan counted from the last take is answered however
   // early: the next one is counted from this take.
@@ -380,6 +388,13 @@ async function bindOpenRollingDose(
       attributionSource: pinSource(named, takenAt),
     };
   }
+  const since = open ? null : await openDoseOfLaterDate(input, named);
+  if (since) {
+    return {
+      canonicalSlot: since,
+      attributionSource: pinSource(since, takenAt),
+    };
+  }
   if (!open) {
     const bound = await bindByClock(input, byBand);
     if (!(await isRemovedDose(input, named))) return bound;
@@ -394,6 +409,66 @@ async function bindOpenRollingDose(
         attributionSource: pinSource(open.at, takenAt),
       }
     : bindBesideHeld(input, byBand);
+}
+
+/**
+ * The dose a plan counted from the last one still asks for, when the take names
+ * a later date of it: the phone shows today's, and the dose open since days ago
+ * is the one taken.
+ */
+async function openDoseOfLaterDate(
+  input: NamedTake,
+  named: Date,
+): Promise<Date | null> {
+  const { takenAt, userTz } = input;
+  if (input.external) return null;
+  const doses = [
+    ...(await openRollingDosesOf(input)),
+    ...(await openDoseOfOnlyPlan(input)),
+  ].filter(
+    (dose) =>
+      (!dose.since || takenAt > dose.since) &&
+      isLaterDateOf(dose, named, userTz) &&
+      (isWithinReach(named, takenAt) ||
+        +dateNearest(dose, takenAt, userTz) === +named),
+  );
+  return doses.length === 1 ? doses[0]!.at : null;
+}
+
+/**
+ * The slot of the take a plan counted from the last dose stands at, when the
+ * name is that plan's dose of the same day. Taken on the 4th, the dose open
+ * since the 1st is held there; sent again with the 4th as its name it was
+ * stored a second time.
+ */
+async function takeOfNamedDay(input: NamedTake): Promise<Date | null> {
+  const { userId, medicationId, userTz, takenAt, namedSlot } = input;
+  if (input.external || !namedSlot) return null;
+  const loaded = await loadAttributeMedication({ ...input, client: prisma });
+  const clock = clockAt(namedSlot, userTz);
+  const plans = loaded?.medication.schedules ?? [];
+  // The tablet of a plan on fixed days at the same time is another dose.
+  if (plans.some((p) => !p.rollingIntervalDays && p.timesOfDay.includes(clock)))
+    return null;
+  const doses = [
+    ...(await openRollingDosesOf(input)),
+    ...(await openDoseOfOnlyPlan(input)),
+  ];
+  const line = doses.find(
+    ({ at, days, since }) =>
+      since !== null &&
+      clockAt(at, userTz) === clock &&
+      userDayKey(since, userTz) === userDayKey(namedSlot, userTz) &&
+      repeatsHeldRollingDose(since, takenAt, days * DAY_MS),
+  );
+  if (!line?.since) return null;
+  const row = await prisma.medicationIntakeEvent.findFirst({
+    where: { userId, medicationId, deletedAt: null, takenAt: line.since },
+    orderBy: { id: "asc" },
+  });
+  return row && holdsTake(row) && row.scheduledFor < namedSlot
+    ? row.scheduledFor
+    : null;
 }
 
 /**

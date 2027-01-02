@@ -11,3 +11,4 @@ tests/integration/one-dose-on-two-devices.test.ts
 tests/integration/open-dose-gives-way-to-counted-plan.test.ts
 tests/integration/plan-change-finds-the-dose.test.ts
 tests/integration/open-dose-before-skipped.test.ts
+tests/integration/late-dose-beside-another-plan.test.ts
