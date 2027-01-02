@@ -575,3 +575,58 @@ it("a repeat of an entry without a time of its own stays with it", async () => {
   expect((res.data as { alreadyTaken: boolean }).alreadyTaken).toBe(true);
   expect(await takes(j)).toEqual(["4 09:05"]);
 });
+
+describe.each(DOORS.slice(0, 3))("a later date of the dose, by %s", (door) => {
+  const weekly = () => start([fromLast(7, NINE)], ["-6 09:00"], "-6 00:00");
+
+  // The reminder armed before the dose was missed names the date after it.
+  it.each([
+    ["1 09:00", "8 09:00", "7 13:20"],
+    ["8 09:00", "8 09:00", "7 13:20"],
+    ["8 09:00", "1 09:00", "7 13:20"],
+    ["1 09:00", "8 09:00", "9 13:20"],
+    ["8 09:00", "8 09:00", "9 13:20"],
+    ["1 09:00", "15 09:00", "19 13:20"],
+    ["15 09:00", "15 09:00", "19 13:20"],
+  ])("is that dose once more: %s, then %s", async (card, reminder, first) => {
+    for (const minutes of [5, 31, 120, -31]) {
+      await truncateAllTables(prisma);
+      const j = await weekly();
+      const second = clockOf(later(first, minutes));
+      const now = clockOf(later(first, 130));
+      expect(await send(j, "page", now, first, card)).toBe(false);
+      expect([minutes, await send(j, door, now, second, reminder)]).toEqual([
+        minutes,
+        true,
+      ]);
+      expect(await takes(j)).toEqual([first]);
+    }
+  });
+
+  it.each([
+    ["15 09:30", "15 09:30"],
+    ["1 09:00", "15 09:00"],
+    ["1 09:30", "15 09:30"],
+  ])("with the time moved that day: %s, then %s", async (card, reminder) => {
+    const j = await weekly();
+    await j.change("19 08:10", [fromLast(7, "09:30")]);
+    await send(j, "page", "19 13:20", "19 13:20", card);
+    expect(await send(j, door, "19 16:51", "19 13:51", reminder)).toBe(true);
+    expect(await takes(j)).toEqual(["19 13:20"]);
+  });
+
+  it("is a dose of its own after two hours, as is the next one", async () => {
+    for (const [minutes, name] of [
+      [121, "8 09:00"],
+      [300, "8 09:00"],
+      [31, "14 09:00"],
+    ] as const) {
+      await truncateAllTables(prisma);
+      const j = await weekly();
+      const second = clockOf(later("7 13:20", minutes));
+      await send(j, "page", "7 13:20", "7 13:20", "1 09:00");
+      expect(await send(j, door, second, second, name)).toBe(false);
+      expect(await takes(j)).toEqual(["7 13:20", second]);
+    }
+  });
+});
