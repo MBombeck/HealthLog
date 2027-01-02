@@ -66,6 +66,8 @@ const MAY_TOUCH_WINDOWS: Record<string, string> = {
   "lib/analytics/compliance/display.ts":
     "keeps the card on such a dose, by the band the ledger hands it",
   "lib/medications/scheduling/named-slot.ts":
+    "how near ahead a slot a take names may be (write side)",
+  "lib/medications/scheduling/repeats-held-take.ts":
     "from when a take is the next rolling dose, not the last one again",
   "lib/medications/auto-take.ts": "which slots the auto-take records",
   "lib/medications/intake-slot-dedup.ts": "which open rows a take serves",
